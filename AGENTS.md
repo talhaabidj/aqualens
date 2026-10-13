@@ -13,6 +13,7 @@ change, even when every unit test passes.
 1. **Deterministic sensing first, agents second.** Agents may investigate, explain, propose and
    write code. Agents never decide a score, a risk level or an alert.
 2. **Never edit the approved science state.** Agents must not modify `backend/truth/expectations.json`,
+   `backend/truth/known_violations.json` (agents may only *report* resolved entries for a human to remove),
    `backend/truth/sites.toml`, `backend/truth/sites.lock.json`, `backend/truth/golden/**`, or the
    thresholds in `backend/app/science/invariants.py`. Re-baselining expectations is a governed
    human decision made in a dedicated merge request.

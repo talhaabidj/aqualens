@@ -134,6 +134,10 @@ earth-truth:
     - pip install -e . -q
     - python -m app.science.golden verify
     - python -m app.science.earth_truth check --report-dir ../reports/earth-truth
+  # Exit 3 = only the known, tracked violations in truth/known_violations.json remain:
+  # the job shows as a warning and the pipeline passes. New violations and regressions exit 1.
+  allow_failure:
+    exit_codes: [3]
   artifacts:
     when: always
     reports:
