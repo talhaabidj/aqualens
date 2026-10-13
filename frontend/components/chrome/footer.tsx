@@ -8,6 +8,7 @@ const COLUMNS = [
     links: [
       { href: "/monitor", label: "Start a session" },
       { href: "/dashboard", label: "Open the app" },
+      { href: "/verified", label: "Verified science" },
       { href: "/methodology", label: "Methodology" },
       { href: "/changelog", label: "Changelog" },
     ],

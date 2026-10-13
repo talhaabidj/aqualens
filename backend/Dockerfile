@@ -77,7 +77,9 @@ ENV PATH=/opt/venv/bin:$PATH \
     XDG_CACHE_HOME=/tmp/.cache \
     UPLOAD_DIR=/app/data/uploads \
     REPORT_DIR=/app/data/reports \
-    PORT=8000
+    PORT=8000 \
+    AQUALENS_VERSION=${VERSION} \
+    AQUALENS_REVISION=${REVISION}
 
 RUN groupadd --system --gid 10001 aqualens \
     && useradd --system --uid 10001 --gid aqualens --no-create-home --shell /usr/sbin/nologin aqualens
@@ -90,6 +92,8 @@ COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+# Reference scenes (1.2 MB): the API re-runs Earth Truth on them for the public /verified page.
+COPY truth ./truth
 RUN python -m compileall -q -j 0 app alembic \
     && python -c "import matplotlib.font_manager" \
     && chmod -R a+rX "$MPLCONFIGDIR" \
@@ -115,7 +119,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
         -r /tmp/pyproject.toml --extra dev
 COPY pyproject.toml ./
 COPY tests ./tests
-COPY truth ./truth
 RUN DATABASE_URL=sqlite:////tmp/aqualens-test.db GOOGLE_API_KEY=test-key \
     python -m pytest -q -p no:cacheprovider tests
 

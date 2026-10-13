@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     restatements,
     sessions,
     surface_water,
+    verified,
     water_bodies,
 )
 
@@ -22,3 +23,4 @@ api_router.include_router(evidence.router)
 api_router.include_router(report.router)
 api_router.include_router(restatements.router)
 api_router.include_router(surface_water.router)
+api_router.include_router(verified.router)

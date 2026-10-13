@@ -222,13 +222,12 @@ def failing_keys(
     return keys
 
 
-def write_reports(
+def build_report(
     results: dict[str, SiteResult],
     pair_checks: list[inv.InvariantResult],
-    out_dir: Path,
     known: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """The Earth Truth report as a dict (what ``report.json`` holds), without writing files."""
     known = known or {}
     failing = failing_keys(results, pair_checks)
     ratchet = Ratchet.classify(failing, set(known))
@@ -262,6 +261,18 @@ def write_reports(
             "passed": code == EXIT_PASS,
         },
     }
+    return report
+
+
+def write_reports(
+    results: dict[str, SiteResult],
+    pair_checks: list[inv.InvariantResult],
+    out_dir: Path,
+    known: dict[str, dict[str, str]] | None = None,
+) -> dict[str, Any]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    known = known or {}
+    report = build_report(results, pair_checks, known)
     (out_dir / "report.json").write_text(json.dumps(report, indent=2, default=_json_default) + "\n")
     (out_dir / "junit.xml").write_text(_junit(results, pair_checks, known))
     (out_dir / "summary.md").write_text(_markdown(results, pair_checks, report["summary"], known))

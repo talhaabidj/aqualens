@@ -5,9 +5,9 @@
 !alembic.ini
 !alembic/
 !app/
+!truth/
 # test stage only (never copied into the runtime image)
 !pyproject.toml
 !tests/
-!truth/
 **/__pycache__
 **/*.py[cod]
