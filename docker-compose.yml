@@ -70,6 +70,9 @@ services:
         required: false
     environment:
       <<: *api-env
+      # Pinned so a host-oriented .env (relative data dirs, a remote DB) cannot redirect the container.
+      UPLOAD_DIR: /app/data/uploads
+      REPORT_DIR: /app/data/reports
       CORS_ALLOW_ORIGINS: http://localhost:3000
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       PC_STAC_URL: https://planetarycomputer.microsoft.com/api/stac/v1
