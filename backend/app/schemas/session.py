@@ -81,6 +81,15 @@ class CitizenCitationRead(BaseModel):
     published_at: str | None = None
 
 
+class CitizenActivityRead(BaseModel):
+    """What a reading means for one everyday use of the water."""
+
+    key: Literal["swim", "pets", "fish", "drink"]
+    label: str
+    verdict: Literal["ok", "care", "avoid", "treat"]
+    text: str
+
+
 class CitizenSummaryRead(BaseModel):
     """Mirror of :class:`app.services.citizen_summary.CitizenSummary`
     expressed via Pydantic so FastAPI emits the type in the OpenAPI schema."""
@@ -92,6 +101,7 @@ class CitizenSummaryRead(BaseModel):
     safety_for_pets_and_kids: str
     what_we_could_not_check: str
     citations: list[CitizenCitationRead] = Field(default_factory=list)
+    activities: list[CitizenActivityRead] = Field(default_factory=list)
 
 
 class SessionDetailRead(BaseModel):

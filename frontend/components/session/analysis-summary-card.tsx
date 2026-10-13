@@ -5,7 +5,9 @@
  * deterministic citizen-summary service (see
  * ``backend/app/services/citizen_summary.py``). This is the primary
  * answer the end user is reading the session page to get: *Is this
- * water safe? What about pets and kids? What couldn't we check?*
+ * water OK today for what I want to do? What about pets and kids? What
+ * couldn't we check?* The calmest verdict is "No warning signs", never
+ * "safe": a satellite cannot see bacteria or dissolved chemicals.
  *
  * The tone (safe / caution / avoid / not_water) drives the colour
  * accent and icon. The detailed agent appendix lives below this panel
@@ -14,7 +16,10 @@
 
 import {
   AlertTriangle,
+  Ban,
+  CheckCircle2,
   ExternalLink,
+  FlaskConical,
   HelpCircle,
   Mountain,
   ShieldAlert,
@@ -23,7 +28,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { CitizenSummary, CitizenSummaryTone } from "@/lib/api-types";
+import type {
+  ActivityVerdict,
+  CitizenActivity,
+  CitizenSummary,
+  CitizenSummaryTone,
+} from "@/lib/api-types";
+import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type ToneMeta = {
@@ -67,23 +78,26 @@ const TONES: Record<CitizenSummaryTone, ToneMeta> = {
 };
 
 const TONE_LABEL: Record<CitizenSummaryTone, string> = {
-  safe: "Likely safe",
+  safe: "No warning signs",
   caution: "Use caution",
   avoid: "Avoid contact",
   not_water: "Not water",
   unknown: "Pending",
 };
 
-export function AnalysisSummaryCard({ summary }: { summary: CitizenSummary }) {
+export function AnalysisSummaryCard({
+  summary,
+  sceneCapturedAt,
+}: {
+  summary: CitizenSummary;
+  /** Capture time of the satellite image the verdict is based on. */
+  sceneCapturedAt?: string | null;
+}) {
   const meta = TONES[summary.tone] ?? TONES.unknown;
   const HeadlineIcon = meta.Icon;
   return (
     <section
-      className={cn(
-        "rounded-lg border p-5 ring-1",
-        meta.tile,
-        meta.ring,
-      )}
+      className={cn("rounded-lg border p-5 ring-1", meta.tile, meta.ring)}
       aria-label="Analysis summary"
     >
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -106,23 +120,28 @@ export function AnalysisSummaryCard({ summary }: { summary: CitizenSummary }) {
             >
               {TONE_LABEL[summary.tone]}
             </p>
-            <h3 className="mt-1.5 text-lg font-medium text-foreground">
-              {summary.headline}
-            </h3>
+            <h3 className="mt-1.5 text-lg font-medium text-foreground">{summary.headline}</h3>
           </div>
         </div>
       </header>
 
-      <p className="mt-3 text-sm leading-relaxed text-foreground/90">
-        {summary.bottom_line}
-      </p>
+      <p className="mt-3 text-sm leading-relaxed text-foreground/90">{summary.bottom_line}</p>
+      {sceneCapturedAt ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Seen by satellite {formatRelative(sceneCapturedAt)}. Conditions can change between passes.
+        </p>
+      ) : null}
+
+      {summary.activities && summary.activities.length > 0 ? (
+        <ul className="mt-5 grid gap-2 sm:grid-cols-2" aria-label="What it means for each activity">
+          {summary.activities.map((activity) => (
+            <ActivityRow key={activity.key} activity={activity} />
+          ))}
+        </ul>
+      ) : null}
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <DetailTile
-          icon={Users}
-          title="For you"
-          body={summary.safety_for_humans}
-        />
+        <DetailTile icon={Users} title="For you" body={summary.safety_for_humans} />
         <DetailTile
           icon={ShieldCheck}
           title="For pets and kids"
@@ -165,6 +184,39 @@ export function AnalysisSummaryCard({ summary }: { summary: CitizenSummary }) {
         </div>
       ) : null}
     </section>
+  );
+}
+
+const VERDICT: Record<ActivityVerdict, { label: string; Icon: LucideIcon; tone: string }> = {
+  ok: {
+    label: "No warning signs",
+    Icon: CheckCircle2,
+    tone: "text-risk-low-fg dark:text-risk-low",
+  },
+  care: {
+    label: "Take care",
+    Icon: ShieldAlert,
+    tone: "text-risk-medium-fg dark:text-risk-medium",
+  },
+  avoid: { label: "Avoid", Icon: Ban, tone: "text-risk-high" },
+  treat: { label: "Treat first", Icon: FlaskConical, tone: "text-sky-600 dark:text-sky-400" },
+};
+
+function ActivityRow({ activity }: { activity: CitizenActivity }) {
+  const v = VERDICT[activity.verdict];
+  return (
+    <li className="flex gap-3 rounded-md border border-border/60 bg-background/50 p-3">
+      <v.Icon className={cn("mt-0.5 size-5 shrink-0", v.tone)} aria-hidden />
+      <div className="min-w-0">
+        <p className="text-sm font-medium">
+          {activity.label}
+          <span className={cn("ml-2 font-mono text-2xs uppercase tracking-wider", v.tone)}>
+            {v.label}
+          </span>
+        </p>
+        <p className="mt-0.5 text-sm leading-relaxed text-foreground/80">{activity.text}</p>
+      </div>
+    </li>
   );
 }
 

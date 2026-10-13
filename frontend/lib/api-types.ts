@@ -52,12 +52,7 @@ export type WaterBodyBulkDeleteResult = {
   deleted_count: number;
 };
 
-export type SessionStatus =
-  | "pending"
-  | "processing"
-  | "awaiting_evidence"
-  | "complete"
-  | "failed";
+export type SessionStatus = "pending" | "processing" | "awaiting_evidence" | "complete" | "failed";
 
 export type IndexName = "NDWI" | "MNDWI" | "NDTI" | "NDCI" | "NDVI" | "WRI";
 
@@ -233,6 +228,16 @@ export type AOIType = "water" | "mixed" | "land";
  */
 export type CitizenSummaryTone = "safe" | "caution" | "avoid" | "not_water" | "unknown";
 
+export type ActivityVerdict = "ok" | "care" | "avoid" | "treat";
+
+/** What a reading means for one everyday use of the water (swim, pets, fish, drink). */
+export type CitizenActivity = {
+  key: "swim" | "pets" | "fish" | "drink";
+  label: string;
+  verdict: ActivityVerdict;
+  text: string;
+};
+
 export type CitizenSummary = {
   tone: CitizenSummaryTone;
   headline: string;
@@ -245,6 +250,8 @@ export type CitizenSummary = {
     uri: string;
     published_at: string | null;
   }>;
+  /** Absent on summaries stored before activities existed. */
+  activities?: CitizenActivity[];
 };
 
 export type MonitoringSessionDetail = {
