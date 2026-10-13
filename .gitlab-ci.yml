@@ -199,7 +199,7 @@ ci-tooling-tests:
   image: $PYTHON_IMAGE
   needs: []
   script:
-    - pip install -q pytest
+    - pip install -q pytest pyyaml
     - pytest -q ci/ --junitxml=reports/ci-junit.xml
   artifacts:
     when: always
