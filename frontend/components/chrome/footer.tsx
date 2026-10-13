@@ -73,7 +73,9 @@ export function Footer() {
         </div>
         <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
           Sentinel-2 imagery © European Union, contains modified Copernicus Sentinel data accessed
-          via the Microsoft Planetary Computer. Base map © OpenStreetMap contributors, ODbL 1.0.
+          via the Microsoft Planetary Computer. Base map © OpenStreetMap contributors (ODbL 1.0) via
+          OpenFreeMap and OpenMapTiles; satellite base map Sentinel-2 cloudless 2016 by EOX (CC BY
+          4.0).
         </div>
       </div>
     </footer>

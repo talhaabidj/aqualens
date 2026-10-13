@@ -7,6 +7,9 @@ const envDirectory = path.basename(cwd) === "frontend" ? path.resolve(cwd, "..")
 loadEnvConfig(envDirectory);
 
 const nextConfig: NextConfig = {
+  // The container image sets NEXT_OUTPUT=standalone to ship only the traced server files;
+  // Vercel and `next start` keep the default output.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {

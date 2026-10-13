@@ -1,46 +1,127 @@
-FROM python:3.13-slim AS base
+# syntax=docker/dockerfile:1.19
+#
+# AquaLens API image.
+#
+#   builder  resolves the pinned dependencies into /opt/venv with uv (wheels only, no compiler),
+#            drops bundled test suites and strips debug symbols from native libraries (-95 MB)
+#   runtime  python slim + WeasyPrint's shared libraries + the venv + app code, run as non-root
+#   test     runtime + dev tools + tests; `docker build --target test .` runs the suite against
+#            the exact bytes that ship
+#
+# Every dependency ships manylinux wheels for amd64 and arm64 (rasterio bundles its own GDAL,
+# pyproj its own PROJ, Shapely its own GEOS), so the runtime needs no GDAL, compiler or headers.
+# Migrations are not run on start; run `alembic upgrade head` as a separate job (compose
+# `migrate` service, Cloud Run Job) or set AQUALENS_MIGRATE_ON_START=1 for single-container hosts.
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+ARG PYTHON_IMAGE=python:3.13-slim-trixie@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.0@sha256:cdc6093146eb3ff6a40107b38f008b789e050e77ad87865e381d9917da55a168
 
-# System libraries required by WeasyPrint, rasterio, and pyproj.
-# `fonts-dejavu` + `fonts-liberation` give Pango a real serif / mono /
-# sans family to fall back to — python:3.13-slim ships almost no fonts,
-# so without these the PDF wordmark renders as empty space.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libcairo2 \
+FROM ${UV_IMAGE} AS uv
+
+# ---------------------------------------------------------------------------------------------
+FROM ${PYTHON_IMAGE} AS builder
+
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_NO_BUILD=1
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends binutils
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=requirements.txt,target=/tmp/requirements.txt \
+    uv venv /opt/venv \
+    && uv pip install --python /opt/venv/bin/python -r /tmp/requirements.txt \
+    && site=$(/opt/venv/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])') \
+    && find "$site" -mindepth 2 -type d \( -name tests -o -name test \) -prune -exec rm -rf {} + \
+    && find "$site" -type f -name '*.so*' -exec strip --strip-unneeded {} +
+
+# ---------------------------------------------------------------------------------------------
+FROM ${PYTHON_IMAGE} AS runtime
+
+ARG VERSION=dev
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="aqualens-api" \
+      org.opencontainers.image.description="AquaLens freshwater monitoring API (FastAPI)" \
+      org.opencontainers.image.source="https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
+
+# WeasyPrint renders through Pango/HarfBuzz (Pillow handles images, so no cairo/gdk-pixbuf).
+# python:slim ships almost no fonts; DejaVu + Liberation give Pango real fallbacks for the PDF.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
         libpango-1.0-0 \
         libpangoft2-1.0-0 \
-        libgdk-pixbuf-2.0-0 \
-        libffi-dev \
+        libharfbuzz-subset0 \
         shared-mime-info \
-        libgdal-dev \
-        gdal-bin \
-        fonts-dejavu \
+        fontconfig \
+        fonts-dejavu-core \
         fonts-liberation \
-        curl \
-        ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && fc-cache -f
+
+ENV PATH=/opt/venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONFAULTHANDLER=1 \
+    MPLCONFIGDIR=/opt/mplconfig \
+    XDG_CACHE_HOME=/tmp/.cache \
+    UPLOAD_DIR=/app/data/uploads \
+    REPORT_DIR=/app/data/reports \
+    PORT=8000 \
+    AQUALENS_VERSION=${VERSION} \
+    AQUALENS_REVISION=${REVISION}
+
+RUN groupadd --system --gid 10001 aqualens \
+    && useradd --system --uid 10001 --gid aqualens --no-create-home --shell /usr/sbin/nologin aqualens
+
+COPY --from=builder /opt/venv /opt/venv
 
 WORKDIR /app
+# Code stays root-owned and read-only to the service user; only data/ is writable.
+COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+COPY alembic.ini ./
+COPY alembic ./alembic
+COPY app ./app
+# Reference scenes (1.2 MB): the API re-runs Earth Truth on them for the public /verified page.
+COPY truth ./truth
+RUN python -m compileall -q -j 0 app alembic \
+    && python -c "import matplotlib.font_manager" \
+    && chmod -R a+rX "$MPLCONFIGDIR" \
+    && install -d -o aqualens -g aqualens /app/data/uploads /app/data/reports
 
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
-
-COPY . .
-
-RUN mkdir -p /app/data/uploads /app/data/reports
-
+USER 10001:10001
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD curl -fsS http://localhost:${PORT:-8000}/api/v1/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import os,urllib.request as r; r.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('PORT', '8000'), timeout=4)"]
 
-# Apply pending Alembic migrations on boot, then start the API.
-# - ``PORT`` is set by Render's runtime; we default to 8000 for local
-#   ``docker run`` parity.
-# - ``exec`` makes uvicorn the PID-1 process so SIGTERM is forwarded
-#   cleanly during deploys / scale-to-zero on the free tier.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+ENTRYPOINT ["docker-entrypoint"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header", "--timeout-graceful-shutdown", "20"]
+
+# ---------------------------------------------------------------------------------------------
+FROM runtime AS test
+
+USER root
+COPY --from=uv /uv /usr/local/bin/uv
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=pyproject.toml,target=/tmp/pyproject.toml \
+    UV_PYTHON_DOWNLOADS=never uv pip install --python /opt/venv/bin/python \
+        -r /tmp/pyproject.toml --extra dev
+COPY pyproject.toml ./
+COPY tests ./tests
+RUN DATABASE_URL=sqlite:////tmp/aqualens-test.db GOOGLE_API_KEY=test-key \
+    python -m pytest -q -p no:cacheprovider tests
+
+# ---------------------------------------------------------------------------------------------
+# Default target: a plain `docker build` ships the runtime (BuildKit skips the test stage).
+FROM runtime AS release
