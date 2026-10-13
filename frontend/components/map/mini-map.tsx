@@ -1,9 +1,6 @@
 "use client";
 
-import maplibregl, {
-  type Map as MapLibreMap,
-  type StyleSpecification,
-} from "maplibre-gl";
+import maplibregl, { type Map as MapLibreMap, type StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 
 import type { GeoJSONPolygon } from "@/lib/api-types";
@@ -12,40 +9,57 @@ import { cn } from "@/lib/utils";
 
 // The basemap style is bundled inline so every preview starts from the same
 // in-memory definition. This eliminates the per-card race where some cards
-// would fall back to a dark grid because the `/map-styles/basemap-street.json`
-// fetch lost a race with MapLibre's load timeout.
+// would fall back to a dark grid because a style fetch lost a race with
+// MapLibre's load timeout. It is a deliberately quiet, water-first rendering of
+// OpenFreeMap vector tiles (OpenStreetMap data, no API key): water in the brand
+// teal, land in the card's warm neutral, roads only for orientation.
 const INLINE_STYLE: StyleSpecification = {
   version: 8,
   sources: {
-    voyager: {
-      type: "raster",
-      tiles: [
-        "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-        "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-        "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-        "https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-      ],
-      tileSize: 256,
-      minzoom: 0,
-      maxzoom: 20,
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
-    },
+    openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
   },
-  glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
   layers: [
     { id: "background", type: "background", paint: { "background-color": "#f4efe9" } },
-    { id: "voyager", type: "raster", source: "voyager" },
+    {
+      id: "landcover",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "landcover",
+      filter: ["in", ["get", "class"], ["literal", ["wood", "grass", "farmland", "wetland"]]],
+      paint: { "fill-color": "#e6ead9", "fill-opacity": 0.6 },
+    },
+    {
+      id: "water",
+      type: "fill",
+      source: "openmaptiles",
+      "source-layer": "water",
+      paint: { "fill-color": "#b9e1e8" },
+    },
+    {
+      id: "waterway",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "waterway",
+      paint: {
+        "line-color": "#9fd3dd",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 14, 2],
+      },
+    },
+    {
+      id: "roads",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary"]]],
+      paint: {
+        "line-color": "#ffffff",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 2.5],
+      },
+    },
   ],
 };
 
-export function MiniMap({
-  polygon,
-  className,
-}: {
-  polygon: GeoJSONPolygon;
-  className?: string;
-}) {
+export function MiniMap({ polygon, className }: { polygon: GeoJSONPolygon; className?: string }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
 

@@ -23,6 +23,7 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
+from app.science import version as science_version
 from app.services import reasoning
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
@@ -177,6 +178,7 @@ def upsert_risk_assessment(
             model_id=model_id,
             agent_trace_id=agent_trace_id,
             field_brief=reporter_summary,
+            science_version=science_version.SCIENCE_VERSION,
         )
         db.add(existing)
     else:
@@ -188,6 +190,7 @@ def upsert_risk_assessment(
         existing.limitations = bundle.limitations
         existing.contributors = score.contributors
         existing.model_id = model_id
+        existing.science_version = science_version.SCIENCE_VERSION
         # Only overwrite agent metadata when the new run produced one;
         # this lets a fallback to the deterministic narrator preserve
         # the previous trace rather than nulling it out.
