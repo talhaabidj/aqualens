@@ -9,10 +9,17 @@ production indices and the production risk model, then checks:
    water fraction and the 0–100 score must stay within tolerance of the
    approved values. Moving an expectation is a governed science change.
 
+Invariant failures that are already known and tracked live in
+``truth/known_violations.json`` (governed, human-owned). The check ratchets on
+that list: a known violation is reported as a warning, any new violation or any
+regression fails, and a known violation that now passes is reported so a human
+can shrink the list. The list can only get shorter without a human decision.
+
 Usage (from ``backend/``)::
 
-    python -m app.science.earth_truth check     # exit 1 on any failure
+    python -m app.science.earth_truth check     # exit 0 clean, 3 only known violations, 1 failure
     python -m app.science.earth_truth baseline  # rewrite expectations (governed)
+    python -m app.science.earth_truth known     # record current failures as known (governed)
 
 Outputs (``--report-dir``, default ``reports/earth-truth``): ``report.json``,
 ``junit.xml`` (GitLab test report) and ``summary.md`` (MR notes, flows).
@@ -38,6 +45,8 @@ from app.science.golden import GOLDEN_DIR, TRUTH_DIR, Site, load_sites
 from app.science.scene import SceneCut
 
 EXPECTATIONS_FILE = TRUTH_DIR / "expectations.json"
+KNOWN_VIOLATIONS_FILE = TRUTH_DIR / "known_violations.json"
+EXIT_PASS, EXIT_FAIL, EXIT_KNOWN_ONLY = 0, 1, 3
 DEFAULT_TOLERANCE = {"index_abs": 0.01, "water_fraction_abs": 0.02, "score_abs": 1.0}
 
 
@@ -163,12 +172,68 @@ def load_expectations(path: Path = EXPECTATIONS_FILE) -> dict[str, Any]:
     return json.loads(path.read_text())
 
 
+def load_known_violations(path: Path = KNOWN_VIOLATIONS_FILE) -> dict[str, dict[str, str]]:
+    """``{"<site>/<invariant>": {"reason": ..., "tracking": ...}}``; empty when absent."""
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text()).get("violations", {})
+
+
+def violation_key(scope: str, invariant: str) -> str:
+    return f"{scope}/{invariant}"
+
+
+@dataclass(frozen=True, slots=True)
+class Ratchet:
+    """Failing invariants split against the known-violations list."""
+
+    new: tuple[str, ...]
+    known: tuple[str, ...]
+    resolved: tuple[str, ...]
+
+    @classmethod
+    def classify(cls, failing: set[str], known: set[str]) -> Ratchet:
+        return cls(
+            new=tuple(sorted(failing - known)),
+            known=tuple(sorted(failing & known)),
+            resolved=tuple(sorted(known - failing)),
+        )
+
+
+def exit_code(ratchet: Ratchet, regressions: int) -> int:
+    """1 on any new violation or regression; 3 when only known or resolved entries remain."""
+    if ratchet.new or regressions:
+        return EXIT_FAIL
+    if ratchet.known or ratchet.resolved:
+        return EXIT_KNOWN_ONLY
+    return EXIT_PASS
+
+
+def failing_keys(
+    results: dict[str, SiteResult], pair_checks: list[inv.InvariantResult]
+) -> set[str]:
+    keys = {
+        violation_key(sid, r.name)
+        for sid, res in results.items()
+        for r in res.invariants
+        if not r.passed
+    }
+    keys |= {violation_key("cross_baseline", r.name) for r in pair_checks if not r.passed}
+    return keys
+
+
 def write_reports(
-    results: dict[str, SiteResult], pair_checks: list[inv.InvariantResult], out_dir: Path
+    results: dict[str, SiteResult],
+    pair_checks: list[inv.InvariantResult],
+    out_dir: Path,
+    known: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    failing_inv = [(sid, r) for sid, res in results.items() for r in res.invariants if not r.passed]
-    failing_inv += [("cross_baseline", r) for r in pair_checks if not r.passed]
+    known = known or {}
+    failing = failing_keys(results, pair_checks)
+    ratchet = Ratchet.classify(failing, set(known))
+    regressions = sum(1 for r in results.values() if r.regressions)
+    code = exit_code(ratchet, regressions)
     report = {
         "sites": {
             sid: {
@@ -187,14 +252,19 @@ def write_reports(
         "cross_baseline": [r.as_dict() for r in pair_checks],
         "summary": {
             "sites": len(results),
-            "invariant_failures": len(failing_inv),
-            "sites_with_regressions": sum(1 for r in results.values() if r.regressions),
-            "passed": not failing_inv and not any(r.regressions for r in results.values()),
+            "invariant_failures": len(failing),
+            "new_violations": list(ratchet.new),
+            "known_violations": list(ratchet.known),
+            "resolved_known_violations": list(ratchet.resolved),
+            "sites_with_regressions": regressions,
+            "status": {EXIT_PASS: "pass", EXIT_KNOWN_ONLY: "known", EXIT_FAIL: "fail"}[code],
+            "exit_code": code,
+            "passed": code == EXIT_PASS,
         },
     }
     (out_dir / "report.json").write_text(json.dumps(report, indent=2, default=_json_default) + "\n")
-    (out_dir / "junit.xml").write_text(_junit(results, pair_checks))
-    (out_dir / "summary.md").write_text(_markdown(results, pair_checks, report["summary"]))
+    (out_dir / "junit.xml").write_text(_junit(results, pair_checks, known))
+    (out_dir / "summary.md").write_text(_markdown(results, pair_checks, report["summary"], known))
     return report
 
 
@@ -206,11 +276,27 @@ def _json_default(o: Any) -> Any:
     raise TypeError(type(o))
 
 
-def _junit(results: dict[str, SiteResult], pair_checks: list[inv.InvariantResult]) -> str:
+def _invariant_body(scope: str, r: inv.InvariantResult, known: dict[str, dict[str, str]]) -> str:
+    if r.passed:
+        return ""
+    entry = known.get(violation_key(scope, r.name))
+    if entry is not None:
+        note = (
+            f"known violation ({entry.get('tracking', 'truth/known_violations.json')}): {_fmt(r)}"
+        )
+        return f'<skipped message="{escape(note)}"/>'
+    return f'<failure message="{escape(_fmt(r))}"/>'
+
+
+def _junit(
+    results: dict[str, SiteResult],
+    pair_checks: list[inv.InvariantResult],
+    known: dict[str, dict[str, str]],
+) -> str:
     cases = []
     for sid, res in results.items():
         for r in res.invariants:
-            body = "" if r.passed else f'<failure message="{escape(_fmt(r))}"/>'
+            body = _invariant_body(sid, r, known)
             cases.append(
                 f'<testcase classname="earth_truth.invariants.{sid}" name="{r.name}">{body}</testcase>'
             )
@@ -221,14 +307,15 @@ def _junit(results: dict[str, SiteResult], pair_checks: list[inv.InvariantResult
         )
         cases.append(f'<testcase classname="earth_truth.regression" name="{sid}">{body}</testcase>')
     for r in pair_checks:
-        body = "" if r.passed else f'<failure message="{escape(_fmt(r))}"/>'
+        body = _invariant_body("cross_baseline", r, known)
         cases.append(
             f'<testcase classname="earth_truth.invariants.cross_baseline" name="{r.name}">{body}</testcase>'
         )
     failures = sum("<failure" in c for c in cases)
+    skipped = sum("<skipped" in c for c in cases)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<testsuite name="earth-truth" tests="{len(cases)}" failures="{failures}">\n  '
+        f'<testsuite name="earth-truth" tests="{len(cases)}" failures="{failures}" skipped="{skipped}">\n  '
         + "\n  ".join(cases)
         + "\n</testsuite>\n"
     )
@@ -239,20 +326,35 @@ def _fmt(r: inv.InvariantResult) -> str:
 
 
 def _markdown(
-    results: dict[str, SiteResult], pair_checks: list[inv.InvariantResult], summary: dict[str, Any]
+    results: dict[str, SiteResult],
+    pair_checks: list[inv.InvariantResult],
+    summary: dict[str, Any],
+    known: dict[str, dict[str, str]],
 ) -> str:
+    verdict = {
+        "pass": "✅ all invariants hold, no regressions",
+        "known": "🟠 only known, tracked violations remain",
+        "fail": "❌ new violation or regression",
+    }[summary["status"]]
     lines = [
         "### Earth Truth",
         "",
-        f"{summary['sites']} reference scenes · invariant failures: **{summary['invariant_failures']}** · "
+        f"**{verdict}**",
+        "",
+        f"{summary['sites']} reference scenes · invariant failures: **{summary['invariant_failures']}** "
+        f"(new **{len(summary['new_violations'])}**, known **{len(summary['known_violations'])}**) · "
         f"sites with regressions: **{summary['sites_with_regressions']}**",
         "",
         "| Site | Baseline | Score | Level | Water | Dark-water NIR p10 | Invariants | Regression |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for sid, res in results.items():
-        bad = [r.name for r in res.invariants if not r.passed]
-        inv_cell = "✅" if not bad else "❌ " + ", ".join(bad)
+        bad = [
+            ("🟠 " if violation_key(sid, r.name) in known else "❌ ") + r.name
+            for r in res.invariants
+            if not r.passed
+        ]
+        inv_cell = "✅" if not bad else ", ".join(bad)
         reg_cell = "✅" if not res.regressions else "⚠️ " + "; ".join(res.regressions)
         nir = "—" if math.isnan(res.water_p10_nir) else f"{res.water_p10_nir:.3f}"
         lines.append(
@@ -260,15 +362,26 @@ def _markdown(
             f"{inv_cell} | {reg_cell} |"
         )
     for r in pair_checks:
+        mark = (
+            "✅"
+            if r.passed
+            else ("🟠" if violation_key("cross_baseline", r.name) in known else "❌")
+        )
         lines.append("")
-        lines.append(f"Cross-baseline check `{r.name}`: {'✅' if r.passed else '❌'} {_fmt(r)}")
-    lines.append("")
+        lines.append(f"Cross-baseline check `{r.name}`: {mark} {_fmt(r)}")
+    if summary["resolved_known_violations"]:
+        lines += [
+            "",
+            "**Now passing — remove from `truth/known_violations.json` (governed, human sign-off):** "
+            + ", ".join(f"`{k}`" for k in summary["resolved_known_violations"]),
+        ]
+    lines += ["", "🟠 known and tracked in `truth/known_violations.json` · ❌ new", ""]
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.science.earth_truth")
-    parser.add_argument("command", choices=["check", "baseline"])
+    parser.add_argument("command", choices=["check", "baseline", "known"])
     parser.add_argument("--report-dir", type=Path, default=Path("reports/earth-truth"))
     args = parser.parse_args(argv)
 
@@ -285,11 +398,22 @@ def main(argv: list[str] | None = None) -> int:
         EXPECTATIONS_FILE.write_text(json.dumps(expectations, indent=2, sort_keys=True) + "\n")
         print(f"wrote {EXPECTATIONS_FILE} for {len(results)} sites")
         return 0
+    if args.command == "known":
+        current = load_known_violations()
+        failing = failing_keys(results, pair_checks)
+        violations = {
+            key: current.get(key, {"reason": "", "tracking": ""}) for key in sorted(failing)
+        }
+        KNOWN_VIOLATIONS_FILE.write_text(
+            json.dumps({"violations": violations}, indent=2, ensure_ascii=False) + "\n"
+        )
+        print(f"wrote {KNOWN_VIOLATIONS_FILE} with {len(violations)} known violations")
+        return 0
     for sid, res in results.items():
         res.regressions = compare(res, expectations["sites"].get(sid), tol)
-    report = write_reports(results, pair_checks, args.report_dir)
+    report = write_reports(results, pair_checks, args.report_dir, load_known_violations())
     print((args.report_dir / "summary.md").read_text())
-    return 0 if report["summary"]["passed"] else 1
+    return report["summary"]["exit_code"]
 
 
 if __name__ == "__main__":  # pragma: no cover
