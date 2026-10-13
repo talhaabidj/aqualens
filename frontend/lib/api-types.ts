@@ -14,6 +14,22 @@ export type GeoJSONPolygon = {
   coordinates: number[][][];
 };
 
+/** Water outline snapped from a tap (JRC Global Surface Water). Holes are islands. */
+export type SurfaceWaterSnap = {
+  geometry: GeoJSONPolygon;
+  area_km2: number;
+  /** Share of the outline's water that is water >= 90 % of the time (0-1). */
+  permanent_fraction: number;
+  /** Tap-to-water distance in metres; 0 when the tap is on water. */
+  distance_m: number;
+  /** True when a large lake was clipped to a monitorable square. */
+  clipped: boolean;
+  eroded: boolean;
+  threshold: number;
+  source_items: string[];
+  attribution: string;
+};
+
 export type GeoJSONPoint = {
   type: "Point";
   coordinates: [number, number];
@@ -228,6 +244,16 @@ export type AOIType = "water" | "mixed" | "land";
  */
 export type CitizenSummaryTone = "safe" | "caution" | "avoid" | "not_water" | "unknown";
 
+export type ActivityVerdict = "ok" | "care" | "avoid" | "treat";
+
+/** What a reading means for one everyday use of the water (swim, pets, fish, drink). */
+export type CitizenActivity = {
+  key: "swim" | "pets" | "fish" | "drink";
+  label: string;
+  verdict: ActivityVerdict;
+  text: string;
+};
+
 export type CitizenSummary = {
   tone: CitizenSummaryTone;
   headline: string;
@@ -240,6 +266,8 @@ export type CitizenSummary = {
     uri: string;
     published_at: string | null;
   }>;
+  /** Absent on summaries stored before activities existed. */
+  activities?: CitizenActivity[];
 };
 
 export type MonitoringSessionDetail = {
