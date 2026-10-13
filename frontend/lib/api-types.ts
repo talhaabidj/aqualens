@@ -52,12 +52,7 @@ export type WaterBodyBulkDeleteResult = {
   deleted_count: number;
 };
 
-export type SessionStatus =
-  | "pending"
-  | "processing"
-  | "awaiting_evidence"
-  | "complete"
-  | "failed";
+export type SessionStatus = "pending" | "processing" | "awaiting_evidence" | "complete" | "failed";
 
 export type IndexName = "NDWI" | "MNDWI" | "NDTI" | "NDCI" | "NDVI" | "WRI";
 
@@ -324,4 +319,60 @@ export type Restatement = {
   release_url: string | null;
   scene_id: string | null;
   created_at: ISODateTime;
+};
+
+// --- Public verification (/verified) ------------------------------------------------------
+
+export type InvariantCheck = {
+  name: string;
+  passed: boolean;
+  value: number | null;
+  threshold: number | null;
+  detail: string;
+  /** Failing, but listed in the governed known-violations file with a reason. */
+  known: boolean;
+  reason: string | null;
+};
+
+export type ReferenceSite = {
+  id: string;
+  name: string;
+  kind: string;
+  lon: number;
+  lat: number;
+  item_id: string;
+  processing_baseline: string | null;
+  score: number | null;
+  level: string;
+  water_fraction: number | null;
+  invariants: InvariantCheck[];
+  regressions: string[];
+};
+
+export type EarthTruthStatus = "pass" | "known" | "fail";
+
+export type EarthTruthRun = {
+  status: EarthTruthStatus;
+  checked_at: ISODateTime;
+  runtime_ms: number;
+  summary: {
+    sites: number;
+    invariant_failures: number;
+    new_violations: string[];
+    known_violations: string[];
+    resolved_known_violations: string[];
+    sites_with_regressions: number;
+    status: EarthTruthStatus;
+    exit_code: number;
+    passed: boolean;
+  };
+  sites: ReferenceSite[];
+  cross_baseline: InvariantCheck[];
+};
+
+export type VerifiedReport = {
+  build: { version: string; revision: string | null; science_version: string };
+  earth_truth: EarthTruthRun;
+  restatements: { total: number; latest: Restatement[] };
+  sources: { name: string; role: string; licence: string; url: string }[];
 };

@@ -14,12 +14,7 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
@@ -84,6 +79,7 @@ export function CommandMenu() {
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Learn">
+              <CommandItem onSelect={() => go("/verified")}>Verified science</CommandItem>
               <CommandItem onSelect={() => go("/methodology")}>Methodology</CommandItem>
               <CommandItem onSelect={() => go("/limitations")}>Limitations</CommandItem>
               <CommandItem onSelect={() => go("/about")}>About</CommandItem>

@@ -1,0 +1,36 @@
+"""The public /verified endpoint: this build's Earth Truth result on the bundled scenes."""
+
+from __future__ import annotations
+
+import json
+
+from app.science import version as science_version
+from app.services import verification
+
+
+def test_snapshot_runs_the_harness_on_every_reference_scene():
+    snap = verification.earth_truth_snapshot()
+    assert len(snap["sites"]) == 14
+    assert snap["status"] in {"pass", "known", "fail"}
+    json.dumps(snap, allow_nan=False)  # skipped checks (NaN) are serialised as null
+    known = [i for s in snap["sites"] for i in s["invariants"] if i["known"]]
+    assert all(not i["passed"] and i["reason"] for i in known)
+    assert snap["summary"]["new_violations"] == []
+
+
+def test_api_reports_build_truth_restatements_and_sources(client):
+    body = client.get("/api/v1/verified").json()
+    assert body["build"]["science_version"] == science_version.SCIENCE_VERSION
+    assert body["earth_truth"]["summary"]["sites"] == 14
+    assert body["restatements"] == {"total": 0, "latest": []}
+    names = {s["name"] for s in body["sources"]}
+    assert "Copernicus Sentinel-2 L2A" in names
+    site = body["earth_truth"]["sites"][0]
+    assert {"lon", "lat", "item_id", "invariants", "processing_baseline"} <= site.keys()
+
+
+def test_build_info_prefers_deploy_metadata(monkeypatch):
+    monkeypatch.setenv("AQUALENS_VERSION", "1.1.0")
+    monkeypatch.setenv("AQUALENS_REVISION", "abc1234")
+    info = verification.build_info()
+    assert info["version"] == "1.1.0" and info["revision"] == "abc1234"

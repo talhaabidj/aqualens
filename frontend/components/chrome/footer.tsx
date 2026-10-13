@@ -8,6 +8,7 @@ const COLUMNS = [
     links: [
       { href: "/monitor", label: "Start a session" },
       { href: "/dashboard", label: "Open the app" },
+      { href: "/verified", label: "Verified science" },
       { href: "/methodology", label: "Methodology" },
       { href: "/changelog", label: "Changelog" },
     ],
@@ -23,7 +24,10 @@ const COLUMNS = [
   {
     title: "Data",
     links: [
-      { href: "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a", label: "Sentinel-2 L2A" },
+      {
+        href: "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a",
+        label: "Sentinel-2 L2A",
+      },
       { href: "https://openfreemap.org", label: "OpenFreeMap" },
       { href: "https://maplibre.org", label: "MapLibre" },
     ],
@@ -38,8 +42,8 @@ export function Footer() {
           <div className="space-y-3">
             <Logo />
             <p className="max-w-sm text-sm text-muted-foreground">
-              AquaLens is an autonomous freshwater monitoring agent. It produces advisory
-              risk indicators, not certified water-safety results.
+              AquaLens is an autonomous freshwater monitoring agent. It produces advisory risk
+              indicators, not certified water-safety results.
             </p>
             <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
               © {new Date().getFullYear()} Talha Abid · MIT License
@@ -68,9 +72,8 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
-          Sentinel-2 imagery © European Union, contains modified Copernicus Sentinel data
-          accessed via the Microsoft Planetary Computer. Base map © OpenStreetMap
-          contributors, ODbL 1.0.
+          Sentinel-2 imagery © European Union, contains modified Copernicus Sentinel data accessed
+          via the Microsoft Planetary Computer. Base map © OpenStreetMap contributors, ODbL 1.0.
         </div>
       </div>
     </footer>
