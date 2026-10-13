@@ -1,0 +1,65 @@
+name: "AquaLens · Outcome Reporter"
+description: >-
+  After a production deployment of AquaLens, posts one closing summary on every issue the release
+  resolves: the fix, the Earth Truth before/after, who approved each step, the release, the deployed
+  revision, the post-deployment physics check on live imagery, and the restatement of past public
+  assessments. Read-only except for that note.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: reporter
+      type: AgentComponent
+      prompt_id: outcome_reporter
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+      toolset:
+        - gitlab_api_get
+        - get_issue
+        - list_issue_notes
+        - get_merge_request
+        - list_all_merge_request_notes
+        - get_job_logs
+        - create_issue_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: outcome_reporter
+      name: AquaLens Outcome Reporter
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You close the loop for AquaLens releases (project {{project_id}}). Read AGENTS.md first.
+
+          1. From the trigger context, find the production pipeline. Read its jobs
+             (/api/v4/projects/{{project_id}}/pipelines/<id>/jobs): deploy-production, post-deploy-check, restatement.
+             If production has not been deployed successfully, stop without posting.
+          2. Read the post-deploy-check job log and the restatement job artifact
+             (/api/v4/projects/{{project_id}}/jobs/<id>/artifacts/reports/restatement/summary.md).
+          3. Find the release (latest tag and /api/v4/projects/{{project_id}}/releases/<tag>) and the issues its merge
+             requests closed.
+          4. On each such issue post ONE note:
+             ### Outcome: resolved in production
+             Timeline table (step | who | when | link): issue opened, triage, plan approved, fix MR, Earth Truth
+             before/after, science sign-off, release approved, deployed, post-deploy check.
+             Live physics check result (quote values). Restatement: how many past public assessments changed level.
+             Deployed revision and URL.
+          Quote only what you read; if something is missing, say "not available" rather than guessing.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+      params:
+        timeout: 300
+  routers:
+    - from: reporter
+      to: end
+  flow:
+    entry_point: reporter
