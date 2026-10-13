@@ -10,6 +10,7 @@ import type {
   MonitoringSessionDetail,
   MonitoringSessionListItem,
   SessionCreatePayload,
+  SessionDrivers,
   SpectralIndex,
   SurfaceWaterSnap,
   RiskAssessment,
@@ -128,5 +129,6 @@ export const api = {
       `/api/v1/surface-water/snap?lon=${lng.toFixed(5)}&lat=${lat.toFixed(5)}`,
       { allow404: true, signal: init?.signal },
     ),
+  getDrivers: (id: UUID) => request<SessionDrivers>(`/api/v1/sessions/${id}/drivers`),
   reportUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/sessions/${id}/report`,
 };

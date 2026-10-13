@@ -313,3 +313,29 @@ export type SessionCreatePayload = {
 export type BackendErrorBody = {
   detail: string | Array<{ loc: (string | number)[]; msg: string; type: string }>;
 };
+
+// --- Physical drivers around an assessment -----------------------------------------------
+
+export type SessionDrivers = {
+  reference_date: string;
+  rainfall: {
+    end: string;
+    daily: { day: string; mm: number | null }[];
+    total_mm: number;
+    days_with_data: number;
+    source: string;
+  } | null;
+  water_temperature: {
+    celsius: number;
+    celsius_p10: number;
+    celsius_p90: number;
+    pixels: number;
+    scene_id: string;
+    platform: string;
+    acquired: string;
+    days_from_scene: number;
+    source: string;
+  } | null;
+  notes: { driver: "rainfall" | "temperature"; level: "info" | "watch"; text: string }[];
+  unavailable: Record<string, string>;
+};
