@@ -15,6 +15,7 @@ import type {
   SurfaceWaterSnap,
   RiskAssessment,
   UUID,
+  VerifiedReport,
   WaterBody,
   WaterBodyCreate,
   WaterBodyUpdate,
@@ -123,6 +124,7 @@ export const api = {
   },
   listEvidence: (id: UUID) => request<FieldEvidence[]>(`/api/v1/sessions/${id}/evidence`),
 
+  getVerified: () => request<VerifiedReport>("/api/v1/verified"),
   /** Outline of the water body under (or within 1 km of) a point; null when there is none. */
   snapToWater: (lng: number, lat: number, init?: { signal?: AbortSignal }) =>
     request<SurfaceWaterSnap | null>(

@@ -1,0 +1,133 @@
+"""What the running service proves about its own science (the public ``/verified`` page).
+
+On first use the API runs the Earth Truth harness (:mod:`app.science.earth_truth`) against the
+reference scenes bundled with the build: the *production* conversion, indices and risk model on
+real Sentinel-2 cuts, checked against physics invariants, the approved expectations and the
+governed known-violations list. No network, a few milliseconds per scene, deterministic for a
+given build, so the result is computed once per process.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import time
+from datetime import UTC, datetime
+from functools import lru_cache
+from typing import Any
+
+from app import __version__
+from app.science import earth_truth as et
+from app.science import version as science_version
+
+# Every external input the public result depends on, with its licence (shown on the page).
+DATA_SOURCES: tuple[dict[str, str], ...] = (
+    {
+        "name": "Copernicus Sentinel-2 L2A",
+        "role": "Surface reflectance for every assessment (10-20 m, ~5-day revisit)",
+        "licence": "Copernicus free, full and open data policy",
+        "url": "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a",
+    },
+    {
+        "name": "JRC Global Surface Water v1.3",
+        "role": "Water outlines when you tap a lake (1984-2020 Landsat water occurrence)",
+        "licence": "Copernicus programme, free of charge without restriction (Pekel et al., 2016)",
+        "url": "https://planetarycomputer.microsoft.com/dataset/jrc-gsw",
+    },
+    {
+        "name": "Microsoft Planetary Computer",
+        "role": "STAC catalogue and cloud-optimised access to the data above",
+        "licence": "Per-dataset licences; no API key required",
+        "url": "https://planetarycomputer.microsoft.com/",
+    },
+    {
+        "name": "OpenStreetMap via OpenFreeMap",
+        "role": "Street base map and labels",
+        "licence": "ODbL 1.0",
+        "url": "https://openfreemap.org/",
+    },
+    {
+        "name": "Sentinel-2 cloudless 2016 by EOX",
+        "role": "Satellite base map",
+        "licence": "CC BY 4.0",
+        "url": "https://s2maps.eu/",
+    },
+)
+
+
+def _clean(value: Any) -> Any:
+    """JSON-safe copy: NaN (skipped checks) becomes None."""
+    if isinstance(value, float):
+        return None if math.isnan(value) else value
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_clean(v) for v in value]
+    return value
+
+
+@lru_cache(maxsize=1)
+def earth_truth_snapshot() -> dict[str, Any]:
+    """Run Earth Truth on the bundled reference scenes; cached for the process lifetime."""
+    started = time.perf_counter()
+    results, pair_checks = et.run()
+    expectations = et.load_expectations()
+    tolerance = {**et.DEFAULT_TOLERANCE, **expectations.get("tolerance", {})}
+    for sid, res in results.items():
+        res.regressions = et.compare(res, expectations["sites"].get(sid), tolerance)
+    known = et.load_known_violations()
+    report = et.build_report(results, pair_checks, known)
+    runtime_ms = (time.perf_counter() - started) * 1000
+
+    sites = []
+    for sid, res in results.items():
+        outputs = res.outputs()
+        sites.append(
+            {
+                "id": sid,
+                "name": res.site.name,
+                "kind": res.site.kind,
+                "lon": res.site.lon,
+                "lat": res.site.lat,
+                "item_id": res.item_id,
+                "processing_baseline": res.baseline,
+                "score": outputs["score"],
+                "level": outputs["level"],
+                "water_fraction": outputs["water_fraction"],
+                "invariants": [
+                    {
+                        **r.as_dict(),
+                        "known": et.violation_key(sid, r.name) in known,
+                        "reason": known.get(et.violation_key(sid, r.name), {}).get("reason"),
+                    }
+                    for r in res.invariants
+                ],
+                "regressions": res.regressions,
+            }
+        )
+    cross = [
+        {
+            **r.as_dict(),
+            "known": et.violation_key("cross_baseline", r.name) in known,
+            "reason": known.get(et.violation_key("cross_baseline", r.name), {}).get("reason"),
+        }
+        for r in pair_checks
+    ]
+    return _clean(
+        {
+            "status": report["summary"]["status"],
+            "checked_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "runtime_ms": round(runtime_ms, 1),
+            "summary": report["summary"],
+            "sites": sites,
+            "cross_baseline": cross,
+        }
+    )
+
+
+def build_info() -> dict[str, str | None]:
+    return {
+        "version": os.environ.get("AQUALENS_VERSION") or __version__,
+        "revision": os.environ.get("AQUALENS_REVISION") or None,
+        "science_version": science_version.SCIENCE_VERSION,
+    }

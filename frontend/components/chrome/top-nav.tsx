@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/chrome/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
+  { href: "/verified", label: "Verified" },
   { href: "/methodology", label: "Methodology" },
   { href: "/limitations", label: "Limitations" },
   { href: "/changelog", label: "Changelog" },

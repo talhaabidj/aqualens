@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 
 const ROUTES = [
   "",
+  "/verified",
   "/methodology",
   "/limitations",
   "/about",
