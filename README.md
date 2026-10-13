@@ -283,7 +283,10 @@ Optional but recommended:
 docker compose up --build
 ```
 
-Frontend at <http://localhost:3000>, backend at <http://localhost:8000>, Postgres + PostGIS as a sidecar.
+Frontend at <http://localhost:3000>, backend at <http://localhost:8000>. The stack is built from the
+production images: PostgreSQL 16 + PostGIS + pgvector, a one-shot `migrate` job, then the API and the
+web app, each non-root on a read-only filesystem. Both Dockerfiles are multi-stage and build natively
+on amd64 and arm64; `docker build --target test backend` runs the backend suite inside the image that ships.
 
 ### 3. Run without Docker
 
@@ -511,7 +514,7 @@ CI runs every gate plus the WeasyPrint smoke test on each PR.
 |---|---|---|
 | Backend | Render (Docker) | Blueprint in [`infrastructure/render.yaml`](infrastructure/render.yaml). |
 | Frontend | Vercel | Config in [`infrastructure/vercel.json`](infrastructure/vercel.json). |
-| Database | Postgres 16 + PostGIS + pgvector | Pinned in `docker-compose.yml` for local; managed Postgres in production. |
+| Database | Postgres 16 + PostGIS + pgvector | [`deploy/db/Dockerfile`](deploy/db/Dockerfile) for local; managed Postgres in production. |
 
 Walkthrough: [`infrastructure/deployment.md`](infrastructure/deployment.md).
 
