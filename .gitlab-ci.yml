@@ -22,6 +22,7 @@ stages:
   - verify
   - release
   - monitor
+  - report
 
 include:
   - remote: https://raw.githubusercontent.com/green-coding-solutions/eco-ci-energy-estimation/v5.3.0/eco-ci-gitlab.yml
@@ -66,11 +67,13 @@ variables:
   after_script:
     - !reference [.get_measurement, script]
     - !reference [.display_results, script]
+    - mkdir -p eco && cp eco-ci-output.txt "eco/${CI_JOB_NAME}.output.txt" && cp metrics.txt "eco/${CI_JOB_NAME}.metrics.txt"
   artifacts:
     when: always
     paths:
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
+    reports:
+      metrics: metrics.txt
     expire_in: 90 days
 
 backend:
@@ -93,9 +96,9 @@ backend:
     when: always
     reports:
       junit: reports/backend-junit.xml
+      metrics: metrics.txt
     paths:
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
 
 frontend:
   extends: [.eco_ci, .pnpm_cache]
@@ -135,10 +138,10 @@ earth-truth:
     when: always
     reports:
       junit: reports/earth-truth/junit.xml
+      metrics: metrics.txt
     paths:
       - reports/earth-truth/
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
 
 e2e:
   extends: [.eco_ci]
@@ -242,7 +245,31 @@ upstream-watch:
       python -m app.science.upstream_watch --days 30 --report-dir ../reports/upstream-watch $FILE_ISSUE
   artifacts:
     when: always
+    reports:
+      metrics: metrics.txt
     paths:
       - reports/upstream-watch/
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
+
+# ---------------------------------------------------------------- Sustainability report
+# Aggregates every job's Eco CI measurement into SCI per pipeline run (ISO/IEC 21031:2024) and publishes
+# it as a GitLab metrics report, so each merge request shows its energy/carbon change against main.
+green-report:
+  stage: report
+  image: $PYTHON_IMAGE
+  when: always
+  needs:
+    - { job: backend, optional: true }
+    - { job: frontend, optional: true }
+    - { job: earth-truth, optional: true }
+    - { job: e2e, optional: true }
+    - { job: upstream-watch, optional: true }
+  script:
+    - python ci/green_report.py --eco-dir eco --out reports/green
+  artifacts:
+    when: always
+    reports:
+      metrics: reports/green/metrics.txt
+    paths:
+      - reports/green/
+    expire_in: 1 year
