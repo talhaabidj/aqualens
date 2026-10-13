@@ -11,6 +11,7 @@ import { DownloadReportButton } from "@/components/report/download-button";
 import { AOIBanner, AOITypeBadge } from "@/components/session/aoi-banner";
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
+import { DriversCard } from "@/components/session/drivers-card";
 import { IndexGrid } from "@/components/session/index-grid";
 import { IndexTable } from "@/components/session/index-table";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
@@ -155,6 +156,11 @@ export default function SessionDetailPage() {
               {data.risk ? (
                 <FadeIn>
                   <RiskCard risk={data.risk} />
+                </FadeIn>
+              ) : null}
+              {aoiIsWater && data.scene_id ? (
+                <FadeIn>
+                  <DriversCard sessionId={data.id} />
                 </FadeIn>
               ) : null}
               {data.citizen_summary ? (
