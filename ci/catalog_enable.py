@@ -11,7 +11,8 @@ are passed in the *create* call, so this script:
 3. creates it with the wanted trigger types if missing, or recreates it if its trigger types differ;
 4. otherwise pins it to the version catalog-sync just released.
 
-Usage:  python ci/catalog_enable.py [--plan]      env: GITLAB_TOKEN, CI_API_V4_URL, CI_PROJECT_ID
+Usage:  python ci/catalog_enable.py [--plan] [--project-id ID]
+Auth:   GITLAB_TOKEN (CI) or the local ``glab`` login (see ci/gitlab_gql.py).
 ``--plan`` prints the actions without calling the API (used by the unit tests).
 """
 
@@ -22,11 +23,12 @@ import json
 import os
 import sys
 import tomllib
-import urllib.request
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gitlab_gql import Gql, default_transport  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPPING = ROOT / ".ai-catalog-mapping.json"
@@ -45,8 +47,6 @@ EVENT_TYPE_IDS = {
     "commit_to_default_branch": 8,
     "scheduled": 9,
 }
-
-Gql = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,26 +96,6 @@ def plan(mapping: dict, triggers: dict, existing: dict[str, dict[str, Any] | Non
         kind = "pin" if (trigger and have_ids == want_ids) else "recreate"
         actions.append(Action(kind, file, item, version, want))
     return actions
-
-
-def make_gql(api_v4: str, token: str) -> Gql:  # pragma: no cover - network
-    endpoint = api_v4.removesuffix("/api/v4").rstrip("/") + "/api/graphql"
-
-    def gql(query: str, variables: dict[str, Any]) -> dict[str, Any]:
-        body = json.dumps({"query": query, "variables": variables}).encode()
-        req = urllib.request.Request(
-            endpoint,
-            data=body,
-            method="POST",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            payload = json.loads(resp.read())
-        if payload.get("errors"):
-            raise RuntimeError(json.dumps(payload["errors"])[:500])
-        return payload["data"]
-
-    return gql
 
 
 Q_CONSUMER = """query($id: AiCatalogItemID!, $p: ProjectID!) {
@@ -169,16 +149,15 @@ def _check(result: dict[str, Any]) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", action="store_true", help="print actions, call nothing")
+    parser.add_argument("--project-id", help="defaults to CI_PROJECT_ID")
     args = parser.parse_args(argv)
     mapping, triggers = load_plan_inputs()
     if args.plan:
         for a in plan(mapping, triggers, {}):
             print(a)
         return 0
-    project_id = os.environ["CI_PROJECT_ID"]
-    gql = make_gql(
-        os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4"), os.environ["GITLAB_TOKEN"]
-    )
+    project_id = args.project_id or os.environ["CI_PROJECT_ID"]
+    gql = default_transport()
     existing = {}
     for entry in mapping.get("flows", {}).values():
         data = gql(

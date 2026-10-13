@@ -185,6 +185,8 @@ e2e:
     - pnpm config set store-dir "$CI_PROJECT_DIR/.cache/pnpm-store"
     - pnpm install --frozen-lockfile=false && pnpm build
     - (pnpm start &) && for i in $(seq 1 30); do curl -sf http://localhost:3000 >/dev/null && break; sleep 1; done
+    # As in the GitHub workflow: install the browser build that matches the resolved Playwright version.
+    - pnpm exec playwright install --with-deps chromium
     - pnpm exec playwright test --reporter=line
 
 # ---------------------------------------------------------------- Duo Agent Platform
