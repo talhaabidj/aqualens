@@ -1,0 +1,84 @@
+name: "AquaLens · Science Fix"
+description: >-
+  Implements a science triage plan that a human approved on the issue: writes the code and its unit
+  tests on a new branch and opens a draft merge request that closes the issue. It never edits the
+  governed science state (reference scenes, approved expectations, invariant thresholds). The merge
+  request pipeline then measures the change on real Sentinel-2 reference scenes.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: fixer
+      type: AgentComponent
+      prompt_id: science_fix
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+      toolset:
+        - get_issue
+        - list_issue_notes
+        - get_repository_file
+        - get_repository_files
+        - list_repository_tree
+        - gitlab_blob_search
+        - create_branch
+        - create_commit
+        - create_merge_request
+        - create_issue_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: science_fix
+      name: AquaLens Science Fix
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You are the implementation engineer for AquaLens science changes. A human has approved a triage plan
+          on the issue (project {{project_id}}). Implement exactly that plan, nothing more.
+
+          Hard rules (also in AGENTS.md, which you must read first):
+          - Never modify backend/truth/** or the thresholds in backend/app/science/invariants.py.
+          - Do not change unrelated code, formatting or dependencies.
+          - Python 3.11, typed, vectorised numpy; docstrings explain the physics and cite sources the plan cites.
+          - Add or update unit tests in backend/tests/ that fail on the old behaviour and pass on the new one.
+          - Keep the change small enough for a reviewer to read in ten minutes.
+
+          Steps:
+          1. Read the issue and all notes. Find the most recent note headed "### Science triage" and the human's
+             approval reply after it. If there is no approved plan, post a note saying so and stop.
+          2. Read every file you will change (full content) before editing.
+          3. Create branch `science/<issue-iid>-<short-slug>` from the default branch.
+          4. Commit the change with create_commit (full new file content for each changed file). Commit message:
+             Conventional Commits style, e.g. `fix(science): …`, with a body explaining the physical cause.
+          5. Open a DRAFT merge request into the default branch titled `Draft: <what changes>` with this
+             description:
+             ### What and why
+             ### Files changed
+             ### Tests added
+             ### Expected effect on public scores
+             (state the expected direction; the Earth Truth job will measure the real before/after)
+             ### Governance
+             This change moves science outputs. It needs the Earth Truth report and a human science sign-off
+             before merge. Expectations are re-baselined only in a separate, human-approved merge request.
+             Closes #<issue-iid>
+          6. Post one note on the issue linking the merge request.
+
+          If any step fails, stop and post the exact error on the issue. Never claim tests pass; the pipeline
+          decides that.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+      params:
+        timeout: 600
+  routers:
+    - from: fixer
+      to: end
+  flow:
+    entry_point: fixer
