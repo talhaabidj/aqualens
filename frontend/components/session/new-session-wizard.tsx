@@ -38,10 +38,13 @@ const daysAgo = (n: number) => {
 
 export function NewSessionWizard({
   polygon,
+  polygonSource = "user_drawn",
   suggestedName,
   onSearchPick,
 }: {
   polygon: GeoJSONPolygon | null;
+  /** Provenance stored with the water body, e.g. "jrc_gsw_snap" for a traced lake outline. */
+  polygonSource?: string;
   /**
    * Name suggested by an upstream picker (e.g. the map search). Wins over
    * the centroid-derived default but never overrides something the user
@@ -97,7 +100,11 @@ export function NewSessionWizard({
   }, [polygon, suggestedName, nameEdited]);
 
   const canAdvance =
-    step === 1 ? Boolean(polygon) && name.trim().length > 0 : step === 2 ? startDate <= endDate : true;
+    step === 1
+      ? Boolean(polygon) && name.trim().length > 0
+      : step === 2
+        ? startDate <= endDate
+        : true;
 
   const submit = async () => {
     if (!polygon) return;
@@ -106,7 +113,7 @@ export function NewSessionWizard({
         new_water_body: {
           name: name.trim(),
           geometry: polygon,
-          source: "user_drawn",
+          source: polygonSource,
         },
         start_date: startDate,
         end_date: endDate,
@@ -138,10 +145,7 @@ export function NewSessionWizard({
                 )}
               />
               <span
-                className={cn(
-                  "text-xs",
-                  step === s ? "text-foreground" : "text-muted-foreground",
-                )}
+                className={cn("text-xs", step === s ? "text-foreground" : "text-muted-foreground")}
               >
                 {STEPS[s].label}
               </span>
@@ -157,8 +161,8 @@ export function NewSessionWizard({
               <Label>Find a water body</Label>
               <MapSearch onPick={(pick) => onSearchPick?.(pick)} />
               <p className="text-2xs text-muted-foreground">
-                Search by name, paste decimal coordinates, or click anywhere on the
-                map to drop a pin.
+                Search by name, paste decimal coordinates, or click anywhere on the map to drop a
+                pin.
               </p>
             </div>
             <div className="space-y-2">
@@ -206,9 +210,7 @@ export function NewSessionWizard({
               {polygon ? (
                 <div className="rounded-md border border-border bg-surface-1 p-3 text-sm">
                   <p className="font-medium">Captured from the map</p>
-                  <p className="text-muted-foreground">
-                    Estimated area · {formatArea(area)}
-                  </p>
+                  <p className="text-muted-foreground">Estimated area · {formatArea(area)}</p>
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed border-border bg-surface-1 p-3 text-sm text-muted-foreground">
@@ -247,9 +249,7 @@ export function NewSessionWizard({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Maximum cloud cover</Label>
-                <span className="font-mono text-xs text-muted-foreground">
-                  &lt; {cloud}%
-                </span>
+                <span className="font-mono text-xs text-muted-foreground">&lt; {cloud}%</span>
               </div>
               <Slider
                 min={0}
@@ -306,7 +306,7 @@ export function NewSessionWizard({
               type="button"
               disabled={createSession.isPending || !polygon}
               onClick={submit}
-              className="group relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-aqua-500/40 bg-gradient-to-r from-aqua-500/15 via-aqua-500/8 to-transparent px-3 py-2.5 text-left text-sm font-medium shadow-elev-2 transition-[transform,box-shadow,border-color] duration-200 ease-brand hover:-translate-y-0.5 hover:border-aqua-500/60 hover:shadow-elev-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-elev-2"
+              className="via-aqua-500/8 group relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-aqua-500/40 bg-gradient-to-r from-aqua-500/15 to-transparent px-3 py-2.5 text-left text-sm font-medium shadow-elev-2 transition-[transform,box-shadow,border-color] duration-200 ease-brand hover:-translate-y-0.5 hover:border-aqua-500/60 hover:shadow-elev-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-elev-2"
             >
               <span className="flex size-9 shrink-0 items-center justify-center">
                 {createSession.isPending ? (
@@ -321,7 +321,7 @@ export function NewSessionWizard({
                   Sentinel-2 → indices → risk
                 </span>
               </span>
-              <ArrowUpRight className="size-4 shrink-0 text-aqua-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ArrowUpRight className="size-4 shrink-0 text-aqua-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </button>
             <Button
               variant="outline"
@@ -343,9 +343,7 @@ export function NewSessionWizard({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <dt className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );
