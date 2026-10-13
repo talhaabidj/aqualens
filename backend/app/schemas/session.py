@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.models.session import AOIType, SessionStatus
 from app.schemas.evidence import EvidenceRead
 from app.schemas.indices import SpectralIndexRead
+from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
 from app.schemas.water_body import GeoJSONPolygon, WaterBodyRead
 
@@ -120,5 +121,7 @@ class SessionDetailRead(BaseModel):
     # (see app/services/citizen_summary.py).
     citizen_summary: CitizenSummaryRead | None = None
     report_id: UUID | None = None
+    # Corrections of this assessment after science changes, newest first.
+    restatements: list[RestatementRead] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime

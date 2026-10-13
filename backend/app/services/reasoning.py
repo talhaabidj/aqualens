@@ -249,6 +249,20 @@ _CREDENTIAL_SIGNALS = (
 )
 
 
+def deterministic_bundle(
+    score: RiskScore,
+    indices: Iterable[IndexAggregate],
+    *,
+    aoi_type: str | None = None,
+) -> ReasoningBundle:
+    """Public name for the deterministic narrator (no language model).
+
+    Used when text must follow the numbers exactly, e.g. when past assessments
+    are restated after a science change.
+    """
+    return _fake_bundle(score, indices, aoi_type=aoi_type)
+
+
 def _looks_like_quota_error(exc: BaseException) -> bool:
     text = str(exc)
     return any(signal in text for signal in _QUOTA_SIGNALS)

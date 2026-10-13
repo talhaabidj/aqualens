@@ -1,0 +1,27 @@
+"""The version of AquaLens's public science.
+
+Every risk assessment records the science version that produced it. Bump this
+only in a merge request that a human science reviewer approves, together with
+re-baselined Earth Truth expectations (Semantic Versioning: MINOR when public
+scores move, PATCH when outputs are unchanged, MAJOR when the score's meaning
+changes). Past assessments made with an older version are restated by
+:mod:`app.services.restatement`.
+
+History:
+    1.0.0  May 2026 release (lablab TechEx). Reflectance = DN / 10000.
+"""
+
+from __future__ import annotations
+
+SCIENCE_VERSION = "1.0.0"
+
+
+def parse(version: str) -> tuple[int, int, int]:
+    """``"1.2.3"`` → ``(1, 2, 3)``; raises ``ValueError`` on anything else."""
+    major, minor, patch = (int(p) for p in version.split("."))
+    return major, minor, patch
+
+
+def is_older(version: str | None, than: str = SCIENCE_VERSION) -> bool:
+    """True when ``version`` predates ``than`` (missing versions count as 1.0.0)."""
+    return parse(version or "1.0.0") < parse(than)
