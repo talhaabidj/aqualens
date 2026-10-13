@@ -71,7 +71,7 @@ def fake_gemini(monkeypatch) -> Iterator[_GeminiQueues]:
             return queues.responses.pop(0)
 
     class _FakeClient:
-        def __init__(self, api_key: str) -> None:
+        def __init__(self, api_key: str, **_: object) -> None:
             self.models = _FakeModels()
 
     fake_types = SimpleNamespace(

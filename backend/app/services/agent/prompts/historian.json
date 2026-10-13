@@ -44,7 +44,7 @@
       "get_session_history": "Returns prior completed sessions for this water body, newest first, joined with their risk row and aggregated indices.",
       "compute_trend": "Linear regression slope per day for a chosen metric (NDWI/MNDWI/NDTI/NDCI/NDVI/WRI/risk_score) over a list of sessions you already pulled.",
       "recall_persistent_notes": "Returns the most recent active notes you (or prior Historian runs) have written for this water body, optionally filtered by kind.",
-      "semantic_recall_notes": "Embeds a free-text query with text-embedding-004 and returns the most semantically similar prior notes. Use when the recency list is too noisy.",
+      "semantic_recall_notes": "Embeds a free-text query with gemini-embedding-2 and returns the most semantically similar prior notes. Use when the recency list is too noisy.",
       "write_persistent_note": "Persist one short observation (≤500 chars) so the next Historian run for this water body sees it. Use sparingly — only when the observation is non-obvious and would not be re-derived from the indices."
     },
     "gemini_native_tools": {

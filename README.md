@@ -49,7 +49,7 @@ Every session is captured end-to-end:
 
 - Spectral indices and the risk row land in Postgres.
 - Each agent's tool calls, arguments, results, latency, and tokens land in `agent_traces` (JSONB).
-- Cross-session notes the Historian distills land in `agent_memory` with text-embedding-004 vectors and a pgvector HNSW index, so future runs over the same water body recall semantically related context.
+- Cross-session notes the Historian distills land in `agent_memory` with gemini-embedding-2 vectors (768-d) and a pgvector HNSW index, so future runs over the same water body recall semantically related context.
 
 ---
 
@@ -318,8 +318,9 @@ pnpm dev
 | `AQUALENS_AGENTIC_MODE` | `true` | Enables the Coordinator → Scout → Historian → Analyst → Reporter orchestration. When off, only Pipeline 1 + the deterministic narrator run. |
 | `AQUALENS_FAKE_GEMINI` | `0` | Skips real Gemini calls; uses the deterministic narrator and a canned citizen summary. Used by CI. |
 | `AQUALENS_AGENT_STEP_DELAY_MS` | `0` | Optional delay between agent stages for visible live-sequencing in demos. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Runtime Gemini model ID. |
-| `GEMINI_EMBED_MODEL` | `text-embedding-004` | Used by the Historian's pgvector memory. |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Model for the agents that reason (Coordinator, Analyst). |
+| `GEMINI_MODEL_LITE` | `gemini-3.5-flash-lite` | Model for Scout, Historian, Reporter and Field Liaison. |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-2` | Historian's pgvector memory (768-d). Retired ids are upgraded automatically. |
 | `REPORT_DIR` | `backend/data/reports` | Where regenerated PDFs are cached on disk. |
 | `MAX_UPLOAD_BYTES` | `8388608` (8 MB) | Field-evidence photo upload ceiling. |
 | `WATER_FRACTION_LAND_THRESHOLD` | `0.2` | Below this, the AOI is classified as land; agents are skipped. |

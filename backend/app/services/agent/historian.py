@@ -223,7 +223,7 @@ def _tool_specs(*, db: Session, water_body_id: UUID, source_session_id: UUID) ->
             name="semantic_recall_notes",
             description=(
                 "Like recall_persistent_notes but ranks by semantic similarity to a "
-                "free-text query (uses text-embedding-004)."
+                "free-text query (uses gemini-embedding-2)."
             ),
             parameters={
                 "type": "object",
