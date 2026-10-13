@@ -1,72 +1,109 @@
+# Local full stack, built from the production images:
+#
+#   db        PostgreSQL 16 + PostGIS + pgvector (same extensions as Cloud SQL)
+#   migrate   one-shot `alembic upgrade head`, the same job production runs before a rollout
+#   backend   FastAPI on :8000, starts only after migrations succeed
+#   frontend  Next.js standalone on :3000, starts once the API is healthy
+#
+#   docker compose up --build        (or scripts/run-docker.sh)
+#
+# Secrets (GOOGLE_API_KEY, ...) come from the repository-root .env, which is git-ignored.
+# Every service runs as non-root on a read-only root filesystem with all capabilities dropped;
+# ports bind to localhost only.
+
+name: aqualens
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+
+x-api-build: &api-build
+  context: ./backend
+  target: runtime
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql+psycopg://aqualens:aqualens@db:5432/aqualens
+
 services:
   db:
-    image: postgis/postgis:16-3.4
-    container_name: aqualens-db
+    build: ./deploy/db
+    image: aqualens-db:local
     restart: unless-stopped
     environment:
+      # Local-only credentials for a database that is never exposed beyond 127.0.0.1.
       POSTGRES_USER: aqualens
       POSTGRES_PASSWORD: aqualens
       POSTGRES_DB: aqualens
     volumes:
-      - aqualens_pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aqualens"]
+      test: ["CMD-SHELL", "pg_isready -U aqualens -d aqualens"]
       interval: 5s
       timeout: 5s
       retries: 10
+    shm_size: 256mb
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: aqualens-backend
+  migrate:
+    <<: *hardened
+    # Same Dockerfile target as backend (shared cached layers); untagged so the two builds
+    # never race for one image name.
+    build: *api-build
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *api-env
     depends_on:
       db:
         condition: service_healthy
+    restart: "no"
+
+  backend:
+    <<: *hardened
+    build: *api-build
+    image: aqualens-api:local
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://aqualens:aqualens@db:5432/aqualens
+      <<: *api-env
       CORS_ALLOW_ORIGINS: http://localhost:3000
-      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
-      GOOGLE_API_KEY_FALLBACK: ${GOOGLE_API_KEY_FALLBACK:-}
-      GEMINI_MODEL: gemini-2.5-flash
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       PC_STAC_URL: https://planetarycomputer.microsoft.com/api/stac/v1
-      DEFAULT_LOOKBACK_DAYS: "30"
-      MAX_CLOUD_COVER: "30"
-      UPLOAD_DIR: /app/data/uploads
-      REPORT_DIR: /app/data/reports
-      # Defaults run the real Gemini + agentic path.
       AQUALENS_FAKE_GEMINI: ${AQUALENS_FAKE_GEMINI:-0}
       AQUALENS_AGENTIC_MODE: ${AQUALENS_AGENTIC_MODE:-1}
       AQUALENS_USE_SAMPLE_PROVIDER: ${AQUALENS_USE_SAMPLE_PROVIDER:-0}
     volumes:
-      - aqualens_uploads:/app/data/uploads
-      - aqualens_reports:/app/data/reports
+      - uploads:/app/data/uploads
+      - reports:/app/data/reports
     ports:
-      - "8000:8000"
-    command: >
-      sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
-    image: node:20-alpine
-    container_name: aqualens-frontend
-    working_dir: /app
-    depends_on:
-      - backend
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
-      NEXT_PUBLIC_SITE_URL: http://localhost:3000
-    volumes:
-      - ./frontend:/app
-      - aqualens_node_modules:/app/node_modules
+    <<: *hardened
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: aqualens-web:local
+    restart: unless-stopped
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
     ports:
-      - "3000:3000"
-    command: sh -c "corepack enable && pnpm install --frozen-lockfile=false && pnpm dev"
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
-  aqualens_pgdata:
-  aqualens_uploads:
-  aqualens_reports:
-  aqualens_node_modules:
+  pgdata:
+  uploads:
+  reports:
