@@ -11,6 +11,7 @@ import type {
   MonitoringSessionListItem,
   SessionCreatePayload,
   SpectralIndex,
+  SurfaceWaterSnap,
   RiskAssessment,
   UUID,
   WaterBody,
@@ -82,8 +83,7 @@ export const api = {
   getWaterBody: (id: UUID) => request<WaterBody>(`/api/v1/water-bodies/${id}`),
   updateWaterBody: (id: UUID, payload: WaterBodyUpdate) =>
     request<WaterBody>(`/api/v1/water-bodies/${id}`, { method: "PATCH", json: payload }),
-  deleteWaterBody: (id: UUID) =>
-    request<void>(`/api/v1/water-bodies/${id}`, { method: "DELETE" }),
+  deleteWaterBody: (id: UUID) => request<void>(`/api/v1/water-bodies/${id}`, { method: "DELETE" }),
   bulkDeleteWaterBodies: (payload: WaterBodyBulkDelete) =>
     request<WaterBodyBulkDeleteResult>("/api/v1/water-bodies/bulk-delete", {
       method: "POST",
@@ -101,9 +101,7 @@ export const api = {
     if (params?.limit) search.set("limit", String(params.limit));
     if (params?.offset) search.set("offset", String(params.offset));
     const qs = search.toString();
-    return request<MonitoringSessionListItem[]>(
-      `/api/v1/sessions${qs ? `?${qs}` : ""}`,
-    );
+    return request<MonitoringSessionListItem[]>(`/api/v1/sessions${qs ? `?${qs}` : ""}`);
   },
   getSession: (id: UUID) => request<MonitoringSessionDetail>(`/api/v1/sessions/${id}`),
   getIndices: (id: UUID) => request<SpectralIndex[]>(`/api/v1/sessions/${id}/indices`),
@@ -122,8 +120,13 @@ export const api = {
       body: form,
     });
   },
-  listEvidence: (id: UUID) =>
-    request<FieldEvidence[]>(`/api/v1/sessions/${id}/evidence`),
+  listEvidence: (id: UUID) => request<FieldEvidence[]>(`/api/v1/sessions/${id}/evidence`),
 
+  /** Outline of the water body under (or within 1 km of) a point; null when there is none. */
+  snapToWater: (lng: number, lat: number, init?: { signal?: AbortSignal }) =>
+    request<SurfaceWaterSnap | null>(
+      `/api/v1/surface-water/snap?lon=${lng.toFixed(5)}&lat=${lat.toFixed(5)}`,
+      { allow404: true, signal: init?.signal },
+    ),
   reportUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/sessions/${id}/report`,
 };

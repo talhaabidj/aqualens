@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import evidence, health, report, restatements, sessions, water_bodies
+from app.api.v1.endpoints import (
+    evidence,
+    health,
+    report,
+    restatements,
+    sessions,
+    surface_water,
+    water_bodies,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
@@ -13,3 +21,4 @@ api_router.include_router(sessions.router)
 api_router.include_router(evidence.router)
 api_router.include_router(report.router)
 api_router.include_router(restatements.router)
+api_router.include_router(surface_water.router)

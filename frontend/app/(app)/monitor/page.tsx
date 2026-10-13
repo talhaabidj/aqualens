@@ -4,13 +4,14 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 
+import { AoiStatusCard, type AoiMode } from "@/components/map/aoi-status-card";
 import { BasemapSwitcher } from "@/components/map/basemap-switcher";
 import type { Basemap } from "@/components/map/map";
 import type { MapSearchPick } from "@/components/map/map-search";
 import { NewSessionWizard } from "@/components/session/new-session-wizard";
+import { useWaterSnap } from "@/hooks/use-water-snap";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 import { polygonAreaKm2 } from "@/lib/geo";
-import { formatArea } from "@/lib/format";
 import { formatLocationLabel } from "@/lib/location";
 import { pointToBufferPolygon } from "@/lib/point";
 
@@ -22,7 +23,7 @@ const Map = dynamic(() => import("@/components/map/map").then((m) => m.Map), {
 const AOI_SOURCE_ID = "aoi-preview";
 const AOI_FILL_LAYER_ID = "aoi-preview-fill";
 const AOI_LINE_LAYER_ID = "aoi-preview-line";
-const POINT_BUFFER_KM = 1; // Radius of the auto-generated AOI around a clicked point.
+const POINT_BUFFER_KM = 1; // Half-side of the fallback square AOI around a clicked point.
 
 const PIN_SVG = `
 <svg viewBox="0 0 30 38" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -60,16 +61,25 @@ export default function MonitorPage() {
   const [point, setPoint] = useState<{ lng: number; lat: number } | null>(null);
   const [basemap, setBasemap] = useState<Basemap>("street");
   const [suggestedName, setSuggestedName] = useState<string | null>(null);
+  const [aoiMode, setAoiMode] = useState<AoiMode>("lake");
+  const snap = useWaterSnap(point);
 
   const markerRef = useRef<Marker | null>(null);
 
-  // Derive a buffered polygon from the clicked point so the wizard and
-  // the backend always work in terms of a polygon AOI.
-  const polygon = useMemo<GeoJSONPolygon | null>(
+  // The AOI is the traced lake outline when the tap lands on (or within 1 km of) mapped
+  // surface water, else a square around the pin. Either way the wizard and the
+  // backend work in terms of a polygon.
+  const square = useMemo<GeoJSONPolygon | null>(
     () => (point ? pointToBufferPolygon(point.lng, point.lat, POINT_BUFFER_KM) : null),
     [point],
   );
-  const area = useMemo(() => (polygon ? polygonAreaKm2(polygon) : 0), [polygon]);
+  const lake = snap.data ?? null;
+  const usingLake = aoiMode === "lake" && lake !== null;
+  const polygon = usingLake ? lake.geometry : square;
+  const area = useMemo(
+    () => (usingLake ? lake.area_km2 : square ? polygonAreaKm2(square) : 0),
+    [usingLake, lake, square],
+  );
   const locationLabel = useMemo(
     () =>
       point
@@ -132,6 +142,33 @@ export default function MonitorPage() {
     };
   }, [map, polygon]);
 
+  // Frame a freshly traced outline so the whole lake is visible (once per traced point).
+  const framedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!map || !point || !lake || aoiMode !== "lake") return;
+    const key = `${point.lng.toFixed(4)},${point.lat.toFixed(4)}`;
+    if (framedRef.current === key) return;
+    framedRef.current = key;
+    const ring = lake.geometry.coordinates[0] ?? [];
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity;
+    for (const [x = 0, y = 0] of ring) {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+    map.fitBounds(
+      [
+        [minX, minY],
+        [maxX, maxY],
+      ],
+      { padding: 96, maxZoom: 14, duration: 600 },
+    );
+  }, [map, point, lake, aoiMode]);
+
   // Replace the dropped pin whenever the selected point changes.
   useEffect(() => {
     if (!map) return;
@@ -162,6 +199,7 @@ export default function MonitorPage() {
     (lngLat: { lng: number; lat: number }) => {
       setPoint(lngLat);
       setSuggestedName(null);
+      setAoiMode("lake");
       // Recentre on the click so the pin is always visibly inside the viewport,
       // even if the user clicked near the edge.
       map?.easeTo({ center: [lngLat.lng, lngLat.lat], duration: 350 });
@@ -173,6 +211,7 @@ export default function MonitorPage() {
     (pick: MapSearchPick) => {
       setPoint({ lng: pick.lng, lat: pick.lat });
       setSuggestedName(pick.source === "place" ? pick.name : null);
+      setAoiMode("lake");
       map?.flyTo({
         center: [pick.lng, pick.lat],
         zoom: pick.source === "coords" ? 12 : 11,
@@ -195,29 +234,19 @@ export default function MonitorPage() {
           initialZoom={5}
         />
 
-        {/* Top-left: AOI hint or compact summary. Search lives in the
-            right rail so the map area stays uncluttered. */}
-        <div className="pointer-events-none absolute left-4 top-4 max-w-xs rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground shadow-elev-2">
-          {point === null ? (
-            <>
-              <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-                Pick a target
-              </p>
-              <p className="mt-0.5 text-foreground/85">
-                Search the rail, click the map, or paste coordinates. A {POINT_BUFFER_KM} km
-                buffer around the pin becomes your AOI.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-                AOI buffer
-              </p>
-              <p className="mt-0.5 font-mono text-foreground">{locationLabel}</p>
-              <p className="mt-0.5 font-medium">≈ {formatArea(area)}</p>
-            </>
-          )}
-        </div>
+        {/* Top-left: what the AOI is (traced lake or square) and a switch between them.
+            Search lives in the right rail so the map area stays uncluttered. */}
+        <AoiStatusCard
+          locationLabel={locationLabel}
+          bufferKm={POINT_BUFFER_KM}
+          mode={aoiMode}
+          onModeChange={setAoiMode}
+          snap={snap.data}
+          snapStatus={
+            point ? (snap.isPending ? "pending" : snap.isError ? "error" : "success") : "idle"
+          }
+          areaKm2={area}
+        />
 
         {/* Bottom-left basemap switcher. The chip stays anchored here and
             expands vertically when opened. */}
@@ -227,13 +256,18 @@ export default function MonitorPage() {
 
         <p className="sr-only" aria-live="polite">
           {point
-            ? `Point selected at ${locationLabel}. Use the Launch button in the right rail to start a session.`
+            ? snap.isPending
+              ? `Point selected at ${locationLabel}. Looking for the water body.`
+              : usingLake
+                ? `Traced the lake outline at ${locationLabel}. Use the Launch button in the right rail to start a session.`
+                : `Using a ${POINT_BUFFER_KM * 2} kilometre square at ${locationLabel}. Use the Launch button in the right rail to start a session.`
             : "Click the map to pick a target."}
         </p>
       </div>
       <aside className="flex min-h-0 flex-col bg-surface-1 lg:h-full">
         <NewSessionWizard
           polygon={polygon}
+          polygonSource={usingLake ? "jrc_gsw_snap" : "user_drawn"}
           suggestedName={suggestedName}
           onSearchPick={handleSearchPick}
         />

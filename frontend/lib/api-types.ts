@@ -14,6 +14,22 @@ export type GeoJSONPolygon = {
   coordinates: number[][][];
 };
 
+/** Water outline snapped from a tap (JRC Global Surface Water). Holes are islands. */
+export type SurfaceWaterSnap = {
+  geometry: GeoJSONPolygon;
+  area_km2: number;
+  /** Share of the outline's water that is water >= 90 % of the time (0-1). */
+  permanent_fraction: number;
+  /** Tap-to-water distance in metres; 0 when the tap is on water. */
+  distance_m: number;
+  /** True when a large lake was clipped to a monitorable square. */
+  clipped: boolean;
+  eroded: boolean;
+  threshold: number;
+  source_items: string[];
+  attribution: string;
+};
+
 export type GeoJSONPoint = {
   type: "Point";
   coordinates: [number, number];
