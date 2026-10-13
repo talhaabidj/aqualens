@@ -1,0 +1,130 @@
+"""Physics invariants: checks a code reviewer cannot fake.
+
+Unit tests prove the code does what it says. These prove the *outputs*
+still obey physics on real Sentinel-2 scenes:
+
+- Water absorbs near-infrared and short-wave infrared almost completely, so
+  the darkest decile of open-water pixels must be dark in NIR and the water
+  median must be dark in SWIR. A wrong radiometric offset, a wrong scale or
+  a mis-registered band breaks these immediately.
+- Reflectance must stay physically bounded.
+- A land control must not be classified as water.
+- The same calm site must look the same across ESA processing baselines.
+
+Thresholds are deliberately loose bounds from the remote-sensing literature
+(clear-water NIR reflectance ≈ 0.00–0.02; water SWIR ≈ 0) and are tuned
+against the reference scenes; they flag gross errors, not subtle ones.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+
+import numpy as np
+
+DARK_NIR_P10_MAX = 0.03
+WATER_SWIR_P50_MAX = 0.03
+REFLECTANCE_RANGE = (-0.05, 1.2)
+OUT_OF_RANGE_MAX_FRACTION = 0.01
+LAND_WATER_FRACTION_MAX = 0.10
+CROSS_BASELINE_NIR_P10_DELTA_MAX = 0.02
+MIN_WATER_PIXELS = 30
+
+
+@dataclass(frozen=True, slots=True)
+class InvariantResult:
+    name: str
+    passed: bool
+    value: float
+    threshold: float
+    detail: str
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+def _skip(name: str, detail: str) -> InvariantResult:
+    return InvariantResult(
+        name=name,
+        passed=True,
+        value=float("nan"),
+        threshold=float("nan"),
+        detail=f"skipped: {detail}",
+    )
+
+
+def dark_water_nir(nir: np.ndarray, water: np.ndarray) -> InvariantResult:
+    """The darkest decile of open-water pixels must be dark in NIR."""
+    name = "dark_water_nir_p10"
+    n = int(water.sum())
+    if n < MIN_WATER_PIXELS:
+        return _skip(name, f"only {n} water pixels")
+    p10 = float(np.nanpercentile(nir[water], 10))
+    return InvariantResult(
+        name,
+        p10 <= DARK_NIR_P10_MAX,
+        p10,
+        DARK_NIR_P10_MAX,
+        f"10th percentile of NIR reflectance over {n} water pixels",
+    )
+
+
+def dark_water_swir(swir: np.ndarray, water: np.ndarray) -> InvariantResult:
+    """Open water absorbs SWIR: its median reflectance must be near zero."""
+    name = "water_swir_p50"
+    n = int(water.sum())
+    if n < MIN_WATER_PIXELS:
+        return _skip(name, f"only {n} water pixels")
+    p50 = float(np.nanmedian(swir[water]))
+    return InvariantResult(
+        name,
+        p50 <= WATER_SWIR_P50_MAX,
+        p50,
+        WATER_SWIR_P50_MAX,
+        f"median SWIR reflectance over {n} water pixels",
+    )
+
+
+def reflectance_bounds(bands: dict[str, np.ndarray], valid: np.ndarray) -> InvariantResult:
+    """Reflectance must stay physically bounded."""
+    name = "reflectance_in_range"
+    n = int(valid.sum())
+    if n == 0:
+        return _skip(name, "no valid pixels")
+    lo, hi = REFLECTANCE_RANGE
+    bad = 0
+    for arr in bands.values():
+        v = arr[valid]
+        bad += int(np.count_nonzero((v < lo) | (v > hi)))
+    frac = bad / (n * len(bands))
+    return InvariantResult(
+        name,
+        frac <= OUT_OF_RANGE_MAX_FRACTION,
+        frac,
+        OUT_OF_RANGE_MAX_FRACTION,
+        f"share of band values outside [{lo}, {hi}]",
+    )
+
+
+def land_control(water_fraction: float) -> InvariantResult:
+    """A land-only control area must not be classified as water."""
+    frac = water_fraction
+    return InvariantResult(
+        "land_control_not_water",
+        frac <= LAND_WATER_FRACTION_MAX,
+        frac,
+        LAND_WATER_FRACTION_MAX,
+        "water fraction of a land-only control area",
+    )
+
+
+def cross_baseline_nir(before_p10: float, after_p10: float) -> InvariantResult:
+    """A calm site must look the same before and after ESA's 2022 baseline change."""
+    delta = abs(after_p10 - before_p10)
+    return InvariantResult(
+        "cross_baseline_nir_p10",
+        delta <= CROSS_BASELINE_NIR_P10_DELTA_MAX,
+        delta,
+        CROSS_BASELINE_NIR_P10_DELTA_MAX,
+        "change in dark-water NIR between pre- and post-2022 baselines at a calm site",
+    )

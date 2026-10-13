@@ -74,3 +74,9 @@ backend/backend/data/reports/
 # Local-only docs (not for distribution)
 docs/prd.md
 .vercel
+
+# CI outputs and caches (GitLab pipeline)
+reports/
+.cache/
+eco-ci-output.txt
+metrics.txt

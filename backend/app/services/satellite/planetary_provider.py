@@ -17,10 +17,11 @@ import numpy as np
 import planetary_computer
 import rasterio
 from pystac_client import Client
-from rasterio.mask import mask as rio_mask
+from rasterio.features import geometry_mask, geometry_window
 from rasterio.warp import transform_geom
 
 from app.core.logging import get_logger
+from app.science.scene import KEPT_PROPERTIES, Grid, SceneCut
 from app.services.satellite.base import (
     BandStack,
     ImageryBundle,
@@ -42,6 +43,9 @@ BAND_KEYS = {
 
 # Sentinel-2 L2A surface reflectance scale factor.
 REFLECTANCE_SCALE = 10_000.0
+
+# Sentinel-2 L2A no-data value.
+NODATA_DN = 0
 
 
 class PlanetaryComputerProvider:
@@ -130,38 +134,54 @@ class PlanetaryComputerProvider:
 
 
 def _read_bands(item: Any, geometry: dict[str, Any]) -> BandStack:
-    """Read each Sentinel-2 band, clip to the AOI, resample everyone to the
-    highest-resolution grid, and only then build the combined validity mask.
+    """Read the AOI windows (:func:`read_cut`) and convert them (:func:`bandstack_from_cut`)."""
+    return bandstack_from_cut(read_cut(item, geometry))
 
-    Sentinel-2 bands have mixed native resolutions: B02 / B03 / B04 / B08 are
-    10 m and B05 / B11 are 20 m, so a clip can return arrays of two different
-    shapes. We must align them before any element-wise combine, otherwise
-    numpy raises a broadcast error.
+
+def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
+    """Read each band's AOI window sequentially as raw DNs (a :class:`SceneCut`).
+
+    The crop window is the one ``rasterio.mask.mask(crop=True)`` uses, so the
+    pixels are the same as before this function existed. The Earth Truth
+    suite feeds stored SceneCuts through :func:`bandstack_from_cut`, so the
+    science it checks is exactly the science production runs.
     """
-
-    raw: dict[str, tuple[np.ndarray, np.ndarray]] = {}
-
-    for friendly, asset_key in BAND_KEYS.items():
+    dn: dict[str, np.ndarray] = {}
+    grids: dict[str, Grid] = {}
+    for asset_key in BAND_KEYS.values():
         href = item.assets[asset_key].href
         with rasterio.open(href) as src:
             geom_in_band_crs = transform_geom("EPSG:4326", src.crs, geometry)
-            clipped, _transform = rio_mask(
-                src,
-                [geom_in_band_crs],
-                crop=True,
-                indexes=1,
-                filled=False,
+            window = geometry_window(src, [geom_in_band_crs])
+            dn[asset_key] = src.read(1, window=window)
+            grids[asset_key] = Grid(
+                shape=dn[asset_key].shape, transform=src.window_transform(window), crs=src.crs
             )
-            data = np.asarray(clipped, dtype=np.float32) / REFLECTANCE_SCALE
-            mask = (
-                np.ma.getmaskarray(clipped)
-                if np.ma.isMaskedArray(clipped)
-                else np.zeros(data.shape, dtype=bool)
-            )
-            raw[friendly] = (data, mask)
+    props = {k: item.properties.get(k) for k in KEPT_PROPERTIES}
+    return SceneCut(item_id=item.id, properties=props, geometry=geometry, dn=dn, grids=grids)
 
-    if not raw:
-        raise SatelliteError("no bands could be read")
+
+def bandstack_from_cut(cut: SceneCut) -> BandStack:
+    """Convert raw DN windows to the reflectance stack the indices use.
+
+    Each band is scaled by 1/10 000, pixels outside the AOI polygon or equal
+    to the no-data value are masked, every band is resampled to the
+    highest-resolution grid, and only then the combined validity mask is
+    built. Sentinel-2 bands have mixed native resolutions (B02/B03/B04/B08 at
+    10 m, B05/B11 at 20 m), so they must be aligned before any element-wise
+    combine.
+    """
+    raw: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    for friendly, asset_key in BAND_KEYS.items():
+        if asset_key not in cut.dn:
+            raise SatelliteError(f"scene cut is missing band {asset_key}")
+        grid = cut.grids[asset_key]
+        geom = transform_geom("EPSG:4326", grid.crs, cut.geometry)
+        outside = geometry_mask([geom], out_shape=grid.shape, transform=grid.transform)
+        dn = cut.dn[asset_key]
+        mask = outside | (dn == NODATA_DN)
+        data = dn.astype(np.float32) / REFLECTANCE_SCALE
+        raw[friendly] = (data, mask)
 
     # Pick the highest-resolution grid available — usually the 10 m bands.
     target_shape = max((d.shape for d, _ in raw.values()), key=lambda s: s[0] * s[1])
