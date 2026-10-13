@@ -1,6 +1,6 @@
 """Text embeddings for semantic memory recall.
 
-Uses Google's ``text-embedding-004`` (768-dim) via the ``google-genai``
+Uses Google's ``gemini-embedding-2`` truncated to 768 dims via the ``google-genai``
 SDK when an API key is configured. When :func:`embed_text` is called
 without a key, or with ``AQUALENS_FAKE_GEMINI=1``, it falls back to a
 deterministic hash-derived pseudo-embedding so the Historian's
@@ -45,7 +45,12 @@ def embed_text(text: str) -> list[float]:
     try:
         return _real_embedding(text, settings.gemini_api_keys[0], settings.gemini_embedding_model)
     except Exception as exc:  # pragma: no cover - exercised in integration only
-        LOGGER.warning("text-embedding-004 failed (%s); falling back to deterministic", exc)
+        # Loud on purpose: a silent fallback once hid a retired model (text-embedding-004).
+        LOGGER.error(
+            "Gemini embeddings (%s) failed (%s); semantic recall is using hash vectors",
+            settings.gemini_embedding_model,
+            exc,
+        )
         return _deterministic_pseudo_embedding(text)
 
 
@@ -67,20 +72,30 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
 
 
 def _real_embedding(text: str, api_key: str, model: str) -> list[float]:
-    """Call Gemini's embed_content endpoint and unwrap the values."""
+    """Gemini embedding truncated to ``EMBEDDING_DIM`` and unit-normalised.
+
+    gemini-embedding-2 is trained with Matryoshka representation learning, so its leading
+    768 dimensions are a valid embedding on their own (Google asks for re-normalisation after
+    truncation). The pgvector column stays ``vector(768)``.
+    """
     from google import genai
+    from google.genai import types
 
     client = genai.Client(api_key=api_key)
-    response = client.models.embed_content(model=model, contents=text)
+    response = client.models.embed_content(
+        model=model,
+        contents=text,
+        config=types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIM),
+    )
     embeddings = response.embeddings or []
-    if not embeddings:
+    if not embeddings or not embeddings[0].values:
         raise RuntimeError("empty embeddings response")
-    values = embeddings[0].values or []
-    if len(values) != EMBEDDING_DIM:
-        # The 004 model returns 768 dims; future models may differ. We
-        # pad / truncate so the persisted column shape stays stable.
-        values = list(values[:EMBEDDING_DIM]) + [0.0] * max(0, EMBEDDING_DIM - len(values))
-    return [float(v) for v in values]
+    values = [float(v) for v in embeddings[0].values[:EMBEDDING_DIM]]
+    values += [0.0] * (EMBEDDING_DIM - len(values))
+    norm = math.sqrt(sum(v * v for v in values))
+    if norm == 0.0:
+        raise RuntimeError("zero embedding vector")
+    return [v / norm for v in values]
 
 
 def _deterministic_pseudo_embedding(text: str) -> list[float]:

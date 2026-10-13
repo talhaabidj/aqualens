@@ -95,6 +95,7 @@ class AgentRunRecord:
     """One sub-agent's full execution record."""
 
     agent: str
+    model: str | None = None
     started_at: str = field(default_factory=_utc_iso)
     completed_at: str | None = None
     latency_ms: int = 0
@@ -108,6 +109,7 @@ class AgentRunRecord:
         return {
             "schema_version": TRACE_SCHEMA_VERSION,
             "agent": self.agent,
+            "model": self.model,
             "started_at": self.started_at,
             "completed_at": self.completed_at,
             "latency_ms": self.latency_ms,

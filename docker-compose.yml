@@ -75,6 +75,7 @@ services:
       REPORT_DIR: /app/data/reports
       CORS_ALLOW_ORIGINS: http://localhost:3000
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL_LITE: ${GEMINI_MODEL_LITE:-gemini-3.5-flash-lite}
       PC_STAC_URL: https://planetarycomputer.microsoft.com/api/stac/v1
       AQUALENS_FAKE_GEMINI: ${AQUALENS_FAKE_GEMINI:-0}
       AQUALENS_AGENTIC_MODE: ${AQUALENS_AGENTIC_MODE:-1}

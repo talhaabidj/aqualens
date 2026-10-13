@@ -150,21 +150,29 @@ def _tool_call_response(name: str, args: dict[str, Any]) -> _FakeResponse:
     )
 
 
+sent_configs: list[Any] = []
+
+
 @pytest.fixture()
 def fake_gemini(monkeypatch) -> Iterator[list[Any]]:
     """Patch the runtime's SDK seam with a queue of canned responses."""
     queue: list[Any] = []
     calls: list[dict[str, Any]] = []
+    sent_configs.clear()
 
     class _FakeModels:
         def generate_content(self, *, model, contents, config):
             calls.append({"model": model, "contents": contents, "config": config})
             if not queue:
                 raise AssertionError("queue exhausted — unexpected extra Gemini call")
-            return queue.pop(0)
+            item = queue.pop(0)
+            if isinstance(item, BaseException):
+                raise item
+            sent_configs.append(config)
+            return item
 
     class _FakeClient:
-        def __init__(self, api_key: str) -> None:
+        def __init__(self, api_key: str, **_: object) -> None:
             self.models = _FakeModels()
 
     # google.genai.types is consumed by the runtime; provide just the
@@ -437,6 +445,7 @@ def test_key_failover_retries_second_pass_after_quota() -> None:
 
     result = _call_with_key_failover(
         api_keys=["primary", "fallback"],
+        model="m",
         retry_passes=2,
         cooldown_seconds=0,
         call=_call,
@@ -454,7 +463,7 @@ def test_key_failover_skips_keys_in_cooldown(monkeypatch) -> None:
     calls: list[tuple[int, str]] = []
     monkeypatch.setattr(gemini_runtime.time, "monotonic", lambda: 100.0)
     _KEY_COOLDOWN_UNTIL.clear()
-    _KEY_COOLDOWN_UNTIL["primary"] = 130.0
+    _KEY_COOLDOWN_UNTIL[("primary", "m")] = 130.0
 
     def _call(key_index: int, api_key: str) -> str:
         calls.append((key_index, api_key))
@@ -463,6 +472,7 @@ def test_key_failover_skips_keys_in_cooldown(monkeypatch) -> None:
     try:
         result = _call_with_key_failover(
             api_keys=["primary", "fallback"],
+            model="m",
             retry_passes=1,
             cooldown_seconds=0,
             call=_call,
@@ -472,3 +482,164 @@ def test_key_failover_skips_keys_in_cooldown(monkeypatch) -> None:
 
     assert result == "served-by-fallback"
     assert calls == [(1, "fallback")]
+
+
+def test_quota_cooldown_is_per_model(monkeypatch) -> None:
+    """A key exhausted on one model is still used for another model (quotas are per model)."""
+    from app.services.agent.gemini_runtime import _KEY_COOLDOWN_UNTIL, _call_with_key_failover
+
+    monkeypatch.setattr(gemini_runtime.time, "monotonic", lambda: 100.0)
+    _KEY_COOLDOWN_UNTIL.clear()
+    _KEY_COOLDOWN_UNTIL[("primary", "lite")] = 130.0
+    try:
+        result = _call_with_key_failover(
+            api_keys=["primary"],
+            model="main",
+            retry_passes=1,
+            cooldown_seconds=0,
+            call=lambda key_index, api_key: f"{api_key}-ok",
+        )
+    finally:
+        _KEY_COOLDOWN_UNTIL.clear()
+    assert result == "primary-ok"
+
+
+class _OverloadedError(Exception):
+    code = 503
+
+
+def test_model_failover_moves_on_when_a_model_is_overloaded(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_MODEL", "main")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "backup,main")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    tried: list[str] = []
+
+    def _call(model: str, key_index: int, api_key: str) -> str:
+        tried.append(model)
+        if model == "main":
+            raise _OverloadedError("503 UNAVAILABLE high demand")
+        return f"answered by {model}"
+
+    try:
+        with TraceRecorder().record_agent("analyst") as builder:
+            result = gemini_runtime._call_with_model_failover(
+                builder=builder, api_keys=["k"], retry_passes=1, cooldown_seconds=0, call=_call
+            )
+            assert builder.record.model == "backup"
+    finally:
+        get_settings.cache_clear()
+    assert result == "answered by backup"
+    assert tried == ["main", "backup"]
+
+
+def test_model_failover_does_not_hide_request_errors(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "backup")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+
+    def _call(model: str, key_index: int, api_key: str) -> str:
+        raise ValueError("schema validation failed")  # our request is wrong, not the model
+
+    try:
+        with TraceRecorder().record_agent("analyst") as builder, pytest.raises(ValueError):
+            gemini_runtime._call_with_model_failover(
+                builder=builder, api_keys=["k"], retry_passes=1, cooldown_seconds=0, call=_call
+            )
+    finally:
+        get_settings.cache_clear()
+
+
+def test_is_model_unavailable_classification() -> None:
+    from app.services.gemini_client import is_model_unavailable
+
+    assert is_model_unavailable(_OverloadedError())
+    assert is_model_unavailable(TimeoutError())
+    assert is_model_unavailable(RuntimeError("all 3 Gemini keys hit quota: 429"))
+    assert not is_model_unavailable(ValueError("bad schema"))
+
+
+class _Recall(BaseModel):
+    summary: str
+
+
+@pytest.mark.parametrize(
+    ("model", "supported"),
+    [
+        ("gemini-2.5-flash", False),
+        ("models/gemini-2.5-flash", False),
+        ("gemini-3.5-flash-lite", True),
+        ("gemini-3-flash-preview", True),
+        ("gemini-flash-latest", False),
+    ],
+)
+def test_supports_tools_with_schema(model: str, supported: bool) -> None:
+    assert gemini_runtime.supports_tools_with_schema(model) is supported
+
+
+def test_tool_loop_formats_schema_in_a_second_call_on_2x_models(fake_gemini, monkeypatch) -> None:
+    """Gemini 2.x rejects tools + JSON schema together, so the loop runs free-form first."""
+    monkeypatch.setenv("GEMINI_MODEL_LITE", "gemini-2.5-flash")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    _enqueue(
+        fake_gemini,
+        _tool_call_response("recall", {"query": "bloom"}),
+        _final_response("The lake had two bloom notes last summer."),
+        _final_response('{"summary": "two bloom notes last summer"}'),
+    )
+    spec = ToolSpec(
+        name="recall",
+        description="",
+        parameters={"type": "object"},
+        handler=lambda **kw: {"notes": ["bloom 2025-07", "bloom 2025-08"]},
+    )
+    with TraceRecorder().record_agent("historian") as builder:
+        result = run_tool_loop(
+            builder=builder,
+            system_instruction="recall history",
+            user_message="what happened before?",
+            tools=[spec],
+            response_schema=_Recall,
+            max_turns=4,
+        )
+    assert isinstance(result.parsed, _Recall)
+    assert result.parsed.summary == "two bloom notes last summer"
+    assert fake_gemini == []  # exactly three calls: tool, conclusion, format
+
+
+def _run_historian_like(model_env: str, monkeypatch) -> Any:
+    monkeypatch.setenv("GEMINI_MODEL_LITE", model_env)
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    spec = ToolSpec(
+        name="recall", description="", parameters={"type": "object"}, handler=lambda **kw: {}
+    )
+    with TraceRecorder().record_agent("historian") as builder:
+        return run_tool_loop(
+            builder=builder,
+            system_instruction="s",
+            user_message="u",
+            tools=[spec],
+            max_turns=2,
+            gemini_native_tools=["google_search", "url_context", "code_execution"],
+        )
+
+
+def test_2x_models_drop_builtin_tools_next_to_function_calling(fake_gemini, monkeypatch) -> None:
+    _enqueue(fake_gemini, _final_response("done"))
+    _run_historian_like("gemini-2.5-flash", monkeypatch)
+    config = sent_configs[0]
+    assert len(config.tools) == 1  # function declarations only
+    assert not hasattr(config, "tool_config")
+
+
+def test_search_quota_is_retried_without_web_search(fake_gemini, monkeypatch) -> None:
+    quota = RuntimeError("429 RESOURCE_EXHAUSTED quota exceeded")
+    _enqueue(fake_gemini, quota, _final_response("done without search"))
+    result = _run_historian_like("gemini-3.5-flash-lite", monkeypatch)
+    assert result.text == "done without search"

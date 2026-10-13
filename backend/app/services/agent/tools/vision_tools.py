@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.services.gemini_client import make_client
 from app.services.reasoning import QuotaExceededError, _looks_like_quota_error
 
 LOGGER = get_logger(__name__)
@@ -85,10 +86,9 @@ def _vision_call(
     *, api_key: str, model: str, image_url: str, focus_prompt: str
 ) -> _VisionObservation:
     """The actual Gemini multimodal request. Kept tiny so tests can mock it."""
-    from google import genai
     from google.genai import types as genai_types
 
-    client = genai.Client(api_key=api_key)
+    client = make_client(api_key)
 
     system_instruction = (
         "You are a remote-sensing analyst inspecting a Sentinel-2 RGB "

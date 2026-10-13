@@ -20,6 +20,7 @@ quota signal detection with :mod:`app.services.reasoning`.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -30,6 +31,7 @@ from pydantic import BaseModel
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.services.agent.trace import AgentTraceBuilder
+from app.services.gemini_client import is_model_unavailable, make_client
 from app.services.reasoning import QuotaExceededError, _looks_like_quota_error
 
 LOGGER = get_logger(__name__)
@@ -53,7 +55,7 @@ DEFAULT_TOOL_LOOP_OUTPUT_TOKENS = 4096
 # it as cooling down for ``gemini_quota_cooldown_seconds`` and prefer
 # other keys first. This avoids hammering an exhausted key across
 # consecutive agent stages in the same run.
-_KEY_COOLDOWN_UNTIL: dict[str, float] = {}
+_KEY_COOLDOWN_UNTIL: dict[tuple[str, str], float] = {}
 
 _T = TypeVar("_T")
 
@@ -198,6 +200,20 @@ def _maybe_thinking_config(genai_types: Any, budget: int | None) -> Any | None:
         return None
 
 
+# Agents that weigh evidence get the main model; the rest call tools or restate structured
+# facts and run on the lite tier (fewer tokens, lower latency and energy per assessment).
+REASONING_AGENTS = frozenset({"coordinator", "analyst"})
+
+
+def model_for(builder: AgentTraceBuilder) -> str:
+    """Model id for the agent behind ``builder``; recorded on the agent's trace."""
+    settings = get_settings()
+    agent = builder.record.agent
+    model = settings.gemini_model if agent in REASONING_AGENTS else settings.gemini_model_lite
+    builder.record.model = model
+    return model
+
+
 @dataclass(slots=True)
 class ToolSpec:
     """One tool the agent can call.
@@ -272,14 +288,15 @@ def run_tool_loop(
     if not api_keys:
         raise RuntimeError("no Gemini API keys configured")
 
-    return _call_with_key_failover(
+    return _call_with_model_failover(
+        builder=builder,
         api_keys=api_keys,
         retry_passes=settings.gemini_quota_retry_passes,
         cooldown_seconds=settings.gemini_quota_cooldown_seconds,
-        call=lambda key_index, api_key: _drive_loop(
+        call=lambda model, key_index, api_key: _drive_loop(
             builder=builder,
             api_key=api_key,
-            model=settings.gemini_model,
+            model=model,
             system_instruction=system_instruction,
             user_message=user_message,
             tools=tools,
@@ -313,14 +330,15 @@ def call_structured(
     if not api_keys:
         raise RuntimeError("no Gemini API keys configured")
 
-    return _call_with_key_failover(
+    return _call_with_model_failover(
+        builder=builder,
         api_keys=api_keys,
         retry_passes=settings.gemini_quota_retry_passes,
         cooldown_seconds=settings.gemini_quota_cooldown_seconds,
-        call=lambda key_index, api_key: _call_structured_once(
+        call=lambda model, key_index, api_key: _call_structured_once(
             builder=builder,
             api_key=api_key,
-            model=settings.gemini_model,
+            model=model,
             system_instruction=system_instruction,
             user_message=user_message,
             response_schema=response_schema,
@@ -331,9 +349,53 @@ def call_structured(
     )
 
 
+def _models_for(builder: AgentTraceBuilder) -> list[str]:
+    primary = model_for(builder)
+    return [primary, *[m for m in get_settings().gemini_fallback_list if m != primary]]
+
+
+def _call_with_model_failover(
+    *,
+    builder: AgentTraceBuilder,
+    api_keys: list[str],
+    retry_passes: int,
+    cooldown_seconds: float,
+    call: Callable[[str, int, str], _T],
+) -> _T:
+    """Try the agent's model, then each fallback model, when a model cannot serve.
+
+    Each model gets the full key rollover first; only model-level failures (overload, retired
+    model, timeout, quota on every key) move on to the next model. The model that answered is
+    recorded on the agent's trace.
+    """
+    models = _models_for(builder)
+    for position, model in enumerate(models):
+        builder.record.model = model
+        try:
+            return _call_with_key_failover(
+                api_keys=api_keys,
+                model=model,
+                retry_passes=retry_passes,
+                cooldown_seconds=cooldown_seconds,
+                call=lambda key_index, api_key, model=model: call(model, key_index, api_key),
+            )
+        except Exception as exc:
+            if position == len(models) - 1 or not is_model_unavailable(exc):
+                raise
+            LOGGER.warning(
+                "Gemini model %s unavailable for %s (%s); falling back to %s",
+                model,
+                builder.record.agent,
+                str(exc)[:160],
+                models[position + 1],
+            )
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def _call_with_key_failover(
     *,
     api_keys: list[str],
+    model: str,
     retry_passes: int,
     cooldown_seconds: float,
     call: Callable[[int, str], _T],
@@ -354,7 +416,7 @@ def _call_with_key_failover(
         ready_in_seconds: list[float] = []
 
         for key_index, api_key in enumerate(api_keys):
-            wait_s = _seconds_until_key_ready(api_key)
+            wait_s = _seconds_until_key_ready(api_key, model)
             if wait_s > 0:
                 ready_in_seconds.append(wait_s)
                 continue
@@ -362,11 +424,11 @@ def _call_with_key_failover(
             attempted_this_pass += 1
             try:
                 result = call(key_index, api_key)
-                _clear_key_cooldown(api_key)
+                _clear_key_cooldown(api_key, model)
                 return result
             except QuotaExceededError as exc:
                 last_error = exc
-                _mark_key_cooldown(api_key, cooldown)
+                _mark_key_cooldown(api_key, model, cooldown)
                 label = _key_label(key_index)
                 LOGGER.warning("Gemini quota on %s key — rolling over (%s)", label, exc)
                 continue
@@ -397,27 +459,39 @@ def _key_label(index: int) -> str:
     return "primary" if index == 0 else f"fallback-{index}"
 
 
-def _seconds_until_key_ready(api_key: str) -> float:
-    ready_at = _KEY_COOLDOWN_UNTIL.get(api_key)
+def _seconds_until_key_ready(api_key: str, model: str) -> float:
+    ready_at = _KEY_COOLDOWN_UNTIL.get((api_key, model))
     if ready_at is None:
         return 0.0
     return max(0.0, ready_at - time.monotonic())
 
 
-def _mark_key_cooldown(api_key: str, cooldown_seconds: float) -> None:
+def _mark_key_cooldown(api_key: str, model: str, cooldown_seconds: float) -> None:
     if cooldown_seconds <= 0:
         return
-    _KEY_COOLDOWN_UNTIL[api_key] = time.monotonic() + cooldown_seconds
+    _KEY_COOLDOWN_UNTIL[(api_key, model)] = time.monotonic() + cooldown_seconds
 
 
-def _clear_key_cooldown(api_key: str) -> None:
-    _KEY_COOLDOWN_UNTIL.pop(api_key, None)
+def _clear_key_cooldown(api_key: str, model: str) -> None:
+    _KEY_COOLDOWN_UNTIL.pop((api_key, model), None)
 
 
 # ----------------------------------------------------------------------
 # Internals — _drive_loop and _call_structured_once are thin wrappers
 # around the SDK call so tests can monkeypatch the seam.
 # ----------------------------------------------------------------------
+
+
+_MODEL_GENERATION = re.compile(r"^(?:models/)?gemini-(\d+)(?:\.\d+)?-")
+
+
+def supports_tools_with_schema(model: str) -> bool:
+    """True for Gemini 3+, which accepts function calling together with a JSON response schema
+    and with built-in tools; 2.x rejects both combinations ("Function calling with a response
+    mime type: 'application/json' is unsupported", "Built-in tools ... and Function Calling
+    cannot be combined"). Aliases such as gemini-flash-latest are treated as 2.x."""
+    match = _MODEL_GENERATION.match(model)
+    return bool(match) and int(match.group(1)) >= 3
 
 
 def _drive_loop(
@@ -435,7 +509,6 @@ def _drive_loop(
     gemini_native_tools: list[str],
     max_output_tokens: int,
 ) -> ToolLoopResult:
-    from google import genai
     from google.genai import types as genai_types
 
     handler_index = {spec.name: spec for spec in tools}
@@ -448,39 +521,101 @@ def _drive_loop(
         )
         for spec in tools
     ]
-    gemini_tools: list[Any] = []
-    if function_declarations:
-        gemini_tools.append(genai_types.Tool(function_declarations=function_declarations))
-    for native_name in gemini_native_tools:
-        instantiated = _build_native_tool(genai_types, native_name)
-        if instantiated is not None:
-            gemini_tools.append(instantiated)
+    # Gemini 2.x cannot combine built-in tools (search, URL context, code execution) with
+    # function calling; Gemini 3+ can, once server-side tool invocations are enabled.
+    native_names = list(gemini_native_tools)
+    combines_tools = supports_tools_with_schema(model)
+    if function_declarations and native_names and not combines_tools:
+        LOGGER.info(
+            "%s cannot combine built-in tools with function calling; %s runs without %s",
+            model,
+            builder.record.agent,
+            native_names,
+        )
+        native_names = []
 
-    config_kwargs: dict[str, Any] = {
-        "system_instruction": system_instruction,
-        "temperature": temperature,
-        # Pin an explicit ceiling so structured JSON responses never
-        # truncate mid-string. The SDK default is generous but not
-        # infinite; under thinking mode the visible-token budget
-        # shrinks further, which surfaced as "Unterminated string"
-        # JSONDecodeError on Coordinator runs. ``_effective_output_tokens``
-        # adds the thinking budget so the caller's ``max_output_tokens``
-        # really is the *visible-response* budget.
-        "max_output_tokens": _effective_output_tokens(max_output_tokens, thinking_budget),
-    }
-    if gemini_tools:
-        config_kwargs["tools"] = gemini_tools
-    if response_schema is not None:
-        # Pre-flatten the Pydantic schema so the SDK's internal
-        # ``Schema`` validator doesn't choke on ``$ref`` / ``$defs``.
-        config_kwargs["response_mime_type"] = "application/json"
-        config_kwargs["response_schema"] = _gemini_schema(response_schema)
-    thinking_config = _maybe_thinking_config(genai_types, thinking_budget)
-    if thinking_config is not None:
-        config_kwargs["thinking_config"] = thinking_config
+    # Models without tools+schema support run the loop free-form and get one extra, tool-less
+    # call that formats the final answer into the schema (see _format_as_schema).
+    schema_in_loop = response_schema is not None and (not function_declarations or combines_tools)
 
-    config = genai_types.GenerateContentConfig(**config_kwargs)
-    client = genai.Client(api_key=api_key)
+    def build_config(natives: list[str]) -> Any:
+        gemini_tools: list[Any] = []
+        if function_declarations:
+            gemini_tools.append(genai_types.Tool(function_declarations=function_declarations))
+        for native_name in natives:
+            instantiated = _build_native_tool(genai_types, native_name)
+            if instantiated is not None:
+                gemini_tools.append(instantiated)
+        config_kwargs: dict[str, Any] = {
+            "system_instruction": system_instruction,
+            "temperature": temperature,
+            # Pin an explicit ceiling so structured JSON responses never truncate mid-string;
+            # ``_effective_output_tokens`` adds the thinking budget so ``max_output_tokens``
+            # stays the visible-response budget.
+            "max_output_tokens": _effective_output_tokens(max_output_tokens, thinking_budget),
+        }
+        if gemini_tools:
+            config_kwargs["tools"] = gemini_tools
+        tool_config = getattr(genai_types, "ToolConfig", None)
+        if function_declarations and natives and tool_config is not None:
+            config_kwargs["tool_config"] = tool_config(include_server_side_tool_invocations=True)
+        if schema_in_loop:
+            # Pre-flatten the Pydantic schema so the SDK's ``Schema`` validator doesn't choke
+            # on ``$ref`` / ``$defs``.
+            config_kwargs["response_mime_type"] = "application/json"
+            config_kwargs["response_schema"] = _gemini_schema(response_schema)
+        thinking_config = _maybe_thinking_config(genai_types, thinking_budget)
+        if thinking_config is not None:
+            config_kwargs["thinking_config"] = thinking_config
+        return genai_types.GenerateContentConfig(**config_kwargs)
+
+    config = build_config(native_names)
+    client = make_client(api_key)
+
+    def generate(current_contents: list[Any]) -> Any:
+        """One model turn; drops Google Search grounding once if only its quota is exhausted."""
+        nonlocal config, native_names
+        try:
+            return client.models.generate_content(
+                model=model, contents=current_contents, config=config
+            )
+        except Exception as exc:
+            if not _looks_like_quota_error(exc):
+                raise
+            if NATIVE_TOOL_GOOGLE_SEARCH not in native_names:
+                raise QuotaExceededError(str(exc)) from exc
+            # Search grounding has its own quota (zero on some free-tier models).
+            LOGGER.warning(
+                "Google Search grounding quota exhausted on %s; %s continues without web search",
+                model,
+                builder.record.agent,
+            )
+            native_names = [n for n in native_names if n != NATIVE_TOOL_GOOGLE_SEARCH]
+            config = build_config(native_names)
+            try:
+                return client.models.generate_content(
+                    model=model, contents=current_contents, config=config
+                )
+            except Exception as retry_exc:
+                if _looks_like_quota_error(retry_exc):
+                    raise QuotaExceededError(str(retry_exc)) from retry_exc
+                raise
+
+    def finish(text: str, candidate_content: Any) -> BaseModel | None:
+        parsed = _try_parse(text, response_schema)
+        if parsed is None and response_schema is not None and not schema_in_loop:
+            parsed = _format_as_schema(
+                client=client,
+                builder=builder,
+                model=model,
+                system_instruction=system_instruction,
+                contents=(
+                    [*contents, candidate_content] if candidate_content is not None else contents
+                ),
+                response_schema=response_schema,
+                max_output_tokens=max_output_tokens,
+            )
+        return parsed
 
     contents: list[Any] = [
         genai_types.Content(role="user", parts=[genai_types.Part.from_text(text=user_message)])
@@ -489,12 +624,7 @@ def _drive_loop(
     last_response: Any = None
     finish_reason: str | None = None
     for turn in range(1, max_turns + 1):
-        try:
-            response = client.models.generate_content(model=model, contents=contents, config=config)
-        except Exception as exc:
-            if _looks_like_quota_error(exc):
-                raise QuotaExceededError(str(exc)) from exc
-            raise
+        response = generate(contents)
 
         _accumulate_token_usage(builder, response)
         last_response = response
@@ -511,7 +641,7 @@ def _drive_loop(
         if not function_calls:
             # Terminal turn — Gemini emitted a final answer.
             text = response.text or ""
-            parsed = _try_parse(text, response_schema)
+            parsed = finish(text, candidate.content)
             return ToolLoopResult(
                 text=text,
                 parsed=parsed,
@@ -554,10 +684,54 @@ def _drive_loop(
     final_text = getattr(last_response, "text", None) or ""
     return ToolLoopResult(
         text=final_text,
-        parsed=_try_parse(final_text, response_schema),
+        parsed=finish(final_text, None),
         turns=max_turns,
         finish_reason=finish_reason or "max_turns",
     )
+
+
+def _format_as_schema(
+    *,
+    client: Any,
+    builder: AgentTraceBuilder,
+    model: str,
+    system_instruction: str,
+    contents: list[Any],
+    response_schema: type[BaseModel],
+    max_output_tokens: int,
+) -> BaseModel | None:
+    """Turn a free-form tool-loop conclusion into the response schema with one tool-less call."""
+    from google.genai import types as genai_types
+
+    request = [
+        *contents,
+        genai_types.Content(
+            role="user",
+            parts=[
+                genai_types.Part.from_text(
+                    text=(
+                        "Using only the tool results and conclusions above, return your final "
+                        "answer as JSON that matches the response schema. Do not call tools."
+                    )
+                )
+            ],
+        ),
+    ]
+    config = genai_types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        temperature=0.0,
+        max_output_tokens=max_output_tokens,
+        response_mime_type="application/json",
+        response_schema=_gemini_schema(response_schema),
+    )
+    try:
+        response = client.models.generate_content(model=model, contents=request, config=config)
+    except Exception as exc:
+        if _looks_like_quota_error(exc):
+            raise QuotaExceededError(str(exc)) from exc
+        raise
+    _accumulate_token_usage(builder, response)
+    return _try_parse(response.text or "", response_schema)
 
 
 def _call_structured_once(
@@ -572,7 +746,6 @@ def _call_structured_once(
     thinking_budget: int | None,
     max_output_tokens: int,
 ) -> BaseModel:
-    from google import genai
     from google.genai import types as genai_types
 
     config_kwargs: dict[str, Any] = {
@@ -594,7 +767,7 @@ def _call_structured_once(
         config_kwargs["thinking_config"] = thinking_config
 
     config = genai_types.GenerateContentConfig(**config_kwargs)
-    client = genai.Client(api_key=api_key)
+    client = make_client(api_key)
 
     try:
         response = client.models.generate_content(

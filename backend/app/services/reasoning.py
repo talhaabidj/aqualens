@@ -28,6 +28,7 @@ from app.core.logging import get_logger
 from app.models.evidence import FieldEvidence
 from app.models.risk_assessment import RiskLevel
 from app.models.water_body import WaterBody
+from app.services.gemini_client import make_client
 from app.services.indices import IndexAggregate
 from app.services.risk_model import RiskScore
 
@@ -292,10 +293,9 @@ def _call_gemini(
     ``response_mime_type`` plus the ``ReasoningBundle`` Pydantic schema
     handed straight to the SDK.
     """
-    from google import genai
     from google.genai import types as genai_types
 
-    client = genai.Client(api_key=api_key)
+    client = make_client(api_key)
     try:
         response = client.models.generate_content(
             model=model,
