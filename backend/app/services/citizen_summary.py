@@ -13,9 +13,11 @@ The shape lives in :class:`CitizenSummary` and is rendered on:
 * The PDF report's "What this means for you" panel.
 
 The summary is intentionally cautious: AquaLens is advisory, never
-certifying — every "likely safe" branch reminds the reader that
-satellite indices can't detect invisible chemical contaminants without
-in-situ sampling.
+certifying. The calmest verdict is "no warning signs", never "safe":
+satellite indices can't detect bacteria or dissolved chemicals without
+in-situ sampling. Each summary also carries a per-activity verdict
+(swimming, pets, fishing, drinking) framed on WHO recreational-water
+guidance; drinking untreated surface water is never endorsed.
 """
 
 from __future__ import annotations
@@ -28,6 +30,8 @@ from app.models.session import AOIType
 from app.schemas.risk import RiskAssessmentRead
 
 CitizenTone = Literal["safe", "caution", "avoid", "not_water", "unknown"]
+ActivityKey = Literal["swim", "pets", "fish", "drink"]
+ActivityVerdict = Literal["ok", "care", "avoid", "treat"]
 
 
 class CitizenCitation(BaseModel):
@@ -36,6 +40,15 @@ class CitizenCitation(BaseModel):
     title: str | None = None
     uri: str
     published_at: str | None = None
+
+
+class Activity(BaseModel):
+    """What the reading means for one everyday use of the water."""
+
+    key: ActivityKey
+    label: str
+    verdict: ActivityVerdict
+    text: str
 
 
 class CitizenSummary(BaseModel):
@@ -48,6 +61,7 @@ class CitizenSummary(BaseModel):
     safety_for_pets_and_kids: str
     what_we_could_not_check: str
     citations: list[CitizenCitation] = Field(default_factory=list)
+    activities: list[Activity] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------
@@ -78,20 +92,18 @@ def build_citizen_summary(
     if risk is None:
         return None
 
-    reporter_summary = _reporter_summary_or_none(
-        reporter_payload=reporter_payload,
-        risk=risk,
-    )
-    if reporter_summary is not None:
-        return reporter_summary
-
-    level = str(risk.level)
-    if level == "low":
-        return _low_summary(risk=risk, evidence_count=evidence_count)
-    if level == "high":
-        return _high_summary(risk=risk, evidence_count=evidence_count)
-    # Default: medium.
-    return _medium_summary(risk=risk, evidence_count=evidence_count)
+    summary = _reporter_summary_or_none(reporter_payload=reporter_payload, risk=risk)
+    if summary is None:
+        level = str(risk.level)
+        if level == "low":
+            summary = _low_summary(risk=risk, evidence_count=evidence_count)
+        elif level == "high":
+            summary = _high_summary(risk=risk, evidence_count=evidence_count)
+        else:
+            summary = _medium_summary(risk=risk, evidence_count=evidence_count)
+    # Activity verdicts follow the deterministic band, whoever wrote the prose.
+    summary.activities = activities_for(summary.tone)
+    return summary
 
 
 # ---------------------------------------------------------------------
@@ -141,12 +153,11 @@ def _not_water_summary(
 def _low_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSummary:
     return CitizenSummary(
         tone="safe",
-        headline="Likely safe today, based on what the satellite can see",
+        headline="No warning signs today, based on what the satellite can see",
         bottom_line=(
             "Indicators are in the calm range — no signs of an active algal "
             "bloom, heavy sediment plume, or other visible disturbance from "
-            "above. Treat this as a green light to proceed with normal "
-            "precautions."
+            "above. That is not a guarantee: keep normal precautions."
         ),
         safety_for_humans=(
             "Typical recreational contact (paddling, fishing, brief swimming) "
@@ -216,6 +227,100 @@ def _high_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSu
         ),
         what_we_could_not_check=_limitations_paragraph(risk=risk, evidence_count=evidence_count),
     )
+
+
+# ---------------------------------------------------------------------
+# Everyday activities
+# ---------------------------------------------------------------------
+
+_DRINK = Activity(
+    key="drink",
+    label="Drinking",
+    verdict="treat",
+    text=(
+        "Never drink untreated lake or river water. Satellites cannot see bacteria, "
+        "parasites or dissolved chemicals."
+    ),
+)
+
+_ACTIVITIES: dict[str, list[Activity]] = {
+    "safe": [
+        Activity(
+            key="swim",
+            label="Swimming and paddling",
+            verdict="ok",
+            text="Rinse off afterwards, and skip it if you see scum or green water.",
+        ),
+        Activity(
+            key="pets",
+            label="Dogs and pets",
+            verdict="ok",
+            text="Keep them out of any scum and rinse their coat afterwards.",
+        ),
+        Activity(
+            key="fish",
+            label="Fishing",
+            verdict="ok",
+            text="Follow local advice on eating fish from this water.",
+        ),
+        _DRINK,
+    ],
+    "caution": [
+        Activity(
+            key="swim",
+            label="Swimming and paddling",
+            verdict="care",
+            text="Keep your head above water and do not swallow any. Stay out where the water looks green or scummy.",
+        ),
+        Activity(
+            key="pets",
+            label="Dogs and pets",
+            verdict="avoid",
+            text="Keep dogs out. They drink while swimming and lick their coat, and toxins can kill a dog.",
+        ),
+        Activity(
+            key="fish",
+            label="Fishing",
+            verdict="care",
+            text="Fine to fish. Clean the catch well, discard the guts and wash your hands.",
+        ),
+        _DRINK,
+    ],
+    "avoid": [
+        Activity(
+            key="swim",
+            label="Swimming and paddling",
+            verdict="avoid",
+            text="Stay out of the water until a local sample shows it is clear.",
+        ),
+        Activity(
+            key="pets",
+            label="Dogs and pets",
+            verdict="avoid",
+            text="Keep pets well away from the water and the shoreline.",
+        ),
+        Activity(
+            key="fish",
+            label="Fishing",
+            verdict="avoid",
+            text="Do not eat fish from here until the water has been tested.",
+        ),
+        Activity(
+            key="drink",
+            label="Drinking",
+            verdict="avoid",
+            text=(
+                "Do not use as a drinking source. Boiling does not destroy algal toxins; "
+                "ask the water utility before use."
+            ),
+        ),
+    ],
+}
+
+
+def activities_for(tone: CitizenTone) -> list[Activity]:
+    """Per-activity verdicts for a tone; none when there is no water to judge."""
+    return [a.model_copy() for a in _ACTIVITIES.get(tone, [])]
 
 
 # ---------------------------------------------------------------------
@@ -300,6 +405,7 @@ def _reporter_summary_or_none(
 
 
 __all__ = [
+    "Activity",
     "CitizenCitation",
     "CitizenSummary",
     "CitizenTone",

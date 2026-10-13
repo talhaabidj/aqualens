@@ -114,9 +114,9 @@ Then open the Vercel URL, pick a water body (search, paste coordinates, or tap t
 - **Cold starts.** Render free sleeps after 15 minutes idle. The first request after wake-up takes ~30 s. Bump to Render Starter for hot uptime.
 - **Ephemeral storage.** PDFs are re-rendered on every `/report` download (see `app/services/report_generator.py`), so cold starts don't lose anything user-facing. Field-evidence photo uploads live in `/tmp/aqualens/uploads` and may disappear after a restart — point `UPLOAD_DIR` at Supabase Storage or S3 for production-grade persistence.
 - **Planetary Computer signed URLs** expire after 30 minutes. AquaLens reads bands inside that window during the pipeline run and only persists the derived numeric indices, so expiry never affects existing sessions.
-- **WeasyPrint native deps** (`libcairo`, `libpango`, `gdk-pixbuf`) are installed by `backend/Dockerfile` and are present in Render's Docker runtime — no extra setup needed.
+- **WeasyPrint native deps** (Pango + HarfBuzz and fallback fonts) are installed by `backend/Dockerfile` and are present in Render's Docker runtime — no extra setup needed.
 - **CORS during local dev.** `CORS_ALLOW_ORIGINS` defaults to `http://localhost:3000` so `pnpm dev` against a local backend works without config.
-- **Database migrations.** Every Render deploy runs `alembic upgrade head` before starting `uvicorn`. To run them manually against Supabase:
+- **Database migrations.** Every Render deploy runs `alembic upgrade head` before starting `uvicorn` (`AQUALENS_MIGRATE_ON_START=1` in the blueprint; the image itself does not migrate on boot). To run them manually against Supabase:
 
   ```bash
   cd backend

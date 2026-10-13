@@ -151,6 +151,8 @@ export type RiskAssessment = {
   limitations: string;
   contributors: Record<string, number>;
   model_id: string;
+  // Version of the public science that produced this score.
+  science_version?: string;
   // Multi-agent layer additions. Both nullable for legacy sessions.
   // `field_brief` is a legacy JSON slot: old runs store FieldBrief,
   // newer runs may store Reporter summary payloads.
@@ -242,6 +244,16 @@ export type AOIType = "water" | "mixed" | "land";
  */
 export type CitizenSummaryTone = "safe" | "caution" | "avoid" | "not_water" | "unknown";
 
+export type ActivityVerdict = "ok" | "care" | "avoid" | "treat";
+
+/** What a reading means for one everyday use of the water (swim, pets, fish, drink). */
+export type CitizenActivity = {
+  key: "swim" | "pets" | "fish" | "drink";
+  label: string;
+  verdict: ActivityVerdict;
+  text: string;
+};
+
 export type CitizenSummary = {
   tone: CitizenSummaryTone;
   headline: string;
@@ -254,6 +266,8 @@ export type CitizenSummary = {
     uri: string;
     published_at: string | null;
   }>;
+  /** Absent on summaries stored before activities existed. */
+  activities?: CitizenActivity[];
 };
 
 export type MonitoringSessionDetail = {
@@ -277,6 +291,8 @@ export type MonitoringSessionDetail = {
   risk: RiskAssessment | null;
   citizen_summary: CitizenSummary | null;
   report_id: UUID | null;
+  // Corrections of this assessment after science changes, newest first.
+  restatements?: Restatement[];
   created_at: ISODateTime;
   updated_at: ISODateTime;
 };
@@ -338,4 +354,23 @@ export type SessionDrivers = {
   } | null;
   notes: { driver: "rainfall" | "temperature"; level: "info" | "watch"; text: string }[];
   unavailable: Record<string, string>;
+};
+
+// ---------------------------------------------------------------------
+// Public restatements (science corrections of past assessments)
+// ---------------------------------------------------------------------
+
+export type Restatement = {
+  id: UUID;
+  session_id: UUID;
+  from_version: string;
+  to_version: string;
+  old_score: number;
+  new_score: number;
+  old_level: RiskLevel;
+  new_level: RiskLevel;
+  reason: string;
+  release_url: string | null;
+  scene_id: string | null;
+  created_at: ISODateTime;
 };

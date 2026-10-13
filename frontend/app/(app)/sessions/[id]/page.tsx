@@ -15,6 +15,7 @@ import { DriversCard } from "@/components/session/drivers-card";
 import { IndexGrid } from "@/components/session/index-grid";
 import { IndexTable } from "@/components/session/index-table";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
+import { RestatementNotice } from "@/components/session/restatement-notice";
 import { RiskCard } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
 import { StatusPill } from "@/components/session/status-pill";
@@ -147,6 +148,11 @@ export default function SessionDetailPage() {
                   </CardContent>
                 </Card>
               )}
+              {data.restatements?.length ? (
+                <FadeIn>
+                  <RestatementNotice restatements={data.restatements} />
+                </FadeIn>
+              ) : null}
               {data.risk ? (
                 <FadeIn>
                   <RiskCard risk={data.risk} />
@@ -159,7 +165,10 @@ export default function SessionDetailPage() {
               ) : null}
               {data.citizen_summary ? (
                 <FadeIn>
-                  <AnalysisSummaryCard summary={data.citizen_summary} />
+                  <AnalysisSummaryCard
+                    summary={data.citizen_summary}
+                    sceneCapturedAt={data.scene_capture_date}
+                  />
                 </FadeIn>
               ) : null}
               {aoiIsWater ? (

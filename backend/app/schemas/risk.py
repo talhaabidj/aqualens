@@ -24,6 +24,8 @@ class RiskAssessmentRead(BaseModel):
     limitations: str
     contributors: dict[str, Any]
     model_id: str
+    # Version of the public science that produced this score.
+    science_version: str = "1.0.0"
     # Multi-agent layer additions (Stage 9). Both nullable so legacy
     # rows that pre-date the agent layer still serialise cleanly.
     agent_trace_id: UUID | None = None

@@ -451,7 +451,7 @@
     {% if citizen_summary %}
     <div class="summary-card {{ citizen_summary.tone }}">
       <span class="summary-pill {{ citizen_summary.tone }}">
-        {% if citizen_summary.tone == "safe" %}Likely safe
+        {% if citizen_summary.tone == "safe" %}No warning signs
         {% elif citizen_summary.tone == "caution" %}Use caution
         {% elif citizen_summary.tone == "avoid" %}Avoid contact
         {% elif citizen_summary.tone == "not_water" %}Not water

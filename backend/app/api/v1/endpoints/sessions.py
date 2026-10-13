@@ -14,6 +14,7 @@ from app.core.tasks import InProcessJobRunner
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
 from app.models.report import Report
+from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
@@ -22,6 +23,7 @@ from app.schemas.agent_trace import AgentTraceRead
 from app.schemas.evidence import EvidenceRead
 from app.schemas.field_brief import FieldBrief
 from app.schemas.indices import SpectralIndexRead
+from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
 from app.schemas.session import (
     CitizenSummaryRead,
@@ -275,6 +277,14 @@ def _build_detail(
         risk=risk_read,
         citizen_summary=CitizenSummaryRead(**summary.model_dump()) if summary else None,
         report_id=report.id if report else None,
+        restatements=[
+            RestatementRead.model_validate(r)
+            for r in db.exec(
+                select(Restatement)
+                .where(Restatement.session_id == sess.id)
+                .order_by(Restatement.created_at.desc())
+            ).all()
+        ],
         created_at=sess.created_at,
         updated_at=sess.updated_at,
     )

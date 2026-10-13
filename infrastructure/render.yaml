@@ -40,6 +40,12 @@ services:
       - key: GEMINI_EMBEDDING_MODEL
         value: text-embedding-004
 
+      # --- Migrations -----------------------------------------------------
+      # The image no longer migrates on boot (production runs a separate job);
+      # Render free has no pre-deploy hook, so opt back in here.
+      - key: AQUALENS_MIGRATE_ON_START
+        value: "1"
+
       # --- Multi-agent layer ----------------------------------------------
       - key: AQUALENS_AGENTIC_MODE
         value: "true"

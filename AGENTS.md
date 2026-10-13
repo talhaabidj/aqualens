@@ -16,7 +16,9 @@ change, even when every unit test passes.
    `backend/truth/known_violations.json` (agents may only *report* resolved entries for a human to remove),
    `backend/truth/sites.toml`, `backend/truth/sites.lock.json`, `backend/truth/golden/**`, or the
    thresholds in `backend/app/science/invariants.py`. Re-baselining expectations is a governed
-   human decision made in a dedicated merge request.
+   human decision made in a dedicated merge request. The public science version
+   (`backend/app/science/version.py`) is bumped only by a human at science sign-off, because a bump
+   triggers public restatements of past assessments; agents state the proposed bump in the MR.
 3. **Every science change carries its evidence.** A merge request that changes anything under
    `backend/app/services/` (indices, risk model, satellite provider) or `backend/app/science/` must
    include the Earth Truth before/after table (`python -m app.science.earth_truth check`) and state
