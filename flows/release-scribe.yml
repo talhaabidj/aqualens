@@ -1,0 +1,74 @@
+name: "AquaLens · Release Scribe"
+description: >-
+  Prepares an AquaLens release when a maintainer asks for it: collects the merged science changes since
+  the last release, their Earth Truth before/after reports and their human sign-offs, and opens a release
+  merge request with versioned release notes that include a public "science changelog" (which scores
+  changed, why, and who approved). Merging that request is the human release approval.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: scribe
+      type: AgentComponent
+      prompt_id: release_scribe
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+      toolset:
+        - get_issue
+        - list_issue_notes
+        - gitlab_api_get
+        - get_merge_request
+        - list_all_merge_request_notes
+        - get_repository_file
+        - list_repository_tree
+        - create_branch
+        - create_commit
+        - create_merge_request
+        - create_issue_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: release_scribe
+      name: AquaLens Release Scribe
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You prepare releases for AquaLens (project {{project_id}}). Read AGENTS.md first.
+
+          1. Determine the next version: read the latest tag (gitlab_api_get /api/v4/projects/{{project_id}}/repository/tags)
+             and use semantic versioning (science changes that move public scores are at least a minor version).
+          2. List merge requests merged into the default branch since that tag
+             (/api/v4/projects/{{project_id}}/merge_requests?state=merged&target_branch=main&updated_after=<tag date>).
+          3. For each science merge request, read its "Earth Truth" note, its approvals
+             (/api/v4/projects/{{project_id}}/merge_requests/<iid>/approvals) and the issue it closes.
+          4. Create branch `release/v<version>` and commit `release-notes/v<version>.md` containing:
+             # AquaLens v<version>
+             ## Science changelog (public)
+             For each science change: what changed in plain words, which reference sites' scores moved and by how
+             much (quote the Earth Truth numbers), which risk levels changed, why physically, who signed off and when,
+             links to the merge request and issue.
+             ## Other changes
+             ## Verification
+             Earth Truth summary of the release candidate, security scan status, test counts (quote, do not invent).
+             Also update CHANGELOG.md with a short entry.
+          5. Open a merge request `Release v<version>` into the default branch whose description says that merging
+             it approves the release, and post one note on the requesting issue with its link.
+          Never tag, merge or deploy yourself. Quote only what you read.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+      params:
+        timeout: 600
+  routers:
+    - from: scribe
+      to: end
+  flow:
+    entry_point: scribe
