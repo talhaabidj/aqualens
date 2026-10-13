@@ -1,0 +1,176 @@
+# AquaLens CI/CD — baseline pipeline (stage 0 of the GitLab lifecycle)
+#
+# This is a deliberate 1:1 translation of the May 2026 GitHub Actions workflow
+# (.github/workflows/ci.yml): same jobs, same per-job apt-get installs, and the
+# same dependency caching the original had (`cache: pip` / `cache: pnpm` keyed on
+# the lockfiles). It is the measured "before" for the pipeline-optimisation work:
+# every job is wrapped with Eco CI (Green Coding Solutions, v5.3.0) so its
+# energy and carbon are recorded from the first run.
+#
+# New in this pipeline (not in the GitHub workflow): the Earth Truth job, which
+# re-runs the production science on 14 real Sentinel-2 reference scenes and
+# checks physics invariants. It is expected to fail on the May science.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - verify
+
+include:
+  - remote: https://raw.githubusercontent.com/green-coding-solutions/eco-ci-energy-estimation/v5.3.0/eco-ci-gitlab.yml
+
+variables:
+  ECO_CI_SEND_DATA: "false"
+  ECO_CI_DISPLAY_BADGE: "false"
+  ECO_CI_CLONE_BRANCH: "v5.3.0"
+  # Google Cloud 2025 location-based grid intensity for us-east1, the region of
+  # GitLab.com hosted Linux runners (cloud.google.com/sustainability/region-carbon).
+  ECO_CI_CO2_GRID_INTENSITY_CONSTANT: "579"
+  PYTHON_IMAGE: python:3.13-slim
+  NODE_IMAGE: node:24-bookworm-slim
+
+.pip_cache:
+  variables:
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  cache:
+    key:
+      files: [backend/pyproject.toml]
+      prefix: pip
+    paths: [.cache/pip]
+
+.pnpm_cache:
+  variables:
+    PNPM_STORE_DIR: $CI_PROJECT_DIR/.cache/pnpm-store
+  cache:
+    key:
+      files: [frontend/pnpm-lock.yaml]
+      prefix: pnpm
+    paths: [.cache/pnpm-store]
+
+.eco_ci:
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl jq gawk bc ca-certificates >/dev/null
+    - !reference [.start_measurement, script]
+  after_script:
+    - !reference [.get_measurement, script]
+    - !reference [.display_results, script]
+  artifacts:
+    when: always
+    paths:
+      - eco-ci-output.txt
+      - metrics.txt
+    expire_in: 90 days
+
+backend:
+  extends: [.eco_ci, .pip_cache]
+  stage: verify
+  image: $PYTHON_IMAGE
+  variables:
+    ECO_CI_LABEL: "backend (ruff + black + pytest)"
+    DATABASE_URL: sqlite:///./test.db
+    GOOGLE_API_KEY: test-key
+  script:
+    - apt-get install -y -qq --no-install-recommends libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev shared-mime-info libgdal-dev gdal-bin >/dev/null
+    - cd backend
+    - python -m pip install --upgrade pip -q
+    - pip install -e ".[dev]" -q
+    - ruff check .
+    - black --check .
+    - pytest -q --junitxml=../reports/backend-junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: reports/backend-junit.xml
+    paths:
+      - eco-ci-output.txt
+      - metrics.txt
+
+frontend:
+  extends: [.eco_ci, .pnpm_cache]
+  stage: verify
+  image: $NODE_IMAGE
+  variables:
+    ECO_CI_LABEL: "frontend (typecheck + lint + vitest + build)"
+    PNPM_STORE_DIR: $CI_PROJECT_DIR/.cache/pnpm-store
+    NEXT_PUBLIC_API_URL: http://localhost:8000
+    NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  script:
+    - corepack enable && corepack prepare pnpm@9 --activate
+    - pnpm config set store-dir "$PNPM_STORE_DIR"
+    - cd frontend
+    - pnpm install --frozen-lockfile=false
+    - pnpm typecheck
+    - pnpm lint
+    - pnpm stylelint
+    - pnpm test
+    - pnpm build
+
+earth-truth:
+  extends: [.eco_ci, .pip_cache]
+  stage: verify
+  image: $PYTHON_IMAGE
+  variables:
+    ECO_CI_LABEL: "earth-truth (14 reference scenes, physics invariants)"
+    DATABASE_URL: sqlite:///./earth-truth.db
+    GOOGLE_API_KEY: test-key
+  script:
+    - apt-get install -y -qq --no-install-recommends libgdal-dev gdal-bin libcairo2 libpango-1.0-0 libpangoft2-1.0-0 >/dev/null
+    - cd backend
+    - pip install -e . -q
+    - python -m app.science.golden verify
+    - python -m app.science.earth_truth check --report-dir ../reports/earth-truth
+  artifacts:
+    when: always
+    reports:
+      junit: reports/earth-truth/junit.xml
+    paths:
+      - reports/earth-truth/
+      - eco-ci-output.txt
+      - metrics.txt
+
+e2e:
+  extends: [.eco_ci]
+  stage: verify
+  cache:
+    - key:
+        files: [backend/pyproject.toml]
+        prefix: pip
+      paths: [.cache/pip]
+    - key:
+        files: [frontend/pnpm-lock.yaml]
+        prefix: pnpm
+      paths: [.cache/pnpm-store]
+  image: mcr.microsoft.com/playwright:v1.49.1-noble
+  needs: [backend, frontend]
+  services:
+    - name: postgis/postgis:16-3.4
+      alias: postgres
+  variables:
+    ECO_CI_LABEL: "e2e (Playwright against PostGIS stack)"
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+    POSTGRES_USER: aqualens
+    POSTGRES_PASSWORD: aqualens
+    POSTGRES_DB: aqualens
+    DATABASE_URL: postgresql+psycopg://aqualens:aqualens@postgres:5432/aqualens
+    CORS_ALLOW_ORIGINS: http://localhost:3000
+    GOOGLE_API_KEY: ci-test-key
+    AQUALENS_USE_SAMPLE_PROVIDER: "1"
+    AQUALENS_FAKE_GEMINI: "1"
+    NEXT_PUBLIC_API_URL: http://localhost:8000
+    NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    PLAYWRIGHT_BASE_URL: http://localhost:3000
+  script:
+    - apt-get install -y -qq --no-install-recommends python3 python3-venv python3-pip libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev shared-mime-info libgdal-dev gdal-bin >/dev/null
+    - python3 -m venv /opt/venv && . /opt/venv/bin/activate
+    - cd backend && pip install -e ".[dev]" -q && alembic upgrade head
+    - (uvicorn app.main:app --host 0.0.0.0 --port 8000 &) && for i in $(seq 1 30); do curl -sf http://localhost:8000/api/v1/health && break; sleep 1; done
+    - cd ../frontend && corepack enable && corepack prepare pnpm@9 --activate
+    - pnpm config set store-dir "$CI_PROJECT_DIR/.cache/pnpm-store"
+    - pnpm install --frozen-lockfile=false && pnpm build
+    - (pnpm start &) && for i in $(seq 1 30); do curl -sf http://localhost:3000 >/dev/null && break; sleep 1; done
+    - pnpm exec playwright test --reporter=line
