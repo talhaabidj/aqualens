@@ -140,6 +140,8 @@ export type RiskAssessment = {
   limitations: string;
   contributors: Record<string, number>;
   model_id: string;
+  // Version of the public science that produced this score.
+  science_version?: string;
   // Multi-agent layer additions. Both nullable for legacy sessions.
   // `field_brief` is a legacy JSON slot: old runs store FieldBrief,
   // newer runs may store Reporter summary payloads.
@@ -266,6 +268,8 @@ export type MonitoringSessionDetail = {
   risk: RiskAssessment | null;
   citizen_summary: CitizenSummary | null;
   report_id: UUID | null;
+  // Corrections of this assessment after science changes, newest first.
+  restatements?: Restatement[];
   created_at: ISODateTime;
   updated_at: ISODateTime;
 };
@@ -301,4 +305,23 @@ export type SessionCreatePayload = {
 
 export type BackendErrorBody = {
   detail: string | Array<{ loc: (string | number)[]; msg: string; type: string }>;
+};
+
+// ---------------------------------------------------------------------
+// Public restatements (science corrections of past assessments)
+// ---------------------------------------------------------------------
+
+export type Restatement = {
+  id: UUID;
+  session_id: UUID;
+  from_version: string;
+  to_version: string;
+  old_score: number;
+  new_score: number;
+  old_level: RiskLevel;
+  new_level: RiskLevel;
+  reason: string;
+  release_url: string | null;
+  scene_id: string | null;
+  created_at: ISODateTime;
 };

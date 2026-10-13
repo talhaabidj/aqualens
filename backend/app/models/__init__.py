@@ -4,6 +4,7 @@ from app.models.agent_memory import AgentMemory, MemoryKind
 from app.models.agent_trace import TRACE_SCHEMA_VERSION, AgentTrace
 from app.models.evidence import FieldEvidence
 from app.models.report import Report
+from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
 from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import IndexName, SpectralIndex
@@ -19,6 +20,7 @@ __all__ = [
     "MemoryKind",
     "MonitoringSession",
     "Report",
+    "Restatement",
     "RiskAssessment",
     "RiskLevel",
     "SessionStatus",

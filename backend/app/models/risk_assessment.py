@@ -69,6 +69,10 @@ class RiskAssessment(IDMixin, TimestampMixin, SQLModel, table=True):
         default_factory=dict, sa_column=Column(JSON, nullable=False)
     )
     model_id: str = Field(default="gemini-2.5-flash", sa_column=Column(String(80), nullable=False))
+    # Version of the public science that produced this score (app.science.version).
+    science_version: str = Field(
+        default="1.0.0", sa_column=Column(String(20), nullable=False, server_default="1.0.0")
+    )
 
     # Optional link to the multi-agent execution trace for this session.
     # NULL on rows produced by the deterministic-only path
