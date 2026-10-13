@@ -34,7 +34,7 @@
     "required": ["water_body", "aoi", "risk", "indices", "analyst_narrative"]
   },
   "playbook": [
-    "Write for non-experts; the card answers: is it likely safe today, what about kids/pets, and what remains unknown.",
+    "Write for non-experts; the card answers: are there warning signs today, what about kids/pets, and what remains unknown. Never call water safe.",
     "Anchor conclusions to deterministic risk.level and urgency; do not contradict them.",
     "If Historian has grounded findings, include up to four citations with title + URL (+ date if available).",
     "If sources are missing or weak, explicitly state uncertainty in what_we_could_not_check.",

@@ -148,3 +148,67 @@ def test_reporter_payload_tone_is_guarded_by_deterministic_level() -> None:
     )
     assert summary is not None
     assert summary.tone == "avoid"
+
+
+def _verdicts(summary) -> dict[str, str]:
+    return {a.key: a.verdict for a in summary.activities}
+
+
+def test_calm_water_has_no_warning_signs_but_is_never_called_safe() -> None:
+    summary = build_citizen_summary(
+        risk=_risk(level="low"), aoi_type=AOIType.WATER, water_fraction=0.95, evidence_count=0
+    )
+    assert summary is not None
+    assert "safe" not in summary.headline.lower()
+    assert _verdicts(summary) == {"swim": "ok", "pets": "ok", "fish": "ok", "drink": "treat"}
+
+
+def test_activity_verdicts_follow_the_band() -> None:
+    medium = build_citizen_summary(
+        risk=_risk(level="medium"), aoi_type=AOIType.WATER, water_fraction=0.9, evidence_count=0
+    )
+    high = build_citizen_summary(
+        risk=_risk(level="high"), aoi_type=AOIType.WATER, water_fraction=0.9, evidence_count=0
+    )
+    assert _verdicts(medium) == {"swim": "care", "pets": "avoid", "fish": "care", "drink": "treat"}
+    assert set(_verdicts(high).values()) == {"avoid"}
+
+
+def test_drinking_is_never_ok_and_land_has_no_activities() -> None:
+    for level in ("low", "medium", "high"):
+        s = build_citizen_summary(
+            risk=_risk(level=level), aoi_type=AOIType.WATER, water_fraction=0.9, evidence_count=0
+        )
+        assert _verdicts(s)["drink"] in {"treat", "avoid"}
+    land = build_citizen_summary(
+        risk=_risk(level="low"), aoi_type=AOIType.LAND, water_fraction=0.0, evidence_count=0
+    )
+    assert land.activities == []
+
+
+def test_reporter_prose_still_gets_deterministic_activities() -> None:
+    summary = build_citizen_summary(
+        risk=_risk(level="high"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.9,
+        evidence_count=0,
+        reporter_payload={
+            "tone": "safe",
+            "headline": "Reporter headline",
+            "bottom_line": "b",
+            "safety_for_humans": "h",
+            "safety_for_pets_and_kids": "p",
+            "what_we_could_not_check": "w",
+        },
+    )
+    assert summary.tone == "avoid" and _verdicts(summary)["swim"] == "avoid"
+
+
+def test_session_detail_schema_carries_activities() -> None:
+    from app.schemas.session import CitizenSummaryRead
+
+    summary = build_citizen_summary(
+        risk=_risk(level="medium"), aoi_type=AOIType.WATER, water_fraction=0.9, evidence_count=0
+    )
+    read = CitizenSummaryRead(**summary.model_dump())
+    assert [a.key for a in read.activities] == ["swim", "pets", "fish", "drink"]

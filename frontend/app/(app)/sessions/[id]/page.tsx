@@ -153,7 +153,10 @@ export default function SessionDetailPage() {
               ) : null}
               {data.citizen_summary ? (
                 <FadeIn>
-                  <AnalysisSummaryCard summary={data.citizen_summary} />
+                  <AnalysisSummaryCard
+                    summary={data.citizen_summary}
+                    sceneCapturedAt={data.scene_capture_date}
+                  />
                 </FadeIn>
               ) : null}
               {aoiIsWater ? (
@@ -202,11 +205,7 @@ export default function SessionDetailPage() {
                     level={data.risk.level}
                     emphasis
                   />
-                  <TintedMetric
-                    label="Level"
-                    value={data.risk.level}
-                    level={data.risk.level}
-                  />
+                  <TintedMetric label="Level" value={data.risk.level} level={data.risk.level} />
                   <TintedMetric
                     label="Urgency"
                     value={data.risk.urgency}
@@ -243,15 +242,7 @@ function FailureNotice({ message }: { message: string | null }) {
   );
 }
 
-function Metric({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+function Metric({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
       <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
@@ -332,10 +323,9 @@ function NoAgentLayerNotice() {
             We skipped the deeper analysis for this area
           </p>
           <p className="text-sm text-muted-foreground">
-            The area you picked isn't water, so running the multi-agent layer
-            wouldn't add anything useful — and would burn compute we'd rather
-            spend on real water bodies. Pick a lake, river, or coastal patch
-            and try again.
+            The area you picked isn't water, so running the multi-agent layer wouldn't add anything
+            useful — and would burn compute we'd rather spend on real water bodies. Pick a lake,
+            river, or coastal patch and try again.
           </p>
           <Link
             href="/water-bodies"
