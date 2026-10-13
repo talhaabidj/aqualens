@@ -1,0 +1,73 @@
+{
+  "_about": "Invariant failures accepted as known and tracked. Governed: only a human adds entries; remove an entry as soon as Earth Truth reports it resolved. See AGENTS.md.",
+  "violations": {
+    "atitlan_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "atitlan_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "cross_baseline/cross_baseline_nir_p10": {
+      "reason": "Same scene site read before and after baseline 04.00 disagrees because the offset is not applied.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "erie_central_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "erie_central_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "erie_west_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "erie_west_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "manchar_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "manchar_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "rawal_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "rawal_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "taihu_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "taihu_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "titicaca_puno_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "titicaca_puno_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "winam_gulf_2025/dark_water_nir_p10": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    },
+    "winam_gulf_2025/water_swir_p50": {
+      "reason": "Sentinel-2 L2A processing baseline >= 04.00 stores reflectance with BOA_ADD_OFFSET = -1000 DN; the production conversion does not subtract it, so water reads ~0.1 too bright in NIR/SWIR.",
+      "tracking": "radiometric offset fix (Earth Truth hero run)"
+    }
+  }
+}

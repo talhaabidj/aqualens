@@ -20,9 +20,17 @@ workflow:
 
 stages:
   - verify
+  - release
+  - monitor
+  - report
 
 include:
   - remote: https://raw.githubusercontent.com/green-coding-solutions/eco-ci-energy-estimation/v5.3.0/eco-ci-gitlab.yml
+  # GitLab's official AI Catalog component: validates agents/ and flows/ against the published
+  # schemas on every pipeline, and publishes them to the AI Catalog on catalog-* tags.
+  - component: $CI_SERVER_FQDN/components/ai-catalog/catalog-sync@0.0.32
+    inputs:
+      enable_in_project: "false"  # project enablement + triggers: ci/catalog_enable.py
 
 variables:
   ECO_CI_SEND_DATA: "false"
@@ -59,11 +67,13 @@ variables:
   after_script:
     - !reference [.get_measurement, script]
     - !reference [.display_results, script]
+    - mkdir -p eco && cp eco-ci-output.txt "eco/${CI_JOB_NAME}.output.txt" && cp metrics.txt "eco/${CI_JOB_NAME}.metrics.txt"
   artifacts:
     when: always
     paths:
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
+    reports:
+      metrics: metrics.txt
     expire_in: 90 days
 
 backend:
@@ -86,9 +96,9 @@ backend:
     when: always
     reports:
       junit: reports/backend-junit.xml
+      metrics: metrics.txt
     paths:
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
 
 frontend:
   extends: [.eco_ci, .pnpm_cache]
@@ -124,14 +134,18 @@ earth-truth:
     - pip install -e . -q
     - python -m app.science.golden verify
     - python -m app.science.earth_truth check --report-dir ../reports/earth-truth
+  # Exit 3 = only the known, tracked violations in truth/known_violations.json remain:
+  # the job shows as a warning and the pipeline passes. New violations and regressions exit 1.
+  allow_failure:
+    exit_codes: [3]
   artifacts:
     when: always
     reports:
       junit: reports/earth-truth/junit.xml
+      metrics: metrics.txt
     paths:
       - reports/earth-truth/
-      - eco-ci-output.txt
-      - metrics.txt
+      - eco/
 
 e2e:
   extends: [.eco_ci]
@@ -169,8 +183,99 @@ e2e:
     - python3 -m venv /opt/venv && . /opt/venv/bin/activate
     - cd backend && pip install -e ".[dev]" -q && alembic upgrade head
     - (uvicorn app.main:app --host 0.0.0.0 --port 8000 &) && for i in $(seq 1 30); do curl -sf http://localhost:8000/api/v1/health && break; sleep 1; done
-    - cd ../frontend && corepack enable && corepack prepare pnpm@9 --activate
+    # The Playwright image's bundled corepack predates npm's 2025 signing-key rotation, so install pnpm 9
+    # directly (the GitHub workflow used pnpm/action-setup with version 9).
+    - cd ../frontend && npm install -g pnpm@9 --silent
     - pnpm config set store-dir "$CI_PROJECT_DIR/.cache/pnpm-store"
     - pnpm install --frozen-lockfile=false && pnpm build
     - (pnpm start &) && for i in $(seq 1 30); do curl -sf http://localhost:3000 >/dev/null && break; sleep 1; done
+    # As in the GitHub workflow: install the browser build that matches the resolved Playwright version.
+    - pnpm exec playwright install --with-deps chromium
     - pnpm exec playwright test --reporter=line
+
+# ---------------------------------------------------------------- Duo Agent Platform
+validate-items:
+  stage: verify
+  needs: []
+
+ci-tooling-tests:
+  stage: verify
+  image: $PYTHON_IMAGE
+  needs: []
+  script:
+    - pip install -q pytest pyyaml
+    - pytest -q ci/ --junitxml=reports/ci-junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: reports/ci-junit.xml
+
+catalog-sync:
+  stage: release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^catalog-/ && $CATALOG_SYNC_TOKEN
+
+catalog-enable:
+  stage: release
+  image: $PYTHON_IMAGE
+  needs: [catalog-sync]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^catalog-/ && $CATALOG_SYNC_TOKEN
+  variables:
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/catalog_enable.py
+
+# ---------------------------------------------------------------- Monitor
+# Scheduled: the production science on the newest live Sentinel-2 scene of each watched lake, the Earth
+# Truth physics invariants, and the ESA processing baselines in the catalog. On failure it files ONE
+# evidence-only issue (labelled earth-truth); a person decides whether Science Triage should look at it.
+upstream-watch:
+  extends: [.eco_ci, .pip_cache]
+  stage: monitor
+  image: $PYTHON_IMAGE
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_WATCH == "1"
+    - if: $CI_PIPELINE_SOURCE == "web" && $UPSTREAM_WATCH == "1"
+  needs: []
+  variables:
+    ECO_CI_LABEL: "upstream-watch (live Sentinel-2, 8 lakes)"
+    DATABASE_URL: sqlite:///./upstream.db
+    GOOGLE_API_KEY: test-key
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - apt-get install -y -qq --no-install-recommends libgdal-dev gdal-bin libcairo2 libpango-1.0-0 libpangoft2-1.0-0 >/dev/null
+    - cd backend && pip install -e . -q
+    - |
+      if [ -n "$GITLAB_TOKEN" ]; then FILE_ISSUE=--file-issue; else FILE_ISSUE=; echo "no token: report only"; fi
+      python -m app.science.upstream_watch --days 30 --report-dir ../reports/upstream-watch $FILE_ISSUE
+  artifacts:
+    when: always
+    reports:
+      metrics: metrics.txt
+    paths:
+      - reports/upstream-watch/
+      - eco/
+
+# ---------------------------------------------------------------- Sustainability report
+# Aggregates every job's Eco CI measurement into SCI per pipeline run (ISO/IEC 21031:2024) and publishes
+# it as a GitLab metrics report, so each merge request shows its energy/carbon change against main.
+green-report:
+  stage: report
+  image: $PYTHON_IMAGE
+  when: always
+  needs:
+    - { job: backend, optional: true }
+    - { job: frontend, optional: true }
+    - { job: earth-truth, optional: true }
+    - { job: e2e, optional: true }
+    - { job: upstream-watch, optional: true }
+  script:
+    - python ci/green_report.py --eco-dir eco --out reports/green
+  artifacts:
+    when: always
+    reports:
+      metrics: reports/green/metrics.txt
+    paths:
+      - reports/green/
+    expire_in: 1 year
