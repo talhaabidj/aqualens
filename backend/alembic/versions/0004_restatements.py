@@ -15,7 +15,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0004_science_version_restatements"
+revision: str = "0004_restatements"
 down_revision: str | None = "0003_agent_layer"
 branch_labels = None
 depends_on = None
