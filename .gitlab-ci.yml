@@ -6,6 +6,13 @@ spec:
       description: >-
         Run Upstream Watch: the production science on the newest live Sentinel-2 scene of each
         watched lake, plus new ESA processing baselines. Files one evidence-only issue on failure.
+    release_from:
+      type: string
+      default: ""
+      description: >-
+        Re-run a release whose pipeline failed: the main commit just before the release merge.
+        The release jobs then find the release-notes file added since that commit, as the push
+        pipeline would have. Leave empty for every other pipeline.
 ---
 # AquaLens CI/CD
 #
@@ -412,19 +419,25 @@ licence-gate:
 # ---------------------------------------------------------------- Package, release
 # A release is approved by merging a Release Scribe merge request, which adds
 # release-notes/v<version>.md. That main pipeline packages the images, scans them, bundles the
-# evidence and publishes the release; other pushes to main skip all of it.
+# evidence and publishes the release; other pushes to main skip all of it. A release whose pipeline
+# failed is re-run on main with the `release_from` input (a retry would reuse the failed config).
 .on_release:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       changes: *release-notes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.release_from ]]" != ""
 
 release-version:
   stage: package
-  image: $PYTHON_IMAGE
+  # git diff needs git; the prebuilt CI image has it (python:3.13-slim does not).
+  image: $CI_PY_IMAGE:$CI_PY_TAG
   extends: [.on_release]
   needs: []
+  variables:
+    GIT_DEPTH: "0"
+    RELEASE_FROM: $[[ inputs.release_from ]]
   script:
-    - python ci/release_version.py --before "$CI_COMMIT_BEFORE_SHA" --after "$CI_COMMIT_SHA" > release.env
+    - python ci/release_version.py --before "${RELEASE_FROM:-$CI_COMMIT_BEFORE_SHA}" --after "$CI_COMMIT_SHA" > release.env
     - cat release.env
   artifacts:
     reports:
@@ -481,13 +494,12 @@ container_scanning:
   needs: [package-api]
   variables:
     CS_IMAGE: $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
-      changes: *release-notes
+  rules: !reference [.on_release, rules]
 
 release-evidence:
   stage: release
-  image: $PYTHON_IMAGE
+  # Uploads the bundle with curl; the prebuilt CI image has it (python:3.13-slim does not).
+  image: $CI_PY_IMAGE:$CI_PY_TAG
   extends: [.on_release]
   needs:
     - release-version
@@ -530,6 +542,7 @@ release:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $GCP_PROJECT_ID
       changes: *release-notes
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && $GCP_PROJECT_ID && "$[[ inputs.release_from ]]" != ""
 
 deploy-production:
   extends: [.eco_ci]
@@ -539,6 +552,8 @@ deploy-production:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $GCP_PROJECT_ID
       changes: *release-notes
+      when: manual
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && $GCP_PROJECT_ID && "$[[ inputs.release_from ]]" != ""
       when: manual
   allow_failure: false
   interruptible: false
