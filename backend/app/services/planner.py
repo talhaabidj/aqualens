@@ -7,8 +7,9 @@ probability that a lab sample would put it in a different risk band than the sat
 
 where [lower, upper) is the band s falls in (low < 33 ≤ medium < 66 ≤ high). That is the value of
 information of sampling there: a sample matters most where the satellite answer is most likely to
-change. Priority = P × weight (default 1; e.g. raise it for a drinking-water source). Ties go to the
-higher score.
+change. Priority = P × weight. The weight is 1, or DRINKING_WATER_WEIGHT for a water body flagged as a
+drinking-water source (a policy choice, stated in the response), unless the caller passes its own.
+Ties go to the higher score.
 
 σ combines two sources, both stated assumptions rather than measurements:
 
@@ -44,12 +45,14 @@ SIGMA_MIN = 2.0
 DRIFT_PER_DAY = (
     0.5  # score points of added uncertainty per day since the satellite look (assumption)
 )
+DRINKING_WATER_WEIGHT = 2.0  # a wrong band at a drinking-water source costs twice as much (policy)
 
 
 @dataclass(frozen=True, slots=True)
 class Priority:
     water_body_id: str
     water_body: str
+    drinking_water_source: bool
     session_id: str
     score: float
     level: str
@@ -87,7 +90,7 @@ def _std(values: list[float]) -> float:
     return math.sqrt(sum((v - mean) ** 2 for v in values) / (len(values) - 1))
 
 
-def reason(score: float, days: int) -> str:
+def reason(score: float, days: int, drinking_water: bool = False) -> str:
     """Why this water body ranks where it does, in one sentence."""
     edge, name = min(THRESHOLDS, key=lambda t: abs(score - t[0]))
     where = "below" if score < edge else "above"
@@ -98,7 +101,8 @@ def reason(score: float, days: int) -> str:
     )
     gap = round(abs(score - edge))
     points = f"{gap} point{'s' * (gap != 1)}"
-    return f"Score {score:.0f} is {points} {where} the {name}-risk threshold ({edge:.0f}); {look}."
+    source = f"; drinking-water source, weight {DRINKING_WATER_WEIGHT:g}" if drinking_water else ""
+    return f"Score {score:.0f} is {points} {where} the {name}-risk threshold ({edge:.0f}); {look}{source}."
 
 
 def plan(
@@ -130,10 +134,12 @@ def plan(
         days = max(0, (now - seen).days)
         sigma = sigma_for([r.score * 100.0 for _, r, _ in history[:HISTORY]], days)
         p = p_other_band(score, sigma)
-        weight = float(weights.get(wb_id, 1.0))
+        default = DRINKING_WATER_WEIGHT if wb.drinking_water_source else 1.0
+        weight = float(weights.get(wb_id, default))
         out.append(
-            Priority(str(wb_id), wb.name, str(sess.id), score, risk.level.value, days, round(sigma, 1),
-                     round(p, 3), weight, round(p * weight, 3), reason(score, days))  # fmt: skip
+            Priority(str(wb_id), wb.name, wb.drinking_water_source, str(sess.id), score,
+                     risk.level.value, days, round(sigma, 1), round(p, 3), weight,
+                     round(p * weight, 3), reason(score, days, wb.drinking_water_source))  # fmt: skip
         )
     out.sort(key=lambda p: (-p.priority, -p.score))
     return {
@@ -144,6 +150,7 @@ def plan(
             "sigma_default_points": SIGMA_DEFAULT,
             "drift_points_per_day": DRIFT_PER_DAY,
             "history": HISTORY,
+            "drinking_water_weight": DRINKING_WATER_WEIGHT,
             "note": "Uncertainty is modelled, not measured: spread of recent scores plus drift since the last satellite look.",
         },
     }

@@ -43,6 +43,8 @@ export type WaterBody = {
   centroid: GeoJSONPoint | null;
   area_km2: number | null;
   source: string | null;
+  /** Supplies drinking water: ranked first for sampling, and its alerts stay on screen. */
+  drinking_water_source: boolean;
   created_at: ISODateTime;
   updated_at: ISODateTime;
 };
@@ -52,11 +54,13 @@ export type WaterBodyCreate = {
   description?: string | null;
   geometry: GeoJSONPolygon;
   source?: string | null;
+  drinking_water_source?: boolean;
 };
 
 export type WaterBodyUpdate = {
   name?: string;
   description?: string | null;
+  drinking_water_source?: boolean;
 };
 
 export type WaterBodyBulkDelete = {
@@ -324,6 +328,7 @@ export type SessionCreatePayload = {
     description?: string | null;
     geometry: GeoJSONPolygon;
     source?: string;
+    drinking_water_source?: boolean;
   };
   start_date?: ISODate;
   end_date?: ISODate;
@@ -488,6 +493,7 @@ export type WatchConfig = { enabled: boolean; public_key: string | null };
 export type SamplingPriority = {
   water_body_id: UUID;
   water_body: string;
+  drinking_water_source: boolean;
   session_id: UUID;
   score: number;
   level: RiskLevel;
@@ -506,6 +512,7 @@ export type SamplingPlan = {
     sigma_default_points: number;
     drift_points_per_day: number;
     history: number;
+    drinking_water_weight: number;
     note: string;
   };
 };

@@ -31,6 +31,22 @@ LOGGER = get_logger(__name__)
 LEVEL_WORDS = {"low": "low", "medium": "medium", "high": "high"}
 
 
+def _title(water_body: WaterBody, text: str) -> str:
+    prefix = "Drinking-water source · " if water_body.drinking_water_source else ""
+    return f"{prefix}{water_body.name}: {text}"
+
+
+def _message(water_body: WaterBody, title: str, body: str, session_id: UUID) -> dict[str, Any]:
+    """A drinking-water source's alert stays on screen until someone dismisses it."""
+    return {
+        "title": _title(water_body, title),
+        "body": body,
+        "url": f"{_site_url()}/sessions/{session_id}",
+        "tag": f"aqualens-{water_body.id}",
+        "requireInteraction": bool(water_body.drinking_water_source),
+    }
+
+
 def subscribe(db: Session, water_body_id: UUID, sub: webpush.Subscription) -> WatchSubscription:
     row = db.exec(
         select(WatchSubscription).where(
@@ -118,12 +134,12 @@ def notify_assessment(
         if risk is None or water_body is None:
             return 0
         level = risk.level.value
-        message = {
-            "title": f"{water_body.name}: {LEVEL_WORDS[level]} risk",
-            "body": f"New satellite assessment: score {risk.score * 100:.0f}/100. Advisory only; tap for details.",
-            "url": f"{_site_url()}/sessions/{sess.id}",
-            "tag": f"aqualens-{water_body.id}",
-        }
+        message = _message(
+            water_body,
+            f"{LEVEL_WORDS[level]} risk",
+            f"New satellite assessment: score {risk.score * 100:.0f}/100. Advisory only; tap for details.",
+            sess.id,
+        )
         return _announce(db, water_body, level, message, client)
     except Exception as exc:  # an alert must never fail an assessment
         LOGGER.warning("Watch alerts for session %s failed (%s)", sess.id, exc)
@@ -152,12 +168,12 @@ def notify_restatement(
         water_body = db.get(WaterBody, sess.water_body_id)
         if latest is None or latest.id != sess.id or water_body is None:
             return 0
-        message = {
-            "title": f"{water_body.name}: restated to {LEVEL_WORDS[new_level]} risk",
-            "body": f"A science fix changed the latest assessment from {old_level} to {new_level}. Tap for why.",
-            "url": f"{_site_url()}/sessions/{sess.id}",
-            "tag": f"aqualens-{water_body.id}",
-        }
+        message = _message(
+            water_body,
+            f"restated to {LEVEL_WORDS[new_level]} risk",
+            f"A science fix changed the latest assessment from {old_level} to {new_level}. Tap for why.",
+            sess.id,
+        )
         return _announce(db, water_body, new_level, message, client)
     except Exception as exc:  # an alert must never fail a restatement
         LOGGER.warning("Restatement alerts for session %s failed (%s)", sess.id, exc)

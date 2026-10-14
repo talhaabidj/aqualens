@@ -387,7 +387,7 @@ All endpoints are mounted under **`/api/v1`**. Full payload schemas in [`docs/ap
 | `GET` | `/water-bodies` | List saved AOIs. |
 | `POST` | `/water-bodies` | Create from a GeoJSON polygon or a buffered point. |
 | `GET` | `/water-bodies/{id}` | Single AOI with centroid + area. |
-| `PATCH` | `/water-bodies/{id}` | Rename / re-describe. |
+| `PATCH` | `/water-bodies/{id}` | Rename, re-describe, or set `drinking_water_source` (ranked first for sampling; its alerts stay on screen). |
 | `DELETE` | `/water-bodies/{id}` | Cascade-deletes child sessions. |
 | `POST` | `/water-bodies/bulk-delete` | Transactional multi-select delete. |
 
@@ -418,8 +418,8 @@ All endpoints are mounted under **`/api/v1`**. Full payload schemas in [`docs/ap
 
 | Verb | Path | Notes |
 |---|---|---|
-| `GET` | `/planner` | Water bodies ranked by the chance that a lab sample would put them in a different risk band (value of information), with the reason and the stated uncertainty assumptions. |
-| `POST` | `/planner` | Same ranking with per-water-body weights, e.g. `{"weights": {"<id>": 3}}` for a drinking-water source. |
+| `GET` | `/planner` | Water bodies ranked by the chance that a lab sample would put them in a different risk band (value of information), with the reason and the stated uncertainty assumptions. Drinking-water sources carry weight 2. |
+| `POST` | `/planner` | Same ranking with your own per-water-body weights, e.g. `{"weights": {"<id>": 3}}`; they replace the defaults. |
 
 ### System
 

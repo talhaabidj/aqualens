@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { api } from "@/lib/api-client";
 import type { SamplingPlan } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -28,23 +29,31 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
         {plan.priorities.map((p, i) => (
           <li
             key={p.water_body_id}
-            className="rounded-sm border border-border bg-surface-1 px-3 py-2"
+            className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 rounded-md border border-border bg-surface-1 px-3 py-2.5 sm:grid-cols-[1.5rem_minmax(0,1fr)_auto]"
           >
-            <div className="flex items-baseline justify-between gap-3">
-              <Link
-                href={`/sessions/${p.session_id}`}
-                className="text-sm font-medium hover:underline"
-              >
-                <span className="me-2 font-mono text-2xs text-muted-foreground">{i + 1}</span>
-                {p.water_body}
-              </Link>
-              <span className="shrink-0 font-mono text-xs tabular-nums">
-                {Math.round(p.p_other_band * 100)} % chance of another band
-              </span>
+            <span className="pt-0.5 font-mono text-xs text-muted-foreground">{i + 1}</span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Link
+                  href={`/sessions/${p.session_id}`}
+                  className="text-sm font-medium hover:underline"
+                >
+                  {p.water_body}
+                </Link>
+                {p.drinking_water_source ? <DrinkingWaterBadge /> : null}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                <span className={cn("font-medium capitalize", LEVEL[p.level])}>{p.level}</span> ·{" "}
+                {p.reason}
+              </p>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              <span className={cn("font-medium capitalize", LEVEL[p.level])}>{p.level}</span> ·{" "}
-              {p.reason}
+            <p className="col-start-2 mt-2 font-mono text-xs tabular-nums sm:col-start-3 sm:mt-0 sm:text-right">
+              <span className="text-base text-foreground">
+                {Math.round(p.p_other_band * 100)} %
+              </span>
+              <span className="block text-2xs uppercase tracking-wider text-muted-foreground">
+                chance of another band
+              </span>
             </p>
           </li>
         ))}
@@ -54,7 +63,8 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
         than the satellite did. Uncertainty is modelled, not measured: the spread of the last{" "}
         {plan.assumptions.history} scores (or {plan.assumptions.sigma_default_points} points with
         fewer than three) plus {plan.assumptions.drift_points_per_day} points per day since the last
-        satellite look. {plan.water_bodies_considered} water bodies considered.
+        satellite look. Drinking-water sources carry weight {plan.assumptions.drinking_water_weight}.{" "}
+        {plan.water_bodies_considered} water bodies considered.
       </p>
     </>
   );

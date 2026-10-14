@@ -221,3 +221,17 @@ def test_b64url_round_trip():
     data = bytes(range(40))
     assert webpush.unb64url(webpush.b64url(data)) == data
     assert "=" not in webpush.b64url(data) and base64.urlsafe_b64decode(webpush.b64url(data) + "==")
+
+
+def test_drinking_water_alerts_say_so_and_stay_on_screen(vapid, sent, db_engine, sample_polygon):
+    wb_id, _ = _watched_lake(sample_polygon)
+    with Session(get_engine()) as db:
+        from app.models.water_body import WaterBody
+
+        wb = db.get(WaterBody, wb_id)
+        wb.drinking_water_source = True
+        db.add(wb)
+        db.commit()
+    _assess(wb_id)
+    [(_, message)] = sent
+    assert message["title"].startswith("Drinking-water source · ") and message["requireInteraction"]

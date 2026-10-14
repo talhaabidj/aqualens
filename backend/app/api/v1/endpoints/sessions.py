@@ -57,6 +57,7 @@ def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
         centroid=centroid_geojson(geometry),
         area_km2=area_km2(geometry),
         source=payload.new_water_body.source,
+        drinking_water_source=payload.new_water_body.drinking_water_source,
     )
     db.add(wb)
     db.commit()

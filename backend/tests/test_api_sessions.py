@@ -120,3 +120,17 @@ def test_bulk_delete_is_all_or_nothing_when_any_id_is_missing(client: TestClient
     # The existing row must remain because the operation is transactional.
     still_there = client.get(f"/api/v1/water-bodies/{wb_id}")
     assert still_there.status_code == 200
+
+
+def test_drinking_water_source_flag_round_trips(client: TestClient, sample_polygon):
+    created = client.post(
+        "/api/v1/water-bodies", json={"name": "Reservoir", "geometry": sample_polygon}
+    ).json()
+    assert created["drinking_water_source"] is False
+    wb_id = created["id"]
+    flagged = client.patch(
+        f"/api/v1/water-bodies/{wb_id}", json={"drinking_water_source": True}
+    ).json()
+    assert flagged["drinking_water_source"] is True
+    renamed = client.patch(f"/api/v1/water-bodies/{wb_id}", json={"name": "Intake"}).json()
+    assert renamed["drinking_water_source"] is True  # a partial update leaves the flag alone

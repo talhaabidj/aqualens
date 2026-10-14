@@ -44,6 +44,7 @@ class NewWaterBody(BaseModel):
     description: str | None = Field(default=None, max_length=1000)
     geometry: GeoJSONPolygon
     source: str = Field(default="user_drawn", max_length=80)
+    drinking_water_source: bool = False
 
 
 SessionCreate.model_rebuild()
