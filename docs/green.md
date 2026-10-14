@@ -1,0 +1,177 @@
+# AquaLens and its own footprint
+
+AquaLens watches lakes for harmful algal blooms. A water monitor should know what it costs the
+planet to run, so every assessment carries a measured carbon, water and energy receipt, the
+service publishes those receipts in aggregate, and every CI pipeline reports its own energy. This
+page is the evidence: what we measure, how, what we changed, and what each change saved, with the
+assessment and pipeline IDs behind every number.
+
+## Results
+
+### Per assessment (functional unit R = one water-quality assessment)
+
+Same water body (Lake Erie, western basin), same 30-day window and cloud limit, real Sentinel-2
+imagery and real Gemini calls. Medians with the 90 % interval from the Monte Carlo receipt.
+
+| | Before | After, fresh explanation | After, nothing changed since last look |
+|---|---|---|---|
+| Gemini calls | 12 | **5** | **0** |
+| Tokens | 63,057 | **12,212** (−81 %) | **0** |
+| Carbon | 0.80 g CO₂e (0.18–3.74) | **0.34 g** (0.08–1.48), −58 % | **0.016 g** (0.01–0.02), −98 % |
+| Water | 3.13 mL (0.84–11.95) | **1.30 mL** (0.35–4.82) | **0.025 mL** |
+| Energy | 2.94 Wh (0.74–12.42) | **1.22 Wh** (0.30–4.91) | **0.022 Wh** |
+| Risk score | 0.2915, low | 0.2915, low | 0.2915, low |
+
+Before: assessment `db7d8943`. After, fresh: `c8bb4fbe`. After, repeat: `43da474a` (explanation
+reused from `73e3f47d`). The score is identical in every run: none of these changes touch the
+science (see [Guardrails](#guardrails)).
+
+### Per CI pipeline (R = one pipeline run on main)
+
+Eco CI v5.3.0 on GitLab's hosted `saas-linux-small-amd64` runners, grid 579 g/kWh (us-east1).
+
+| | Before (3 pipelines) | After | After, incl. CI image rebuild |
+|---|---|---|---|
+| Carbon | 0.284 g CO₂e (0.272–0.289) | **0.095 g** (−67 %) | 0.135 g |
+| Energy | 0.380 Wh (0.365–0.388) | **0.128 Wh** (−66 %) | 0.182 Wh |
+| Runner time | 686–698 s | **368 s** (−47 %) | 452 s |
+
+Before: main pipelines 2945535856, 2945559460, 2945657290. After: main pipeline 2946084608, which
+also rebuilt the CI image (0.040 g, 84 s); the "After" column excludes that job, which runs only
+when dependencies change. Merge request pipelines now run only the jobs whose inputs changed, so
+most cost less again (a backend-only change ran 5 of 8 jobs: pipeline 2946088192).
+
+## How it is measured
+
+### The assessment receipt
+
+Each assessment is measured while it runs and stores a receipt
+([`backend/app/green/`](../backend/app/green/)):
+
+- **Software Carbon Intensity**, ISO/IEC 21031:2024: SCI = (E × I + M) / R, with R = one assessment,
+  following the Green Software Foundation's SCI for AI (consumer view) for the model calls.
+- **E, the API's own compute**: measured process CPU time and wall time, converted with Cloud Carbon
+  Footprint's per-vCPU and memory power coefficients and Google's fleet PUE.
+- **E, the Gemini calls**: counted from the agent trace, per model. Google does not disclose
+  per-call energy, so each call is charged Google's published median Gemini prompt (0.24 Wh,
+  0.26 mL water, arXiv 2508.15734), with the range widened upwards because AquaLens prompts carry
+  more context than a median chat prompt. Token counts are recorded alongside so anyone can rescale.
+- **I**: Google Cloud's 2025 location-based grid intensity for the deployment region (us-west1,
+  98 g/kWh); for the provider side, 125–450 g/kWh.
+- **M, embodied**: a time-and-resource share of server manufacturing (Boavizta/CCF style).
+- **Uncertainty**: every coefficient is a range or distribution; 10,000 seeded Monte Carlo draws give
+  the median and 90 % interval. Seeds are per assessment, so a receipt is reproducible.
+
+| Coefficient | Value | Source |
+|---|---|---|
+| CPU, busy / idle | 3.5–4.5 / 0.6–0.8 W per vCPU | Cloud Carbon Footprint (GCP, SPECpower) |
+| Memory | 0.31–0.47 W per GB | Cloud Carbon Footprint |
+| PUE | 1.08–1.11 | Google 2025 Environmental Report (fleet 1.09) |
+| Grid, API | 98 g/kWh ±15 % | Google Cloud region carbon data 2025 (us-west1) |
+| Gemini energy per call | median 0.24 Wh (0.06–1.0) | Google 2025, arXiv 2508.15734 |
+| Gemini water per call | median 0.26 mL (0.10–1.0) | Google 2025, arXiv 2508.15734 |
+| Gemini grid | 125–450 g/kWh | implied by Google 2025, to a fossil-heavier grid |
+| Data-centre water (API) | 0.5–1.8 L/kWh | typical hyperscale WUE (The Green Grid) |
+| Embodied | 0.4–1.0 g per vCPU-hour | Boavizta / CCF time-and-resource share |
+
+Gemini is 95–98 % of a fresh assessment's carbon; the API's own compute is under 1 %.
+
+### The pipeline
+
+Every CI job is wrapped with [Eco CI](https://github.com/green-coding-solutions/eco-ci-energy-estimation)
+(Green Coding Solutions), which estimates energy from measured CPU utilisation on a SPECpower model
+of the runner. The `green-report` job turns all of a pipeline's measurements into SCI per pipeline
+run and publishes it as a GitLab metrics report on every pipeline
+([`ci/green_report.py`](../ci/green_report.py)).
+
+## What we changed
+
+### Model: call Gemini less, and send it less
+
+| Change | Merge request | Effect, measured |
+|---|---|---|
+| **Deterministic-first Historian.** History, linear trends, a Mann-Kendall trend test and recalled notes are computed in code and handed to the Historian as one compact context, instead of being fetched by tool calls one metric at a time. | !12 | 12 → 5 calls, 63,057 → 13,054 tokens (−79 %); the Historian's input fell from 52,794 to 3,741 tokens. It also got *better*: before, it spent 8 calls and still fell back to "no briefing"; after, it returns a briefing with a significance-tested trend. |
+| **Reuse the explanation when nothing changed.** The score is deterministic; only its narrative costs model calls. A SHA-256 key over everything the narrative is written from (scene, score and contributors, index statistics, field evidence, science version) lets an identical re-assessment reuse the earlier explanation with no call. Only genuine model explanations are reused, never fallbacks or runs where an agent failed. | !14 | 6 calls, 0.428 g → **0 calls, 0.016 g** (−96 %) on an identical re-run. The page says so and links to the source assessment. |
+| **Compact prompts.** Every agent sent its system instruction pretty-printed, on every turn. | !16 | Fixed prompts 6,859 → 4,868 tokens (−29 %, Gemini `count_tokens`); a real assessment 13,662 → 12,212 tokens (−11 %). |
+| **No agents on land.** When the area is mostly land, the water-quality indices mean little, so the multi-agent layer is skipped and one short narrative call explains the result. | (existing) | 1 call instead of the agent chain for non-water areas. |
+| **Right-sized models.** Coordinator and Analyst on `gemini-2.5-flash`; Scout, Historian, Reporter and Field Liaison on `gemini-3.5-flash-lite`. | !9 | Not measured separately: the receipt charges every call the same, since per-model energy is not disclosed. |
+
+The receipt charges Gemini per call, so the compact-prompt saving shows up in tokens, not grams:
+we do not credit it with carbon we cannot attribute.
+
+### Pipeline: stop repeating setup
+
+A per-command breakdown of the old pipeline showed most of its runner time was setup repeated on
+every run, not verification. !15 removed it:
+
+| Repeated work | Seconds per pipeline | Change |
+|---|---|---|
+| `apt-get` of GDAL and Cairo dev packages in three jobs, unused (rasterio, pyproj and Shapely wheels bundle GDAL, PROJ and GEOS) | ~110 | Prebuilt Python CI image ([`ci/images/python.Dockerfile`](../ci/images/python.Dockerfile)), rebuilt only when dependencies change |
+| `pip install` of the pinned dependencies, three times | ~80 | in the image; e2e installs with uv from a cache |
+| e2e rebuilding the Next.js app the frontend job had just built | ~60 | e2e reuses the frontend build artifact |
+| e2e downloading Chromium (image 1.49.1 vs lockfile 1.60.0) | 25 | Playwright image matching the lockfile |
+| `next build` repeating the typecheck and lint the job had just run | 10 | skipped only in that job |
+
+Also: merge request pipelines run only the jobs whose inputs changed (`rules:changes`), superseded
+pipelines are cancelled, and scheduled monitoring pipelines no longer re-run the test suite.
+
+Per job: backend 130–156 s → 57–64 s, Earth Truth 95–109 s → 27 s, e2e 269–285 s → 121–131 s.
+
+## Making it visible
+
+- **On every assessment:** a footprint card with carbon (and its 90 % interval), water, energy, the
+  Gemini / compute / hardware split, and the call and token counts. When an explanation was reused,
+  it says "No Gemini call" and links to the assessment it came from (!11, !14).
+- **On `/verified`, publicly:** the typical assessment's footprint, its spread, totals for every
+  assessment the service has run, and a bar per recent assessment, so a change in cost shows as a
+  step (!13).
+- **On every pipeline:** the `green-report` SCI table and a metrics report on the merge request.
+
+## Guardrails
+
+- **The science does not move.** Every change above sits after scoring. Earth Truth re-runs the
+  production science on 14 real Sentinel-2 reference scenes; its output is identical before and
+  after each change, and the assessments above keep the same score (0.2915).
+- **Savings are locked in.** A prompt budget ([`backend/app/green/prompt_budget.json`](../backend/app/green/prompt_budget.json))
+  caps each agent's fixed prompt. The test suite fails if a prompt grows past its cap, and also if
+  one shrinks more than 5 % below it without the cap being lowered, so a saving cannot be quietly
+  spent later. Raising a cap is a reviewed decision.
+- **Degraded output is never reused.** Explanation reuse ignores the offline narrator, failed
+  sessions, agent runs with any error, and fallback narratives.
+
+## Limits
+
+- Gemini's energy per call is not disclosed; we use Google's own published median prompt, widened.
+  The interval is wide because of that, and it is the dominant term.
+- The per-call model does not scale with tokens, so token reductions are reported as tokens only.
+- Repeated identical runs vary: the same inputs took 5–6 calls and 12,000–20,000 tokens across runs
+  (the Historian may choose to write a note). The before/after pairs above were run back to back.
+- Receipts assume deployment in us-west1. The measurements above came from the local Docker stack;
+  the compute term they affect is under 1 % of the total.
+- Eco CI estimates energy from CPU utilisation, not a power meter, and measures job scripts, not
+  image pulls (the prebuilt image adds about 8 s of pull time per job, included in runner time).
+- Not done: a runner in a low-carbon region (not available to our role on the hosted platform), and
+  test-impact selection (the backend suite now takes 36 s, so little remains to gain).
+
+## Handprint, reported separately
+
+AquaLens exists to give early warning of harmful algal blooms for water bodies nobody samples
+often, using free satellite data. That benefit cannot offset the footprint above, so it is not
+netted against it, and we do not claim avoided emissions or avoided trips. The service's purpose
+is environmental; its footprint is reported on its own terms.
+
+## Reproduce
+
+```bash
+# Receipt of any assessment (footprint field), and the service-wide digest
+curl -s localhost:8000/api/v1/sessions/<id> | jq .footprint
+curl -s localhost:8000/api/v1/verified | jq .footprint
+
+# Prompt budget and footprint tests
+cd backend && python -m pytest -q tests/test_prompt_budget.py tests/test_footprint.py tests/test_explanation_cache.py
+
+# Earth Truth: the science is unchanged
+cd backend && python -m app.science.golden verify && python -m app.science.earth_truth check
+```
+
+Pipeline numbers are in each pipeline's `green-report` job (`reports/green/summary.md`).
