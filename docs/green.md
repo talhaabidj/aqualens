@@ -39,7 +39,9 @@ Eco CI v5.3.0 on GitLab's hosted `saas-linux-small-amd64` runners, grid 579 g/kW
 Before: main pipelines 2945535856, 2945559460, 2945657290. After: main pipeline 2946084608, which
 also rebuilt the CI image (0.040 g, 84 s); the "After" column excludes that job, which runs only
 when dependencies change. Merge request pipelines now run only the jobs whose inputs changed, so
-most cost less again (a backend-only change ran 5 of 8 jobs: pipeline 2946088192).
+most cost less again: a backend-only change ran 5 of 8 jobs (pipeline 2946088192), and this
+documentation change ran one 13-second job (pipeline 2946145386) where the old pipeline ran
+everything for about 690 seconds.
 
 ## How it is measured
 
