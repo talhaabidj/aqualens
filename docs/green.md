@@ -30,15 +30,15 @@ science (see [Guardrails](#guardrails)).
 
 Eco CI v5.3.0 on GitLab's hosted `saas-linux-small-amd64` runners, grid 579 g/kWh (us-east1).
 
-| | Before (3 pipelines) | After | After, incl. CI image rebuild |
+| | Before (3 pipelines) | After | After, when dependencies change |
 |---|---|---|---|
-| Carbon | 0.284 g CO₂e (0.272–0.289) | **0.095 g** (−67 %) | 0.135 g |
-| Energy | 0.380 Wh (0.365–0.388) | **0.128 Wh** (−66 %) | 0.182 Wh |
-| Runner time | 686–698 s | **368 s** (−47 %) | 452 s |
+| Carbon | 0.284 g CO₂e (0.272–0.289) | **0.100 g** (−65 %) | 0.135 g |
+| Energy | 0.380 Wh (0.365–0.388) | **0.135 Wh** (−64 %) | 0.182 Wh |
+| Runner time | 686–698 s | **379 s** (−45 %) | 452 s |
 
-Before: main pipelines 2945535856, 2945559460, 2945657290. After: main pipeline 2946084608, which
-also rebuilt the CI image (0.040 g, 84 s); the "After" column excludes that job, which runs only
-when dependencies change. Merge request pipelines now run only the jobs whose inputs changed, so
+Before: main pipelines 2945535856, 2945559460, 2945657290. After: main pipeline 2946150610, a
+normal run. When dependencies change, the CI image is rebuilt first (0.040 g, 84 s): main pipeline
+2946084608. Merge request pipelines now run only the jobs whose inputs changed, so
 most cost less again: a backend-only change ran 5 of 8 jobs (pipeline 2946088192), and this
 documentation change ran one 13-second job (pipeline 2946145386) where the old pipeline ran
 everything for about 690 seconds.
