@@ -44,6 +44,20 @@ Registry, migrates the database (Cloud Run job), deploys the API and the web app
 URLs are deterministic: `https://aqualens-web-<project number>.us-west1.run.app` and
 `https://aqualens-api-<project number>.us-west1.run.app` (the web image is built with the API URL).
 
+## Demo data (once, after the first deployment)
+
+A fresh database is empty. To give visitors real examples, run the seed against the live API from
+any machine with Python 3.11 and the repository checked out:
+
+    cd backend && AQUALENS_ADMIN_TOKEN="$(gcloud secrets versions access latest --secret aqualens-admin-token)" \
+      python -m app.demo --api https://aqualens-api-<project number>.us-west1.run.app
+
+It traces seven lakes from the JRC surface-water map (Lake Erie's western basin, Rawal Lake and Lake
+Taihu flagged as drinking-water sources) and runs one real assessment per month for the last four
+months, through the public API. A month with no usable scene is reported and its failed run removed.
+Run it again any time: finished months are skipped. The operator key is needed because the seed
+flags drinking-water sources.
+
 ## Protection
 
 Visitors can start assessments and add field evidence, within limits: 6 new assessments per client
