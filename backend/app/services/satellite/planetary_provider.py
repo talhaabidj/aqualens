@@ -22,6 +22,7 @@ from rasterio.features import geometry_mask, geometry_window
 from rasterio.warp import transform_geom
 
 from app.core.logging import get_logger
+from app.science.quality import CLOUDY
 from app.science.scene import KEPT_PROPERTIES, Grid, SceneCut
 from app.services.satellite.base import (
     BandStack,

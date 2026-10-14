@@ -1,0 +1,154 @@
+"""Cloud, cloud shadow and thin cirrus (Sentinel-2 SCL classes 3, 8, 9, 10) must not be scored.
+
+Issue #3: on erie_partly_cloudy_2025 most pixels that pass the NDWI and MNDWI water test are SCL
+cloud. These tests use synthetic scenes (all open water, SCL = water) with a known SCL block, so
+they assert the mechanics offline; the real-scene effect is measured by the Earth Truth job.
+"""
+
+from __future__ import annotations
+
+import logging
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import rasterio
+from affine import Affine
+from rasterio.warp import transform_geom
+
+from app.science import noaa
+from app.science.quality import CLOUDY, SCL
+from app.services.indices import compute_all, water_mask
+from app.services.satellite.planetary_provider import (
+    BAND_KEYS,
+    _resize_nearest,
+    bandstack_from_cut,
+    read_cut,
+)
+from tests.test_science_foundation import UTM17, _synthetic_cut
+
+BANDS = ("blue", "green", "red", "red_edge", "nir", "swir")
+SHAPE_10M = (40, 40)
+
+
+def _cut(scl_class: SCL | None = None):
+    """Open-water synthetic cut with SCL = water; a 4x4 block (20 m pixels) set to ``scl_class``."""
+    cut = _synthetic_cut()
+    cut.dn["SCL"][:] = int(SCL.WATER)
+    if scl_class is not None:
+        cut.dn["SCL"][2:6, 2:6] = int(scl_class)
+    return cut
+
+
+def test_scl_class_numbers_match_sen2cor_and_the_noaa_constants():
+    assert [int(c) for c in CLOUDY] == [3, 8, 9, 10]
+    assert int(SCL.WATER) == 6
+    assert noaa.CLOUDY_CLASSES == (3, 8, 9, 10)
+    assert noaa.WATER_CLASS == 6
+
+
+@pytest.mark.parametrize("cls", CLOUDY)
+def test_cloud_classes_are_nan_in_every_band_and_invalid(cls):
+    clear = bandstack_from_cut(_cut())
+    cut = _cut(cls)
+    stack = bandstack_from_cut(cut)
+    cloud = _resize_nearest(cut.dn["SCL"] == int(cls), SHAPE_10M)
+    assert cloud.any() and clear.valid_mask[cloud].all()
+    assert np.array_equal(stack.valid_mask, clear.valid_mask & ~cloud)
+    for band in BANDS:
+        arr = getattr(stack, band)
+        assert np.isnan(arr[cloud]).all(), band
+        np.testing.assert_array_equal(arr[~cloud], getattr(clear, band)[~cloud])
+
+
+def test_cloud_pixels_leave_the_water_mask_and_the_aggregates():
+    clear = bandstack_from_cut(_cut())
+    cut = _cut(SCL.CLOUD_HIGH)
+    stack = bandstack_from_cut(cut)
+    cloud = _resize_nearest(cut.dn["SCL"] == int(SCL.CLOUD_HIGH), SHAPE_10M)
+    assert water_mask(clear)[cloud].all()  # the cloud block looks like water to NDWI and MNDWI
+    assert not water_mask(stack)[cloud].any()
+    bundle, clear_bundle = compute_all(stack), compute_all(clear)
+    expected = int(water_mask(clear).sum()) - int(cloud.sum())
+    assert {a.sample_count for a in bundle.aggregates} == {expected}
+    assert bundle.water_fraction == pytest.approx(clear_bundle.water_fraction)
+
+
+def test_all_cloud_scene_does_not_fall_back_to_cloud_pixels():
+    """aggregate_index falls back to all finite pixels when the water mask is empty."""
+    cut = _cut()
+    cut.dn["SCL"][:] = int(SCL.CLOUD_MEDIUM)
+    stack = bandstack_from_cut(cut)
+    assert not stack.valid_mask.any()
+    assert all(np.isnan(getattr(stack, band)).all() for band in BANDS)
+    bundle = compute_all(stack)
+    assert bundle.water_fraction == 0.0
+    assert all(a.sample_count == 0 for a in bundle.aggregates)
+
+
+def test_scl_20m_is_upsampled_to_the_10m_grid():
+    """One 20 m SCL pixel covers exactly a 2x2 block of 10 m pixels."""
+    clear = bandstack_from_cut(_cut())
+    cut = _cut()
+    cut.dn["SCL"][10, 10] = int(SCL.CLOUD_HIGH)
+    stack = bandstack_from_cut(cut)
+    expected = np.zeros(SHAPE_10M, dtype=bool)
+    expected[21:23, 21:23] = True
+    assert np.array_equal(clear.valid_mask & ~stack.valid_mask, expected)
+
+
+@pytest.mark.parametrize("cls", [c for c in SCL if c not in CLOUDY])
+def test_other_scl_classes_leave_the_output_unchanged(cls):
+    base = bandstack_from_cut(_cut())
+    cut = _cut()
+    cut.dn["SCL"][:] = int(cls)
+    stack = bandstack_from_cut(cut)
+    assert np.array_equal(stack.valid_mask, base.valid_mask)
+    for band in BANDS:
+        np.testing.assert_array_equal(getattr(stack, band), getattr(base, band))
+
+
+def test_cut_without_scl_warns_and_behaves_as_before(caplog):
+    base = bandstack_from_cut(_cut())
+    cut = _cut()
+    del cut.dn["SCL"], cut.grids["SCL"]
+    with caplog.at_level(logging.WARNING):
+        stack = bandstack_from_cut(cut)
+    assert any("SCL" in r.getMessage() for r in caplog.records if r.levelno == logging.WARNING)
+    assert np.array_equal(stack.valid_mask, base.valid_mask)
+    for band in BANDS:
+        np.testing.assert_array_equal(getattr(stack, band), getattr(base, band))
+
+
+def test_read_cut_reads_scl_and_keeps_it_out_of_the_reflectance_bands(tmp_path):
+    x0, y0 = 566_000.0, 4_639_000.0
+    transform = Affine(10.0, 0, x0, 0, -10.0, y0)
+    assets = {}
+    for key in (*BAND_KEYS.values(), "SCL"):
+        path = tmp_path / f"{key}.tif"
+        with rasterio.open(
+            path,
+            "w",
+            driver="GTiff",
+            height=20,
+            width=20,
+            count=1,
+            dtype="uint16",
+            crs=UTM17,
+            transform=transform,
+        ) as dst:
+            dst.write(np.full((20, 20), 7, dtype=np.uint16), 1)
+        assets[key] = SimpleNamespace(href=str(path))
+    ring = [
+        [x0 + 50, y0 - 50],
+        [x0 + 150, y0 - 50],
+        [x0 + 150, y0 - 150],
+        [x0 + 50, y0 - 150],
+        [x0 + 50, y0 - 50],
+    ]
+    geometry = transform_geom(UTM17, "EPSG:4326", {"type": "Polygon", "coordinates": [ring]})
+    item = SimpleNamespace(id="synthetic", properties={}, assets=assets)
+    cut = read_cut(item, geometry)
+    assert "SCL" not in BAND_KEYS.values()
+    assert set(cut.dn) == {*BAND_KEYS.values(), "SCL"}
+    assert set(cut.grids) == set(cut.dn)
