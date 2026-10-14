@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Droplet, Loader2 } from "lucide-react";
 
+import { SamplingPlanCard } from "@/components/planner/sampling-plan-card";
 import { SessionCard } from "@/components/session/session-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -155,6 +156,12 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>
+        </FadeIn>
+      </section>
+
+      <section className="mt-6">
+        <FadeIn delay={0.15}>
+          <SamplingPlanCard />
         </FadeIn>
       </section>
     </div>

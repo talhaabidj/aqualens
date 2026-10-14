@@ -15,6 +15,7 @@ import type {
   SurfaceWaterSnap,
   RiskAssessment,
   UUID,
+  SamplingPlan,
   VerifiedReport,
   WatchConfig,
   WaterBody,
@@ -134,6 +135,7 @@ export const api = {
     ),
   getDrivers: (id: UUID) => request<SessionDrivers>(`/api/v1/sessions/${id}/drivers`),
   reportUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/sessions/${id}/report`,
+  getSamplingPlan: (limit = 5) => request<SamplingPlan>(`/api/v1/planner?limit=${limit}`),
   getWatchConfig: () => request<WatchConfig>("/api/v1/watch/config"),
   watchWaterBody: (id: UUID, subscription: PushSubscriptionJSON) =>
     request<{ watching: boolean }>(`/api/v1/water-bodies/${id}/watch`, {

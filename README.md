@@ -414,6 +414,13 @@ All endpoints are mounted under **`/api/v1`**. Full payload schemas in [`docs/ap
 | `GET` | `/stac/items/{id}` | One assessment as a STAC Item. |
 | `GET` | `/exports/assessments.csv` | Completed assessments as CSV (optionally `water_body_id`), one row each with score, level and indices. |
 
+### Planning
+
+| Verb | Path | Notes |
+|---|---|---|
+| `GET` | `/planner` | Water bodies ranked by the chance that a lab sample would put them in a different risk band (value of information), with the reason and the stated uncertainty assumptions. |
+| `POST` | `/planner` | Same ranking with per-water-body weights, e.g. `{"weights": {"<id>": 3}}` for a drinking-water source. |
+
 ### System
 
 | Verb | Path | Notes |

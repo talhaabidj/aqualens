@@ -484,6 +484,32 @@ export type FootprintDigest = {
 /** Whether watch alerts are available, and the server key browsers subscribe with. */
 export type WatchConfig = { enabled: boolean; public_key: string | null };
 
+/** Sampling-priority planner: where a lab sample is most likely to change the risk band. */
+export type SamplingPriority = {
+  water_body_id: UUID;
+  water_body: string;
+  session_id: UUID;
+  score: number;
+  level: RiskLevel;
+  days_since_look: number;
+  sigma: number;
+  p_other_band: number;
+  weight: number;
+  priority: number;
+  reason: string;
+};
+
+export type SamplingPlan = {
+  priorities: SamplingPriority[];
+  water_bodies_considered: number;
+  assumptions: {
+    sigma_default_points: number;
+    drift_points_per_day: number;
+    history: number;
+    note: string;
+  };
+};
+
 /** NOAA lab truth on /verified: AquaLens vs water samples analysed in a lab (app.science.noaa). */
 export type LabTruthBlock = {
   n: number;
