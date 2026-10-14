@@ -14,6 +14,11 @@ author; the commits, though, are authored by the flow's service account. Any com
 account therefore counts as agent-written, and the triggering owner's own approval is what passes
 the gate.
 
+GitLab.com does not let an MR's author approve it, and a flow's MR has the owner as its author. So a
+science owner can also sign off by adding the ``science-signoff`` label: GitLab records who added
+it and when, and it only counts when added after the MR's latest push (the server-side time of its
+newest diff version), so any new commit needs a fresh sign-off.
+
 GitLab's own ``approved`` flag is not used: with no approval rule it reports true even when nobody
 approved. Approvals are read from the API (anonymously for this public project, or with
 SCIENCE_GATE_TOKEN). After approving, re-run this job.
@@ -26,6 +31,7 @@ import os
 import re
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -46,13 +52,44 @@ def is_service_account(email: str | None) -> bool:
     return bool(email) and email.split("@", 1)[0].startswith("service_account")
 
 
+SIGNOFF_LABEL = "science-signoff"
+
+
+def signed_off_by(events: list[dict[str, Any]], since: str) -> list[str]:
+    """Users whose ``science-signoff`` label is on the MR, added after ``since`` (ISO time)."""
+    current: dict[str, str] = {}
+    for e in sorted(events, key=lambda e: e.get("created_at") or ""):
+        if (e.get("label") or {}).get("name") != SIGNOFF_LABEL:
+            continue
+        who = (e.get("user") or {}).get("username", "")
+        if e.get("action") == "add":
+            current = {who: e["created_at"]}
+        elif e.get("action") == "remove":
+            current = {}
+    return [u for u, at in current.items() if _ts(at) > _ts(since)]
+
+
+def _ts(iso: str) -> datetime:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
 def decide(
-    owners: set[str], author: str, approvers: list[str], agent_written: bool = False
+    owners: set[str],
+    author: str,
+    approvers: list[str],
+    agent_written: bool = False,
+    signoffs: list[str] | None = None,
 ) -> tuple[bool, str]:
     # For agent-written commits the nominal author did not write the code, so their approval counts.
     approving_owners = sorted(set(approvers) & owners - (set() if agent_written else {author}))
     if approving_owners:
         return True, f"approved by science owner {', '.join('@' + u for u in approving_owners)}"
+    signers = sorted(set(signoffs or []) & owners - (set() if agent_written else {author}))
+    if signers:
+        return True, (
+            f"signed off by science owner {', '.join('@' + u for u in signers)} "
+            f"with the {SIGNOFF_LABEL} label after the latest push"
+        )
     if author in owners and not agent_written:
         return True, f"authored by science owner @{author}"
     who = "agent-written commits need" if agent_written else "needs"
@@ -78,12 +115,16 @@ def main(env: dict[str, str] | None = None, get=_get) -> int:
     ]
     commits = get(f"{base}/commits?per_page=100", token)
     agent_written = any(is_service_account(c.get("author_email")) for c in commits)
+    versions = get(f"{base}/versions", token)
+    since = versions[0]["created_at"] if versions else "1970-01-01T00:00:00Z"
+    signoffs = signed_off_by(get(f"{base}/resource_label_events?per_page=100", token), since)
     owners = science_owners(CODEOWNERS.read_text())
-    ok, reason = decide(owners, author, approvers, agent_written)
+    ok, reason = decide(owners, author, approvers, agent_written, signoffs)
     print(f"Science change control: {reason}.", file=sys.stdout if ok else sys.stderr)
     if not ok:
         print(
-            "Read the Earth Truth table in the merge request, approve it, then re-run this job.",
+            "Read the Earth Truth table in the merge request, approve it (or, if you are its author, "
+            f"add the {SIGNOFF_LABEL} label), then re-run this job.",
             file=sys.stderr,
         )
     return 0 if ok else 1
