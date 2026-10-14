@@ -132,11 +132,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--eco-dir", type=Path, default=Path("eco"))
     parser.add_argument("--out", type=Path, default=Path("reports/green"))
+    parser.add_argument(
+        "--allow-empty",
+        action="store_true",
+        help="succeed when no job was measured (a merge request pipeline that skipped them all)",
+    )
     args = parser.parse_args(argv)
     jobs = collect(args.eco_dir)
     if not jobs:
         print(f"no Eco CI measurements in {args.eco_dir}", file=sys.stderr)
-        return 1
+        return 0 if args.allow_empty else 1
     summary = summarise(jobs)
     write(summary, args.out)
     print((args.out / "summary.md").read_text())
