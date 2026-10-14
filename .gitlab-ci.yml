@@ -26,17 +26,29 @@ workflow:
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH
+    # AI Catalog sync runs on catalog-* tags. Release tags (v*) need no pipeline of their own: the
+    # release job creates them on a main commit that already passed every stage.
+    - if: $CI_COMMIT_TAG =~ /^catalog-/
 
 stages:
   - verify
+  - secure
+  - package
   - release
+  - deploy
   - monitor
+  - govern
   - report
 
 include:
   - remote: https://raw.githubusercontent.com/green-coding-solutions/eco-ci-energy-estimation/v5.3.0/eco-ci-gitlab.yml
   # GitLab's official AI Catalog component: validates agents/ and flows/ against the published
   # schemas on every pipeline, and publishes them to the AI Catalog on catalog-* tags.
+  # Secure stage: GitLab's own analyzers (their CycloneDX SBOMs double as the release SBOM).
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.v2.gitlab-ci.yml
+  - template: Jobs/Container-Scanning.gitlab-ci.yml
   - component: $CI_SERVER_FQDN/components/ai-catalog/catalog-sync@0.0.32
     inputs:
       enable_in_project: "false"  # project enablement + triggers: ci/catalog_enable.py
@@ -79,6 +91,26 @@ default:
 .ci-files: &ci-files
   - ci/**/*
   - .gitlab-ci.yml
+.code-files: &code-files
+  - backend/**/*.py
+  - frontend/**/*.{ts,tsx,js,mjs}
+  - ci/**/*.py
+  - .gitlab-ci.yml
+.dependency-files: &dependency-files
+  - backend/requirements.txt
+  - backend/pyproject.toml
+  - frontend/package.json
+  - frontend/pnpm-lock.yaml
+  - ci/licence-exceptions.toml
+  - .gitlab-ci.yml
+.release-notes: &release-notes
+  - release-notes/*.md
+.governed-science: &governed-science
+  - backend/app/science/**/*
+  - backend/truth/**/*
+  - backend/app/services/indices.py
+  - backend/app/services/risk_model.py
+  - backend/app/services/satellite/**/*
 .catalog-files: &catalog-files
   - flows/**/*
   - agents/**/*
@@ -146,6 +178,8 @@ backend:
     - ruff check .
     - black --check .
     - python -m pytest -q -p no:cacheprovider --junitxml=../reports/backend-junit.xml
+    # Licences of every installed Python package, for the licence gate (secure stage).
+    - python ../ci/licences_python.py > ../reports/licences-python.json
   artifacts:
     when: always
     reports:
@@ -153,6 +187,7 @@ backend:
       metrics: metrics.txt
     paths:
       - eco/
+      - reports/licences-python.json
 
 frontend:
   extends: [.eco_ci]
@@ -190,6 +225,8 @@ frontend:
     - pnpm stylelint
     - pnpm test
     - pnpm build
+    # Licences of every production npm dependency, for the licence gate (secure stage).
+    - mkdir -p ../reports && pnpm licenses list --prod --json > ../reports/licences-npm.json
   artifacts:
     when: always
     reports:
@@ -198,6 +235,7 @@ frontend:
       - eco/
       # P6: the production build, reused by e2e.
       - frontend/.next/
+      - reports/licences-npm.json
     exclude:
       - frontend/.next/cache/**/*
     expire_in: 1 day
@@ -290,6 +328,188 @@ e2e:
     # A no-op when the image's browser matches the lockfile; downloads only after a Playwright bump.
     - pnpm exec playwright install chromium
     - pnpm exec playwright test --reporter=line
+
+# ---------------------------------------------------------------- Secure
+# GitLab's analyzers, scoped like the verify jobs: on merge requests they run when the files they
+# analyse changed; on main they run for every push. Secret detection always runs.
+sast:
+  stage: secure
+
+semgrep-sast:
+  stage: secure
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *code-files
+
+secret_detection:
+  stage: secure
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+dependency-scanning:python-resolution:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *dependency-files
+
+dependency-scanning:
+  stage: secure
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *dependency-files
+
+# Third-party components must carry an OSI-approved licence (hackathon rules §4). Reads the licence
+# lists the backend and frontend jobs wrote from their installed dependencies.
+licence-gate:
+  extends: [.eco_ci]
+  stage: secure
+  image: $PYTHON_IMAGE
+  needs:
+    - { job: backend, optional: true }
+    - { job: frontend, optional: true }
+  variables:
+    ECO_CI_LABEL: "licence-gate (OSI licences of every dependency)"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *dependency-files
+  script:
+    - python ci/licence_gate.py --exceptions ci/licence-exceptions.toml --out reports/licences.md reports/licences-python.json reports/licences-npm.json
+  artifacts:
+    when: always
+    reports:
+      metrics: metrics.txt
+    paths:
+      - reports/licences.md
+      - eco/
+
+# ---------------------------------------------------------------- Package, release
+# A release is approved by merging a Release Scribe merge request, which adds
+# release-notes/v<version>.md. That main pipeline packages the images, scans them, bundles the
+# evidence and publishes the release; other pushes to main skip all of it.
+.on_release:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
+
+release-version:
+  stage: package
+  image: $PYTHON_IMAGE
+  extends: [.on_release]
+  needs: []
+  script:
+    - python ci/release_version.py --before "$CI_COMMIT_BEFORE_SHA" --after "$CI_COMMIT_SHA" > release.env
+    - cat release.env
+  artifacts:
+    reports:
+      dotenv: release.env
+
+.package_image:
+  extends: [.eco_ci, .on_release]
+  stage: package
+  image: docker:27.5
+  services: [docker:27.5-dind]
+  needs: [release-version]
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - !reference [.eco_ci, before_script]
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+package-api:
+  extends: [.package_image]
+  variables:
+    ECO_CI_LABEL: "package-api (production API image)"
+  script:
+    - docker build --pull --build-arg VERSION="$RELEASE_VERSION" --build-arg REVISION="$CI_COMMIT_SHA" -t "$CI_REGISTRY_IMAGE/api:$RELEASE_TAG" -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA" backend
+    - docker push --all-tags "$CI_REGISTRY_IMAGE/api"
+    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/api:$RELEASE_TAG" > api-digest.txt
+  artifacts:
+    paths: [api-digest.txt, eco/]
+    reports:
+      metrics: metrics.txt
+
+package-web:
+  extends: [.package_image]
+  variables:
+    ECO_CI_LABEL: "package-web (production web image)"
+  script:
+    - docker build --pull --build-arg NEXT_PUBLIC_API_URL="${PUBLIC_API_URL:-http://localhost:8000}" --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://localhost:3000}" -t "$CI_REGISTRY_IMAGE/web:$RELEASE_TAG" -t "$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA" frontend
+    - docker push --all-tags "$CI_REGISTRY_IMAGE/web"
+    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/web:$RELEASE_TAG" > web-digest.txt
+  artifacts:
+    paths: [web-digest.txt, eco/]
+    reports:
+      metrics: metrics.txt
+
+container_scanning:
+  stage: package
+  needs: [package-api]
+  variables:
+    CS_IMAGE: $CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
+
+release-evidence:
+  stage: release
+  image: $PYTHON_IMAGE
+  extends: [.on_release]
+  needs:
+    - release-version
+    - { job: earth-truth, artifacts: true }
+    - { job: licence-gate, artifacts: true }
+    - { job: package-api, artifacts: true }
+    - { job: package-web, artifacts: true }
+    - { job: container_scanning, artifacts: true }
+    - { job: dependency-scanning, artifacts: true, optional: true }
+  script:
+    - python ci/release_evidence.py --version "$RELEASE_VERSION" --notes "$RELEASE_NOTES" --out evidence
+    - cd evidence && tar czf ../evidence.tgz . && cd ..
+    - 'curl -sSf --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file evidence.tgz "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/evidence/$RELEASE_VERSION/evidence-$RELEASE_TAG.tgz"'
+  artifacts:
+    paths: [evidence/, evidence.tgz]
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:v0.24.0
+  extends: [.on_release]
+  needs: [release-version, release-evidence]
+  script:
+    - echo "Releasing $RELEASE_TAG"
+  release:
+    tag_name: $RELEASE_TAG
+    ref: $CI_COMMIT_SHA
+    name: "AquaLens $RELEASE_TAG"
+    description: evidence/release-notes.md
+    assets:
+      links:
+        - name: "Evidence bundle (Earth Truth, SCI, licences, SBOMs, image digests)"
+          url: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/evidence/$RELEASE_VERSION/evidence-$RELEASE_TAG.tgz"
+          link_type: package
+
+# ---------------------------------------------------------------- Govern
+# Science change control (AGENTS.md): a merge request that touches the governed science must be
+# approved by a person before it can pass. Approve the merge request, then re-run this job.
+science-gate:
+  stage: govern
+  image: $PYTHON_IMAGE
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *governed-science
+  script:
+    - python ci/science_gate.py
 
 # ---------------------------------------------------------------- Duo Agent Platform
 validate-items:

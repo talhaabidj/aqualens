@@ -1,0 +1,12 @@
+# Third-party components that the licence gate (ci/licence_gate.py) cannot recognise as
+# OSI-approved, each with the reason it is acceptable. Reviewed like code: add an entry only with
+# evidence, and remove it when the upstream package fixes its metadata.
+
+[exception."python:planetary-computer"]
+reason = "Package metadata carries the full licence text instead of an identifier; the text is the MIT licence (Copyright (c) Microsoft Corporation)."
+
+[exception."npm:@mapbox/jsonlint-lines-primitives"]
+reason = "No licence field in package.json; a fork of jsonlint, which is MIT-licensed (npm registry: jsonlint 1.6.3 license = MIT). Transitive dependency of maplibre-gl's style spec."
+
+[exception."npm:caniuse-lite"]
+reason = "Browser-support data (not code) under CC-BY-4.0, which is not an OSI licence. Transitive build-time dependency of Next.js via browserslist; attribution is given in NOTICE.md."
