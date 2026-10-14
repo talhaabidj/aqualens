@@ -161,6 +161,8 @@ frontend:
   variables:
     ECO_CI_LABEL: "frontend (typecheck + lint + vitest + build)"
     PNPM_STORE_DIR: $CI_PROJECT_DIR/.cache/pnpm-store
+    # typecheck and lint run as steps below; the build does not repeat them (next.config.ts).
+    NEXT_CHECKS_DONE: "1"
     NEXT_PUBLIC_API_URL: http://localhost:8000
     NEXT_PUBLIC_SITE_URL: http://localhost:3000
   cache:
