@@ -100,7 +100,7 @@ def test_issue_body_is_evidence_only_and_quotes_values():
 
 
 def test_a_lake_under_cloud_takes_the_next_clear_scene_and_is_never_a_failure():
-    """Science 1.2.0 refuses a scene with no clear view; the watch moves on, like production."""
+    """Science 1.1.0 refuses a scene with no clear view; the watch moves on, like production."""
 
     def read(item):
         if item == "clouded":

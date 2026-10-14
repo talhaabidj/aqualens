@@ -9,16 +9,19 @@ changes). Past assessments made with an older version are restated by
 
 History:
     1.0.0  May 2026 release (lablab TechEx). Reflectance = DN / 10000.
-    1.1.0  Oct 2026: subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, !42).
-    1.2.0  Oct 2026: never score SCL cloud, cloud shadow or thin cirrus; refuse a scene with no
-           clear pixel over the AOI (issue #3, !53).
-    1.3.0  Oct 2026: align the 20 m bands (B05, B11, SCL) to the 10 m grid by the affine transforms,
-           not by array position (issue #5, !58).
+    1.1.0  Oct 2026 (ships with release v1.1.0), three governed fixes:
+           - subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, !42, !46);
+           - never score SCL cloud, cloud shadow or thin cirrus; refuse a scene with no clear
+             pixel over the AOI (issue #3, !53, !54);
+           - align the 20 m bands (B05, B11, SCL) to the 10 m grid by the affine transforms, not
+             by array position (issue #5, !58, !59).
+           During development the second and third fixes were numbered 1.2.0 and 1.3.0; they
+           were folded into 1.1.0 before release, and no 1.2.0 or 1.3.0 was ever published.
 """
 
 from __future__ import annotations
 
-SCIENCE_VERSION = "1.3.0"
+SCIENCE_VERSION = "1.1.0"
 
 
 def parse(version: str) -> tuple[int, int, int]:
