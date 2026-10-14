@@ -2,16 +2,16 @@
   "sites": {
     "atitlan_2025": {
       "indices": {
-        "MNDWI": 0.0693,
-        "NDCI": -0.0024,
-        "NDTI": -0.0476,
-        "NDVI": -0.0045,
-        "NDWI": 0.0173,
-        "WRI": 1.0778
+        "MNDWI": 0.4298,
+        "NDCI": -0.0179,
+        "NDTI": -0.2677,
+        "NDVI": -0.0339,
+        "NDWI": 0.1508,
+        "WRI": 1.6851
       },
       "item_id": "S2C_MSIL2A_20250413T161851_R040_T15PXS_20250413T212014",
-      "level": "medium",
-      "score": 34.36,
+      "level": "low",
+      "score": 17.35,
       "water_fraction": 0.9978
     },
     "erie_central_2021": {
@@ -30,30 +30,30 @@
     },
     "erie_central_2025": {
       "indices": {
-        "MNDWI": 0.0472,
-        "NDCI": -0.0074,
-        "NDTI": -0.0366,
-        "NDVI": -0.008,
-        "NDWI": 0.0026,
-        "WRI": 1.0576
+        "MNDWI": 0.4189,
+        "NDCI": -0.0903,
+        "NDTI": -0.3008,
+        "NDVI": -0.0985,
+        "NDWI": 0.0369,
+        "WRI": 1.813
       },
       "item_id": "S2C_MSIL2A_20250930T162111_R040_T17TMG_20250930T195014",
-      "level": "medium",
-      "score": 35.26,
+      "level": "low",
+      "score": 16.17,
       "water_fraction": 0.3425
     },
     "erie_partly_cloudy_2025": {
       "indices": {
-        "MNDWI": 0.1161,
-        "NDCI": -0.0313,
-        "NDTI": -0.0586,
-        "NDVI": 0.0069,
-        "NDWI": 0.0648,
-        "WRI": 1.1172
+        "MNDWI": 0.2737,
+        "NDCI": -0.0813,
+        "NDTI": -0.1469,
+        "NDVI": -0.0018,
+        "NDWI": 0.1333,
+        "WRI": 1.3749
       },
       "item_id": "S2C_MSIL2A_20251020T162331_R040_T17TMG_20251020T201906",
       "level": "low",
-      "score": 29.85,
+      "score": 18.43,
       "water_fraction": 0.3313
     },
     "erie_west_2021": {
@@ -72,128 +72,128 @@
     },
     "erie_west_2025": {
       "indices": {
-        "MNDWI": 0.1864,
-        "NDCI": -0.0024,
-        "NDTI": -0.1238,
-        "NDVI": -0.044,
-        "NDWI": 0.0202,
-        "WRI": 1.2714
+        "MNDWI": 0.7255,
+        "NDCI": -0.0124,
+        "NDTI": -0.418,
+        "NDVI": -0.2727,
+        "NDWI": 0.1921,
+        "WRI": 3.5933
       },
       "item_id": "S2C_MSIL2A_20250811T161851_R040_T17TLG_20250811T204015",
       "level": "low",
-      "score": 29.55,
+      "score": 15.08,
       "water_fraction": 1.0
     },
     "farmland_ohio_2025": {
       "indices": {
-        "MNDWI": 0.0655,
-        "NDCI": -0.0841,
-        "NDTI": 0.0137,
-        "NDVI": 0.0211,
-        "NDWI": 0.1,
-        "WRI": 1.0412
+        "MNDWI": 0.0775,
+        "NDCI": -0.1038,
+        "NDTI": 0.0159,
+        "NDVI": 0.0252,
+        "NDWI": 0.1182,
+        "WRI": 1.0479
       },
       "item_id": "S2C_MSIL2A_20250930T162111_R040_T17TKG_20250930T195014",
       "level": "low",
-      "score": 28.78,
+      "score": 27.07,
       "water_fraction": 0.004
     },
     "indus_hyderabad_2025": {
       "indices": {
-        "MNDWI": 0.0694,
-        "NDCI": -0.0446,
-        "NDTI": 0.0115,
-        "NDVI": -0.0069,
-        "NDWI": 0.0743,
-        "WRI": 1.085
+        "MNDWI": 0.1752,
+        "NDCI": -0.0909,
+        "NDTI": 0.0113,
+        "NDVI": -0.0405,
+        "NDWI": 0.168,
+        "WRI": 1.8118
       },
       "item_id": "S2C_MSIL2A_20250308T055731_R091_T42RVP_20250308T085412",
       "level": "low",
-      "score": 31.69,
+      "score": 23.67,
       "water_fraction": 0.0237
     },
     "lahore_urban_2025": {
       "indices": {
-        "MNDWI": 0.0544,
-        "NDCI": -0.0187,
-        "NDTI": -0.0169,
-        "NDVI": 0.0955,
-        "NDWI": 0.1328,
-        "WRI": 0.9562
+        "MNDWI": 0.1208,
+        "NDCI": 0.0117,
+        "NDTI": -0.0561,
+        "NDVI": 0.169,
+        "NDWI": 0.2341,
+        "WRI": 0.9494
       },
       "item_id": "S2C_MSIL2A_20250322T053701_R005_T43SDR_20250322T104614",
       "level": "low",
-      "score": 32.66,
+      "score": 30.32,
       "water_fraction": 0.0086
     },
     "manchar_2025": {
       "indices": {
-        "MNDWI": 0.2925,
-        "NDCI": 0.0029,
-        "NDTI": -0.1436,
-        "NDVI": -0.1193,
-        "NDWI": 0.0368,
-        "WRI": 1.5388
+        "MNDWI": 0.7625,
+        "NDCI": 0.0079,
+        "NDTI": -0.3158,
+        "NDVI": -0.4155,
+        "NDWI": 0.2289,
+        "WRI": 4.3517
       },
       "item_id": "S2C_MSIL2A_20250331T060651_R134_T42RUQ_20250331T102712",
       "level": "low",
-      "score": 26.67,
+      "score": 15.33,
       "water_fraction": 1.0
     },
     "rawal_2025": {
       "indices": {
-        "MNDWI": 0.1604,
-        "NDCI": 0.0735,
-        "NDTI": -0.1005,
-        "NDVI": -0.045,
-        "NDWI": 0.0158,
-        "WRI": 1.2368
+        "MNDWI": 0.5154,
+        "NDCI": 0.2247,
+        "NDTI": -0.2906,
+        "NDVI": -0.2058,
+        "NDWI": 0.0609,
+        "WRI": 2.3068
       },
       "item_id": "S2C_MSIL2A_20250424T054701_R048_T43SCT_20250424T102614",
       "level": "medium",
-      "score": 35.99,
+      "score": 34.82,
       "water_fraction": 0.5918
     },
     "taihu_2025": {
       "indices": {
-        "MNDWI": 0.3545,
-        "NDCI": -0.0124,
-        "NDTI": -0.1445,
-        "NDVI": -0.1631,
-        "NDWI": 0.0604,
-        "WRI": 1.7229
+        "MNDWI": 0.8974,
+        "NDCI": -0.0319,
+        "NDTI": -0.2955,
+        "NDVI": -0.5356,
+        "NDWI": 0.5049,
+        "WRI": 7.114
       },
       "item_id": "S2C_MSIL2A_20250825T023611_R089_T51RTQ_20250825T061314",
       "level": "low",
-      "score": 23.67,
+      "score": 4.54,
       "water_fraction": 1.0
     },
     "titicaca_puno_2025": {
       "indices": {
-        "MNDWI": 0.0871,
-        "NDCI": 0.0393,
-        "NDTI": -0.0553,
-        "NDVI": 0.0112,
-        "NDWI": 0.0432,
-        "WRI": 1.084
+        "MNDWI": 0.5375,
+        "NDCI": 0.214,
+        "NDTI": -0.2877,
+        "NDVI": -0.125,
+        "NDWI": 0.207,
+        "WRI": 2.7669
       },
       "item_id": "S2C_MSIL2A_20250828T144751_R139_T19LCC_20250828T193815",
-      "level": "medium",
-      "score": 35.96,
+      "level": "low",
+      "score": 29.73,
       "water_fraction": 0.5928
     },
     "winam_gulf_2025": {
       "indices": {
-        "MNDWI": 0.2372,
-        "NDCI": 0.0073,
-        "NDTI": -0.0588,
-        "NDVI": -0.1276,
-        "NDWI": 0.0545,
-        "WRI": 1.4483
+        "MNDWI": 0.6897,
+        "NDCI": 0.018,
+        "NDTI": -0.1343,
+        "NDVI": -0.3901,
+        "NDWI": 0.2916,
+        "WRI": 3.4027
       },
       "item_id": "S2C_MSIL2A_20250609T074631_R135_T36MXE_20250609T114015",
       "level": "low",
-      "score": 30.19,
+      "score": 16.17,
       "water_fraction": 1.0
     }
   },
