@@ -19,7 +19,8 @@ from app.science import invariants as inv
 from app.science.earth_truth import DEFAULT_TOLERANCE, SiteResult, compare, evaluate_site
 from app.science.golden import GOLDEN_DIR, Site, load_sites, verify
 from app.science.scene import ALL_BANDS, Grid, SceneCut
-from app.services.satellite.planetary_provider import bandstack_from_cut
+from app.services.satellite.base import SatelliteError
+from app.services.satellite.planetary_provider import bandstack_from_cut, boa_add_offset_dn
 
 UTM17 = CRS.from_epsg(32617)
 
@@ -36,7 +37,9 @@ def _site(kind: str = "water") -> Site:
     )
 
 
-def _synthetic_cut(*, dark_water: bool = True, offset_dn: int = 0, size: int = 40) -> SceneCut:
+def _synthetic_cut(
+    *, dark_water: bool = True, offset_dn: int = 0, size: int = 40, baseline: str | None = None
+) -> SceneCut:
     """A square of open water on 10 m and 20 m grids around (-81.8, 41.9)."""
     x0, y0 = 566_000.0, 4_639_000.0  # UTM 17N, inside the AOI below
     site = _site()
@@ -69,7 +72,7 @@ def _synthetic_cut(*, dark_water: bool = True, offset_dn: int = 0, size: int = 4
     geometry = transform_geom(UTM17, "EPSG:4326", {"type": "Polygon", "coordinates": [ring_utm]})
     props = {
         "datetime": "2025-09-30T16:21:11Z",
-        "s2:processing_baseline": "05.11" if offset_dn else "03.00",
+        "s2:processing_baseline": baseline or ("05.11" if offset_dn else "03.00"),
     }
     return SceneCut(item_id="synthetic", properties=props, geometry=geometry, dn=dn, grids=grids)
 
@@ -143,9 +146,12 @@ def test_cross_baseline_invariant():
 
 # ------------------------------------------------------------------ harness
 def test_harness_flags_an_uncorrected_offset():
-    """+1000 DN (ESA's post-2022 offset) left in the data must trip the NIR invariant."""
+    """+1000 DN (ESA's post-2022 offset) left in the data must trip the NIR invariant.
+
+    The shifted scene is labelled baseline 03.00, so production does not subtract the offset.
+    """
     clean = evaluate_site(_site(), _synthetic_cut(offset_dn=0))
-    shifted = evaluate_site(_site(), _synthetic_cut(offset_dn=1000))
+    shifted = evaluate_site(_site(), _synthetic_cut(offset_dn=1000, baseline="03.00"))
     nir = {r.name: r for r in clean.invariants}["dark_water_nir_p10"]
     assert nir.passed, nir
     nir_shifted = {r.name: r for r in shifted.invariants}["dark_water_nir_p10"]
@@ -171,6 +177,66 @@ def test_bandstack_from_cut_shapes_and_validity():
     assert stack.nir.shape == stack.red_edge.shape == (40, 40)
     assert stack.valid_mask.any()
     assert math.isclose(float(np.nanmedian(stack.green)), 0.04, rel_tol=1e-6)
+
+
+def test_boa_offset_is_subtracted_for_baseline_05_and_not_for_03():
+    post = bandstack_from_cut(_synthetic_cut(offset_dn=1000, baseline="05.13"))
+    legacy = bandstack_from_cut(_synthetic_cut(offset_dn=1000, baseline="03.00"))
+    assert math.isclose(float(np.nanmedian(post.nir)), 0.008, abs_tol=1e-6)
+    assert math.isclose(float(np.nanmedian(post.swir)), 0.005, abs_tol=1e-6)
+    assert math.isclose(float(np.nanmedian(legacy.nir)), 0.108, abs_tol=1e-6)
+    assert math.isclose(float(np.nanmedian(legacy.swir)), 0.105, abs_tol=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("baseline", "expected"),
+    [("02.12", 0.0), ("03.00", 0.0), ("03.99", 0.0), ("04.00", -1000.0), ("05.13", -1000.0)],
+)
+def test_boa_add_offset_boundary(baseline, expected):
+    assert boa_add_offset_dn({"s2:processing_baseline": baseline}) == expected
+
+
+@pytest.mark.parametrize("baseline", [None, "", "abc", "5.13", "05.13.1", 5.13])
+def test_unparseable_baseline_raises(baseline):
+    with pytest.raises(SatelliteError, match="s2:processing_baseline"):
+        boa_add_offset_dn({"s2:processing_baseline": baseline})
+    cut = _synthetic_cut()
+    cut.properties["s2:processing_baseline"] = baseline
+    with pytest.raises(SatelliteError):
+        bandstack_from_cut(cut)
+
+
+def test_missing_baseline_key_raises():
+    cut = _synthetic_cut()
+    del cut.properties["s2:processing_baseline"]
+    with pytest.raises(SatelliteError):
+        bandstack_from_cut(cut)
+
+
+def test_nodata_stays_masked_after_offset():
+    cut = _synthetic_cut(offset_dn=1000, baseline="05.13")
+    cut.dn["B08"][:5, :5] = 0
+    stack = bandstack_from_cut(cut)
+    assert not stack.valid_mask[:5, :5].any()
+    assert np.isnan(stack.nir[:5, :5]).all()
+    assert stack.valid_mask[5:, 5:].all()
+
+
+def test_reflectance_is_clipped_at_zero_after_offset():
+    cut = _synthetic_cut(offset_dn=1000, baseline="05.13")
+    cut.dn["B08"][:] = 900  # (900 - 1000) / 10000 would be -0.01
+    stack = bandstack_from_cut(cut)
+    assert float(np.nanmin(stack.nir)) == 0.0
+    assert stack.valid_mask.any()
+
+
+def test_same_water_in_old_and_new_encoding_gives_equal_reflectance():
+    """Identical physical reflectance encoded pre-04.00 (DN) and post-04.00 (DN + 1000)."""
+    pre = bandstack_from_cut(_synthetic_cut(offset_dn=0, baseline="03.00"))
+    post = bandstack_from_cut(_synthetic_cut(offset_dn=1000, baseline="05.11"))
+    p10_pre = float(np.nanpercentile(pre.nir, 10))
+    p10_post = float(np.nanpercentile(post.nir, 10))
+    assert abs(p10_pre - p10_post) < 0.02
 
 
 def test_site_result_outputs_are_json_safe():
