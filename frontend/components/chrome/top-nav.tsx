@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { Menu } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/chrome/logo";
 import { ThemeToggle } from "@/components/chrome/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -34,7 +42,7 @@ export function TopNav() {
         scrolled && "glass border-border",
       )}
     >
-      <div className="container flex h-14 items-center justify-between gap-6">
+      <div className="container flex h-14 items-center justify-between gap-3 sm:gap-6">
         <Link href="/" aria-label="AquaLens home">
           <Logo />
         </Link>
@@ -66,6 +74,31 @@ export function TopNav() {
           <Button asChild size="sm">
             <Link href="/monitor">Start monitoring</Link>
           </Button>
+          {/* Phones and small tablets: the same links behind a menu button. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" className="px-2 md:hidden" aria-label="Menu">
+                <Menu className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {LINKS.map((link) => (
+                <DropdownMenuItem key={link.href} asChild>
+                  <Link
+                    href={link.href}
+                    aria-current={pathname === link.href ? "page" : undefined}
+                    className={pathname === link.href ? "font-medium" : undefined}
+                  >
+                    {link.label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard">Open app</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
