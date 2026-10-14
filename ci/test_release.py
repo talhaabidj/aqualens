@@ -66,7 +66,32 @@ def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, mon
     assert json.loads((out / "manifest.json").read_text()) == manifest
 
 
-@pytest.mark.parametrize(("value", "ok"), [("true", True), ("false", False), (None, False)])
-def test_science_gate_requires_approval(value, ok):
-    env = {"CI_MERGE_REQUEST_IID": "7"} | ({"CI_MERGE_REQUEST_APPROVED": value} if value else {})
-    assert sg.main(env) == (0 if ok else 1)
+def test_science_owners_come_from_codeowners():
+    text = "[Science] @alice @bob\n/backend/truth/\n\n[Governance] @carol\n/ci/\n"
+    assert sg.science_owners(text) == {"alice", "bob"}
+    assert "talhaabidj1" in sg.science_owners(sg.CODEOWNERS.read_text())
+
+
+@pytest.mark.parametrize(
+    ("author", "approvers", "ok"),
+    [
+        ("ai-aqualens-science-fix-bot", ["alice"], True),  # agent wrote it, owner approved
+        ("ai-aqualens-science-fix-bot", [], False),  # nobody approved
+        ("ai-aqualens-science-fix-bot", ["mallory"], False),  # approver is not a science owner
+        ("alice", [], True),  # the science owner wrote it
+        ("mallory", ["mallory"], False),  # self-approval by a non-owner
+    ],
+)
+def test_science_gate_decision(author, approvers, ok):
+    assert sg.decide({"alice"}, author, approvers)[0] is ok
+
+
+def test_science_gate_ignores_gitlabs_vacuous_approved_flag():
+    env = {"CI_API_V4_URL": "https://g/api/v4", "CI_PROJECT_ID": "1", "CI_MERGE_REQUEST_IID": "7"}
+
+    def fake_get(url, token):
+        if url.endswith("/approvals"):
+            return {"approved": True, "approvals_required": 0, "approved_by": []}
+        return {"author": {"username": "ai-aqualens-science-fix-bot"}}
+
+    assert sg.main(env, get=fake_get) == 1
