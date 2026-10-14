@@ -295,6 +295,8 @@ export type MonitoringSessionDetail = {
   restatements?: Restatement[];
   created_at: ISODateTime;
   updated_at: ISODateTime;
+  /** Measured carbon, energy and water of this assessment; null until it finishes. */
+  footprint?: Footprint | null;
 };
 
 export type MonitoringSessionListItem = {
@@ -429,4 +431,26 @@ export type VerifiedReport = {
   earth_truth: EarthTruthRun;
   restatements: { total: number; latest: Restatement[] };
   sources: { name: string; role: string; licence: string; url: string }[];
+};
+
+// --- Measured footprint of one assessment ---------------------------------------------------
+
+export type Interval = { median: number; p5: number; p95: number };
+
+export type Footprint = {
+  co2e_g: Interval;
+  energy_wh: Interval;
+  water_ml: Interval;
+  compute_co2e_g: number;
+  llm_co2e_g: number;
+  embodied_co2e_g: number;
+  llm_calls: number;
+  llm_tokens: number | null;
+  cpu_seconds: number;
+  wall_seconds: number;
+  region: string;
+  grid_g_per_kwh: number;
+  method: string;
+  method_version: string;
+  sources: string[];
 };

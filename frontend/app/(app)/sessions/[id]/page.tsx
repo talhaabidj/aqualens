@@ -12,6 +12,7 @@ import { AOIBanner, AOITypeBadge } from "@/components/session/aoi-banner";
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
 import { DriversCard } from "@/components/session/drivers-card";
+import { FootprintCard } from "@/components/session/footprint-card";
 import { IndexGrid } from "@/components/session/index-grid";
 import { IndexTable } from "@/components/session/index-table";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
@@ -227,6 +228,11 @@ export default function SessionDetailPage() {
                   <Metric label="Model" value={data.risk.model_id} mono />
                 </CardContent>
               </Card>
+            </FadeIn>
+          ) : null}
+          {data.footprint ? (
+            <FadeIn>
+              <FootprintCard footprint={data.footprint} />
             </FadeIn>
           ) : null}
         </aside>

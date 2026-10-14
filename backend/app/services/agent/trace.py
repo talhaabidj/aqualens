@@ -101,6 +101,7 @@ class AgentRunRecord:
     latency_ms: int = 0
     tokens_in: int = 0
     tokens_out: int = 0
+    llm_calls: int = 0
     tool_calls: list[ToolCallRecord] = field(default_factory=list)
     outputs: dict[str, Any] | None = None
     error: str | None = None
@@ -115,6 +116,7 @@ class AgentRunRecord:
             "latency_ms": self.latency_ms,
             "tokens_in": self.tokens_in,
             "tokens_out": self.tokens_out,
+            "llm_calls": self.llm_calls,
             "tool_calls": [tc.to_dict() for tc in self.tool_calls],
             "outputs": self.outputs,
             "error": self.error,

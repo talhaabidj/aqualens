@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.session import AOIType, SessionStatus
 from app.schemas.evidence import EvidenceRead
+from app.schemas.footprint import FootprintRead
 from app.schemas.indices import SpectralIndexRead
 from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
@@ -133,5 +134,7 @@ class SessionDetailRead(BaseModel):
     report_id: UUID | None = None
     # Corrections of this assessment after science changes, newest first.
     restatements: list[RestatementRead] = Field(default_factory=list)
+    # Measured carbon, energy and water of this assessment (None until the pipeline finishes).
+    footprint: FootprintRead | None = None
     created_at: datetime
     updated_at: datetime

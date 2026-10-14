@@ -17,6 +17,7 @@ from sqlmodel import Session
 
 from app.core.database import get_engine
 from app.core.logging import get_logger
+from app.green.record import Meter, record_footprint
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
 from app.models.risk_assessment import RiskAssessment
@@ -514,6 +515,7 @@ def _upsert_agent_trace_row(
 def run_full(session_id: UUID) -> None:
     """Run every step of the pipeline for one session."""
 
+    meter = Meter()
     with _open_session() as db:
         sess, water_body = _load_session_and_water_body(db, session_id)
         _set_status(db, sess, SessionStatus.PROCESSING, "Fetching imagery")
@@ -542,6 +544,7 @@ def run_full(session_id: UUID) -> None:
             evidence = _existing_evidence(db, sess)
             generate_and_store_report(db, sess, water_body, indices, evidence, risk)
 
+            record_footprint(db, sess, meter)
             _set_status(db, sess, SessionStatus.COMPLETE, "Report ready")
         except Exception as exc:  # pragma: no cover - exercised via integration
             LOGGER.exception("Pipeline failed for session %s", sess.id)
