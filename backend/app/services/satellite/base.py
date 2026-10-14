@@ -17,6 +17,14 @@ class SceneNotFoundError(SatelliteError):
     """Raised when no usable scene is available for the given query."""
 
 
+class NoClearViewError(SceneNotFoundError):
+    """Raised when a scene has no clear pixel over the AOI (all cloud, shadow, cirrus or no data).
+
+    Scoring such a scene would aggregate empty pixel sets into NaN, and the risk model clamps NaN
+    to the top of every range: a fully clouded lake would read as high risk.
+    """
+
+
 @dataclass(slots=True)
 class BandStack:
     """A stack of Sentinel-2-compatible bands clipped to the AOI.

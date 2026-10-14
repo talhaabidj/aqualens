@@ -10,6 +10,8 @@ still obey physics on real Sentinel-2 scenes:
 - Reflectance must stay physically bounded.
 - A land control must not be classified as water.
 - The same calm site must look the same across ESA processing baselines.
+- No pixel that ESA's Scene Classification Layer labels as cloud, cloud shadow
+  or thin cirrus may be scored (issue #3: cloud passes the water test).
 
 Thresholds are deliberately loose bounds from the remote-sensing literature
 (clear-water NIR reflectance ≈ 0.00–0.02; water SWIR ≈ 0) and are tuned
@@ -29,6 +31,7 @@ OUT_OF_RANGE_MAX_FRACTION = 0.01
 LAND_WATER_FRACTION_MAX = 0.10
 CROSS_BASELINE_NIR_P10_DELTA_MAX = 0.02
 MIN_WATER_PIXELS = 30
+CLOUD_SCORED_MAX_FRACTION = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +118,26 @@ def land_control(water_fraction: float) -> InvariantResult:
         frac,
         LAND_WATER_FRACTION_MAX,
         "water fraction of a land-only control area",
+    )
+
+
+def cloud_not_scored(cloudy: np.ndarray, scored: np.ndarray) -> InvariantResult:
+    """No SCL cloud, cloud-shadow or cirrus pixel may reach the scored pixels.
+
+    ``cloudy`` is the SCL cloud set on the scoring grid, ``scored`` the pixels the science keeps.
+    A cloud pixel kept in the score is not a matter of degree, so the limit is zero.
+    """
+    name = "cloud_pixels_scored"
+    n = int(scored.sum())
+    if n == 0:
+        return _skip(name, "no valid pixels")
+    frac = int(np.count_nonzero(cloudy & scored)) / n
+    return InvariantResult(
+        name,
+        frac <= CLOUD_SCORED_MAX_FRACTION,
+        frac,
+        CLOUD_SCORED_MAX_FRACTION,
+        "share of scored pixels that the SCL labels cloud, cloud shadow or thin cirrus",
     )
 
 

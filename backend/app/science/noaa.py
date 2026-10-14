@@ -42,6 +42,7 @@ from typing import Any
 import numpy as np
 
 from app.science.golden import TRUTH_DIR
+from app.science.quality import CLOUDY, SCL
 
 NOAA_DIR = TRUTH_DIR / "noaa"
 SAMPLES_FILE = NOAA_DIR / "samples.csv"
@@ -57,7 +58,7 @@ MISHRA_2012 = (14.039, 86.115, 194.325)
 WHO_CHLA_BANDS_UG_L = (12.0, 24.0)
 OFFSET_BASELINE = (4, 0)  # Sentinel-2 processing baseline that introduced the +1000 DN offset
 HALF_SIDE_DEG = 0.00068  # ≈ 75 m in latitude: a 150 m square around the station
-WATER_CLASS, CLOUDY_CLASSES = 6, (3, 8, 9, 10)
+WATER_CLASS, CLOUDY_CLASSES = int(SCL.WATER), tuple(int(c) for c in CLOUDY)
 MIN_WATER_SHARE = 0.6
 BOOTSTRAP, SEED = 2000, 20260214
 
