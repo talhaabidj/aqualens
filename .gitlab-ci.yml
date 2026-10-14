@@ -32,16 +32,19 @@ spec:
 #   +   Scheduled pipelines (Upstream Watch) no longer re-run the verify stage.
 #
 # The Earth Truth job re-runs the production science on 14 real Sentinel-2 reference scenes and
-# checks physics invariants; exit 3 means only known, tracked violations remain.
+# checks physics invariants; exit 3 means only known, tracked violations remain, exit 4 that
+# physics holds but approved values moved (a governed re-baseline is due).
 
 workflow:
   auto_cancel:
     on_new_commit: interruptible
+  # Merge request pipelines, main, and pipelines a person or schedule starts. No pipelines for
+  # pushes to other branches: they duplicated the merge request pipeline, and once the merge
+  # deleted the source branch their remaining jobs failed to fetch it (exit 128).
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
-      when: never
-    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api|schedule)$/
     # AI Catalog sync runs on catalog-* tags. Release tags (v*) need no pipeline of their own: the
     # release job creates them on a main commit that already passed every stage.
     - if: $CI_COMMIT_TAG =~ /^catalog-/
@@ -279,11 +282,20 @@ earth-truth:
     # NOAA lab truth (report, not a gate): runs first because Earth Truth may exit 3 (known issues).
     - python -m app.science.noaa check --report-dir ../reports/noaa
     - python -m app.science.planner_calibration --report-dir ../reports/noaa
-    - python -m app.science.earth_truth check --report-dir ../reports/earth-truth
-  # Exit 3 = only the known, tracked violations in truth/known_violations.json remain:
-  # the job shows as a warning and the pipeline passes. New violations and regressions exit 1.
+    # Exit 3 = only the known, tracked violations in truth/known_violations.json remain. Exit 4 =
+    # physics holds but approved values moved: expected on a science merge request until its
+    # governed re-baseline lands (the science gate refuses to pass before then), a failure anywhere
+    # else. Both show as a warning; a new violation exits 1 and fails the pipeline.
+    - |
+      code=0
+      python -m app.science.earth_truth check --report-dir ../reports/earth-truth || code=$?
+      if [ "$code" = 4 ] && [ "$CI_PIPELINE_SOURCE" != "merge_request_event" ]; then
+        echo "Approved values moved outside a merge request: re-baseline in a governed merge request."
+        exit 1
+      fi
+      exit "$code"
   allow_failure:
-    exit_codes: [3]
+    exit_codes: [3, 4]
   artifacts:
     when: always
     reports:
@@ -586,14 +598,20 @@ monitor-production:
 # ---------------------------------------------------------------- Govern
 # Science change control (AGENTS.md): a merge request that touches the governed science must be
 # approved by a person before it can pass. Approve the merge request, then re-run this job.
+# A manual job that blocks the merge request: the pipeline waits ("blocked") for a science owner to
+# sign off and run it, instead of failing on every push before the sign-off exists.
 science-gate:
   stage: govern
   image: $PYTHON_IMAGE
-  needs: []
+  needs:
+    - { job: earth-truth, artifacts: true }
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes: *governed-science
+      when: manual
+      allow_failure: false
   variables:
+    EARTH_TRUTH_REPORT: reports/earth-truth/report.json
     # GitLab serves label history and diff versions only to signed-in callers, even on a public
     # project. Read access only; masked and hidden. The gate is a check, not a hard boundary (merge
     # request code controls its own CI): the boundary is that agents cannot merge, a person does.

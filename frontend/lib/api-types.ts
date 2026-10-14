@@ -412,7 +412,7 @@ export type ReferenceSite = {
   regressions: string[];
 };
 
-export type EarthTruthStatus = "pass" | "known" | "fail";
+export type EarthTruthStatus = "pass" | "known" | "moved" | "fail";
 
 export type EarthTruthRun = {
   status: EarthTruthStatus;

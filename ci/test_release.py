@@ -186,3 +186,31 @@ def test_gate_explains_a_refused_api_call_instead_of_a_traceback(monkeypatch):
     monkeypatch.setattr(sg.urllib.request, "urlopen", refuse)
     with pytest.raises(sg.GateError, match="SCIENCE_GATE_TOKEN"):
         sg._get("https://g/api/v4/projects/1/merge_requests/42/versions", None)
+
+
+@pytest.mark.parametrize(
+    ("status", "ok"),
+    [("pass", True), ("known", True), ("moved", False), ("fail", False), (None, False)],
+)
+def test_signoff_waits_for_settled_earth_truth(status, ok, tmp_path, monkeypatch):
+    """A sign-off cannot pass while approved values moved (re-baseline pending) or physics failed."""
+    report = tmp_path / "report.json"
+    if status:
+        report.write_text(json.dumps({"summary": {"status": status}}))
+    env = {"CI_API_V4_URL": "https://g/api/v4", "CI_PROJECT_ID": "1", "CI_MERGE_REQUEST_IID": "42",
+           "EARTH_TRUTH_REPORT": str(report)}  # fmt: skip
+
+    def fake_get(url, token):
+        if url.endswith("/approvals"):
+            return {"approved_by": []}
+        if "/commits" in url:
+            return [{"author_email": AGENT}]
+        if url.endswith("/versions"):
+            return [{"created_at": "2026-10-14T19:00:00.000Z"}]
+        if "/resource_label_events" in url:
+            return [_label("add", "alice", "2026-10-14T19:05:00Z")]
+        return {"author": {"username": "alice"}}
+
+    owners_file = type("P", (), {"read_text": lambda self: "[Science] @alice\n"})()
+    monkeypatch.setattr(sg, "CODEOWNERS", owners_file)
+    assert (sg.main(env, get=fake_get) == 0) is ok

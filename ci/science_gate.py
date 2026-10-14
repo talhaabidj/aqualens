@@ -21,7 +21,14 @@ newest diff version), so any new commit needs a fresh sign-off.
 
 GitLab's own ``approved`` flag is not used: with no approval rule it reports true even when nobody
 approved. Approvals are read from the API (anonymously for this public project, or with
-SCIENCE_GATE_TOKEN). After approving, re-run this job.
+SCIENCE_GATE_TOKEN).
+
+A sign-off also needs the science it signs to be settled: with EARTH_TRUTH_REPORT set (CI sets it
+to this pipeline's report), the gate refuses while Earth Truth says approved values moved (the
+governed re-baseline has not landed yet) or a physics check failed.
+
+In CI this is a manual job that blocks the merge request until a science owner signs off and runs
+it, so a science merge request waits for its sign-off instead of failing before it.
 """
 
 from __future__ import annotations
@@ -100,6 +107,21 @@ def decide(
     )
 
 
+SETTLED = {"pass", "known"}
+
+
+def earth_truth_verdict(report: Path) -> tuple[bool, str]:
+    """Whether this pipeline's Earth Truth result can be signed off, and why."""
+    if not report.exists():
+        return False, f"this pipeline has no Earth Truth report ({report})"
+    status = json.loads(report.read_text())["summary"]["status"]
+    if status in SETTLED:
+        return True, f"Earth Truth {status}"
+    if status == "moved":
+        return False, "Earth Truth: approved values moved; merge the governed re-baseline first"
+    return False, "Earth Truth: a physics check failed"
+
+
 class GateError(RuntimeError):
     """The gate could not read what it needs to decide (not a science decision)."""
 
@@ -133,6 +155,9 @@ def main(env: dict[str, str] | None = None, get=_get) -> int:
     signoffs = signed_off_by(get(f"{base}/resource_label_events?per_page=100", token), since)
     owners = science_owners(CODEOWNERS.read_text())
     ok, reason = decide(owners, author, approvers, agent_written, signoffs)
+    if ok and env.get("EARTH_TRUTH_REPORT"):
+        ok, why = earth_truth_verdict(Path(env["EARTH_TRUTH_REPORT"]))
+        reason = f"{reason}; {why}"
     print(f"Science change control: {reason}.", file=sys.stdout if ok else sys.stderr)
     if not ok:
         print(

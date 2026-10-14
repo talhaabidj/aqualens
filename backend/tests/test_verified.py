@@ -11,7 +11,7 @@ from app.services import verification
 def test_snapshot_runs_the_harness_on_every_reference_scene():
     snap = verification.earth_truth_snapshot()
     assert len(snap["sites"]) == 14
-    assert snap["status"] in {"pass", "known", "fail"}
+    assert snap["status"] in {"pass", "known", "moved", "fail"}
     json.dumps(snap, allow_nan=False)  # skipped checks (NaN) are serialised as null
     known = [i for s in snap["sites"] for i in s["invariants"] if i["known"]]
     assert all(not i["passed"] and i["reason"] for i in known)

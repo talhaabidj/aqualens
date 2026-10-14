@@ -238,11 +238,17 @@ const STATUS: Record<
     icon: ShieldAlert,
     lead: "Some checks fail for a reason we have found and published. Nothing new has broken, and the list of known issues can only shrink without a human decision.",
   },
+  moved: {
+    title: "Physics holds; published scores moved",
+    tone: "border-risk-medium/40 bg-risk-medium/10",
+    icon: ShieldAlert,
+    lead: "Every physics check passes, but some reference scores differ from the approved ones. That is expected while a reviewed science change waits for its sign-off, and such a build is not released until the new values are approved.",
+  },
   fail: {
     title: "A new problem was found",
     tone: "border-risk-high/40 bg-risk-high/10",
     icon: ShieldX,
-    lead: "A check failed that is not on the known list, or a score moved unexpectedly. This build would not be released.",
+    lead: "A physics check failed that is not on the known list. This build would not be released.",
   },
 };
 

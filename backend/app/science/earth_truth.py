@@ -46,7 +46,9 @@ from app.science.scene import SceneCut
 
 EXPECTATIONS_FILE = TRUTH_DIR / "expectations.json"
 KNOWN_VIOLATIONS_FILE = TRUTH_DIR / "known_violations.json"
-EXIT_PASS, EXIT_FAIL, EXIT_KNOWN_ONLY = 0, 1, 3
+# 1: physics broken (a new invariant violation). 4: physics holds but approved values moved, so a
+# governed re-baseline is due (normal on a science merge request, a failure on main).
+EXIT_PASS, EXIT_FAIL, EXIT_KNOWN_ONLY, EXIT_MOVED = 0, 1, 3, 4
 DEFAULT_TOLERANCE = {"index_abs": 0.01, "water_fraction_abs": 0.02, "score_abs": 1.0}
 
 
@@ -206,9 +208,11 @@ class Ratchet:
 
 
 def exit_code(ratchet: Ratchet, regressions: int) -> int:
-    """1 on any new violation or regression; 3 when only known or resolved entries remain."""
-    if ratchet.new or regressions:
+    """1 on a new violation; 4 when only approved values moved; 3 when only known entries remain."""
+    if ratchet.new:
         return EXIT_FAIL
+    if regressions:
+        return EXIT_MOVED
     if ratchet.known or ratchet.resolved:
         return EXIT_KNOWN_ONLY
     return EXIT_PASS
@@ -261,7 +265,12 @@ def build_report(
             "known_violations": list(ratchet.known),
             "resolved_known_violations": list(ratchet.resolved),
             "sites_with_regressions": regressions,
-            "status": {EXIT_PASS: "pass", EXIT_KNOWN_ONLY: "known", EXIT_FAIL: "fail"}[code],
+            "status": {
+                EXIT_PASS: "pass",
+                EXIT_KNOWN_ONLY: "known",
+                EXIT_MOVED: "moved",
+                EXIT_FAIL: "fail",
+            }[code],
             "exit_code": code,
             "passed": code == EXIT_PASS,
         },
@@ -350,6 +359,7 @@ def _markdown(
     verdict = {
         "pass": "✅ all invariants hold, no regressions",
         "known": "🟠 only known, tracked violations remain",
+        "moved": "🟡 physics holds; approved values moved: a governed re-baseline is due",
         "fail": "❌ new violation or regression",
     }[summary["status"]]
     lines = [
