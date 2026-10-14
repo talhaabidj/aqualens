@@ -44,8 +44,11 @@ definition:
 
           1. Determine the next version: read the latest tag (gitlab_api_get /api/v4/projects/{{project_id}}/repository/tags)
              and use semantic versioning (science changes that move public scores are at least a minor version).
-          2. List merge requests merged into the default branch since that tag
-             (/api/v4/projects/{{project_id}}/merge_requests?state=merged&target_branch=main&updated_after=<tag date>).
+             If there is no tag yet, the previous version is the `version` in backend/pyproject.toml and every
+             merge request merged so far is in scope.
+          2. List merge requests merged into the default branch since that tag, or all of them when there is
+             no tag (/api/v4/projects/{{project_id}}/merge_requests?state=merged&target_branch=main&per_page=100,
+             adding &updated_after=<tag date> when there is a tag).
           3. For each science merge request, read its "Earth Truth" note, its approvals
              (/api/v4/projects/{{project_id}}/merge_requests/<iid>/approvals) and the issue it closes.
           4. Create branch `release/v<version>` and commit `release-notes/v<version>.md` containing:

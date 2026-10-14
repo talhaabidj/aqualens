@@ -40,7 +40,9 @@ definition:
 
           1. From the trigger context, find the production pipeline. Read its jobs
              (/api/v4/projects/{{project_id}}/pipelines/<id>/jobs): deploy-production, post-deploy-check, restatement.
-             If production has not been deployed successfully, stop without posting.
+             If production has not been deployed successfully, post ONE short note on the issue instead
+             (### Outcome: not in production yet), quoting each of those jobs with its status and link, and
+             stop. Never describe an outcome that the jobs do not show.
           2. Read the post-deploy-check job log and the restatement job artifact
              (/api/v4/projects/{{project_id}}/jobs/<id>/artifacts/reports/restatement/summary.md).
           3. Find the release (latest tag and /api/v4/projects/{{project_id}}/releases/<tag>) and the issues its merge
