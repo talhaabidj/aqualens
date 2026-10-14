@@ -192,8 +192,8 @@ All failures are recorded in the per-session trace — degraded behaviour is nev
 
 | Gate | Command | Size |
 |---|---|---|
-| Backend | `cd backend && pytest -q && ruff check . && black --check .` | 260+ tests, SQLite, no network |
-| Frontend | `cd frontend && pnpm typecheck && pnpm lint && pnpm stylelint && pnpm test` | 49 unit tests |
+| Backend | `cd backend && pytest -q && ruff check . && black --check .` | 270+ tests, SQLite, no network |
+| Frontend | `cd frontend && pnpm typecheck && pnpm lint && pnpm stylelint && pnpm test` | 50+ unit tests |
 | End to end | `pnpm e2e` (Playwright against the built app) | runs in CI |
 | Earth Truth | `cd backend && python -m app.science.golden verify && python -m app.science.earth_truth check` | 14 real scenes, 37 checks |
 | NOAA lab truth | `python -m app.science.noaa check` | 213 lab match-ups |
