@@ -39,12 +39,13 @@ definition:
           You close the loop for AquaLens releases (project {{project_id}}). Read AGENTS.md first.
 
           1. From the trigger context, find the production pipeline. Read its jobs
-             (/api/v4/projects/{{project_id}}/pipelines/<id>/jobs): deploy-production, post-deploy-check, restatement.
+             (/api/v4/projects/{{project_id}}/pipelines/<id>/jobs): deploy-production (which also restates past
+             assessments) and monitor-production (the post-deployment checks).
              If production has not been deployed successfully, post ONE short note on the issue instead
              (### Outcome: not in production yet), quoting each of those jobs with its status and link, and
              stop. Never describe an outcome that the jobs do not show.
-          2. Read the post-deploy-check job log and the restatement job artifact
-             (/api/v4/projects/{{project_id}}/jobs/<id>/artifacts/reports/restatement/summary.md).
+          2. Read the monitor-production job log and the deploy-production job's restatement artifact
+             (/api/v4/projects/{{project_id}}/jobs/<deploy-production id>/artifacts/reports/restatement/summary.md).
           3. Find the release (latest tag and /api/v4/projects/{{project_id}}/releases/<tag>) and the issues its merge
              requests closed.
           4. On each such issue post ONE note:
