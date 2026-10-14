@@ -29,6 +29,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -38,6 +39,7 @@ import numpy as np
 
 from app.science import invariants as inv
 from app.science.golden import STAC_URL, Site, load_sites
+from app.services.satellite.base import NoClearViewError
 
 KNOWN_BASELINES = {
     "02.12",
@@ -50,6 +52,11 @@ KNOWN_BASELINES = {
     "05.09",
     "05.10",
     "05.11",
+    # Checked 2026-10-14 after the BOA offset fix (#1): at the calm Erie central site, clear 05.12
+    # and 05.13 scenes floor at 1,032-1,103 DN in B08 like 05.11 (1,002-1,006; 03.00: 1), so they
+    # carry the same -1000 DN offset, and dark-water NIR p10 after it is 0.006-0.018.
+    "05.12",
+    "05.13",
 }
 """Processing baselines AquaLens has been checked against (reference scenes + catalog review)."""
 
@@ -85,6 +92,23 @@ def watched_sites() -> list[Site]:
     return list(by_place.values())
 
 
+CANDIDATE_SCENES = 5
+
+
+def first_clear(items: list[Any], read: Callable[[Any], Any]) -> tuple[Any, Any] | None:
+    """The newest item whose scene has a clear view of the lake, read with ``read``; else None.
+
+    Mirrors production scene choice: scene-level cloud cover says nothing about the lake itself, and
+    a lake hidden by cloud is not a science failure (``NoClearViewError``), so try the next scene.
+    """
+    for item in items:
+        try:
+            return item, read(item)
+        except NoClearViewError:
+            continue
+    return None
+
+
 def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no cover - network
     import planetary_computer
 
@@ -102,14 +126,26 @@ def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no 
             datetime=window,
             query={"eo:cloud_cover": {"lt": 20}},
             sortby=[{"field": "properties.datetime", "direction": "desc"}],
-            max_items=1,
+            max_items=CANDIDATE_SCENES,
         ).items()
     )
     if not items:
         return LiveResult(
             site.id, None, None, None, skipped=f"no scene with <20% cloud in {window}"
         )
-    item = planetary_computer.sign(items[0])
+    try:
+        found = first_clear(
+            [planetary_computer.sign(i) for i in items],
+            lambda item: bandstack_from_cut(fetch_cut(item, site.geometry)),
+        )
+    except Exception as exc:
+        return LiveResult(site.id, None, None, None, error=f"{type(exc).__name__}: {exc}")
+    if found is None:
+        return LiveResult(
+            site.id, None, None, None,
+            skipped=f"cloud over the lake in all {len(items)} recent scenes ({window})",
+        )  # fmt: skip
+    item, stack = found
     res = LiveResult(
         site.id,
         item.id,
@@ -117,8 +153,6 @@ def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no 
         item.properties.get("s2:processing_baseline"),
     )
     try:
-        cut = fetch_cut(item, site.geometry)
-        stack = bandstack_from_cut(cut)
         bundle = compute_all(stack)
         risk = score_risk(bundle.aggregates)
         water = water_mask(stack)
