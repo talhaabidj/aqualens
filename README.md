@@ -13,7 +13,7 @@
 [![PostgreSQL 16 + PostGIS](https://img.shields.io/badge/postgres-16%20%2B%20postgis-336791.svg)](https://postgis.net)
 [![Gemini 2.5 Flash](https://img.shields.io/badge/gemini-2.5%20flash-4285f4.svg)](https://ai.google.dev/gemini-api/docs)
 
-[Architecture](docs/architecture.md) · [Agent Layer](docs/agent_layer.md) · [Risk Model](docs/risk_model.md) · [Spectral Indices](docs/spectral_indices.md) · [API Contract](docs/api_contract.md) · [User Manual](docs/user_manual.md) · [Deployment](infrastructure/deployment.md)
+[Architecture](docs/architecture.md) · [Agent Layer](docs/agent_layer.md) · [Risk Model](docs/risk_model.md) · [Spectral Indices](docs/spectral_indices.md) · [API Contract](docs/api_contract.md) · [User Manual](docs/user_manual.md) · [Footprint](docs/green.md) · [Deployment](infrastructure/deployment.md)
 
 </div>
 
@@ -34,6 +34,7 @@
 - [Data model](#data-model)
 - [Failure modes &amp; fallbacks](#failure-modes--fallbacks)
 - [Tests &amp; quality gates](#tests--quality-gates)
+- [Footprint](#footprint)
 - [Deployment](#deployment)
 - [License](#license)
 
@@ -245,7 +246,7 @@ aqualens/
 │   │   └── ui/              # Brand-tuned shadcn primitives
 │   ├── lib/                 # api-client · api-types · query-client · seo · location · env
 │   └── tests/               # Vitest unit tests + Playwright E2E
-├── docs/                    # Architecture · agent_layer · risk_model · spectral_indices · api_contract · user_manual · prd
+├── docs/                    # Architecture · agent_layer · risk_model · spectral_indices · api_contract · user_manual · green · prd
 ├── infrastructure/          # render.yaml · vercel.json · deployment.md
 ├── docker-compose.yml
 └── README.md
@@ -506,6 +507,17 @@ pnpm e2e            # Playwright against the compose stack
 ```
 
 CI runs every gate plus the WeasyPrint smoke test on each PR.
+
+---
+
+## Footprint
+
+Every assessment stores a measured carbon, water and energy receipt (ISO/IEC 21031 SCI, with a 90 %
+interval), shown on the session page and aggregated on `/verified`; every CI pipeline reports its
+own energy through Eco CI. Measured on the same lake and window, a fresh assessment went from
+0.80 g to 0.34 g CO₂e (12 to 5 Gemini calls), an unchanged re-assessment costs 0.016 g (no model
+call), and a main pipeline from 0.284 g to 0.095 g. Method, coefficients, every change and its
+evidence: [`docs/green.md`](docs/green.md).
 
 ---
 
