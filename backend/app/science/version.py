@@ -10,11 +10,13 @@ changes). Past assessments made with an older version are restated by
 History:
     1.0.0  May 2026 release (lablab TechEx). Reflectance = DN / 10000.
     1.1.0  Oct 2026: subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, !42).
+    1.2.0  Oct 2026: never score SCL cloud, cloud shadow or thin cirrus; refuse a scene with no
+           clear pixel over the AOI (issue #3, !53).
 """
 
 from __future__ import annotations
 
-SCIENCE_VERSION = "1.1.0"
+SCIENCE_VERSION = "1.2.0"
 
 
 def parse(version: str) -> tuple[int, int, int]:

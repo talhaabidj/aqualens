@@ -44,17 +44,17 @@
     },
     "erie_partly_cloudy_2025": {
       "indices": {
-        "MNDWI": 0.2737,
-        "NDCI": -0.0813,
-        "NDTI": -0.1469,
-        "NDVI": -0.0018,
-        "NDWI": 0.1333,
-        "WRI": 1.3749
+        "MNDWI": 0.352,
+        "NDCI": -0.1118,
+        "NDTI": -0.2156,
+        "NDVI": -0.03,
+        "NDWI": 0.1212,
+        "WRI": 1.5722
       },
       "item_id": "S2C_MSIL2A_20251020T162331_R040_T17TMG_20251020T201906",
       "level": "low",
-      "score": 18.43,
-      "water_fraction": 0.3313
+      "score": 14.32,
+      "water_fraction": 0.2282
     },
     "erie_west_2021": {
       "indices": {
