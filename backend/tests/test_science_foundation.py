@@ -139,6 +139,17 @@ def test_reflectance_bounds_and_land_control():
     assert inv.land_control(0.01).passed and not inv.land_control(0.6).passed
 
 
+def test_cloud_not_scored_invariant():
+    """Issue #3: any SCL cloud pixel left among the scored pixels fails; masked cloud passes."""
+    cloudy = np.zeros((5, 5), dtype=bool)
+    cloudy[:2] = True
+    everything = np.ones((5, 5), dtype=bool)
+    res = inv.cloud_not_scored(cloudy, everything)
+    assert not res.passed and res.value == pytest.approx(0.4)
+    assert inv.cloud_not_scored(cloudy, everything & ~cloudy).passed
+    assert inv.cloud_not_scored(cloudy, np.zeros((5, 5), dtype=bool)).detail.startswith("skipped")
+
+
 def test_cross_baseline_invariant():
     assert inv.cross_baseline_nir(0.008, 0.010).passed
     assert not inv.cross_baseline_nir(0.008, 0.107).passed

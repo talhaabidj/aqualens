@@ -83,9 +83,10 @@ def _r(x: float, nd: int = 4) -> float | None:
 
 def evaluate_site(site: Site, cut: SceneCut) -> SiteResult:
     """Run the production science on one reference scene."""
+    from app.science.quality import CLOUDY
     from app.services.indices import compute_all, water_mask
     from app.services.risk_model import score_risk
-    from app.services.satellite.planetary_provider import bandstack_from_cut
+    from app.services.satellite.planetary_provider import _resize_nearest, bandstack_from_cut
 
     t0 = time.perf_counter()
     stack = bandstack_from_cut(cut)
@@ -109,6 +110,10 @@ def evaluate_site(site: Site, cut: SceneCut) -> SiteResult:
         water_p10_nir=nir_p10,
     )
     checks = [inv.reflectance_bounds(bands, stack.valid_mask)]
+    if "SCL" in cut.dn:
+        scl = _resize_nearest(cut.dn["SCL"], stack.valid_mask.shape)
+        cloudy = np.isin(scl, [int(c) for c in CLOUDY])
+        checks.append(inv.cloud_not_scored(cloudy, stack.valid_mask))
     if site.kind == "water" and "invariants" in site.roles:
         checks += [inv.dark_water_nir(stack.nir, water), inv.dark_water_swir(stack.swir, water)]
     if site.kind in {"land", "urban"}:
