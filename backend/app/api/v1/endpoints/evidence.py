@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.core.database import get_session
+from app.core.guard import limit_assessments
 from app.core.tasks import InProcessJobRunner
 from app.models.evidence import FieldEvidence, Odor, WaterColor
 from app.models.session import MonitoringSession
@@ -48,6 +49,7 @@ def _parse_payload(payload_json: str | None, fields: dict[str, str | None]) -> E
     "",
     response_model=EvidenceRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_assessments)],
 )
 async def submit_evidence(
     session_id: UUID,

@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 import { FadeIn } from "@/components/motion/fade-in";
+import { OperatorKeyCard } from "@/components/settings/operator-key-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -64,7 +65,8 @@ export default function SettingsPage() {
           </h1>
           <p className="mt-2 text-muted-foreground">
             These choices are saved locally to this browser. They don’t change the
-            backend defaults, just the values the monitor wizard pre-fills.
+            backend defaults: they set what the monitor wizard pre-fills and, if you run this
+            deployment, hold your operator key.
           </p>
         </header>
       </FadeIn>
@@ -135,6 +137,10 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+        </FadeIn>
+
+        <FadeIn>
+          <OperatorKeyCard />
         </FadeIn>
       </div>
     </div>

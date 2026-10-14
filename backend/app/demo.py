@@ -12,6 +12,9 @@ completed assessment is skipped.
     python -m app.demo --api http://localhost:8000
     python -m app.demo --api https://<api-host> --lakes "Rawal Lake" --windows 2026-09
 
+On a deployment with an operator key, set AQUALENS_ADMIN_TOKEN: flagging a drinking-water source is
+an edit to a shared water body.
+
 Standard library only. Time: about one to two minutes per assessment, run one after another.
 """
 
@@ -20,6 +23,7 @@ from __future__ import annotations
 import argparse
 import calendar
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -54,12 +58,11 @@ LAKES = (
 
 def _request(api: str, method: str, path: str, body: dict | None = None) -> object:
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(
-        api.rstrip("/") + path,
-        data=data,
-        method=method,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-    )
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    token = os.environ.get("AQUALENS_ADMIN_TOKEN")
+    if token and method != "GET":  # flagging drinking-water sources needs the operator key
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(api.rstrip("/") + path, data=data, method=method, headers=headers)
     # The URL is the operator's own --api origin (http or https), never user input from a request.
     with urllib.request.urlopen(req, timeout=120) as resp:
         raw = resp.read()

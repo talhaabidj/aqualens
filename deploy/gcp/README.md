@@ -49,12 +49,25 @@ URLs are deterministic: `https://aqualens-web-<project number>.us-west1.run.app`
 A fresh database is empty. To give visitors real examples, run the seed against the live API from
 any machine with Python 3.11 and the repository checked out:
 
-    cd backend && python -m app.demo --api https://aqualens-api-<project number>.us-west1.run.app
+    cd backend && AQUALENS_ADMIN_TOKEN="$(gcloud secrets versions access latest --secret aqualens-admin-token)" \
+      python -m app.demo --api https://aqualens-api-<project number>.us-west1.run.app
 
 It traces seven lakes from the JRC surface-water map (Lake Erie's western basin, Rawal Lake and Lake
 Taihu flagged as drinking-water sources) and runs one real assessment per month for the last four
 months, through the public API. A month with no usable scene is reported and its failed run removed.
-Run it again any time: finished months are skipped.
+Run it again any time: finished months are skipped. The operator key is needed because the seed
+flags drinking-water sources.
+
+## Protection
+
+Visitors can start assessments and add field evidence, within limits: 6 new assessments per client
+and 60 for the whole service per hour (`AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`,
+`AQUALENS_ASSESSMENTS_PER_HOUR`); over the limit the API answers 429 with Retry-After. Deleting or
+editing shared water bodies needs the operator key (`AQUALENS_ADMIN_TOKEN`, generated into Secret
+Manager by `bootstrap.sh`; read it with
+`gcloud secrets versions access latest --secret aqualens-admin-token`). `deploy.sh` assumes one proxy
+hop in front of the API when reading the client address; after the first deployment, confirm it with
+a request carrying a forged `X-Forwarded-For` and set `AQUALENS_TRUSTED_PROXY_HOPS` if it differs.
 
 Scripts: [`bootstrap.sh`](bootstrap.sh) (one-time), [`deploy.sh`](deploy.sh) (CI),
 [`verify.sh`](verify.sh) (CI, post-deploy).

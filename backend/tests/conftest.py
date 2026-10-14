@@ -39,6 +39,9 @@ def _settings_isolation() -> Iterator[None]:
         config_module.get_settings.cache_clear()
         os.environ["UPLOAD_DIR"] = str(Path(tmp) / "uploads")
         os.environ["REPORT_DIR"] = str(Path(tmp) / "reports")
+        # Rate limits are tested in test_guard.py; elsewhere they would make tests order-dependent.
+        os.environ["AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR"] = "0"
+        os.environ["AQUALENS_ASSESSMENTS_PER_HOUR"] = "0"
         yield
 
 

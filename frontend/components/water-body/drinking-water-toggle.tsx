@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useUpdateWaterBody } from "@/hooks/use-water-bodies";
 import type { WaterBody } from "@/lib/api-types";
+import { actionError } from "@/lib/errors";
 
 /** Mark or unmark a water body as a drinking-water source. */
 export function DrinkingWaterToggle({ waterBody }: { waterBody: WaterBody }) {
@@ -35,7 +36,7 @@ export function DrinkingWaterToggle({ waterBody }: { waterBody: WaterBody }) {
               ),
             onError: (error) =>
               toast.error("Could not change the drinking-water flag", {
-                description: error instanceof Error ? error.message : undefined,
+                description: actionError(error, "Try again in a moment."),
               }),
           },
         )

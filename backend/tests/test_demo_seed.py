@@ -47,3 +47,27 @@ def test_seed_skips_done_windows_and_removes_failed_runs(monkeypatch):
     assert len(posts) == 2 and len(deletes) == 1  # August: one failed try removed, one success
     # September already had a completed assessment, so it was not run again; the lake was reused.
     assert ("POST", "/api/v1/water-bodies") not in calls
+
+
+def test_changes_carry_the_operator_key_and_reads_do_not(monkeypatch):
+    seen: list[tuple[str, str | None]] = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    def fake_urlopen(req, timeout):
+        seen.append((req.get_method(), req.get_header("Authorization")))
+        return Resp()
+
+    monkeypatch.setenv("AQUALENS_ADMIN_TOKEN", "k3y")
+    monkeypatch.setattr(demo.urllib.request, "urlopen", fake_urlopen)
+    demo._request("http://x", "GET", "/api/v1/water-bodies")
+    demo._request("http://x", "PATCH", "/api/v1/water-bodies/1", {"drinking_water_source": True})
+    assert seen == [("GET", None), ("PATCH", "Bearer k3y")]
