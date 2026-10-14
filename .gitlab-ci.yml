@@ -1,3 +1,12 @@
+spec:
+  inputs:
+    upstream_watch:
+      type: boolean
+      default: false
+      description: >-
+        Run Upstream Watch: the production science on the newest live Sentinel-2 scene of each
+        watched lake, plus new ESA processing baselines. Files one evidence-only issue on failure.
+---
 # AquaLens CI/CD
 #
 # Started as a deliberate 1:1 translation of the May 2026 GitHub Actions workflow
@@ -628,6 +637,8 @@ upstream-watch:
   interruptible: false
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_WATCH == "1"
+    # Run pipeline page: pipeline variables are restricted on this project, so it is a pipeline input.
+    - if: $CI_PIPELINE_SOURCE == "web" && "$[[ inputs.upstream_watch ]]" == "true"
     - if: $CI_PIPELINE_SOURCE == "web" && $UPSTREAM_WATCH == "1"
   needs: []
   variables:
