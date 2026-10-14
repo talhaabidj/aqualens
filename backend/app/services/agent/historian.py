@@ -100,7 +100,7 @@ _SYSTEM_INSTRUCTION_JSON: dict[str, Any] = json.loads(
 
 
 def _serialise_system() -> str:
-    return json.dumps(_SYSTEM_INSTRUCTION_JSON, indent=2, ensure_ascii=False)
+    return json.dumps(_SYSTEM_INSTRUCTION_JSON, ensure_ascii=False, separators=(",", ":"))
 
 
 # ----------------------------------------------------------------------

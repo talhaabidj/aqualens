@@ -93,7 +93,7 @@ _CRITIQUE_SYSTEM_JSON: dict[str, Any] = json.loads(
 
 
 def _serialise(d: dict[str, Any]) -> str:
-    return json.dumps(d, indent=2, ensure_ascii=False)
+    return json.dumps(d, ensure_ascii=False, separators=(",", ":"))
 
 
 # ----------------------------------------------------------------------

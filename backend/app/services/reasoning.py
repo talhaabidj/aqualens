@@ -93,7 +93,7 @@ def _serialize_system_instruction(extra: dict[str, Any] | None = None) -> str:
     payload = dict(_SYSTEM_INSTRUCTION_JSON)
     if extra:
         payload["retry_directive"] = extra
-    return json.dumps(payload, indent=2, ensure_ascii=False)
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
 def _build_facts(
@@ -154,7 +154,7 @@ def _render_user_contents(facts: dict[str, Any]) -> str:
     there is no chance of confusing facts with instructions. The system
     instruction (loaded once at import) tells the model how to read it.
     """
-    return json.dumps(facts, indent=2, ensure_ascii=False)
+    return json.dumps(facts, ensure_ascii=False, separators=(",", ":"))
 
 
 def _fake_bundle(

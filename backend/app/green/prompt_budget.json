@@ -1,0 +1,12 @@
+{
+  "_about": "Per-agent cap on the fixed prompt (system instruction + tool declarations, as sent on every turn), in characters. Enforced by tests/test_prompt_budget.py: a prompt may not exceed its cap, and one more than 5% under it must lower the cap. Raising a cap is a reviewed decision; say why in the merge request.",
+  "max_chars": {
+    "coordinator": 1800,
+    "scout": 4950,
+    "historian": 5250,
+    "analyst_draft": 3000,
+    "analyst_critique": 2050,
+    "reporter": 2350,
+    "field_liaison": 3500
+  }
+}
