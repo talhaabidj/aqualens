@@ -143,6 +143,9 @@ ci-image:
   stage: verify
   image: docker:27.5
   services: [docker:27.5-dind]
+  # Never cancelled by a newer pipeline: on main, the next push's pipeline only rebuilds the image
+  # if its own changes touch the inputs, so a cancelled build would leave the `main` tag stale.
+  interruptible: false
   variables:
     ECO_CI_LABEL: "ci-image (build + push the Python CI image)"
     DOCKER_TLS_CERTDIR: "/certs"
