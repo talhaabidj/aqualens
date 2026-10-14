@@ -1,0 +1,104 @@
+"""Sampling-priority planner: value-of-information ranking of where to sample first."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlmodel import Session
+
+from app.core.database import get_engine
+from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
+from app.models.session import MonitoringSession, SessionStatus
+from app.services import planner
+from tests.test_pipeline import _seed_water_body
+
+NOW = datetime(2026, 10, 14, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("score", "sigma", "expected"),
+    [
+        (33.0, 8.0, 0.5),  # on a threshold: a coin flip
+        (49.5, 8.0, 0.039),  # mid-band: both edges ~2 sigma away
+        (5.0, 8.0, 0.0002),  # deep in the open-ended low band
+        (95.0, 8.0, 0.0001),  # deep in the open-ended high band
+    ],
+)
+def test_probability_of_another_band(score, sigma, expected):
+    assert planner.p_other_band(score, sigma) == pytest.approx(expected, abs=0.002)
+
+
+def test_uncertainty_grows_with_staleness_and_spread():
+    assert planner.sigma_for([], 0) == planner.SIGMA_DEFAULT
+    assert planner.sigma_for([], 30) == pytest.approx((8.0**2 + 15.0**2) ** 0.5)
+    assert planner.sigma_for([50, 50, 50], 0) == planner.SIGMA_MIN  # stable history, fresh look
+    assert planner.sigma_for([20, 40, 60], 0) == pytest.approx(20.0)
+
+
+def test_reason_names_the_nearest_threshold_and_the_age():
+    assert planner.reason(31.0, 12) == (
+        "Score 31 is 2 points below the medium-risk threshold (33); last satellite look 12 days ago."
+    )
+    assert planner.reason(67.0, 0).endswith(
+        "1 point above the high-risk threshold (66); seen by satellite today."
+    )
+
+
+def _assessment(db, wb, score, days_ago, created_offset=0):
+    sess = MonitoringSession(
+        water_body_id=wb.id,
+        start_date=(NOW - timedelta(days=days_ago + 10)).date(),
+        end_date=(NOW - timedelta(days=days_ago)).date(),
+        status=SessionStatus.COMPLETE,
+        scene_capture_date=NOW - timedelta(days=days_ago),
+        created_at=NOW - timedelta(days=days_ago) + timedelta(minutes=created_offset),
+    )
+    db.add(sess)
+    db.commit()
+    level = RiskLevel.LOW if score < 33 else RiskLevel.MEDIUM if score < 66 else RiskLevel.HIGH
+    db.add(RiskAssessment(session_id=sess.id, score=score / 100, level=level, urgency=Urgency.ROUTINE,
+                          recommendation="r", reasoning="w", limitations="l"))  # fmt: skip
+    db.commit()
+    return sess
+
+
+def test_plan_ranks_by_value_of_information_and_weights(db_engine, sample_polygon):
+    with Session(get_engine()) as db:
+        near_edge = _seed_water_body(db, sample_polygon)
+        clear_low = _seed_water_body(db, sample_polygon)
+        stale_mid = _seed_water_body(db, sample_polygon)
+        _assessment(db, near_edge, 31.0, 0)
+        _assessment(db, clear_low, 8.0, 0)
+        _assessment(db, stale_mid, 50.0, 40)
+        result = planner.plan(db, now=NOW)
+        names = [p["water_body_id"] for p in result["priorities"]]
+        # 40 days without a look (sigma ~21.5) outweighs sitting 2 points under a threshold today.
+        assert names == [str(stale_mid.id), str(near_edge.id), str(clear_low.id)]
+        assert result["water_bodies_considered"] == 3 and "note" in result["assumptions"]
+
+        weighted = planner.plan(db, weights={clear_low.id: 1000.0}, now=NOW)
+        assert weighted["priorities"][0]["water_body_id"] == str(clear_low.id)
+
+
+def test_plan_uses_the_latest_assessment_and_the_spread_of_history(db_engine, sample_polygon):
+    with Session(get_engine()) as db:
+        wb = _seed_water_body(db, sample_polygon)
+        for i, score in enumerate([20.0, 60.0, 40.0]):
+            latest = _assessment(db, wb, score, 0, created_offset=i)
+        [row] = planner.plan(db, now=NOW)["priorities"]
+    assert row["session_id"] == str(latest.id) and row["score"] == 40.0
+    assert row["sigma"] == 20.0
+
+
+def test_endpoints(client, sample_polygon):
+    with Session(get_engine()) as db:
+        wb = _seed_water_body(db, sample_polygon)
+        _assessment(db, wb, 34.0, 3)
+        wb_id = str(wb.id)
+    body = client.get("/api/v1/planner?limit=5").json()
+    assert (
+        body["priorities"][0]["level"] == "medium" and 0 < body["priorities"][0]["p_other_band"] < 1
+    )
+    posted = client.post("/api/v1/planner", json={"weights": {wb_id: 2.0}, "limit": 5}).json()
+    assert posted["priorities"][0]["weight"] == 2.0

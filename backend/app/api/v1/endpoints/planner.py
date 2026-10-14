@@ -1,0 +1,33 @@
+"""Sampling-priority planner (app.services.planner): where to sample first."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from sqlmodel import Session
+
+from app.core.database import get_session
+from app.services import planner
+
+router = APIRouter(prefix="/planner", tags=["planner"])
+
+
+class PlanRequest(BaseModel):
+    """Optional weights per water body, e.g. 3 for a drinking-water source; default 1."""
+
+    weights: dict[UUID, float] = Field(default_factory=dict)
+    limit: int = Field(default=10, ge=1, le=100)
+
+
+@router.get("")
+def plan_get(limit: int = Query(10, ge=1, le=100), db: Session = Depends(get_session)) -> dict:
+    """Water bodies ranked by how likely a lab sample is to change their risk band."""
+    return planner.plan(db, limit=limit)
+
+
+@router.post("")
+def plan_post(body: PlanRequest, db: Session = Depends(get_session)) -> dict:
+    """The same ranking with per-water-body weights."""
+    return planner.plan(db, weights=body.weights, limit=body.limit)
