@@ -32,7 +32,7 @@ export function DriversCard({ sessionId }: { sessionId: UUID }) {
       </CardHeader>
       <CardContent>
         {query.isPending ? (
-          <div className="grid gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading">
             <Skeleton className="h-36" />
             <Skeleton className="h-36" />
           </div>
@@ -52,7 +52,7 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
   const { rainfall: rain, water_temperature: temp } = drivers;
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Tile icon={<CloudRain className="h-4 w-4" aria-hidden />} title="Rain, 7 days before">
           {rain && rain.days_with_data > 0 ? (
             <>

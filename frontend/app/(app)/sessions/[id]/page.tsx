@@ -111,8 +111,8 @@ export default function SessionDetailPage() {
         </header>
       </FadeIn>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <section className="space-y-6">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
+        <section className="min-w-0 space-y-6">
           {stillRunning ? (
             <ProcessingSkeleton
               status={data.status}
@@ -133,9 +133,30 @@ export default function SessionDetailPage() {
                   <AOIBanner aoiType={data.aoi_type} waterFraction={data.water_fraction} />
                 </FadeIn>
               ) : null}
-              <FadeIn>
-                <SceneMetadata session={data} />
-              </FadeIn>
+              {/* The answer first (what it means, how risky, why), then the evidence behind it. */}
+              {data.restatements?.length ? (
+                <FadeIn>
+                  <RestatementNotice restatements={data.restatements} />
+                </FadeIn>
+              ) : null}
+              {data.citizen_summary ? (
+                <FadeIn>
+                  <AnalysisSummaryCard
+                    summary={data.citizen_summary}
+                    sceneCapturedAt={data.scene_capture_date}
+                  />
+                </FadeIn>
+              ) : null}
+              {data.risk ? (
+                <FadeIn>
+                  <RiskCard risk={data.risk} />
+                </FadeIn>
+              ) : null}
+              {aoiIsWater && data.scene_id ? (
+                <FadeIn>
+                  <DriversCard sessionId={data.id} />
+                </FadeIn>
+              ) : null}
               {hasIndices ? (
                 <>
                   <FadeIn>
@@ -152,29 +173,9 @@ export default function SessionDetailPage() {
                   </CardContent>
                 </Card>
               )}
-              {data.restatements?.length ? (
-                <FadeIn>
-                  <RestatementNotice restatements={data.restatements} />
-                </FadeIn>
-              ) : null}
-              {data.risk ? (
-                <FadeIn>
-                  <RiskCard risk={data.risk} />
-                </FadeIn>
-              ) : null}
-              {aoiIsWater && data.scene_id ? (
-                <FadeIn>
-                  <DriversCard sessionId={data.id} />
-                </FadeIn>
-              ) : null}
-              {data.citizen_summary ? (
-                <FadeIn>
-                  <AnalysisSummaryCard
-                    summary={data.citizen_summary}
-                    sceneCapturedAt={data.scene_capture_date}
-                  />
-                </FadeIn>
-              ) : null}
+              <FadeIn>
+                <SceneMetadata session={data} />
+              </FadeIn>
               {aoiIsWater ? (
                 <FadeIn>
                   <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />

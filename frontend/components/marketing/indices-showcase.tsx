@@ -89,7 +89,7 @@ export function IndicesShowcase() {
         </header>
       </FadeIn>
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
         <FadeIn className="space-y-2">
           {INDICES.map((idx) => {
             const selected = active.key === idx.key;

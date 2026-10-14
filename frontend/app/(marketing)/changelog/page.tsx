@@ -121,7 +121,7 @@ export default function ChangelogPage() {
 
       <div className="mt-12 space-y-10">
         {RELEASES.map((release) => (
-          <FadeIn key={release.version} as="section" className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          <FadeIn key={release.version} as="section" className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
             <div className="space-y-2">
               <Badge variant="aqua">v{release.version}</Badge>
               <p className="font-mono text-xs text-muted-foreground">{release.date}</p>

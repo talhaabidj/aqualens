@@ -188,7 +188,7 @@ export function Workflow() {
                 Source of truth for the numbers
               </span>
             </div>
-            <ol className="mt-5 grid gap-3 md:grid-cols-2">
+            <ol className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
               {DETERMINISTIC_STEPS.map((step, idx) => (
                 <FadeIn key={step.n} delay={0.08 + idx * 0.04}>
                   <DeterministicCard step={step} />
@@ -219,7 +219,7 @@ export function Workflow() {
                 Agents choose inputs &amp; write prose
               </span>
             </div>
-            <ol className="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <ol className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {AGENT_STEPS.map((agent, idx) => (
                 <FadeIn key={agent.n} delay={0.3 + idx * 0.04}>
                   <AgentCard agent={agent} />

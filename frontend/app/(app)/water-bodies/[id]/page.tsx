@@ -4,33 +4,31 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { ArrowLeft, ChevronRight, Download } from "lucide-react";
 
 import { FadeIn } from "@/components/motion/fade-in";
-import { SessionCard } from "@/components/session/session-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
+import { DrinkingWaterToggle } from "@/components/water-body/drinking-water-toggle";
+import { looksFrom, RiskHistoryChart } from "@/components/water-body/risk-history-chart";
 import { WatchButton } from "@/components/water-body/watch-button";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { api } from "@/lib/api-client";
-import type { IndexName, SpectralIndex } from "@/lib/api-types";
-import { formatArea, formatDate } from "@/lib/format";
-import { formatLocationLabel, pointToLatLng } from "@/lib/location";
+import type { RiskLevel } from "@/lib/api-types";
+import { formatArea, formatDate, formatRelative } from "@/lib/format";
+import { pointToLatLng } from "@/lib/location";
 import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
 
 const MiniMap = dynamic(() => import("@/components/map/mini-map").then((m) => m.MiniMap), {
   ssr: false,
 });
 
-const INDEX_ORDER: IndexName[] = ["NDCI", "NDTI", "NDWI", "MNDWI", "NDVI", "WRI"];
+const LEVEL_TEXT: Record<RiskLevel, string> = {
+  low: "text-risk-low",
+  medium: "text-risk-medium",
+  high: "text-risk-high",
+};
 
 export default function WaterBodyDetail() {
   const params = useParams<{ id: string }>();
@@ -45,20 +43,6 @@ export default function WaterBodyDetail() {
     queryFn: () => api.listSessions({ water_body_id: id, limit: 100 }),
   });
 
-  const trendsQuery = useQuery({
-    queryKey: ["water-body-trends", id, sessions.data?.length ?? 0],
-    enabled: Boolean(sessions.data && sessions.data.length > 0),
-    queryFn: async () => {
-      const indicesBySession = await Promise.all(
-        (sessions.data ?? []).map(async (s) => ({
-          session: s,
-          indices: await api.getIndices(s.id),
-        })),
-      );
-      return indicesBySession;
-    },
-  });
-
   if (!waterBody.data) {
     return (
       <div className="container max-w-5xl py-10 text-sm text-muted-foreground">
@@ -69,25 +53,14 @@ export default function WaterBodyDetail() {
 
   const wb = waterBody.data;
   const centroid = pointToLatLng(wb.centroid);
-  const locationLabel = formatLocationLabel({
-    name: wb.name,
-    lat: centroid?.lat ?? null,
-    lng: centroid?.lng ?? null,
-    digits: 3,
-  });
-  const trendData = (trendsQuery.data ?? [])
-    .map(({ session, indices }) => ({
-      session,
-      indices,
-    }))
-    .sort(
-      (a, b) =>
-        new Date(a.session.created_at).getTime() -
-        new Date(b.session.created_at).getTime(),
-    );
+  const looks = looksFrom(sessions.data ?? []);
+  const latest = looks.at(-1);
+  const running = (sessions.data ?? []).filter(
+    (s) => s.status === "processing" || s.status === "pending",
+  );
 
   return (
-    <div className="container max-w-7xl py-10">
+    <div className="container max-w-7xl py-8 sm:py-10">
       <FadeIn>
         <Link
           href="/water-bodies"
@@ -95,70 +68,62 @@ export default function WaterBodyDetail() {
         >
           <ArrowLeft className="size-3" /> Water bodies
         </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{locationLabel}</h1>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{wb.name}</h1>
+              {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
+            </div>
             <p className="mt-1 text-sm text-muted-foreground">
+              {centroid ? (
+                <span className="font-mono">
+                  {centroid.lat.toFixed(3)}°, {centroid.lng.toFixed(3)}° ·{" "}
+                </span>
+              ) : null}
               {formatArea(wb.area_km2)} · added {formatDate(wb.created_at)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <WatchButton waterBodyId={wb.id} />
+            <DrinkingWaterToggle waterBody={wb} />
             <WaterBodyActions waterBody={wb} />
           </div>
         </div>
       </FadeIn>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <section className="space-y-6">
+      <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-[2fr_1fr]">
+        <section className="min-w-0 space-y-6">
           <FadeIn>
             <Card>
-              <CardHeader>
-                <CardTitle>Index trends</CardTitle>
-              </CardHeader>
-              <CardContent className="h-72">
-                {trendData.length < 2 ? (
-                  <p className="grid h-full place-items-center text-sm text-muted-foreground">
-                    Add a few more sessions to see trends here.
+              <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
+                <div>
+                  <CardTitle>Risk over time</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    One point per satellite scene, on the 0–100 advisory scale.
                   </p>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={trendData.map(({ session, indices }) => {
-                        const row: Record<string, number | string> = {
-                          date: formatDate(session.scene_capture_date ?? session.created_at),
-                        };
-                        for (const name of INDEX_ORDER) {
-                          const idx = indices.find((i: SpectralIndex) => i.name === name);
-                          row[name] = idx?.value ?? Number.NaN;
-                        }
-                        return row;
-                      })}
+                </div>
+                {latest ? (
+                  <p className="text-right">
+                    <span
+                      className={cn(
+                        "font-display text-3xl tabular-nums tracking-tight",
+                        LEVEL_TEXT[latest.level],
+                      )}
                     >
-                      <CartesianGrid strokeDasharray="2 4" stroke="var(--border)" />
-                      <XAxis dataKey="date" stroke="var(--muted-foreground)" fontSize={10} />
-                      <YAxis stroke="var(--muted-foreground)" fontSize={10} />
-                      <Tooltip
-                        contentStyle={{
-                          background: "var(--popover)",
-                          border: "1px solid var(--border)",
-                          borderRadius: 8,
-                          fontFamily: "var(--font-mono)",
-                          fontSize: 11,
-                        }}
-                      />
-                      {INDEX_ORDER.map((name, i) => (
-                        <Line
-                          key={name}
-                          type="monotone"
-                          dataKey={name}
-                          stroke={`oklch(0.6 0.13 ${180 + i * 20})`}
-                          strokeWidth={1.5}
-                          dot={false}
-                        />
-                      ))}
-                    </LineChart>
-                  </ResponsiveContainer>
+                      {latest.score}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      <span className="capitalize">{latest.level}</span> · scene of{" "}
+                      {formatDate(latest.sceneDate)}
+                    </span>
+                  </p>
+                ) : null}
+              </CardHeader>
+              <CardContent>
+                {sessions.isLoading ? (
+                  <div className="h-64 animate-pulse rounded-md bg-surface-1" />
+                ) : (
+                  <RiskHistoryChart looks={looks} />
                 )}
               </CardContent>
             </Card>
@@ -166,23 +131,91 @@ export default function WaterBodyDetail() {
 
           <FadeIn>
             <Card>
-              <CardHeader>
-                <CardTitle>Sessions</CardTitle>
+              <CardHeader className="flex flex-row items-center justify-between gap-3">
+                <CardTitle>Satellite looks</CardTitle>
+                {looks.length > 0 ? (
+                  <a
+                    href={api.assessmentsCsvUrl(wb.id)}
+                    className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                  >
+                    <Download className="size-3" aria-hidden /> CSV
+                  </a>
+                ) : null}
               </CardHeader>
-              <CardContent className="space-y-3">
-                {sessions.data && sessions.data.length > 0 ? (
-                  sessions.data.map((s) => <SessionCard key={s.id} session={s} />)
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No sessions yet for this water body. Start one from the monitor page.
+              <CardContent>
+                {running.length > 0 ? (
+                  <p className="mb-3 rounded-md border border-aqua-500/30 bg-aqua-500/5 px-3 py-2 text-sm">
+                    {running.length === 1
+                      ? "An assessment is"
+                      : `${running.length} assessments are`}{" "}
+                    running.{" "}
+                    <Link href={`/sessions/${running[0]!.id}`} className="underline">
+                      Follow it
+                    </Link>
                   </p>
-                )}
+                ) : null}
+                {looks.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {[...looks].reverse().map((look) => (
+                      <li key={look.sceneDate}>
+                        <Link
+                          href={`/sessions/${look.sessionId}`}
+                          className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-sm group-hover:underline">
+                              Scene of {formatDate(look.sceneDate)}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {formatRelative(look.sceneDate)}
+                              {look.assessments > 1
+                                ? ` · assessed ${look.assessments} times, ${
+                                    look.range[0] === look.range[1]
+                                      ? "same score each time"
+                                      : `scores ${look.range[0]}–${look.range[1]}, newest shown`
+                                  }`
+                                : ""}
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-3">
+                            <span className="text-right">
+                              <span
+                                className={cn(
+                                  "block text-xs font-medium capitalize",
+                                  LEVEL_TEXT[look.level],
+                                )}
+                              >
+                                {look.level}
+                              </span>
+                              <span className="font-mono text-sm tabular-nums">
+                                {look.score}
+                                <span className="text-muted-foreground"> / 100</span>
+                              </span>
+                            </span>
+                            <ChevronRight
+                              className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                              aria-hidden
+                            />
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : running.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No assessments yet.{" "}
+                    <Link href="/monitor" className="underline">
+                      Assess it from the monitor
+                    </Link>
+                    .
+                  </p>
+                ) : null}
               </CardContent>
             </Card>
           </FadeIn>
         </section>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
           <FadeIn>
             <Card>
               <CardContent className="space-y-3 p-5">

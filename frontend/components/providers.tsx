@@ -2,6 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "next-themes";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -18,9 +19,13 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
       <NuqsAdapter>
         <QueryClientProvider client={queryClient}>
-          <TooltipProvider delayDuration={150} skipDelayDuration={300}>
-            {children}
-          </TooltipProvider>
+          {/* "user": people who ask their system for reduced motion get fades without movement. The
+              same rule on the server and in the browser keeps hydration identical. */}
+          <MotionConfig reducedMotion="user">
+            <TooltipProvider delayDuration={150} skipDelayDuration={300}>
+              {children}
+            </TooltipProvider>
+          </MotionConfig>
           <Toaster
             position="bottom-right"
             richColors

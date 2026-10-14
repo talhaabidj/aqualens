@@ -40,7 +40,7 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
       </FadeIn>
 
       <FadeIn>
-        <div className="mt-6 grid gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-[1fr_2fr]">
+        <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-[1fr_2fr]">
           <div className="bg-card p-5">
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <FlaskConical className="size-4 text-emerald-500" aria-hidden />

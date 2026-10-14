@@ -119,7 +119,7 @@ type AgentWarmupRow = {
 };
 
 // Agent order + colours + action labels match the landing-page
-// workflow / agent-constellation and the live AgentTraceCard so the
+// workflow section and the live AgentTraceCard so the
 // warm-up scaffold is the same visual vocabulary.
 const AGENT_WARMUP_ROWS: AgentWarmupRow[] = [
   { name: "Coordinator", action: "plans the workflow", icon: Network, tint: "text-aqua-300" },
@@ -233,7 +233,7 @@ export function ProcessingSkeleton({
         </p>
         <p className="mt-2 font-display text-xl tracking-tight">{pipelineHeadline(message)}</p>
         <Progress className="mt-4" value={value} />
-        <ol className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {STAGES.map((stage, i) => {
             const done = i < stageIndex;
             const running = i === stageIndex;

@@ -70,7 +70,7 @@ function SessionsPageContent() {
         />
       </div>
 
-      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {sessions.isLoading ? (
           Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-36 w-full rounded-xl" />
@@ -105,7 +105,7 @@ function SessionsPageSkeleton() {
         </p>
         <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Sessions</h1>
       </header>
-      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-36 w-full rounded-xl" />
         ))}

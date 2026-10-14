@@ -108,7 +108,7 @@ export default function MethodologyPage() {
             Each index is a pure numpy function over the band stack. We mask non-water
             pixels using NDWI &gt; 0, then aggregate to a masked-mean per index.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {INDICES.map((idx) => (
               <Card key={idx.key}>
                 <CardHeader className="gap-2">
@@ -241,8 +241,8 @@ type AgentStep = {
 };
 
 // Agent order + action labels + tints match
-// `components/session/agent-trace.tsx` AGENTS and the workflow /
-// agent-constellation sections. Coordinator is Agent 1.
+// `components/session/agent-trace.tsx` AGENTS and the landing-page
+// workflow section. Coordinator is Agent 1.
 const AGENT_STEPS: AgentStep[] = [
   {
     label: "Agent 1",
