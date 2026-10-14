@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     sessions,
     surface_water,
     verified,
+    watch,
     water_bodies,
 )
 
@@ -28,3 +29,4 @@ api_router.include_router(surface_water.router)
 api_router.include_router(drivers.router)
 api_router.include_router(verified.router)
 api_router.include_router(exports.router)
+api_router.include_router(watch.router)

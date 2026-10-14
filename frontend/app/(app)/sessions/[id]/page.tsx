@@ -15,6 +15,7 @@ import { DriversCard } from "@/components/session/drivers-card";
 import { FootprintCard } from "@/components/session/footprint-card";
 import { IndexGrid } from "@/components/session/index-grid";
 import { OpenDataCard } from "@/components/session/open-data-card";
+import { WatchButton } from "@/components/water-body/watch-button";
 import { IndexTable } from "@/components/session/index-table";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
 import { RestatementNotice } from "@/components/session/restatement-notice";
@@ -92,6 +93,7 @@ export default function SessionDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={data.status} />
             <AOITypeBadge aoiType={data.aoi_type} />
+            <WatchButton waterBodyId={data.water_body.id} />
             <Button asChild variant="outline" size="sm">
               <Link href={`/sessions/${data.id}/evidence`}>
                 <Plus className="size-3.5" /> Add evidence

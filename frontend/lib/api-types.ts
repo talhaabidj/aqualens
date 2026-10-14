@@ -479,3 +479,6 @@ export type FootprintDigest = {
   method_version: string;
   recent: { at: ISODateTime; co2e_g: number; llm_calls: number; llm_tokens: number | null }[];
 };
+
+/** Whether watch alerts are available, and the server key browsers subscribe with. */
+export type WatchConfig = { enabled: boolean; public_key: string | null };

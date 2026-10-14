@@ -44,6 +44,7 @@ for image in api web; do
 done
 
 SECRETS="DATABASE_URL=aqualens-database-url:latest,GOOGLE_API_KEY=aqualens-gemini-api-key:latest"
+API_SECRETS="$SECRETS,AQUALENS_VAPID_PRIVATE_KEY=aqualens-vapid-private-key:latest"
 
 echo "==> Migrate the database (Cloud Run job, before the new API serves traffic)"
 gc run jobs deploy aqualens-migrate --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
@@ -55,7 +56,7 @@ echo "==> API"
 # CPU stays allocated while an instance lives: assessments finish in the background after the
 # request returns. Scale to zero when idle; at most two instances.
 gc run deploy aqualens-api --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
-  --service-account "$GCP_RUNTIME_SA" --set-secrets "$SECRETS" \
+  --service-account "$GCP_RUNTIME_SA" --set-secrets "$API_SECRETS" \
   --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown}" \
   --port 8000 --cpu 1 --memory 1Gi --no-cpu-throttling --min-instances 0 --max-instances 2 \
   --allow-unauthenticated

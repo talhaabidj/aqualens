@@ -45,6 +45,8 @@ from the upstream projects.
 | matplotlib | Matplotlib License (PSF-based) |
 | httpx | BSD-3-Clause |
 | python-multipart | Apache-2.0 |
+| cryptography | Apache-2.0 OR BSD-3-Clause |
+| http-ece | MIT |
 | pytest | MIT |
 | pytest-asyncio | Apache-2.0 |
 | pytest-mock | MIT |

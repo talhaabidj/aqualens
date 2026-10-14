@@ -146,6 +146,17 @@ class Settings(BaseSettings):
             "footprint receipt (app.green.coefficients.GRID_G_PER_KWH)."
         ),
     )
+    aqualens_vapid_private_key: str | None = Field(
+        default=None,
+        description=(
+            "P-256 private key (PEM) that signs Web Push alerts for watched water bodies "
+            "(app.services.webpush). Unset disables alerts."
+        ),
+    )
+    aqualens_vapid_subject: str = Field(
+        default="mailto:aqualens@users.noreply.gitlab.com",
+        description="VAPID contact (mailto: or https:) that push services may use to reach the operator.",
+    )
     aqualens_llm_cache_ttl_hours: int = Field(
         default=168,
         ge=0,

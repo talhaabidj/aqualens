@@ -33,6 +33,8 @@ dependencies = [
   "httpx==0.28.1",
   "python-multipart==0.0.20",
   "Pillow==11.0.0",
+  "cryptography==50.0.2",
+  "http-ece==1.2.1",
 ]
 
 [project.optional-dependencies]

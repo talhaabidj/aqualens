@@ -25,7 +25,7 @@ from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
-from app.services import explanation_cache, reasoning
+from app.services import explanation_cache, reasoning, watchlist
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -592,6 +592,7 @@ def run_full(session_id: UUID) -> None:
 
             record_footprint(db, sess, meter)
             _set_status(db, sess, SessionStatus.COMPLETE, "Report ready")
+            watchlist.notify_assessment(db, sess)
         except Exception as exc:  # pragma: no cover - exercised via integration
             LOGGER.exception("Pipeline failed for session %s", sess.id)
             _set_status(db, sess, SessionStatus.FAILED, f"{type(exc).__name__}: {exc}")
