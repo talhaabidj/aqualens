@@ -1,0 +1,72 @@
+"""Tests for the release helpers: ci/release_version.py, ci/release_evidence.py, ci/science_gate.py."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_evidence as re_  # noqa: E402
+import release_version as rv  # noqa: E402
+import science_gate as sg  # noqa: E402
+
+
+def test_release_version_needs_exactly_one_new_notes_file():
+    assert rv.release_from(["README.md", "release-notes/v1.2.0.md"]) == (
+        "1.2.0",
+        "release-notes/v1.2.0.md",
+    )
+    assert rv.release_from(["release-notes/v2.0.0-rc.1.md"])[0] == "2.0.0-rc.1"
+    with pytest.raises(ValueError):
+        rv.release_from(["README.md"])
+    with pytest.raises(ValueError):
+        rv.release_from(["release-notes/v1.0.0.md", "release-notes/v1.1.0.md"])
+    with pytest.raises(ValueError):
+        rv.release_from(["release-notes/latest.md"])
+
+
+def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("CI_PIPELINE_URL", "https://gitlab.example/p/1")
+    monkeypatch.setenv("CI_COMMIT_SHA", "abcdef1234567890")
+    (tmp_path / "reports/earth-truth").mkdir(parents=True)
+    summary = {
+        "sites": 14,
+        "status": "known",
+        "new_violations": [],
+        "known_violations": ["a", "b"],
+        "sites_with_regressions": 0,
+    }
+    (tmp_path / "reports/earth-truth/report.json").write_text(json.dumps({"summary": summary}))
+    (tmp_path / "reports/licences.md").write_text(
+        "### Licence gate\n\n404 third-party components checked (115 Python, 289 npm): **pass**.\n"
+    )
+    (tmp_path / "api-digest.txt").write_text("registry/api@sha256:aaa\n")
+    (tmp_path / "gl-container-scanning-report.json").write_text(
+        json.dumps(
+            {"vulnerabilities": [{"severity": "High"}, {"severity": "Low"}, {"severity": "Low"}]}
+        )
+    )
+    (tmp_path / "gl-sbom-pypi-pip.cdx.json").write_text("{}")
+    notes = tmp_path / "release-notes/v1.1.0.md"
+    notes.parent.mkdir()
+    notes.write_text("# AquaLens v1.1.0\n\nApproved notes.\n")
+
+    out = tmp_path / "evidence"
+    manifest = re_.build(tmp_path, "1.1.0", notes, out)
+    text = (out / "release-notes.md").read_text()
+    assert text.startswith("# AquaLens v1.1.0\n\nApproved notes.")
+    assert "14 reference scenes, status **known**, 0 new and 2 known violations" in text
+    assert "404 third-party components checked" in text
+    assert "1 high, 2 low" in text
+    assert "`registry/api@sha256:aaa`" in text and "Web image: `missing`" in text
+    assert "gl-sbom-pypi-pip.cdx.json" in manifest and "release-notes.md" in manifest
+    assert json.loads((out / "manifest.json").read_text()) == manifest
+
+
+@pytest.mark.parametrize(("value", "ok"), [("true", True), ("false", False), (None, False)])
+def test_science_gate_requires_approval(value, ok):
+    env = {"CI_MERGE_REQUEST_IID": "7"} | ({"CI_MERGE_REQUEST_APPROVED": value} if value else {})
+    assert sg.main(env) == (0 if ok else 1)
