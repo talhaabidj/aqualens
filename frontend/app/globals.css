@@ -128,6 +128,7 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+
     /* Scene IDs, URLs and hashes have no spaces; let them wrap instead of widening a phone screen. */
     overflow-wrap: break-word;
   }
