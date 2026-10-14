@@ -508,6 +508,7 @@ export type SamplingPlan = {
     history: number;
     note: string;
   };
+};
 
 /** NOAA lab truth on /verified: AquaLens vs water samples analysed in a lab (app.science.noaa). */
 export type LabTruthBlock = {
