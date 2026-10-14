@@ -58,3 +58,8 @@ def test_sci_is_operational_plus_embodied_per_pipeline(tmp_path):
 
 def test_missing_measurements_exit_nonzero(tmp_path):
     assert gr.main(["--eco-dir", str(tmp_path), "--out", str(tmp_path / "o")]) == 1
+
+
+def test_allow_empty_accepts_a_pipeline_that_measured_nothing(tmp_path):
+    args = ["--eco-dir", str(tmp_path), "--out", str(tmp_path / "o"), "--allow-empty"]
+    assert gr.main(args) == 0

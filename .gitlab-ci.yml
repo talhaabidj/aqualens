@@ -1,17 +1,26 @@
-# AquaLens CI/CD — baseline pipeline (stage 0 of the GitLab lifecycle)
+# AquaLens CI/CD
 #
-# This is a deliberate 1:1 translation of the May 2026 GitHub Actions workflow
-# (.github/workflows/ci.yml): same jobs, same per-job apt-get installs, and the
-# same dependency caching the original had (`cache: pip` / `cache: pnpm` keyed on
-# the lockfiles). It is the measured "before" for the pipeline-optimisation work:
-# every job is wrapped with Eco CI (Green Coding Solutions, v5.3.0) so its
-# energy and carbon are recorded from the first run.
+# Started as a deliberate 1:1 translation of the May 2026 GitHub Actions workflow
+# (.github/workflows/ci.yml) so its cost could be measured first: every job is wrapped with Eco CI
+# (Green Coding Solutions, v5.3.0) and green-report turns the measurements into SCI per pipeline.
+# Measured "before" (main pipelines 2945535856, 2945559460, 2945657290): 686–698 runner-seconds and
+# 0.284 g CO2e (0.380 Wh) per pipeline.
 #
-# New in this pipeline (not in the GitHub workflow): the Earth Truth job, which
-# re-runs the production science on 14 real Sentinel-2 reference scenes and
-# checks physics invariants. It is expected to fail on the May science.
+# Pipeline optimisations, each removing work rather than hiding it:
+#   P2  Python jobs run in a prebuilt image (ci/images/python.Dockerfile) instead of apt-get + pip
+#       on every run; it is rebuilt only when its inputs change. No GDAL: the wheels bundle it.
+#   P3  Merge request pipelines run only the jobs whose inputs changed (rules:changes); new commits
+#       cancel superseded pipelines (interruptible + auto_cancel). Main runs everything.
+#   P6  e2e reuses the frontend job's production build and a Playwright image whose browser matches
+#       the lockfile, instead of rebuilding Next.js and downloading Chromium.
+#   +   Scheduled pipelines (Upstream Watch) no longer re-run the verify stage.
+#
+# The Earth Truth job re-runs the production science on 14 real Sentinel-2 reference scenes and
+# checks physics invariants; exit 3 means only known, tracked violations remain.
 
 workflow:
+  auto_cancel:
+    on_new_commit: interruptible
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
@@ -41,28 +50,48 @@ variables:
   ECO_CI_CO2_GRID_INTENSITY_CONSTANT: "579"
   PYTHON_IMAGE: python:3.13-slim
   NODE_IMAGE: node:24-bookworm-slim
+  # P2: prebuilt image for the Python jobs. Tag `main` unless this pipeline rebuilt it (see ci-image).
+  CI_PY_IMAGE: $CI_REGISTRY_IMAGE/ci/python
+  CI_PY_TAG: main
 
-.pip_cache:
-  variables:
-    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
-  cache:
-    key:
-      files: [backend/pyproject.toml]
-      prefix: pip
-    paths: [.cache/pip]
+default:
+  interruptible: true
 
-.pnpm_cache:
-  variables:
-    PNPM_STORE_DIR: $CI_PROJECT_DIR/.cache/pnpm-store
-  cache:
-    key:
-      files: [frontend/pnpm-lock.yaml]
-      prefix: pnpm
-    paths: [.cache/pnpm-store]
+# P3: what each job depends on. A merge request pipeline runs a job only when one of these changed.
+.ci-image-files: &ci-image-files
+  - ci/images/python.Dockerfile
+  - backend/requirements.txt
+  - backend/pyproject.toml
+.backend-files: &backend-files
+  - backend/**/*
+  - ci/images/**/*
+  - .gitlab-ci.yml
+.science-files: &science-files
+  - backend/app/**/*
+  - backend/truth/**/*
+  - backend/requirements.txt
+  - backend/pyproject.toml
+  - ci/images/**/*
+  - .gitlab-ci.yml
+.frontend-files: &frontend-files
+  - frontend/**/*
+  - .gitlab-ci.yml
+.ci-files: &ci-files
+  - ci/**/*
+  - .gitlab-ci.yml
+.catalog-files: &catalog-files
+  - flows/**/*
+  - agents/**/*
+  - .gitlab-ci.yml
 
 .eco_ci:
   before_script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl jq gawk bc ca-certificates >/dev/null
+    # The prebuilt Python image already has Eco CI's tools; other images install them.
+    - |
+      for tool in bash git curl jq gawk bc; do command -v "$tool" >/dev/null || missing=1; done
+      if [ -z "$missing" ]; then :
+      elif command -v apk >/dev/null; then apk add --no-cache -q bash coreutils git curl jq gawk bc
+      else apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl jq gawk bc ca-certificates >/dev/null; fi
     - !reference [.start_measurement, script]
   after_script:
     - !reference [.get_measurement, script]
@@ -76,22 +105,47 @@ variables:
       metrics: metrics.txt
     expire_in: 90 days
 
-backend:
-  extends: [.eco_ci, .pip_cache]
+# P2: build the Python CI image when its inputs change; the jobs below wait for it via `needs`.
+ci-image:
+  extends: [.eco_ci]
   stage: verify
-  image: $PYTHON_IMAGE
+  image: docker:27.5
+  services: [docker:27.5-dind]
+  variables:
+    ECO_CI_LABEL: "ci-image (build + push the Python CI image)"
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - changes: *ci-image-files
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --pull -f ci/images/python.Dockerfile -t "$CI_PY_IMAGE:$CI_COMMIT_REF_SLUG" backend
+    - docker push "$CI_PY_IMAGE:$CI_COMMIT_REF_SLUG"
+
+.py_job:
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  needs: [{ job: ci-image, optional: true }]
+
+backend:
+  extends: [.eco_ci, .py_job]
+  stage: verify
   variables:
     ECO_CI_LABEL: "backend (ruff + black + pytest)"
     DATABASE_URL: sqlite:///./test.db
     GOOGLE_API_KEY: test-key
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - changes: *ci-image-files
+      variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *backend-files
   script:
-    - apt-get install -y -qq --no-install-recommends libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev shared-mime-info libgdal-dev gdal-bin >/dev/null
     - cd backend
-    - python -m pip install --upgrade pip -q
-    - pip install -e ".[dev]" -q
     - ruff check .
     - black --check .
-    - pytest -q --junitxml=../reports/backend-junit.xml
+    - python -m pytest -q -p no:cacheprovider --junitxml=../reports/backend-junit.xml
   artifacts:
     when: always
     reports:
@@ -101,37 +155,69 @@ backend:
       - eco/
 
 frontend:
-  extends: [.eco_ci, .pnpm_cache]
+  extends: [.eco_ci]
   stage: verify
   image: $NODE_IMAGE
   variables:
     ECO_CI_LABEL: "frontend (typecheck + lint + vitest + build)"
     PNPM_STORE_DIR: $CI_PROJECT_DIR/.cache/pnpm-store
+    # typecheck and lint run as steps below; the build does not repeat them (next.config.ts).
+    NEXT_CHECKS_DONE: "1"
     NEXT_PUBLIC_API_URL: http://localhost:8000
     NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  cache:
+    - key:
+        files: [frontend/pnpm-lock.yaml]
+        prefix: pnpm
+      paths: [.cache/pnpm-store]
+    # Next.js incremental build cache: unchanged modules are not recompiled.
+    - key:
+        files: [frontend/pnpm-lock.yaml]
+        prefix: next
+      paths: [frontend/.next/cache]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *frontend-files
   script:
     - corepack enable && corepack prepare pnpm@9 --activate
     - pnpm config set store-dir "$PNPM_STORE_DIR"
     - cd frontend
-    - pnpm install --frozen-lockfile=false
+    - pnpm install --frozen-lockfile --prefer-offline
     - pnpm typecheck
     - pnpm lint
     - pnpm stylelint
     - pnpm test
     - pnpm build
+  artifacts:
+    when: always
+    reports:
+      metrics: metrics.txt
+    paths:
+      - eco/
+      # P6: the production build, reused by e2e.
+      - frontend/.next/
+    exclude:
+      - frontend/.next/cache/**/*
+    expire_in: 1 day
 
 earth-truth:
-  extends: [.eco_ci, .pip_cache]
+  extends: [.eco_ci, .py_job]
   stage: verify
-  image: $PYTHON_IMAGE
   variables:
     ECO_CI_LABEL: "earth-truth (14 reference scenes, physics invariants)"
     DATABASE_URL: sqlite:///./earth-truth.db
     GOOGLE_API_KEY: test-key
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - changes: *ci-image-files
+      variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *science-files
   script:
-    - apt-get install -y -qq --no-install-recommends libgdal-dev gdal-bin libcairo2 libpango-1.0-0 libpangoft2-1.0-0 >/dev/null
     - cd backend
-    - pip install -e . -q
     - python -m app.science.golden verify
     - python -m app.science.earth_truth check --report-dir ../reports/earth-truth
   # Exit 3 = only the known, tracked violations in truth/known_violations.json remain:
@@ -152,21 +238,30 @@ e2e:
   stage: verify
   cache:
     - key:
-        files: [backend/pyproject.toml]
-        prefix: pip
-      paths: [.cache/pip]
+        files: [backend/requirements.txt]
+        prefix: uv
+      paths: [.cache/uv]
     - key:
         files: [frontend/pnpm-lock.yaml]
         prefix: pnpm
       paths: [.cache/pnpm-store]
-  image: mcr.microsoft.com/playwright:v1.49.1-noble
-  needs: [backend, frontend]
+  # Same Playwright version as frontend/pnpm-lock.yaml, so its Chromium is already in the image.
+  image: mcr.microsoft.com/playwright:v1.60.0-noble
+  needs:
+    - { job: backend, optional: true, artifacts: false }
+    - { job: frontend, optional: true }
   services:
     - name: postgis/postgis:16-3.4
       alias: postgres
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *backend-files
+    - changes: *frontend-files
   variables:
     ECO_CI_LABEL: "e2e (Playwright against PostGIS stack)"
-    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+    UV_CACHE_DIR: $CI_PROJECT_DIR/.cache/uv
     POSTGRES_USER: aqualens
     POSTGRES_PASSWORD: aqualens
     POSTGRES_DB: aqualens
@@ -179,29 +274,42 @@ e2e:
     NEXT_PUBLIC_SITE_URL: http://localhost:3000
     PLAYWRIGHT_BASE_URL: http://localhost:3000
   script:
-    - apt-get install -y -qq --no-install-recommends python3 python3-venv python3-pip libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libgdk-pixbuf-2.0-0 libffi-dev shared-mime-info libgdal-dev gdal-bin >/dev/null
-    - python3 -m venv /opt/venv && . /opt/venv/bin/activate
-    - cd backend && pip install -e ".[dev]" -q && alembic upgrade head
+    # WeasyPrint's libraries as in backend/Dockerfile; no GDAL (the wheels bundle it).
+    - apt-get install -y -qq --no-install-recommends python3 python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 shared-mime-info fontconfig fonts-dejavu-core >/dev/null
+    - python3 -m venv /opt/venv && . /opt/venv/bin/activate && pip install -q uv==0.13.0
+    - cd backend && uv pip install -q -r requirements.txt && alembic upgrade head
     - (uvicorn app.main:app --host 0.0.0.0 --port 8000 &) && for i in $(seq 1 30); do curl -sf http://localhost:8000/api/v1/health && break; sleep 1; done
     # The Playwright image's bundled corepack predates npm's 2025 signing-key rotation, so install pnpm 9
     # directly (the GitHub workflow used pnpm/action-setup with version 9).
     - cd ../frontend && npm install -g pnpm@9 --silent
     - pnpm config set store-dir "$CI_PROJECT_DIR/.cache/pnpm-store"
-    - pnpm install --frozen-lockfile=false && pnpm build
+    - pnpm install --frozen-lockfile --prefer-offline
+    # P6: use the frontend job's build when this pipeline has one; build only if it was skipped.
+    - if [ -f .next/BUILD_ID ]; then echo "reusing the frontend job's build"; else pnpm build; fi
     - (pnpm start &) && for i in $(seq 1 30); do curl -sf http://localhost:3000 >/dev/null && break; sleep 1; done
-    # As in the GitHub workflow: install the browser build that matches the resolved Playwright version.
-    - pnpm exec playwright install --with-deps chromium
+    # A no-op when the image's browser matches the lockfile; downloads only after a Playwright bump.
+    - pnpm exec playwright install chromium
     - pnpm exec playwright test --reporter=line
 
 # ---------------------------------------------------------------- Duo Agent Platform
 validate-items:
   stage: verify
   needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *catalog-files
 
 ci-tooling-tests:
   stage: verify
   image: $PYTHON_IMAGE
   needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *ci-files
   script:
     - pip install -q pytest pyyaml
     - pytest -q ci/ --junitxml=reports/ci-junit.xml
@@ -212,11 +320,13 @@ ci-tooling-tests:
 
 catalog-sync:
   stage: release
+  interruptible: false
   rules:
     - if: $CI_COMMIT_TAG =~ /^catalog-/ && $CATALOG_SYNC_TOKEN
 
 catalog-enable:
   stage: release
+  interruptible: false
   image: $PYTHON_IMAGE
   needs: [catalog-sync]
   rules:
@@ -231,9 +341,10 @@ catalog-enable:
 # Truth physics invariants, and the ESA processing baselines in the catalog. On failure it files ONE
 # evidence-only issue (labelled earth-truth); a person decides whether Science Triage should look at it.
 upstream-watch:
-  extends: [.eco_ci, .pip_cache]
+  extends: [.eco_ci]
   stage: monitor
-  image: $PYTHON_IMAGE
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  interruptible: false
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_WATCH == "1"
     - if: $CI_PIPELINE_SOURCE == "web" && $UPSTREAM_WATCH == "1"
@@ -244,8 +355,7 @@ upstream-watch:
     GOOGLE_API_KEY: test-key
     GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
   script:
-    - apt-get install -y -qq --no-install-recommends libgdal-dev gdal-bin libcairo2 libpango-1.0-0 libpangoft2-1.0-0 >/dev/null
-    - cd backend && pip install -e . -q
+    - cd backend
     - |
       if [ -n "$GITLAB_TOKEN" ]; then FILE_ISSUE=--file-issue; else FILE_ISSUE=; echo "no token: report only"; fi
       python -m app.science.upstream_watch --days 30 --report-dir ../reports/upstream-watch $FILE_ISSUE
@@ -270,8 +380,10 @@ green-report:
     - { job: earth-truth, optional: true }
     - { job: e2e, optional: true }
     - { job: upstream-watch, optional: true }
+    - { job: ci-image, optional: true }
   script:
-    - python ci/green_report.py --eco-dir eco --out reports/green
+    # A scoped merge request pipeline may measure nothing (e.g. docs only); that is not a failure.
+    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty
   artifacts:
     when: always
     reports:
