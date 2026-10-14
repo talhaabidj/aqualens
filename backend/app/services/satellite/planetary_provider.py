@@ -10,6 +10,7 @@ No API key is required for STAC search or URL signing.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Any
 
@@ -46,6 +47,15 @@ REFLECTANCE_SCALE = 10_000.0
 
 # Sentinel-2 L2A no-data value.
 NODATA_DN = 0
+
+# Radiometric offset (STAC ``raster:bands`` offset / ESA BOA_ADD_OFFSET) that ESA applies to
+# L2A digital numbers from processing baseline 04.00 onwards: reflectance = (DN - 1000) / 10000.
+BOA_ADD_OFFSET_DN = -1000.0
+
+# First ESA processing baseline (major, minor) whose DNs carry BOA_ADD_OFFSET_DN.
+OFFSET_FIRST_BASELINE = (4, 0)
+
+_BASELINE_RE = re.compile(r"(\d{2})\.(\d{2})")
 
 
 class PlanetaryComputerProvider:
@@ -161,16 +171,49 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
     return SceneCut(item_id=item.id, properties=props, geometry=geometry, dn=dn, grids=grids)
 
 
+def boa_add_offset_dn(properties: dict[str, Any]) -> float:
+    """Return the DN offset to add before scaling, from ``s2:processing_baseline``.
+
+    From ESA processing baseline 04.00 the L2A bottom-of-atmosphere reflectance is
+    encoded as ``DN = 10000 * rho + 1000`` (BOA_ADD_OFFSET = -1000), so the offset
+    is ``-1000`` DN, i.e. 0.1 in reflectance. Older baselines (e.g. 02.12, 03.00)
+    have no offset. Leaving it out makes dark water read about 0.1 too bright in
+    NIR and SWIR, where open water should be close to zero.
+
+    The baseline is compared as a numeric ``(major, minor)`` tuple, not as a string.
+    A missing or unparseable baseline raises :class:`SatelliteError`: silently
+    skipping the offset would reintroduce a systematic 0.1 bias.
+
+    Complexity: O(1).
+    """
+    baseline = properties.get("s2:processing_baseline")
+    match = _BASELINE_RE.fullmatch(baseline) if isinstance(baseline, str) else None
+    if match is None:
+        raise SatelliteError(
+            f"missing or unparseable s2:processing_baseline {baseline!r}; "
+            "cannot decide whether the BOA reflectance offset applies"
+        )
+    version = (int(match.group(1)), int(match.group(2)))
+    return BOA_ADD_OFFSET_DN if version >= OFFSET_FIRST_BASELINE else 0.0
+
+
 def bandstack_from_cut(cut: SceneCut) -> BandStack:
     """Convert raw DN windows to the reflectance stack the indices use.
 
-    Each band is scaled by 1/10 000, pixels outside the AOI polygon or equal
-    to the no-data value are masked, every band is resampled to the
-    highest-resolution grid, and only then the combined validity mask is
-    built. Sentinel-2 bands have mixed native resolutions (B02/B03/B04/B08 at
-    10 m, B05/B11 at 20 m), so they must be aligned before any element-wise
-    combine.
+    Each band is converted as ``rho = max(DN + offset, 0) / 10 000``, where the
+    offset is ``-1000`` for ESA processing baselines >= 04.00 and 0 before that
+    (:func:`boa_add_offset_dn`). The result is clipped at 0, matching the
+    pre-04.00 encoding and Planetary Computer's harmonisation. Pixels outside
+    the AOI polygon or equal to the no-data value are masked on the raw DN
+    (before the offset, so no-data is never shifted into a valid-looking
+    value), every band is resampled to the highest-resolution grid, and only
+    then the combined validity mask is built. Sentinel-2 bands have mixed
+    native resolutions (B02/B03/B04/B08 at 10 m, B05/B11 at 20 m), so they
+    must be aligned before any element-wise combine.
+
+    Complexity: O(n) in the number of pixels per band.
     """
+    offset_dn = boa_add_offset_dn(cut.properties)
     raw: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for friendly, asset_key in BAND_KEYS.items():
         if asset_key not in cut.dn:
@@ -180,7 +223,7 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
         outside = geometry_mask([geom], out_shape=grid.shape, transform=grid.transform)
         dn = cut.dn[asset_key]
         mask = outside | (dn == NODATA_DN)
-        data = dn.astype(np.float32) / REFLECTANCE_SCALE
+        data = np.maximum(dn.astype(np.float32) + np.float32(offset_dn), 0.0) / REFLECTANCE_SCALE
         raw[friendly] = (data, mask)
 
     # Pick the highest-resolution grid available — usually the 10 m bands.
