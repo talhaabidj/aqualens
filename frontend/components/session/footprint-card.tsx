@@ -1,9 +1,10 @@
 "use client";
 
-import { Droplets, Leaf, Zap } from "lucide-react";
+import { Droplets, Leaf, Recycle, Zap } from "lucide-react";
+import Link from "next/link";
 
 import { Card, CardContent } from "@/components/ui/card";
-import type { Footprint } from "@/lib/api-types";
+import type { Footprint, UUID } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 export const LED_W = 10;
@@ -17,7 +18,14 @@ export function fmt(value: number, unit: string): string {
  * The measured environmental cost of this one assessment (SCI, ISO/IEC 21031), with the 90 %
  * interval from the Monte Carlo receipt. Water monitoring should show its own footprint.
  */
-export function FootprintCard({ footprint }: { footprint: Footprint }) {
+export function FootprintCard({
+  footprint,
+  reusedFrom = null,
+}: {
+  footprint: Footprint;
+  /** Session whose explanation this assessment reused, when nothing had changed. */
+  reusedFrom?: UUID | null;
+}) {
   const { co2e_g: co2, water_ml: water, energy_wh: energy } = footprint;
   const parts = [
     { key: "Gemini", value: footprint.llm_co2e_g, className: "bg-sky-500/80" },
@@ -89,6 +97,19 @@ export function FootprintCard({ footprint }: { footprint: Footprint }) {
             ))}
           </ul>
         </div>
+
+        {reusedFrom ? (
+          <p className="flex items-start gap-2 rounded-md bg-emerald-500/10 p-3 text-xs">
+            <Recycle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
+            <span>
+              No Gemini call. The scene and score match an earlier assessment exactly, so its
+              explanation was reused.{" "}
+              <Link href={`/sessions/${reusedFrom}`} className="underline underline-offset-2">
+                See that assessment
+              </Link>
+            </span>
+          </p>
+        ) : null}
 
         <p className="text-xs text-muted-foreground">
           About the energy of a {LED_W} W LED bulb for {Math.max(1, Math.round(ledMinutes))} minute

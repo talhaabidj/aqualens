@@ -42,3 +42,24 @@ describe("FootprintCard", () => {
     expect(screen.getByText(/1 Gemini call;/)).toBeInTheDocument();
   });
 });
+
+describe("FootprintCard reuse note", () => {
+  it("says no model was called and links to the assessment it reused", () => {
+    render(
+      <FootprintCard
+        footprint={{ ...FOOTPRINT, llm_calls: 0, llm_tokens: 0, llm_co2e_g: 0 }}
+        reusedFrom="2f29968f-0000-4000-8000-000000000000"
+      />,
+    );
+    expect(screen.getByText(/No Gemini call/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See that assessment" })).toHaveAttribute(
+      "href",
+      "/sessions/2f29968f-0000-4000-8000-000000000000",
+    );
+  });
+
+  it("shows no note for a fresh explanation", () => {
+    render(<FootprintCard footprint={FOOTPRINT} />);
+    expect(screen.queryByText(/No Gemini call/)).not.toBeInTheDocument();
+  });
+});

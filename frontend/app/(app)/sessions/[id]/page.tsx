@@ -232,7 +232,10 @@ export default function SessionDetailPage() {
           ) : null}
           {data.footprint ? (
             <FadeIn>
-              <FootprintCard footprint={data.footprint} />
+              <FootprintCard
+                footprint={data.footprint}
+                reusedFrom={data.risk?.explanation_from ?? null}
+              />
             </FadeIn>
           ) : null}
         </aside>

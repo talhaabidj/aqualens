@@ -158,6 +158,8 @@ export type RiskAssessment = {
   // newer runs may store Reporter summary payloads.
   agent_trace_id: UUID | null;
   field_brief: Record<string, unknown> | null;
+  /** Earlier session whose explanation was reused because nothing had changed (no model call). */
+  explanation_from: UUID | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
 };

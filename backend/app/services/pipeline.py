@@ -25,7 +25,7 @@ from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
-from app.services import reasoning
+from app.services import explanation_cache, reasoning
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -164,6 +164,8 @@ def upsert_risk_assessment(
     agent_trace_id: UUID | None = None,
     reporter_summary: dict | None = None,
     replace_reporter_summary: bool = False,
+    explanation_key: str | None = None,
+    explanation_from: UUID | None = None,
 ) -> RiskAssessment:
     existing = db.query(RiskAssessment).filter(RiskAssessment.session_id == sess.id).one_or_none()
     if existing is None:
@@ -180,6 +182,8 @@ def upsert_risk_assessment(
             agent_trace_id=agent_trace_id,
             field_brief=reporter_summary,
             science_version=science_version.SCIENCE_VERSION,
+            explanation_key=explanation_key,
+            explanation_from=explanation_from,
         )
         db.add(existing)
     else:
@@ -199,6 +203,12 @@ def upsert_risk_assessment(
             existing.agent_trace_id = agent_trace_id
         if replace_reporter_summary or reporter_summary is not None:
             existing.field_brief = reporter_summary
+        existing.explanation_key = explanation_key
+        existing.explanation_from = explanation_from
+        if explanation_from is not None:
+            # The narrative now comes from another assessment; this session's own trace (if a
+            # previous run left one) no longer describes it.
+            existing.agent_trace_id = None
     db.commit()
     db.refresh(existing)
     return existing
@@ -278,6 +288,40 @@ def score_and_explain(
             sess.id,
             sess.aoi_type.value if sess.aoi_type else "unknown",
         )
+    # Deterministic-first (M1): if an earlier assessment explained exactly these inputs, its
+    # explanation still holds and no model call is needed.
+    key: str | None = explanation_cache.explanation_key(
+        sess, aggregates, evidence, score, mode="agentic" if use_agentic else "single"
+    )
+    calls_model = not settings.aqualens_fake_gemini and bool(settings.gemini_api_keys)
+    reused = explanation_cache.find_reusable(db, sess, key) if calls_model else None
+    if reused is not None:
+        LOGGER.info(
+            "Session %s: inputs identical to session %s; reusing its explanation (0 model calls).",
+            sess.id,
+            reused.session_id,
+        )
+        sess.status_message = "Nothing changed since the last assessment; reusing its explanation"
+        db.add(sess)
+        db.commit()
+        return upsert_risk_assessment(
+            db,
+            sess,
+            water_body,
+            indices,
+            score,
+            reasoning.ReasoningBundle(
+                recommendation=reused.recommendation,
+                reasoning=reused.reasoning,
+                limitations=reused.limitations,
+            ),
+            model_id=reused.model_id,
+            reporter_summary=reused.field_brief,
+            replace_reporter_summary=True,
+            explanation_key=key,
+            explanation_from=reused.session_id,
+        )
+
     if use_agentic:
         # Deterministic indices + numeric score are ready at this
         # point; surface an explicit handover stage before agent
@@ -300,6 +344,7 @@ def score_and_explain(
                 sess.id,
                 exc,
             )
+            key = None  # a fallback narrative is never offered for reuse
             bundle = reasoning.generate_reasoning(
                 score=score,
                 indices=aggregates,
@@ -331,6 +376,7 @@ def score_and_explain(
         agent_trace_id=agent_trace_id,
         reporter_summary=reporter_summary_payload,
         replace_reporter_summary=True,
+        explanation_key=key,
     )
 
 
