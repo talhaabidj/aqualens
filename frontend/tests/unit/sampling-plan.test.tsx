@@ -61,10 +61,13 @@ describe("SamplingPlanView", () => {
     );
   });
 
-  it("states that uncertainty is modelled and how", () => {
+  it("states how uncertainty is set and that it is measured", () => {
     render(<SamplingPlanView plan={PLAN} />);
-    expect(screen.getByText(/Uncertainty is modelled, not measured/)).toHaveTextContent(
-      "0.5 points per day since the last satellite look. Drinking-water sources carry weight 2. 7 water bodies considered.",
+    const note = screen.getByText(/Uncertainty: the spread of the last 5/);
+    expect(note).toHaveTextContent("or 8 points with fewer than three, plus 0.5 points per day");
+    expect(note).toHaveTextContent("measured against NOAA lab samples");
+    expect(note).toHaveTextContent(
+      "Drinking-water sources carry weight 2. 7 water bodies considered.",
     );
   });
 

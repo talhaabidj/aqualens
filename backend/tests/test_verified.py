@@ -49,3 +49,12 @@ def test_api_reports_noaa_lab_truth(client):
     assert lab["first_sample"] < lab["last_sample"]
     assert set(lab["by_era"]) == {"before 04.00", "04.00 onwards (offset)"}
     assert {"median_bias_ug_l", "who_band_agreement"} <= set(lab["overall"]["chla_estimate"])
+
+
+def test_verified_publishes_the_planner_calibration(client):
+    from app.services import planner
+
+    cal = client.get("/api/v1/verified").json()["lab_truth"]["planner_calibration"]
+    assert round(cal["sigma_at_look_points"], 1) == planner.SIGMA_DEFAULT
+    assert cal["drift_points_per_day"] == planner.DRIFT_PER_DAY
+    assert cal["look_n"] >= 100 and "chlorophyll" in cal["component"]
