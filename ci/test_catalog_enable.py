@@ -95,3 +95,9 @@ def test_repository_trigger_config_is_valid():
     assert set(triggers) == {
         p.name for p in flows_dir.glob("*.yml")
     }, "every flow file needs a trigger entry"
+
+
+def test_pin_uses_the_typed_pinned_version_argument():
+    # GitLab 19.0 typed the pin as AiCatalogPinnedVersion; the deprecated String prefix is rejected.
+    assert "$v: AiCatalogPinnedVersion!" in ce.M_PIN
+    assert "pinnedVersion: $v" in ce.M_PIN and "pinnedVersionPrefix" not in ce.M_PIN

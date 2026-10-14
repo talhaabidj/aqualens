@@ -103,8 +103,10 @@ Q_CONSUMER = """query($id: AiCatalogItemID!, $p: ProjectID!) {
 M_CREATE = """mutation($i: AiCatalogItemConsumerCreateInput!) {
   aiCatalogItemConsumerCreate(input: $i) { errors itemConsumer { id flowTrigger { id user { username } } } } }"""
 M_DELETE = """mutation($id: AiCatalogItemConsumerID!) { aiCatalogItemConsumerDelete(input: {id: $id}) { errors } }"""
-M_PIN = """mutation($id: AiCatalogItemConsumerID!, $v: String!) {
-  aiCatalogItemConsumerUpdate(input: {id: $id, pinnedVersionPrefix: $v}) { errors } }"""
+# pinnedVersion is typed AiCatalogPinnedVersion (n.n.n) since GitLab 19.0; pinnedVersionPrefix
+# (String) is deprecated and now rejects a String variable.
+M_PIN = """mutation($id: AiCatalogItemConsumerID!, $v: AiCatalogPinnedVersion!) {
+  aiCatalogItemConsumerUpdate(input: {id: $id, pinnedVersion: $v}) { errors } }"""
 
 
 def apply(
