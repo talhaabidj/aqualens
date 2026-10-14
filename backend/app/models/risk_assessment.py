@@ -94,3 +94,17 @@ class RiskAssessment(IDMixin, TimestampMixin, SQLModel, table=True):
         default=None,
         sa_column=Column(JSON, nullable=True),
     )
+
+    # Deterministic-first reuse (app.services.explanation_cache): hash of everything the narrative
+    # was written from, and, when this row reused an earlier explanation instead of calling the
+    # model, the session it came from.
+    explanation_key: str | None = Field(
+        default=None, sa_column=Column(String(64), nullable=True, index=True)
+    )
+    explanation_from: UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            ForeignKey("monitoring_sessions.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+    )

@@ -39,6 +39,9 @@ class Meter:
 
 def llm_usage(db: Session, sess: MonitoringSession) -> tuple[LlmUsage, ...]:
     """Gemini calls made for this assessment, grouped by model, from the agent trace."""
+    risk = db.exec(select(RiskAssessment).where(RiskAssessment.session_id == sess.id)).first()
+    if risk is not None and risk.explanation_from is not None:
+        return ()  # explanation reused from an identical earlier assessment: no model call
     trace = db.exec(select(AgentTrace).where(AgentTrace.session_id == sess.id)).first()
     if trace is not None and trace.agent_runs:
         by_model: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
@@ -53,7 +56,6 @@ def llm_usage(db: Session, sess: MonitoringSession) -> tuple[LlmUsage, ...]:
             acc[1] += tin
             acc[2] += tout
         return tuple(LlmUsage(m, c, i, o) for m, (c, i, o) in sorted(by_model.items()))
-    risk = db.exec(select(RiskAssessment).where(RiskAssessment.session_id == sess.id)).first()
     if risk is not None and str(risk.model_id).startswith("gemini"):
         # Single-call narrative path: one call, token counts not reported by that path.
         return (LlmUsage(str(risk.model_id), 1, None, None),)

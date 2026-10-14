@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { FootprintCard } from "@/components/session/footprint-card";
+import { FootprintCard, ledDuration } from "@/components/session/footprint-card";
 import type { Footprint } from "@/lib/api-types";
 
 const FOOTPRINT: Footprint = {
@@ -40,5 +40,35 @@ describe("FootprintCard", () => {
   it("does not invent token counts", () => {
     render(<FootprintCard footprint={{ ...FOOTPRINT, llm_calls: 1, llm_tokens: null }} />);
     expect(screen.getByText(/1 Gemini call;/)).toBeInTheDocument();
+  });
+});
+
+describe("ledDuration", () => {
+  it("uses seconds for tiny amounts and pluralises correctly", () => {
+    expect(ledDuration(0.022)).toBe("8 seconds");
+    expect(ledDuration(0.002)).toBe("1 second");
+    expect(ledDuration(0.25)).toBe("2 minutes");
+    expect(ledDuration(2.43)).toBe("15 minutes");
+  });
+});
+
+describe("FootprintCard reuse note", () => {
+  it("says no model was called and links to the assessment it reused", () => {
+    render(
+      <FootprintCard
+        footprint={{ ...FOOTPRINT, llm_calls: 0, llm_tokens: 0, llm_co2e_g: 0 }}
+        reusedFrom="2f29968f-0000-4000-8000-000000000000"
+      />,
+    );
+    expect(screen.getByText(/No Gemini call/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See that assessment" })).toHaveAttribute(
+      "href",
+      "/sessions/2f29968f-0000-4000-8000-000000000000",
+    );
+  });
+
+  it("shows no note for a fresh explanation", () => {
+    render(<FootprintCard footprint={FOOTPRINT} />);
+    expect(screen.queryByText(/No Gemini call/)).not.toBeInTheDocument();
   });
 });

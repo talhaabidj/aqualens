@@ -32,5 +32,8 @@ class RiskAssessmentRead(BaseModel):
     # Legacy JSON slot: older sessions may contain FieldBrief shape,
     # newer sessions may contain Reporter summary payloads.
     field_brief: dict[str, Any] | None = None
+    # Set when nothing had changed since an earlier assessment, so its explanation was reused
+    # without a model call (app.services.explanation_cache).
+    explanation_from: UUID | None = None
     created_at: datetime
     updated_at: datetime
