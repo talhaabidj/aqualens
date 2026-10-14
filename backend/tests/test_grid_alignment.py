@@ -35,8 +35,8 @@ def _reference(arr: np.ndarray, src: Grid, dst: Grid, fill) -> np.ndarray:
     out = np.full(dst.shape, fill, dtype=arr.dtype)
     for i in range(dst.shape[0]):
         for j in range(dst.shape[1]):
-            x, y = dst.transform * (j + 0.5, i + 0.5)
-            col, row = ~src.transform * (x, y)
+            x, y = dst.transform @ (j + 0.5, i + 0.5)
+            col, row = ~src.transform @ (x, y)
             r, c = int(np.floor(row)), int(np.floor(col))
             if 0 <= r < src.shape[0] and 0 <= c < src.shape[1]:
                 out[i, j] = arr[r, c]
