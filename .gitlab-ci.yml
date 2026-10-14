@@ -257,6 +257,8 @@ earth-truth:
   script:
     - cd backend
     - python -m app.science.golden verify
+    # NOAA lab truth (report, not a gate): runs first because Earth Truth may exit 3 (known issues).
+    - python -m app.science.noaa check --report-dir ../reports/noaa
     - python -m app.science.earth_truth check --report-dir ../reports/earth-truth
   # Exit 3 = only the known, tracked violations in truth/known_violations.json remain:
   # the job shows as a warning and the pipeline passes. New violations and regressions exit 1.
@@ -266,9 +268,10 @@ earth-truth:
     when: always
     reports:
       junit: reports/earth-truth/junit.xml
-      metrics: metrics.txt
+      metrics: [metrics.txt, reports/noaa/metrics.txt]
     paths:
       - reports/earth-truth/
+      - reports/noaa/
       - eco/
 
 e2e:
