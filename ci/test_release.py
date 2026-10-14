@@ -94,6 +94,8 @@ def test_science_gate_ignores_gitlabs_vacuous_approved_flag():
             return {"approved": True, "approvals_required": 0, "approved_by": []}
         if "/commits" in url:
             return []
+        if url.endswith("/versions") or "/resource_label_events" in url:
+            return []
         return {"author": {"username": "ai-aqualens-science-fix-bot"}}
 
     assert sg.main(env, get=fake_get) == 1
@@ -118,6 +120,8 @@ def test_agent_written_commits_need_an_explicit_owner_approval(approvers, ok, mo
             return {"approved_by": [{"user": {"username": u}} for u in approvers]}
         if "/commits" in url:
             return [{"author_email": AGENT}, {"author_email": "alice@example.com"}]
+        if url.endswith("/versions") or "/resource_label_events" in url:
+            return []
         return {"author": {"username": "alice"}}
 
     owners_file = type("P", (), {"read_text": lambda self: "[Science] @alice\n"})()
@@ -129,3 +133,45 @@ def test_service_accounts_are_recognised_by_their_commit_email():
     assert sg.is_service_account(AGENT)
     assert not sg.is_service_account("talhaabidj1@gmail.com")
     assert not sg.is_service_account(None)
+
+
+def _label(action, user, at):
+    return {"action": action, "user": {"username": user}, "label": {"name": "science-signoff"},
+            "created_at": at}  # fmt: skip
+
+
+def test_signoff_label_counts_only_after_the_latest_push():
+    push = "2026-10-14T19:00:00.000Z"
+    assert sg.signed_off_by([_label("add", "alice", "2026-10-14T19:05:00Z")], push) == ["alice"]
+    assert sg.signed_off_by([_label("add", "alice", "2026-10-14T18:55:00Z")], push) == []  # stale
+    removed = [_label("add", "alice", "2026-10-14T19:05:00Z"), _label("remove", "alice", "2026-10-14T19:06:00Z")]
+    assert sg.signed_off_by(removed, push) == []
+    other = [{"action": "add", "user": {"username": "alice"}, "label": {"name": "bug"}, "created_at": "2026-10-14T19:05:00Z"}]
+    assert sg.signed_off_by(other, push) == []
+
+
+@pytest.mark.parametrize(
+    ("label_by", "label_at", "ok"),
+    [
+        ("alice", "2026-10-14T19:05:00Z", True),  # the owner (also the nominal author) signs off
+        ("alice", "2026-10-14T18:00:00Z", False),  # signed off before the latest push
+        ("mallory", "2026-10-14T19:05:00Z", False),  # not a science owner
+    ],
+)
+def test_agent_written_mr_passes_on_a_fresh_owner_signoff_label(label_by, label_at, ok, monkeypatch):
+    env = {"CI_API_V4_URL": "https://g/api/v4", "CI_PROJECT_ID": "1", "CI_MERGE_REQUEST_IID": "42"}
+
+    def fake_get(url, token):
+        if url.endswith("/approvals"):
+            return {"approved_by": []}  # GitLab does not let the MR author approve
+        if "/commits" in url:
+            return [{"author_email": AGENT}]
+        if url.endswith("/versions"):
+            return [{"created_at": "2026-10-14T19:00:00.000Z"}]
+        if "/resource_label_events" in url:
+            return [_label("add", label_by, label_at)]
+        return {"author": {"username": "alice"}}
+
+    owners_file = type("P", (), {"read_text": lambda self: "[Science] @alice\n"})()
+    monkeypatch.setattr(sg, "CODEOWNERS", owners_file)
+    assert (sg.main(env, get=fake_get) == 0) is ok
