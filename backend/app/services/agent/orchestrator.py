@@ -104,7 +104,7 @@ _COORDINATOR_SYSTEM_JSON: dict[str, Any] = json.loads(
 
 
 def _serialise_system() -> str:
-    return json.dumps(_COORDINATOR_SYSTEM_JSON, indent=2, ensure_ascii=False)
+    return json.dumps(_COORDINATOR_SYSTEM_JSON, ensure_ascii=False, separators=(",", ":"))
 
 
 _COORDINATOR_STRICT_JSON_APPENDIX = (
@@ -432,7 +432,9 @@ def _plan(
                 parsed = call_structured(
                     builder=builder,
                     system_instruction=attempt["system"],
-                    user_message=json.dumps(user_payload, indent=2, ensure_ascii=False),
+                    user_message=json.dumps(
+                        user_payload, ensure_ascii=False, separators=(",", ":")
+                    ),
                     response_schema=CoordinatorPlan,
                     temperature=attempt["temperature"],
                     thinking_budget=attempt["thinking_budget"],

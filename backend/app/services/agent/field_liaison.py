@@ -33,7 +33,7 @@ _SYSTEM_JSON: dict[str, Any] = json.loads(
 
 
 def _serialise_system() -> str:
-    return json.dumps(_SYSTEM_JSON, indent=2, ensure_ascii=False)
+    return json.dumps(_SYSTEM_JSON, ensure_ascii=False, separators=(",", ":"))
 
 
 _TURNAROUND_BY_URGENCY = {

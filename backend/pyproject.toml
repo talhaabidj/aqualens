@@ -54,6 +54,7 @@ include = ["app*"]
 "app.services.templates" = ["*.html.j2", "fonts/*"]
 "app.services.prompts" = ["*.json"]
 "app.services.agent.prompts" = ["*.json"]
+"app.green" = ["prompt_budget.json"]
 
 [tool.ruff]
 line-length = 100
