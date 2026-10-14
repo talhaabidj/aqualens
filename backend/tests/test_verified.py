@@ -36,6 +36,13 @@ def test_build_info_prefers_deploy_metadata(monkeypatch):
     assert info["version"] == "1.1.0" and info["revision"] == "abc1234"
 
 
+def test_unstamped_local_builds_show_the_package_version(monkeypatch):
+    monkeypatch.setenv("AQUALENS_VERSION", "dev")  # the Dockerfile's defaults
+    monkeypatch.setenv("AQUALENS_REVISION", "unknown")
+    info = verification.build_info()
+    assert info["version"] == verification.__version__ and info["revision"] is None
+
+
 def test_api_reports_noaa_lab_truth(client):
     lab = client.get("/api/v1/verified").json()["lab_truth"]
     assert lab["overall"]["n"] >= 100 and -1 <= lab["overall"]["spearman_rho"] <= 1

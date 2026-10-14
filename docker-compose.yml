@@ -6,6 +6,7 @@
 #   frontend  Next.js standalone on :3000, starts once the API is healthy
 #
 #   docker compose up --build        (or scripts/run-docker.sh)
+#   GIT_REVISION=$(git rev-parse --short HEAD) docker compose up --build   (stamps /verified)
 #
 # Secrets (GOOGLE_API_KEY, ...) come from the repository-root .env, which is git-ignored.
 # Every service runs as non-root on a read-only root filesystem with all capabilities dropped;
@@ -22,6 +23,8 @@ x-hardened: &hardened
 x-api-build: &api-build
   context: ./backend
   target: runtime
+  args:
+    REVISION: ${GIT_REVISION:-unknown}
 
 x-api-env: &api-env
   DATABASE_URL: postgresql+psycopg://aqualens:aqualens@db:5432/aqualens

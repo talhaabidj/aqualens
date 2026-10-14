@@ -140,9 +140,15 @@ def earth_truth_snapshot() -> dict[str, Any]:
     )
 
 
+# What the Dockerfile stamps when a build is not given its version and commit (local builds).
+_UNSTAMPED = {"", "dev", "unknown"}
+
+
 def build_info() -> dict[str, str | None]:
+    version = os.environ.get("AQUALENS_VERSION", "")
+    revision = os.environ.get("AQUALENS_REVISION", "")
     return {
-        "version": os.environ.get("AQUALENS_VERSION") or __version__,
-        "revision": os.environ.get("AQUALENS_REVISION") or None,
+        "version": __version__ if version in _UNSTAMPED else version,
+        "revision": None if revision in _UNSTAMPED else revision,
         "science_version": science_version.SCIENCE_VERSION,
     }
