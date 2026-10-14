@@ -88,8 +88,10 @@ default:
   before_script:
     # The prebuilt Python image already has Eco CI's tools; other images install them.
     - |
-      for tool in git curl jq gawk bc; do command -v "$tool" >/dev/null || missing=1; done
-      if [ -n "$missing" ]; then apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl jq gawk bc ca-certificates >/dev/null; fi
+      for tool in bash git curl jq gawk bc; do command -v "$tool" >/dev/null || missing=1; done
+      if [ -z "$missing" ]; then :
+      elif command -v apk >/dev/null; then apk add --no-cache -q bash git curl jq gawk bc
+      else apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl jq gawk bc ca-certificates >/dev/null; fi
     - !reference [.start_measurement, script]
   after_script:
     - !reference [.get_measurement, script]
@@ -105,10 +107,12 @@ default:
 
 # P2: build the Python CI image when its inputs change; the jobs below wait for it via `needs`.
 ci-image:
+  extends: [.eco_ci]
   stage: verify
   image: docker:27.5
   services: [docker:27.5-dind]
   variables:
+    ECO_CI_LABEL: "ci-image (build + push the Python CI image)"
     DOCKER_TLS_CERTDIR: "/certs"
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -374,6 +378,7 @@ green-report:
     - { job: earth-truth, optional: true }
     - { job: e2e, optional: true }
     - { job: upstream-watch, optional: true }
+    - { job: ci-image, optional: true }
   script:
     # A scoped merge request pipeline may measure nothing (e.g. docs only); that is not a failure.
     - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty
