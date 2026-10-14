@@ -9,6 +9,17 @@ import { cn } from "@/lib/utils";
 
 export const LED_W = 10;
 
+/** How long a {LED_W} W LED runs on `wh`: seconds under 90 s, else whole minutes, pluralised. */
+export function ledDuration(wh: number): string {
+  const seconds = (wh / LED_W) * 3600;
+  if (seconds < 90) {
+    const n = Math.max(1, Math.round(seconds));
+    return `${n} second${n === 1 ? "" : "s"}`;
+  }
+  const n = Math.round(seconds / 60);
+  return `${n} minute${n === 1 ? "" : "s"}`;
+}
+
 export function fmt(value: number, unit: string): string {
   const digits = value < 0.1 ? 3 : value < 10 ? 2 : 1;
   return `${value.toFixed(digits)} ${unit}`;
@@ -33,7 +44,6 @@ export function FootprintCard({
     { key: "Hardware", value: footprint.embodied_co2e_g, className: "bg-amber-500/80" },
   ];
   const total = parts.reduce((sum, p) => sum + p.value, 0) || 1;
-  const ledMinutes = (energy.median / LED_W) * 60;
 
   return (
     <Card>
@@ -112,8 +122,8 @@ export function FootprintCard({
         ) : null}
 
         <p className="text-xs text-muted-foreground">
-          About the energy of a {LED_W} W LED bulb for {Math.max(1, Math.round(ledMinutes))} minute
-          {Math.round(ledMinutes) === 1 ? "" : "s"}. {footprint.llm_calls} Gemini call
+          About the energy of a {LED_W} W LED bulb for {ledDuration(energy.median)}.{" "}
+          {footprint.llm_calls} Gemini call
           {footprint.llm_calls === 1 ? "" : "s"}
           {footprint.llm_tokens !== null ? `, ${footprint.llm_tokens.toLocaleString()} tokens` : ""}
           ; grid {footprint.grid_g_per_kwh} g/kWh ({footprint.region}).

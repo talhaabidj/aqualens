@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { FootprintCard } from "@/components/session/footprint-card";
+import { FootprintCard, ledDuration } from "@/components/session/footprint-card";
 import type { Footprint } from "@/lib/api-types";
 
 const FOOTPRINT: Footprint = {
@@ -40,6 +40,15 @@ describe("FootprintCard", () => {
   it("does not invent token counts", () => {
     render(<FootprintCard footprint={{ ...FOOTPRINT, llm_calls: 1, llm_tokens: null }} />);
     expect(screen.getByText(/1 Gemini call;/)).toBeInTheDocument();
+  });
+});
+
+describe("ledDuration", () => {
+  it("uses seconds for tiny amounts and pluralises correctly", () => {
+    expect(ledDuration(0.022)).toBe("8 seconds");
+    expect(ledDuration(0.002)).toBe("1 second");
+    expect(ledDuration(0.25)).toBe("2 minutes");
+    expect(ledDuration(2.43)).toBe("15 minutes");
   });
 });
 

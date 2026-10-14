@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { FadeIn } from "@/components/motion/fade-in";
-import { fmt, LED_W } from "@/components/session/footprint-card";
+import { fmt, LED_W, ledDuration } from "@/components/session/footprint-card";
 import type { FootprintDigest } from "@/lib/api-types";
 
 /** Grams up to a kilogram, then kilograms; millilitres up to a litre, then litres. */
@@ -34,7 +34,6 @@ export function FootprintDigestSection({ digest }: { digest: FootprintDigest }) 
       : first
         ? day(first.at)
         : "";
-  const ledMinutes = Math.max(1, Math.round((digest.median_energy_wh / LED_W) * 60));
 
   return (
     <section aria-labelledby="footprint-heading">
@@ -70,7 +69,7 @@ export function FootprintDigestSection({ digest }: { digest: FootprintDigest }) 
             label="Energy"
             value={digest.median_energy_wh}
             unit="Wh"
-            note={`A ${LED_W} W LED for about ${ledMinutes} minute${ledMinutes === 1 ? "" : "s"}`}
+            note={`A ${LED_W} W LED for about ${ledDuration(digest.median_energy_wh)}`}
           />
           <DigestStat
             icon={<Cpu className="h-4 w-4 text-violet-500" aria-hidden />}
