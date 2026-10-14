@@ -329,10 +329,9 @@ def test_tool_loop_respects_max_turns(fake_gemini) -> None:
     assert result.finish_reason in {"max_turns", "STOP"}
 
 
-def test_to_json_helper_is_stable() -> None:
+def test_to_json_helper_is_stable_and_compact() -> None:
     payload = {"b": 1, "a": [1, 2, 3]}
-    assert "\n" in gemini_runtime.to_json(payload)
-    assert '"a"' in gemini_runtime.to_json(payload)
+    assert gemini_runtime.to_json(payload) == '{"b":1,"a":[1,2,3]}'  # key order kept, no padding
 
 
 def test_gemini_schema_inlines_nested_pydantic_models() -> None:
