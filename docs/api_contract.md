@@ -14,6 +14,41 @@ the public surface under `/api/v1`.
   string errors, or a list of validation errors keyed by `loc`, `msg`,
   and `type`.
 
+## Endpoint index
+
+Every route under `/api/v1`; `backend/tests/test_api_docs.py` fails when a route is missing here. **Operator**
+means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key is configured;
+**Limited** means it counts against the per-client and service-wide hourly limits (429 with
+`Retry-After` when exceeded). The sections after this table give full payloads for the core routes.
+
+| Verb | Path | Notes |
+|---|---|---|
+| `GET` | `/health` | Liveness probe. |
+| `GET` | `/water-bodies` | List saved water bodies (`limit`, `offset`). |
+| `POST` | `/water-bodies` | Create from a GeoJSON polygon; optional `drinking_water_source`. |
+| `GET` | `/water-bodies/{id}` | One water body with centroid and area. |
+| `PATCH` | `/water-bodies/{id}` | **Operator.** Rename, re-describe, or set `drinking_water_source`. |
+| `DELETE` | `/water-bodies/{id}` | **Operator.** Deletes the water body and its whole history. |
+| `POST` | `/water-bodies/bulk-delete` | **Operator.** All-or-nothing multi-delete. |
+| `GET` | `/surface-water/snap` | Trace the water body at `lon`, `lat` from the JRC Global Surface Water map. |
+| `POST` | `/sessions` | **Limited.** Start an assessment; it runs in the background. |
+| `GET` | `/sessions` | Newest first, optionally `water_body_id`. |
+| `GET` | `/sessions/{id}` | Full detail: status, indices, risk, summary, evidence, restatements, footprint. |
+| `DELETE` | `/sessions/{id}` | Remove a **failed** run (409 for anything else: completed assessments stay on record). |
+| `GET` | `/sessions/{id}/indices` · `/risk` · `/drivers` | The six indices, the risk row, what drove the score. |
+| `GET` `POST` | `/sessions/{id}/evidence` | List / submit field evidence (**Limited**; re-scores the session). |
+| `GET` | `/sessions/{id}/trace` | The agent trace (404 when the agent layer was off). |
+| `GET` | `/sessions/{id}/field-brief` | Legacy compatibility (404 when absent). |
+| `GET` | `/sessions/{id}/report` | The PDF report, rendered on each request. |
+| `GET` | `/planner` | Where to sample first: value-of-information ranking with stated assumptions. |
+| `POST` | `/planner` | The same ranking with your own weights per water body. |
+| `GET` | `/watch/config` | Whether alerts are available, and the public key browsers need. |
+| `POST` | `/water-bodies/{id}/watch` · `/unwatch` | Subscribe or unsubscribe a browser push endpoint. |
+| `GET` | `/verified` | This build's Earth Truth result, NOAA lab truth, restatements, footprint digest, data sources. |
+| `GET` | `/restatements` | Published restatements, newest first. |
+| `GET` | `/stac` · `/stac/items` · `/stac/items/{id}` | Completed assessments as a STAC 1.1 collection and items. |
+| `GET` | `/exports/assessments.csv` | Completed assessments as CSV (optionally `water_body_id`). |
+
 ## Health
 
 ```

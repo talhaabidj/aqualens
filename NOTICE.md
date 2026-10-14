@@ -9,7 +9,11 @@ assets in `docs/` are covered by the same license unless explicitly
 stated otherwise.
 
 Commercial use is allowed under MIT, provided the required copyright
-and license notice are retained.
+and license notice are retained. No separate commercial license is needed.
+
+The MIT License does not grant trademark rights. For explicit rights to use
+the "AquaLens" name or branding in a product or campaign, contact
+talhaabidj1@gmail.com.
 
 ---
 

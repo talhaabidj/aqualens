@@ -1,8 +1,8 @@
 # Architecture
 
 AquaLens is a small monorepo with three pieces: a FastAPI backend, a
-Next.js frontend, and a Postgres + PostGIS database. Everything runs on
-free-tier services and can be lifted onto any provider.
+Next.js frontend, and a Postgres + PostGIS database. Production runs on Google Cloud Run
+([`deploy/gcp/`](../deploy/gcp/README.md)); every piece also runs locally with `docker compose`.
 
 ```mermaid
 flowchart LR
@@ -200,3 +200,185 @@ live in [`docs/agent_layer.md`](agent_layer.md).
 - Every report contains the advisory disclaimer in two places (top
   banner and footer); the same text appears on the in-browser report
   view.
+
+## System in detail
+
+```mermaid
+flowchart TB
+    subgraph Client[Browser]
+        direction TB
+        UI[Next.js 15 app router<br/>Tailwind 4 · TS strict]
+        TRACE[Agentic Workflow card<br/>live SWR polling]
+        PDFBTN[Download PDF]
+    end
+
+    subgraph Backend[FastAPI 0.115 · SQLModel · Alembic]
+        direction TB
+        API[/api/v1 router/]
+        PIPE[Pipeline 1<br/>deterministic core]
+        ORCH[Pipeline 2 orchestrator<br/>Coordinator → Scout → Historian → Analyst → Reporter]
+        REPORT[WeasyPrint + Jinja2<br/>branded PDF]
+    end
+
+    subgraph Data[Persistence]
+        PG[(PostgreSQL 16 + PostGIS<br/>monitoring_sessions · water_bodies<br/>spectral_indices · risk_assessments)]
+        TR[(agent_traces<br/>JSONB tool-call log)]
+        MEM[(agent_memory<br/>pgvector 768 · HNSW cosine)]
+        DISK[/uploads + reports on disk/]
+    end
+
+    subgraph External[External providers]
+        STAC[Microsoft Planetary Computer<br/>Sentinel-2 L2A STAC]
+        GEMINI[Gemini API<br/>2.5 Flash · embeddings]
+    end
+
+    UI --> API
+    TRACE --> API
+    PDFBTN --> API
+    API --> PIPE
+    PIPE --> ORCH
+    PIPE --> PG
+    ORCH --> TR
+    ORCH --> MEM
+    PIPE --> STAC
+    ORCH --> GEMINI
+    API --> REPORT
+    REPORT --> DISK
+
+    classDef client fill:#0f172a,stroke:#38bdf8,color:#e0f2fe,stroke-width:1.3px;
+    classDef backend fill:#0e3c2f,stroke:#34d399,color:#d1fae5,stroke-width:1.3px;
+    classDef data fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:1.3px;
+    classDef ext fill:#3a2a0c,stroke:#fbbf24,color:#fef3c7,stroke-width:1.3px;
+    class UI,TRACE,PDFBTN client;
+    class API,PIPE,ORCH,REPORT backend;
+    class PG,TR,MEM,DISK data;
+    class STAC,GEMINI ext;
+```
+
+## Session lifecycle
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as Next.js frontend
+    participant API as FastAPI /sessions
+    participant PIPE as Deterministic core
+    participant ORCH as Agent orchestrator
+    participant GEM as Gemini
+    participant DB as Postgres
+
+    U->>FE: Pick AOI + window + cloud ceiling
+    FE->>API: POST /sessions
+    API->>DB: Insert session (status=processing)
+    API-->>FE: 201 session
+    API->>PIPE: BackgroundTask: run_full
+
+    PIPE->>PIPE: STAC search · COG read · index math
+    PIPE->>DB: Persist indices + risk row
+    PIPE->>ORCH: run_orchestrator(...) when AOI is water
+    ORCH->>GEM: Coordinator plan
+    ORCH->>GEM: Scout (place name, Google Search)
+    opt history exists
+        ORCH->>GEM: Historian (search · memory · code exec)
+    end
+    ORCH->>GEM: Analyst draft → critique → rewrite
+    ORCH->>GEM: Reporter structured citizen summary
+    ORCH->>DB: Persist agent_traces (incremental)
+    PIPE->>DB: status=complete + risk.field_brief = reporter
+
+    loop while status != complete
+        FE->>API: GET /sessions/{id}
+        API-->>FE: status_message + partial trace
+    end
+    FE->>API: GET /sessions/{id}/report
+    API-->>FE: WeasyPrint PDF
+```
+
+## Data model
+
+```mermaid
+erDiagram
+    WATER_BODIES ||--o{ MONITORING_SESSIONS : has
+    WATER_BODIES ||--o{ WATCH_SUBSCRIPTIONS : watched_by
+    WATER_BODIES ||--o{ AGENT_MEMORY : remembers
+    MONITORING_SESSIONS ||--o{ SPECTRAL_INDICES : produces
+    MONITORING_SESSIONS ||--o| RISK_ASSESSMENTS : has
+    MONITORING_SESSIONS ||--o{ FIELD_EVIDENCE : has
+    MONITORING_SESSIONS ||--o| REPORTS : has
+    MONITORING_SESSIONS ||--o| AGENT_TRACES : has
+    MONITORING_SESSIONS ||--o| ASSESSMENT_FOOTPRINTS : costs
+    MONITORING_SESSIONS ||--o{ RESTATEMENTS : restated_by
+    RISK_ASSESSMENTS ||--o| AGENT_TRACES : linked_to
+
+    WATER_BODIES {
+        UUID id PK
+        string name
+        json geometry
+        json centroid
+        float area_km2
+        string source
+        bool drinking_water_source
+    }
+    MONITORING_SESSIONS {
+        UUID id PK
+        UUID water_body_id FK
+        date start_date
+        date end_date
+        string status
+        string scene_id
+        datetime scene_capture_date
+        float water_fraction
+        string aoi_type
+    }
+    RISK_ASSESSMENTS {
+        UUID id PK
+        UUID session_id FK
+        float score
+        string level
+        string urgency
+        string recommendation
+        json contributors
+        string science_version
+        UUID explanation_from FK
+    }
+    RESTATEMENTS {
+        UUID id PK
+        UUID session_id FK
+        string from_version
+        string to_version
+        float old_score
+        float new_score
+        string old_level
+        string new_level
+        string reason
+        string release_url
+    }
+    ASSESSMENT_FOOTPRINTS {
+        UUID session_id FK
+        float co2e_g
+        float energy_wh
+        float water_ml
+        string region
+        string method_version
+        json receipt
+    }
+    WATCH_SUBSCRIPTIONS {
+        UUID id PK
+        UUID water_body_id FK
+        string endpoint
+        string last_level
+    }
+    LLM_RESPONSE_CACHE {
+        string key UK
+        string agent
+        string model
+        json response
+        int hits
+        datetime expires_at
+    }
+```
+
+Spectral indices, field evidence, reports, agent traces and agent memory are described in
+[Backend modules](#backend-modules) and [Agent layer](#agent-layer). Migrations live in
+`backend/alembic/versions/` and run with `alembic upgrade head`.

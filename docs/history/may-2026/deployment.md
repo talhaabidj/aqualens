@@ -1,3 +1,6 @@
+> **History.** This is how AquaLens was deployed in May 2026. That deployment is no longer running;
+> production now runs on Google Cloud Run ([`deploy/gcp/`](../../../deploy/gcp/README.md)).
+
 # Deployment — Vercel + Render + Supabase (free tier)
 
 AquaLens runs end-to-end on free-tier infrastructure with three vendors:
