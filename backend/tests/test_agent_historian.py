@@ -326,6 +326,8 @@ def test_historian_falls_back_when_model_emits_garbage(db_session: Session, fake
 
     assert briefing.trend is None
     assert "fallback" in briefing.briefing_text.lower()
+    # Recorded as degraded, so explanation reuse never picks this assessment.
+    assert "fallback" in rec.compile()["agent_runs"][0]["error"]
 
 
 # ----------------------------------------------------------------------

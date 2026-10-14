@@ -146,6 +146,14 @@ class Settings(BaseSettings):
             "footprint receipt (app.green.coefficients.GRID_G_PER_KWH)."
         ),
     )
+    aqualens_llm_cache_ttl_hours: int = Field(
+        default=168,
+        ge=0,
+        description=(
+            "How long a cached model response may be reused for an identical request "
+            "(app.services.agent.response_cache). 0 disables the cache."
+        ),
+    )
     aqualens_agent_step_delay_ms: int = Field(
         default=0,
         ge=0,
