@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from sqlmodel import Session, select
 
 from app.core.database import get_engine
 from app.green import coefficients as c
+from app.green.digest import footprint_digest
 from app.green.footprint import LlmUsage, Measurement, estimate
 from app.green.record import llm_usage
 from app.models.agent_trace import AgentTrace
@@ -123,3 +127,46 @@ def test_session_detail_exposes_the_receipt(client, sample_polygon):
     fp = body["footprint"]
     assert fp["co2e_g"]["p5"] <= fp["co2e_g"]["median"] <= fp["co2e_g"]["p95"]
     assert fp["region"] == "us-west1" and fp["sources"]
+
+
+def test_verified_digest_is_null_without_receipts(client):
+    assert client.get("/api/v1/verified").json()["footprint"] is None
+
+
+def test_verified_digest_aggregates_receipts(client, sample_polygon):
+    heavy = estimate(AGENTIC, "us-west1", "heavy")
+    lean = estimate(
+        Measurement(3.0, 60.0, llm=(LlmUsage("gemini-2.5-flash", 5, 13000, 1300),)),
+        "us-west1",
+        "lean",
+    )
+    t0 = datetime(2026, 10, 1, tzinfo=UTC)
+    with Session(get_engine()) as db:
+        wb = _seed_water_body(db, sample_polygon)
+        for i, receipt in enumerate([heavy, heavy, lean]):
+            sess = _seed_session(db, wb)
+            db.add(
+                AssessmentFootprint(
+                    session_id=sess.id,
+                    co2e_g=receipt.co2e_g.median,
+                    energy_wh=receipt.energy_wh.median,
+                    water_ml=receipt.water_ml.median,
+                    region=receipt.region,
+                    method_version=receipt.method_version,
+                    receipt=asdict(receipt),
+                    created_at=t0 + timedelta(days=i),
+                )
+            )
+        db.commit()
+
+        windowed = footprint_digest(db, recent=2)
+    assert windowed["assessments"] == 3 and windowed["window"] == 2
+    assert windowed["total_co2e_g"] == pytest.approx(2 * heavy.co2e_g.median + lean.co2e_g.median)
+    # The window holds the two newest receipts, oldest first.
+    assert [p["co2e_g"] for p in windowed["recent"]] == [heavy.co2e_g.median, lean.co2e_g.median]
+    assert windowed["median_llm_tokens"] == (heavy.llm_tokens + lean.llm_tokens) // 2
+
+    body = client.get("/api/v1/verified").json()["footprint"]
+    assert body["assessments"] == 3 and len(body["recent"]) == 3
+    assert body["p10_co2e_g"] <= body["median_co2e_g"] == heavy.co2e_g.median <= body["p90_co2e_g"]
+    assert 0.9 < body["llm_share"] < 1.0 and body["region"] == "us-west1"
