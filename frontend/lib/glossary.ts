@@ -120,7 +120,7 @@ export const GLOSSARY = {
     term: "AOI",
     short: "Area of interest — the polygon we analyse.",
     detail:
-      "Click the map and a ~1 km buffer around the pin becomes your AOI. You can also paste GeoJSON for a precise polygon.",
+      "Tap a lake and AquaLens uses its outline from the JRC Global Surface Water map; elsewhere, a square around your pin becomes the AOI.",
   },
   buffer: {
     term: "Buffer",

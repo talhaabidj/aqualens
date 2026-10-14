@@ -10,7 +10,7 @@
  *   2. The four specialists Agents 2–5 in a 2×2 grid — Scout,
  *      Historian, Analyst, Reporter. Each has a colour-coded action
  *      label that matches the in-app Agentic workflow card, plus the
- *      actual tool surface and Gemini capability it uses.
+ *      real tool surface and Gemini capability it uses.
  *   3. Two persistence rails (agent_traces, agent_memory) below the
  *      grid — what the agents write so the next session can read.
  *
@@ -40,7 +40,9 @@ type SpecialistAgent = {
   action: string;
   capability: string;
   body: string;
+  /** The agent's real tool surface, or the model calls it makes (toolsAreCalls). */
   tools: string[];
+  toolsAreCalls?: boolean;
   icon: LucideIcon;
   tint: string;
   ring: string;
@@ -50,10 +52,10 @@ const SPECIALISTS: SpecialistAgent[] = [
   {
     step: "Agent 2",
     name: "Scout",
-    action: "picks the satellite scene",
-    capability: "Function calling + multimodal vision",
-    body: "Calls Planetary Computer for Sentinel-2 candidates, then asks Gemini Vision to look at the actual RGB thumbnail. If haze sits over the AOI it re-queries with a tighter cloud bound.",
-    tools: ["list_recent_scenes", "inspect_scene", "look_at_thumbnail"],
+    action: "confirms the scene and names the place",
+    capability: "Google Search grounding",
+    body: "Records the scene the deterministic pipeline chose. When the spot on the map has no name, it asks Gemini, grounded in Google Search, to identify the lake.",
+    tools: ["google_search"],
     icon: Satellite,
     tint: "text-sky-300",
     ring: "ring-sky-400/30",
@@ -61,10 +63,10 @@ const SPECIALISTS: SpecialistAgent[] = [
   {
     step: "Agent 3",
     name: "Historian",
-    action: "pulls trends and grounded context",
-    capability: "Code execution + Search grounding + memory",
-    body: "Pulls prior sessions, runs a Mann-Kendall significance test in Gemini's Python sandbox, cites real news via Google Search grounding + URL Context, and writes a distilled note back to per-water-body memory for next time.",
-    tools: ["get_session_history", "compute_trend", "semantic_recall_notes"],
+    action: "adds trends and context",
+    capability: "Search grounding + memory",
+    body: "Receives earlier assessments with trends and a Mann-Kendall significance test already computed in code, reasons over them, cites local reporting through Google Search grounding and URL Context when available, and writes a short note to the lake's memory for next time.",
+    tools: ["semantic_recall_notes", "write_persistent_note", "google_search", "url_context"],
     icon: BookOpenText,
     tint: "text-amber-300",
     ring: "ring-amber-400/30",
@@ -75,7 +77,8 @@ const SPECIALISTS: SpecialistAgent[] = [
     action: "writes and self-critiques the brief",
     capability: "Structured output + critique loop",
     body: "Drafts recommendation + reasoning + limitations against the deterministic numbers. A separate Gemini call critiques the draft against the hard rules; the Analyst rewrites once if anything fails. Both drafts land in the trace.",
-    tools: ["draft_call", "critique_call", "rewrite_call"],
+    tools: ["draft", "critique", "rewrite"],
+    toolsAreCalls: true,
     icon: Microscope,
     tint: "text-violet-300",
     ring: "ring-violet-400/30",
@@ -86,7 +89,7 @@ const SPECIALISTS: SpecialistAgent[] = [
     action: "writes the citizen summary",
     capability: "Structured response schema",
     body: "Turns Scout / Historian / Analyst outputs plus the deterministic risk numbers into the public-facing card: tone (likely-safe / use caution / avoid), guidance for adults and for pets and kids, explicit limitations, and citations when grounded context exists. Falls back to a deterministic citizen summary if the Gemini call fails.",
-    tools: ["call_structured", "tone_guardrail", "citation_filter"],
+    tools: [],
     icon: Newspaper,
     tint: "text-emerald-300",
     ring: "ring-emerald-400/30",
@@ -105,7 +108,7 @@ const PERSISTENCE = [
     icon: Database,
     title: "agent_memory",
     subtitle: "vectors per water body",
-    body: "text-embedding-004 vectors with a pgvector(768) HNSW cosine index. Next session for the same lake recalls semantically related notes.",
+    body: "gemini-embedding-2 vectors with a pgvector(768) HNSW cosine index. The next assessment of the same lake recalls related notes.",
     tint: "text-aqua-300",
   },
 ];
@@ -161,11 +164,11 @@ export function AgentConstellation() {
               </span>
             </div>
             <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
-              Reads the AOI plus its history and decides which specialists to
-              invoke and what their tool / time budgets are. Always schedules
-              Scout, Analyst, and Reporter for water AOIs; schedules Historian
-              when prior sessions exist. Failed plan? The orchestrator falls
-              back to a baseline schedule so the session still completes.
+              Looks at the water body and whether it has history or field
+              evidence, then decides which specialists run: Scout, Analyst and
+              Reporter always, Historian when there is history. The same
+              situation gets the same plan, so a repeat is answered from a
+              cache. Failed plan? A baseline schedule keeps the session going.
             </p>
           </article>
         </FadeIn>
@@ -202,14 +205,11 @@ export function AgentConstellation() {
             <ul className="mt-3 flex flex-wrap gap-2 text-xs">
               {[
                 "function calling",
-                "multimodal vision",
                 "Google Search grounding",
                 "URL Context",
-                "code execution",
                 "thinking mode",
                 "structured output",
-                "long context",
-                "text-embedding-004",
+                "gemini-embedding-2",
               ].map((cap) => (
                 <li
                   key={cap}
@@ -263,19 +263,23 @@ function SpecialistCard({ agent }: { agent: SpecialistAgent }) {
 
       <p className="mt-4 text-sm text-muted-foreground">{agent.body}</p>
 
-      <p className="mt-4 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-        Tools
-      </p>
-      <ul className="mt-1 flex flex-wrap gap-1.5">
-        {agent.tools.map((tool) => (
-          <li
-            key={tool}
-            className="rounded border border-border bg-background/50 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground"
-          >
-            {tool}
-          </li>
-        ))}
-      </ul>
+      {agent.tools.length > 0 ? (
+        <>
+          <p className="mt-4 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            {agent.toolsAreCalls ? "Model calls" : "Tools"}
+          </p>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {agent.tools.map((tool) => (
+              <li
+                key={tool}
+                className="rounded border border-border bg-background/50 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground"
+              >
+                {tool}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </article>
   );
 }

@@ -67,7 +67,7 @@ flowchart LR
 
     subgraph P2[Pipeline 2 · Gemini agent workflow]
         direction LR
-        E[Coordinator<br/>thinking mode] --> F[Scout<br/>function calling + Vision]
+        E[Coordinator<br/>thinking mode] --> F[Scout<br/>scene + place name]
         E --> G[Historian<br/>search · memory · code exec]
         F --> H[Analyst<br/>draft → critique → rewrite]
         G --> H
@@ -96,8 +96,8 @@ flowchart LR
 | # | Agent | Action | Capability |
 |---|-------|--------|------------|
 | **1** | Coordinator | plans the workflow | Gemini thinking mode |
-| **2** | Scout | picks the satellite scene | Function calling + Gemini Vision on the real RGB tile |
-| **3** | Historian | pulls trends &amp; grounded context | History + Google Search grounding + URL Context + code execution + pgvector memory |
+| **2** | Scout | confirms the scene, names the place | Google Search grounding (scene chosen by the deterministic pipeline) |
+| **3** | Historian | adds trends &amp; context | Trends + Mann-Kendall computed in code; Google Search grounding + URL Context + pgvector memory |
 | **4** | Analyst | writes &amp; self-critiques the brief | Structured output + critique-then-rewrite loop |
 | **5** | Reporter | writes the citizen summary | Structured response schema (deterministic fallback) |
 
@@ -188,7 +188,7 @@ sequenceDiagram
     PIPE->>DB: Persist indices + risk row
     PIPE->>ORCH: run_orchestrator(...) when AOI is water
     ORCH->>GEM: Coordinator plan
-    ORCH->>GEM: Scout (function calling + vision)
+    ORCH->>GEM: Scout (place name, Google Search)
     opt history exists
         ORCH->>GEM: Historian (search · memory · code exec)
     end
@@ -479,11 +479,11 @@ Every layer has a deterministic safety net so a session always produces a usable
 |---|---|
 | Gemini primary key 429 / quota | Roll over to `GOOGLE_API_KEY_FALLBACK[_2]`. |
 | Coordinator parse error | Baseline plan: Scout + Analyst + Reporter (Historian when history exists). |
-| Scout vision timeout | Use freshest STAC candidate under the cloud-cover ceiling. |
+| Scout place lookup fails | Keep the water body name the user picked. |
 | Historian failure | Analyst runs without the briefing; memory write is skipped. |
 | Analyst failure | Deterministic narrator from `app.services.reasoning._fake_bundle`. |
 | Reporter failure | Deterministic citizen summary from `app.services.citizen_summary`. |
-| AOI classified as land or mixed | Pipeline 2 is skipped entirely (no Gemini cost); UI shows a *Not water* badge and the citizen summary explains why. |
+| AOI classified as land or mixed | The agent chain is skipped; one short narrative call explains the result. UI shows a *Not water* badge and the citizen summary explains why. |
 | WeasyPrint render error | API returns 500 with the original message; cached PDFs are never served stale because regeneration happens on every download. |
 
 All failures are recorded in the per-session trace — degraded behaviour is never silent.

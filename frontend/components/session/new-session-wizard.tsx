@@ -214,7 +214,8 @@ export function NewSessionWizard({
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed border-border bg-surface-1 p-3 text-sm text-muted-foreground">
-                  Pick a target above and a 1 km buffer around the pin becomes the AOI.
+                  Pick a target above. Tap a lake to use its outline, or anywhere else for a
+                  square around the pin.
                 </p>
               )}
             </div>

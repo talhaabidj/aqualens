@@ -24,8 +24,8 @@ export function CTA() {
                 Point AquaLens at any lake on Earth and watch the pipeline run.
               </h2>
               <p className="mt-3 max-w-xl text-balance text-muted-foreground">
-                Drawing the polygon takes ten seconds. The first scene, indices, and risk
-                brief land less than a minute later — no account required.
+                Tapping a lake takes a few seconds. The scene, indices and risk brief usually
+                arrive within a couple of minutes, with no account required.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:justify-end">
