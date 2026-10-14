@@ -17,6 +17,7 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FootprintDigestSection } from "@/components/verified/footprint-digest";
 import { api } from "@/lib/api-client";
 import type {
   EarthTruthStatus,
@@ -149,6 +150,8 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           <RestatementLog total={report.restatements.total} rows={report.restatements.latest} />
         </FadeIn>
       </section>
+
+      {report.footprint ? <FootprintDigestSection digest={report.footprint} /> : null}
 
       <section aria-labelledby="how-heading">
         <FadeIn>

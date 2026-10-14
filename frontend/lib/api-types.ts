@@ -430,6 +430,7 @@ export type VerifiedReport = {
   build: { version: string; revision: string | null; science_version: string };
   earth_truth: EarthTruthRun;
   restatements: { total: number; latest: Restatement[] };
+  footprint: FootprintDigest | null;
   sources: { name: string; role: string; licence: string; url: string }[];
 };
 
@@ -453,4 +454,26 @@ export type Footprint = {
   method: string;
   method_version: string;
   sources: string[];
+};
+
+/** Service-wide footprint on /verified: totals over every receipt, typical values over the
+ * most recent `window` assessments, and that window as a series (oldest first). */
+export type FootprintDigest = {
+  assessments: number;
+  total_co2e_g: number;
+  total_energy_wh: number;
+  total_water_ml: number;
+  window: number;
+  median_co2e_g: number;
+  p10_co2e_g: number;
+  p90_co2e_g: number;
+  median_energy_wh: number;
+  median_water_ml: number;
+  median_llm_tokens: number | null;
+  llm_share: number;
+  region: string;
+  grid_g_per_kwh: number;
+  method: string;
+  method_version: string;
+  recent: { at: ISODateTime; co2e_g: number; llm_calls: number; llm_tokens: number | null }[];
 };

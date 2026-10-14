@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.footprint import FootprintDigest
 from app.schemas.restatement import RestatementRead
 
 
@@ -77,4 +78,5 @@ class VerifiedRead(BaseModel):
     build: BuildInfo
     earth_truth: EarthTruthRun
     restatements: RestatementDigest
+    footprint: FootprintDigest | None = None
     sources: list[DataSource]

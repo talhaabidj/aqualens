@@ -6,9 +6,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { Footprint } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
-const LED_W = 10;
+export const LED_W = 10;
 
-function fmt(value: number, unit: string): string {
+export function fmt(value: number, unit: string): string {
   const digits = value < 0.1 ? 3 : value < 10 ? 2 : 1;
   return `${value.toFixed(digits)} ${unit}`;
 }
