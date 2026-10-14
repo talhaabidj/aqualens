@@ -92,6 +92,40 @@ def test_science_gate_ignores_gitlabs_vacuous_approved_flag():
     def fake_get(url, token):
         if url.endswith("/approvals"):
             return {"approved": True, "approvals_required": 0, "approved_by": []}
+        if "/commits" in url:
+            return []
         return {"author": {"username": "ai-aqualens-science-fix-bot"}}
 
     assert sg.main(env, get=fake_get) == 1
+
+
+AGENT = "service_account_group_121124982_38fb8aa8@noreply.gitlab.com"
+
+
+@pytest.mark.parametrize(
+    ("approvers", "ok"),
+    [
+        ([], False),  # the flow opened it in alice's name: her authorship alone does not pass
+        (["alice"], True),  # alice reviewed and approved the agent's code
+        (["mallory"], False),  # an approver who is not a science owner
+    ],
+)
+def test_agent_written_commits_need_an_explicit_owner_approval(approvers, ok, monkeypatch):
+    env = {"CI_API_V4_URL": "https://g/api/v4", "CI_PROJECT_ID": "1", "CI_MERGE_REQUEST_IID": "42"}
+
+    def fake_get(url, token):
+        if url.endswith("/approvals"):
+            return {"approved_by": [{"user": {"username": u}} for u in approvers]}
+        if "/commits" in url:
+            return [{"author_email": AGENT}, {"author_email": "alice@example.com"}]
+        return {"author": {"username": "alice"}}
+
+    owners_file = type("P", (), {"read_text": lambda self: "[Science] @alice\n"})()
+    monkeypatch.setattr(sg, "CODEOWNERS", owners_file)
+    assert (sg.main(env, get=fake_get) == 0) is ok
+
+
+def test_service_accounts_are_recognised_by_their_commit_email():
+    assert sg.is_service_account(AGENT)
+    assert not sg.is_service_account("talhaabidj1@gmail.com")
+    assert not sg.is_service_account(None)
