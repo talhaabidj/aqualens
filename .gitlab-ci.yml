@@ -10,7 +10,7 @@ spec:
 # AquaLens CI/CD
 #
 # Started as a deliberate 1:1 translation of the May 2026 GitHub Actions workflow
-# (.github/workflows/ci.yml) so its cost could be measured first: every job is wrapped with Eco CI
+# (now kept in docs/history/may-2026/github-actions-ci.yml) so its cost could be measured first: every job is wrapped with Eco CI
 # (Green Coding Solutions, v5.3.0) and green-report turns the measurements into SCI per pipeline.
 # Measured "before" (main pipelines 2945535856, 2945559460, 2945657290): 686–698 runner-seconds and
 # 0.284 g CO2e (0.380 Wh) per pipeline.
