@@ -34,6 +34,7 @@ def verified(response: Response, db: Session = Depends(get_session)) -> Verified
                 "latest": [RestatementRead.model_validate(r) for r in latest],
             },
             "footprint": footprint_digest(db),
+            "lab_truth": verification.lab_truth_snapshot(),
             "sources": list(verification.DATA_SOURCES),
         }
     )

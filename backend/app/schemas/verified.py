@@ -74,9 +74,35 @@ class RestatementDigest(BaseModel):
     latest: list[RestatementRead]
 
 
+class ChlaEstimate(BaseModel):
+    median_abs_error_ug_l: float
+    median_bias_ug_l: float
+    who_band_agreement: float
+
+
+class LabTruthBlock(BaseModel):
+    n: int
+    spearman_rho: float | None = None
+    ci95: list[float] | None = None
+    chla_estimate: ChlaEstimate | None = None
+    microcystin_at_or_above_epa: int
+    of_those_flagged_medium_or_high: int
+
+
+class LabTruth(BaseModel):
+    """AquaLens vs NOAA water samples analysed in a lab (app.science.noaa)."""
+
+    overall: LabTruthBlock
+    by_era: dict[str, LabTruthBlock]
+    epa_microcystin_ug_l: float
+    first_sample: str
+    last_sample: str
+
+
 class VerifiedRead(BaseModel):
     build: BuildInfo
     earth_truth: EarthTruthRun
     restatements: RestatementDigest
     footprint: FootprintDigest | None = None
+    lab_truth: LabTruth | None = None
     sources: list[DataSource]

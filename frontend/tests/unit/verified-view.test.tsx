@@ -65,6 +65,7 @@ function report(over: Partial<VerifiedReport["earth_truth"]> = {}): VerifiedRepo
     },
     restatements: { total: 0, latest: [] },
     footprint: null,
+    lab_truth: null,
     sources: [
       { name: "Copernicus Sentinel-2 L2A", role: "Reflectance", licence: "Open", url: "https://x" },
     ],
