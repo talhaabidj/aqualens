@@ -40,7 +40,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` | `/sessions/{id}/trace` | The agent trace (404 when the agent layer was off). |
 | `GET` | `/sessions/{id}/field-brief` | Legacy compatibility (404 when absent). |
 | `GET` | `/sessions/{id}/report` | The PDF report, rendered on each request. |
-| `GET` | `/planner` | Where to sample first: value-of-information ranking with stated assumptions. |
+| `GET` | `/planner` | Where to sample first: value-of-information ranking; uncertainty calibrated against NOAA lab samples (`assumptions.calibration`). |
 | `POST` | `/planner` | The same ranking with your own weights per water body. |
 | `GET` | `/watch/config` | Whether alerts are available, and the public key browsers need. |
 | `POST` | `/water-bodies/{id}/watch` · `/unwatch` | Subscribe or unsubscribe a browser push endpoint. |
