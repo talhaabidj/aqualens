@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.science import invariants as inv
+from app.science import upstream_watch as uw
 from app.science.upstream_watch import (
     KNOWN_BASELINES,
     LiveResult,
@@ -11,6 +14,7 @@ from app.science.upstream_watch import (
     issue_body,
     watched_sites,
 )
+from app.services.satellite.base import NoClearViewError
 
 
 def _fail(name: str, value: float) -> inv.InvariantResult:
@@ -42,12 +46,12 @@ def test_healthy_when_all_pass_and_baselines_known():
 def test_unknown_baseline_alone_makes_the_watch_unhealthy():
     results = [
         LiveResult(
-            "erie_central", "S2X", "2026-10-07", "05.13", 10.0, "low", [_ok("dark_water_nir_p10")]
+            "erie_central", "S2X", "2026-10-07", "05.14", 10.0, "low", [_ok("dark_water_nir_p10")]
         )
     ]
-    report = build_report(results, {"05.13": 9})
-    assert not report["healthy"] and report["new_baselines"] == ["05.13"]
-    assert "05.13" not in KNOWN_BASELINES
+    report = build_report(results, {"05.14": 9})
+    assert not report["healthy"] and report["new_baselines"] == ["05.14"]
+    assert "05.14" not in KNOWN_BASELINES
 
 
 def test_skipped_site_is_not_a_failure():
@@ -74,7 +78,7 @@ def test_fingerprint_depends_on_what_fails_not_on_values():
     c = [LiveResult("rawal", "S2B", "d2", "05.11", 31.0, "medium", [_fail("water_swir_p50", 0.12)])]
     assert fingerprint(a, []) == fingerprint(b, [])
     assert fingerprint(a, []) != fingerprint(c, [])
-    assert fingerprint(a, []) != fingerprint(a, ["05.13"])
+    assert fingerprint(a, []) != fingerprint(a, ["05.14"])
 
 
 def test_issue_body_is_evidence_only_and_quotes_values():
@@ -83,13 +87,27 @@ def test_issue_body_is_evidence_only_and_quotes_values():
             "rawal",
             "S2Y",
             "2026-10-08",
-            "05.13",
+            "05.14",
             34.0,
             "medium",
             [_fail("dark_water_nir_p10", 0.158)],
         )
     ]
-    body = issue_body(build_report(results, {"05.13": 1}))
+    body = issue_body(build_report(results, {"05.14": 1}))
     assert "0.158 / 0.030" in body
     assert "does not\ndiagnose" in body or "does not diagnose" in body.replace("\n", " ")
     assert "New baselines never checked by Earth Truth" in body
+
+
+def test_a_lake_under_cloud_takes_the_next_clear_scene_and_is_never_a_failure():
+    """Science 1.2.0 refuses a scene with no clear view; the watch moves on, like production."""
+
+    def read(item):
+        if item == "clouded":
+            raise NoClearViewError("no clear pixel")
+        return f"stack:{item}"
+
+    assert uw.first_clear(["clouded", "clear", "older"], read) == ("clear", "stack:clear")
+    assert uw.first_clear(["clouded", "clouded"], read) is None
+    with pytest.raises(ValueError):  # a real error is not swallowed
+        uw.first_clear(["x"], lambda item: (_ for _ in ()).throw(ValueError("boom")))
