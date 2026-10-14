@@ -240,7 +240,7 @@ def boa_add_offset_dn(properties: dict[str, Any]) -> float:
 
 
 def align_to_grid(arr: np.ndarray, src: Grid, dst: Grid, fill: Any) -> np.ndarray:
-    """Resample ``arr`` (on grid ``src``) onto grid ``dst`` by nearest neighbour, using the transforms.
+    """Resample ``arr`` (on grid ``src``) onto grid ``dst``, nearest neighbour, by the transforms.
 
     Sentinel-2 L2A delivers B02, B03, B04 and B08 on a 10 m grid and B05, B11 and the Scene
     Classification Layer on a 20 m grid. :func:`read_cut` crops each band with its own window, so

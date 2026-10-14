@@ -67,7 +67,8 @@ def test_each_pixel_takes_the_cell_containing_its_centre(dx, dy):
     rng = np.random.default_rng(0)
     arr = rng.integers(1, 1000, size=(7, 9)).astype(np.uint16)
     src, dst = _grid((7, 9), 20, dx, dy), _grid((13, 17), 10)
-    np.testing.assert_array_equal(align_to_grid(arr, src, dst, fill=0), _reference(arr, src, dst, 0))
+    out = align_to_grid(arr, src, dst, fill=0)
+    np.testing.assert_array_equal(out, _reference(arr, src, dst, 0))
 
 
 @pytest.mark.parametrize("dtype, fill", [(np.bool_, True), (np.uint16, 0), (np.float32, np.nan)])
