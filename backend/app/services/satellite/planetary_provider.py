@@ -49,6 +49,13 @@ REFLECTANCE_SCALE = 10_000.0
 # Sentinel-2 L2A no-data value.
 NODATA_DN = 0
 
+# Scene Classification Layer asset. Class numbers, not reflectance: it is deliberately not in
+# BAND_KEYS, so the DN offset and the reflectance scale are never applied to it.
+SCL_KEY = "SCL"
+
+# SCL class numbers masked as cloud, cloud shadow or thin cirrus (see app.science.quality).
+_CLOUDY_SCL = np.array([int(c) for c in CLOUDY], dtype=np.int64)
+
 # Radiometric offset (STAC ``raster:bands`` offset / ESA BOA_ADD_OFFSET) that ESA applies to
 # L2A digital numbers from processing baseline 04.00 onwards: reflectance = (DN - 1000) / 10000.
 BOA_ADD_OFFSET_DN = -1000.0
@@ -156,10 +163,13 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
     pixels are the same as before this function existed. The Earth Truth
     suite feeds stored SceneCuts through :func:`bandstack_from_cut`, so the
     science it checks is exactly the science production runs.
+
+    The Scene Classification Layer (``SCL``) is read as well, so that
+    :func:`bandstack_from_cut` can mask cloud, cloud shadow and thin cirrus.
     """
     dn: dict[str, np.ndarray] = {}
     grids: dict[str, Grid] = {}
-    for asset_key in BAND_KEYS.values():
+    for asset_key in (*BAND_KEYS.values(), SCL_KEY):
         href = item.assets[asset_key].href
         with rasterio.open(href) as src:
             geom_in_band_crs = transform_geom("EPSG:4326", src.crs, geometry)
@@ -212,7 +222,20 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
     native resolutions (B02/B03/B04/B08 at 10 m, B05/B11 at 20 m), so they
     must be aligned before any element-wise combine.
 
-    Complexity: O(n) in the number of pixels per band.
+    Cloud is not water. Cloud is bright and spectrally flat, so the sign test of
+    NDWI and MNDWI in :func:`app.services.indices.water_mask` can pass it, and it
+    would then be scored as lake. ESA's Sen2Cor Scene Classification Layer labels
+    those pixels, so every pixel whose SCL class is cloud shadow (3), cloud medium
+    (8), cloud high (9) or thin cirrus (10) (:data:`app.science.quality.CLOUDY`) is
+    set to NaN in *every* band, and so leaves ``valid_mask``. NaN in all bands, not
+    only in the mask, because :func:`app.services.indices.aggregate_index` falls
+    back to all finite pixels when the water mask is empty, and that fallback must
+    never reach cloud. The 20 m SCL is resampled to the 10 m grid by nearest
+    neighbour, like the 20 m reflectance bands. A cut without SCL logs a warning
+    and is converted as before.
+
+    Complexity: O(n) in the number of pixels per band (``np.isin`` against a
+    constant four-element set is O(n)).
     """
     offset_dn = boa_add_offset_dn(cut.properties)
     raw: dict[str, tuple[np.ndarray, np.ndarray]] = {}
@@ -238,6 +261,19 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
             mask = _resize_nearest(mask, target_shape)
         aligned[friendly] = np.where(mask, np.nan, data)
         masks[friendly] = mask
+
+    if SCL_KEY in cut.dn:
+        scl = cut.dn[SCL_KEY]
+        if scl.shape != target_shape:
+            scl = _resize_nearest(scl, target_shape)
+        cloud = np.isin(scl, _CLOUDY_SCL)
+        for friendly in aligned:
+            aligned[friendly] = np.where(cloud, np.nan, aligned[friendly])
+    else:
+        LOGGER.warning(
+            "scene cut %s has no SCL band: cloud, shadow and cirrus pixels are not masked",
+            cut.item_id,
+        )
 
     valid_mask = np.ones(target_shape, dtype=bool)
     for friendly, mask in masks.items():
