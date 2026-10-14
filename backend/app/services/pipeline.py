@@ -233,6 +233,45 @@ def generate_and_store_report(
     persist_report(db, session=sess, pdf_bytes=pdf_bytes)
 
 
+DETERMINISTIC_NARRATOR = "deterministic-narrator"
+
+
+def _single_call_narrative(
+    sess: MonitoringSession,
+    water_body: WaterBody,
+    aggregates: list[IndexAggregate],
+    evidence: list[FieldEvidence],
+    score: RiskScore,
+) -> tuple[reasoning.ReasoningBundle, bool]:
+    """One Gemini narrative, or the deterministic narrator when Gemini is unavailable.
+
+    AquaLens uses a single API key. When it is out of quota or Gemini keeps failing, the
+    assessment still completes with the deterministic narrative (the score never depends on the
+    model). A missing key is a configuration error and is not hidden.
+    Returns (bundle, written_by_model).
+    """
+    aoi_type = sess.aoi_type.value if sess.aoi_type else None
+    try:
+        bundle = reasoning.generate_reasoning(
+            score=score,
+            indices=aggregates,
+            evidence=evidence,
+            water_body=water_body,
+            water_fraction=sess.water_fraction,
+            aoi_type=aoi_type,
+        )
+        return bundle, True
+    except reasoning.ConfigurationError:
+        raise
+    except Exception as exc:
+        LOGGER.warning(
+            "Gemini narrative unavailable for session %s (%s); using the deterministic narrator",
+            sess.id,
+            exc,
+        )
+        return reasoning.deterministic_bundle(score, aggregates, aoi_type=aoi_type), False
+
+
 def score_and_explain(
     db: DBSession,
     sess: MonitoringSession,
@@ -264,6 +303,7 @@ def score_and_explain(
     settings = get_settings()
     agent_trace_id: UUID | None = None
     reporter_summary_payload: dict | None = None
+    by_model = True  # False when the deterministic narrator stood in for Gemini
 
     # Agentic path: orchestrator runs all four sub-agents, persists the
     # trace, and returns the narrative + Reporter summary. Single-call
@@ -345,23 +385,11 @@ def score_and_explain(
                 exc,
             )
             key = None  # a fallback narrative is never offered for reuse
-            bundle = reasoning.generate_reasoning(
-                score=score,
-                indices=aggregates,
-                evidence=evidence,
-                water_body=water_body,
-                water_fraction=sess.water_fraction,
-                aoi_type=sess.aoi_type.value if sess.aoi_type else None,
-            )
+            bundle, by_model = _single_call_narrative(sess, water_body, aggregates, evidence, score)
     else:
-        bundle = reasoning.generate_reasoning(
-            score=score,
-            indices=aggregates,
-            evidence=evidence,
-            water_body=water_body,
-            water_fraction=sess.water_fraction,
-            aoi_type=sess.aoi_type.value if sess.aoi_type else None,
-        )
+        bundle, by_model = _single_call_narrative(sess, water_body, aggregates, evidence, score)
+        if not by_model:
+            key = None
 
     return upsert_risk_assessment(
         db,
@@ -371,7 +399,9 @@ def score_and_explain(
         score,
         bundle,
         model_id=(
-            "aqualens-fake-narrator" if settings.aqualens_fake_gemini else settings.gemini_model
+            "aqualens-fake-narrator"
+            if settings.aqualens_fake_gemini
+            else settings.gemini_model if by_model else DETERMINISTIC_NARRATOR
         ),
         agent_trace_id=agent_trace_id,
         reporter_summary=reporter_summary_payload,

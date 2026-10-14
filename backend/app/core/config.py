@@ -51,21 +51,6 @@ class Settings(BaseSettings):
     )
 
     google_api_key: str | None = Field(default=None)
-    google_api_key_fallback: str | None = Field(
-        default=None,
-        description=(
-            "Optional second Gemini API key. If set, the reasoning service "
-            "automatically retries with this key when the primary key returns "
-            "a quota / rate-limit error."
-        ),
-    )
-    google_api_key_fallback_2: str | None = Field(
-        default=None,
-        description=(
-            "Optional third Gemini API key. Used after GOOGLE_API_KEY and "
-            "GOOGLE_API_KEY_FALLBACK when both hit quota / rate limits."
-        ),
-    )
     # Two tiers: the main model for the agents that reason over evidence (Coordinator, Analyst)
     # and a lite model for the ones that call tools or rewrite structured facts (Scout, Historian,
     # Reporter, Field Liaison). See app.services.agent.gemini_runtime.model_for. Defaults were
@@ -108,15 +93,12 @@ class Settings(BaseSettings):
 
     @property
     def gemini_api_keys(self) -> list[str]:
-        """Ordered list of Gemini API keys to try (primary first)."""
-        keys: list[str] = []
-        if self.google_api_key:
-            keys.append(self.google_api_key)
-        if self.google_api_key_fallback and self.google_api_key_fallback not in keys:
-            keys.append(self.google_api_key_fallback)
-        if self.google_api_key_fallback_2 and self.google_api_key_fallback_2 not in keys:
-            keys.append(self.google_api_key_fallback_2)
-        return keys
+        """The Gemini API key, as a list for the runtime's retry loop.
+
+        AquaLens uses exactly one key. On quota errors it backs off and retries, then falls back
+        to the next model or the deterministic narrator; it never rotates across keys.
+        """
+        return [self.google_api_key] if self.google_api_key else []
 
     pc_stac_url: str = Field(
         default="https://planetarycomputer.microsoft.com/api/stac/v1",
