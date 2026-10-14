@@ -35,6 +35,12 @@ This repository is what keeps a satellite model correct after the code is writte
   continents (lakes, a river, land and city controls; frozen with SHA-256) and checks physics
   invariants that no reviewer or model can argue with. Known failures are listed, with their
   reason, in `backend/truth/known_violations.json`; the list can only shrink without a person.
+- **NOAA lab truth** checks the science against water samples analysed in a lab: 213 western Lake
+  Erie samples from NOAA GLERL / CIGLR (2016–2022) matched to a clear Sentinel-2 overpass within a day.
+  AquaLens's NDCI ranks chlorophyll-a well (Spearman ρ = 0.79, 95 % CI 0.72–0.84), but on scenes with
+  the 2022 offset a published chlorophyll estimate falls 13 µg/L low (5 µg/L before) and lands in the
+  lab's WHO alert band only a third of the time (58 % before). Years and conditions differ between the
+  two groups, so the offset fix will be judged on the same 2022 scenes ([`app/science/noaa.py`](backend/app/science/noaa.py)).
 - **Governance** ([`AGENTS.md`](AGENTS.md)): agents investigate, explain and write fixes; they
   never decide a score. Changes to the science need a science owner's approval (`science-gate`
   job, `CODEOWNERS`). When a fix moves published scores, every past assessment is re-scored and
@@ -49,7 +55,7 @@ This repository is what keeps a satellite model correct after the code is writte
 |---|---|---|
 | Plan | Issue templates; **Upstream Watch** (run by a pipeline schedule or on demand) checks live scenes of watched lakes and new ESA processing baselines, and files one evidence-only issue | `.gitlab/issue_templates/`, `upstream-watch` job |
 | Create | **Science Triage** diagnoses from the evidence; **Science Fix** opens the fix merge request (never merges) | `flows/science-triage.yml`, `flows/science-fix.yml` |
-| Verify | Backend, frontend and end-to-end tests; Earth Truth; AI Catalog schema validation; prompt budget; **Drift Explainer** posts the before/after table | `verify` stage, `flows/drift-explainer.yml` |
+| Verify | Backend, frontend and end-to-end tests; Earth Truth; NOAA lab truth; AI Catalog schema validation; prompt budget; **Drift Explainer** posts the before/after table | `verify` stage, `flows/drift-explainer.yml` |
 | Secure | SAST, secret detection, dependency scanning (CycloneDX SBOM), OSI licence gate; container scanning on release | `secure` stage, `ci/licence_gate.py` |
 | Package | Production images built and scanned when a release is approved | `package-api`, `package-web`, `container_scanning` |
 | Release | **Release Scribe** writes the notes and science changelog; merging its merge request approves the release; the pipeline publishes the release with an evidence bundle (Earth Truth, licences, SBOMs, image digests, SHA-256 manifest) | `flows/release-scribe.yml`, `release-evidence`, `release` |
