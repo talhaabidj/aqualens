@@ -642,8 +642,9 @@ upstream-watch:
   interruptible: false
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_WATCH == "1"
-    # Run pipeline page: pipeline variables are restricted on this project, so it is a pipeline input.
-    - if: $CI_PIPELINE_SOURCE == "web" && "$[[ inputs.upstream_watch ]]" == "true"
+    # Pipeline variables are restricted on this project, so the Run pipeline page and the daily
+    # schedule (06:00 UTC) pass a pipeline input instead.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|schedule)$/ && "$[[ inputs.upstream_watch ]]" == "true"
     - if: $CI_PIPELINE_SOURCE == "web" && $UPSTREAM_WATCH == "1"
   needs: []
   variables:
