@@ -1,6 +1,21 @@
 {
   "schema_version": "1.0",
-  "agents": {},
+  "agents": {
+    "agents/science-reviewer.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018198",
+      "name": "AquaLens · Science Reviewer",
+      "created_at": "2026-10-14T19:48:03.433Z",
+      "item_consumers": {
+        "additional": []
+      },
+      "latest_sync": {
+        "git_tag": "catalog-1.2.0",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-10-14T19:48:03.433Z",
+        "definition_hash": "98152603e46de1f5"
+      }
+    }
+  },
   "flows": {
     "flows/drift-explainer.yml": {
       "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018055",

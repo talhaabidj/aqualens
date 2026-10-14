@@ -175,3 +175,14 @@ def test_agent_written_mr_passes_on_a_fresh_owner_signoff_label(label_by, label_
     owners_file = type("P", (), {"read_text": lambda self: "[Science] @alice\n"})()
     monkeypatch.setattr(sg, "CODEOWNERS", owners_file)
     assert (sg.main(env, get=fake_get) == 0) is ok
+
+
+def test_gate_explains_a_refused_api_call_instead_of_a_traceback(monkeypatch):
+    import urllib.error
+
+    def refuse(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 401, "Unauthorized", {}, None)
+
+    monkeypatch.setattr(sg.urllib.request, "urlopen", refuse)
+    with pytest.raises(sg.GateError, match="SCIENCE_GATE_TOKEN"):
+        sg._get("https://g/api/v4/projects/1/merge_requests/42/versions", None)

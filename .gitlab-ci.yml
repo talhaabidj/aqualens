@@ -557,7 +557,7 @@ deploy-production:
     reports:
       dotenv: deploy.env
       metrics: metrics.txt
-    paths: [eco/]
+    paths: [eco/, reports/restatement/]
 
 monitor-production:
   extends: [.on_release_gcp]
@@ -578,6 +578,11 @@ science-gate:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes: *governed-science
+  variables:
+    # GitLab serves label history and diff versions only to signed-in callers, even on a public
+    # project. Read access only; masked and hidden. The gate is a check, not a hard boundary (merge
+    # request code controls its own CI): the boundary is that agents cannot merge, a person does.
+    SCIENCE_GATE_TOKEN: $CATALOG_SYNC_TOKEN
   script:
     - python ci/science_gate.py
 

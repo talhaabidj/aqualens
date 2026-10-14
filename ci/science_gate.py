@@ -30,6 +30,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -99,10 +100,22 @@ def decide(
     )
 
 
+class GateError(RuntimeError):
+    """The gate could not read what it needs to decide (not a science decision)."""
+
+
 def _get(url: str, token: str | None) -> Any:
     request = urllib.request.Request(url, headers={"PRIVATE-TOKEN": token} if token else {})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            raise GateError(
+                f"GitLab refused {url.split('/merge_requests/')[-1]} ({exc.code}). Label history and "
+                "diff versions need a signed-in caller: set SCIENCE_GATE_TOKEN (read_api)."
+            ) from exc
+        raise
 
 
 def main(env: dict[str, str] | None = None, get=_get) -> int:
@@ -131,4 +144,8 @@ def main(env: dict[str, str] | None = None, get=_get) -> int:
 
 
 if __name__ == "__main__":  # pragma: no cover
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except GateError as exc:
+        print(f"Science change control could not run: {exc}", file=sys.stderr)
+        sys.exit(1)
