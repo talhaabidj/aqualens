@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.config import get_settings
 from app.core.database import get_session
+from app.core.guard import limit_assessments
 from app.core.tasks import InProcessJobRunner
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
@@ -88,6 +89,7 @@ def _centroid_lat_lng(centroid: dict[str, object] | None) -> tuple[float | None,
     "",
     response_model=SessionDetailRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_assessments)],
 )
 def create_session(
     payload: SessionCreate,

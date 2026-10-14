@@ -44,5 +44,16 @@ Registry, migrates the database (Cloud Run job), deploys the API and the web app
 URLs are deterministic: `https://aqualens-web-<project number>.us-west1.run.app` and
 `https://aqualens-api-<project number>.us-west1.run.app` (the web image is built with the API URL).
 
+## Protection
+
+Visitors can start assessments and add field evidence, within limits: 6 new assessments per client
+and 60 for the whole service per hour (`AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`,
+`AQUALENS_ASSESSMENTS_PER_HOUR`); over the limit the API answers 429 with Retry-After. Deleting or
+editing shared water bodies needs the operator key (`AQUALENS_ADMIN_TOKEN`, generated into Secret
+Manager by `bootstrap.sh`; read it with
+`gcloud secrets versions access latest --secret aqualens-admin-token`). `deploy.sh` assumes one proxy
+hop in front of the API when reading the client address; after the first deployment, confirm it with
+a request carrying a forged `X-Forwarded-For` and set `AQUALENS_TRUSTED_PROXY_HOPS` if it differs.
+
 Scripts: [`bootstrap.sh`](bootstrap.sh) (one-time), [`deploy.sh`](deploy.sh) (CI),
 [`verify.sh`](verify.sh) (CI, post-deploy).

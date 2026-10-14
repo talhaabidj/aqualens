@@ -1,0 +1,103 @@
+"""Protection for a public deployment: an operator key and per-client rate limits.
+
+- ``require_operator``: deleting or editing shared records (water bodies, the drinking-water flag)
+  needs ``Authorization: Bearer <AQUALENS_ADMIN_TOKEN>``. Without a configured key (local
+  development) the check is off.
+- ``limit_assessments``: each new assessment costs satellite reads and model calls, so a client may
+  start ``AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`` per hour and the service
+  ``AQUALENS_ASSESSMENTS_PER_HOUR``. Over the limit: 429 with Retry-After.
+
+The limiter keeps its windows in memory, per instance: with N instances a client can reach N times
+the per-IP limit. That is acceptable for a demo with at most two instances, and stated here.
+
+Time complexity O(1) amortised per request (each timestamp enters and leaves a deque once).
+"""
+
+from __future__ import annotations
+
+import hmac
+import threading
+import time
+from collections import deque
+
+from fastapi import HTTPException, Request, status
+
+from app.core.config import get_settings
+
+WINDOW_S = 3600.0
+
+
+class SlidingWindow:
+    """At most ``limit`` events per ``window`` seconds for each key."""
+
+    def __init__(self, window: float = WINDOW_S) -> None:
+        self.window = window
+        self._events: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def hit(self, key: str, limit: int, now: float | None = None) -> float:
+        """Record an event; return 0 if allowed, else seconds until the oldest event expires."""
+        if limit <= 0:
+            return 0.0
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            events = self._events.setdefault(key, deque())
+            while events and now - events[0] >= self.window:
+                events.popleft()
+            if len(events) >= limit:
+                return self.window - (now - events[0])
+            events.append(now)
+            return 0.0
+
+    def clear(self) -> None:
+        with self._lock:
+            self._events.clear()
+
+
+ASSESSMENTS = SlidingWindow()
+
+
+def client_address(request: Request, trusted_hops: int) -> str:
+    """The caller's address: ``trusted_hops`` entries from the right of X-Forwarded-For.
+
+    Proxies append, so entries to the left of the trusted ones can be forged by the client.
+    """
+    if trusted_hops > 0:
+        forwarded = [
+            p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()
+        ]
+        if len(forwarded) >= trusted_hops:
+            return forwarded[-trusted_hops]
+    return request.client.host if request.client else "unknown"
+
+
+def require_operator(request: Request) -> None:
+    token = get_settings().aqualens_admin_token
+    if not token:
+        return
+    scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not hmac.compare_digest(supplied.strip(), token):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the operator of this deployment can delete or edit shared water bodies.",
+        )
+
+
+def limit_assessments(request: Request) -> None:
+    settings = get_settings()
+    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    wait = ASSESSMENTS.hit(f"ip:{who}", settings.aqualens_assessments_per_ip_per_hour)
+    if wait:
+        _too_many(wait, "You have started the maximum number of assessments for this hour.")
+    wait = ASSESSMENTS.hit("all", settings.aqualens_assessments_per_hour)
+    if wait:
+        _too_many(wait, "This demo has reached its hourly assessment limit.")
+
+
+def _too_many(wait: float, message: str) -> None:
+    minutes = max(1, round(wait / 60))
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=f"{message} Try again in about {minutes} minute{'s' * (minutes != 1)}.",
+        headers={"Retry-After": str(int(wait) + 1)},
+    )

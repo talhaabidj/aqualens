@@ -49,13 +49,18 @@ gc artifacts repositories set-cleanup-policies "$AR_REPO" --location "$REGION" -
 JSON
 
 echo "==> Secrets (values are added by you below; this only creates the containers)"
-for secret in aqualens-database-url aqualens-gemini-api-key aqualens-vapid-private-key; do
+for secret in aqualens-database-url aqualens-gemini-api-key aqualens-vapid-private-key aqualens-admin-token; do
   exists gc secrets describe "$secret" || gc secrets create "$secret" --replication-policy automatic
 done
 # The Web Push signing key is generated straight into Secret Manager: nobody ever sees it.
 if [ -z "$(gc secrets versions list aqualens-vapid-private-key --format 'value(name)' --limit 1)" ]; then
   openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt |
     gc secrets versions add aqualens-vapid-private-key --data-file=- >/dev/null
+fi
+# The operator key (deleting or editing shared water bodies) is generated the same way. Read it when
+# you need it: gcloud secrets versions access latest --secret aqualens-admin-token
+if [ -z "$(gc secrets versions list aqualens-admin-token --format 'value(name)' --limit 1)" ]; then
+  openssl rand -base64 32 | tr -d '\n' | gc secrets versions add aqualens-admin-token --data-file=- >/dev/null
 fi
 
 echo "==> Service accounts"
@@ -65,7 +70,7 @@ for sa in "$RUNTIME_SA" "$DEPLOYER_SA"; do
 done
 RUNTIME="$RUNTIME_SA@$PROJECT_ID.iam.gserviceaccount.com"
 DEPLOYER="$DEPLOYER_SA@$PROJECT_ID.iam.gserviceaccount.com"
-for secret in aqualens-database-url aqualens-gemini-api-key aqualens-vapid-private-key; do
+for secret in aqualens-database-url aqualens-gemini-api-key aqualens-vapid-private-key aqualens-admin-token; do
   gc secrets add-iam-policy-binding "$secret" --member "serviceAccount:$RUNTIME" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done

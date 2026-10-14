@@ -23,6 +23,7 @@ import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { useBulkDeleteWaterBodies, useWaterBodies } from "@/hooks/use-water-bodies";
 import { formatArea, formatDateTime } from "@/lib/format";
 import { formatLocationLabel, pointToLatLng } from "@/lib/location";
+import { actionError } from "@/lib/errors";
 
 const MiniMap = dynamic(() => import("@/components/map/mini-map").then((m) => m.MiniMap), {
   ssr: false,
@@ -75,7 +76,7 @@ export default function WaterBodiesPage() {
       setConfirmDeleteOpen(false);
       closeSelectionMode();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete selected water bodies.");
+      toast.error(actionError(err, "Could not delete selected water bodies."));
     }
   };
 
