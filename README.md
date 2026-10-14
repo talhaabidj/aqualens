@@ -360,6 +360,15 @@ All endpoints are mounted under **`/api/v1`**. Full payload schemas in [`docs/ap
 | `GET` | `/sessions/{id}/field-brief` | Legacy compatibility endpoint (404 when absent). |
 | `GET` | `/sessions/{id}/report` | WeasyPrint PDF, re-rendered on every request so template fixes ship instantly. Downloads as `aqualens-analysis-YYYYMMDD.pdf`. |
 
+### Open data
+
+| Verb | Path | Notes |
+|---|---|---|
+| `GET` | `/stac` | STAC 1.1 Collection of every completed assessment. |
+| `GET` | `/stac/items` | STAC ItemCollection, newest first, paged (`limit`, `offset`, `water_body_id`); each item links to its source Sentinel-2 scene. |
+| `GET` | `/stac/items/{id}` | One assessment as a STAC Item. |
+| `GET` | `/exports/assessments.csv` | Completed assessments as CSV (optionally `water_body_id`), one row each with score, level and indices. |
+
 ### System
 
 | Verb | Path | Notes |

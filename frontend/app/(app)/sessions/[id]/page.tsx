@@ -14,6 +14,7 @@ import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card"
 import { DriversCard } from "@/components/session/drivers-card";
 import { FootprintCard } from "@/components/session/footprint-card";
 import { IndexGrid } from "@/components/session/index-grid";
+import { OpenDataCard } from "@/components/session/open-data-card";
 import { IndexTable } from "@/components/session/index-table";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
 import { RestatementNotice } from "@/components/session/restatement-notice";
@@ -236,6 +237,11 @@ export default function SessionDetailPage() {
                 footprint={data.footprint}
                 reusedFrom={data.risk?.explanation_from ?? null}
               />
+            </FadeIn>
+          ) : null}
+          {data.status === "complete" && data.risk ? (
+            <FadeIn>
+              <OpenDataCard sessionId={data.id} waterBodyId={data.water_body.id} />
             </FadeIn>
           ) : null}
         </aside>

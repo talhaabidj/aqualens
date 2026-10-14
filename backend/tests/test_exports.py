@@ -1,0 +1,74 @@
+"""Open-data exports: STAC Collection, ItemCollection paging, Item, and CSV."""
+
+from __future__ import annotations
+
+import csv
+import io
+
+import pystac
+from sqlmodel import Session
+
+from app.core.database import get_engine
+from app.services.exports import CSV_FIELDS, PC_ITEM_URL
+from app.services.pipeline import run_full
+from tests.test_pipeline import _seed_session, _seed_water_body
+
+
+def _assessments(sample_polygon, n=1):
+    with Session(get_engine()) as db:
+        wb = _seed_water_body(db, sample_polygon)
+        ids = [_seed_session(db, wb).id for _ in range(n)]
+        wb_id = wb.id
+    for session_id in ids:
+        run_full(session_id)
+    return wb_id, ids
+
+
+def test_item_is_valid_stac_and_traces_back_to_its_scene(client, sample_polygon):
+    _, [session_id] = _assessments(sample_polygon)
+    body = client.get(f"/api/v1/stac/items/{session_id}").json()
+    # Parses as STAC 1.1 (root dropped so pystac does not try to fetch it over the network).
+    item = pystac.Item.from_dict(
+        {**body, "links": [x for x in body["links"] if x["rel"] != "root"]}
+    )
+    assert item.id == str(session_id) and item.collection_id == "aqualens-assessments"
+    p = item.properties
+    assert p["aqualens:level"] in {"low", "medium", "high"} and 0 <= p["aqualens:score"] <= 100
+    assert set(p["aqualens:indices"]) == {"NDWI", "MNDWI", "NDTI", "NDCI", "NDVI", "WRI"}
+    assert p["aqualens:footprint"]["co2e_g"] > 0
+    rels = {link.rel: link.href for link in item.links}
+    assert rels["derived_from"].startswith(PC_ITEM_URL) and rels["alternate"].endswith(
+        f"/sessions/{session_id}"
+    )
+    assert item.assets["report"].href.endswith(f"/sessions/{session_id}/report")
+
+
+def test_collection_and_paged_items(client, sample_polygon):
+    _assessments(sample_polygon, n=3)
+    body = client.get("/api/v1/stac").json()
+    collection = pystac.Collection.from_dict(
+        {**body, "links": [x for x in body["links"] if x["rel"] not in {"root", "self"}]}
+    )
+    assert collection.id == "aqualens-assessments" and "3 completed" in collection.description
+    page = client.get("/api/v1/stac/items?limit=2").json()
+    assert page["numberMatched"] == 3 and page["numberReturned"] == 2
+    nxt = next(link["href"] for link in page["links"] if link["rel"] == "next")
+    rest = client.get(nxt.split("/api/v1", 1)[1].join(["/api/v1", ""])).json()
+    assert rest["numberReturned"] == 1 and not any(link["rel"] == "next" for link in rest["links"])
+
+
+def test_unknown_or_unfinished_assessment_is_404(client, sample_polygon):
+    with Session(get_engine()) as db:
+        pending = _seed_session(db, _seed_water_body(db, sample_polygon)).id
+    assert client.get(f"/api/v1/stac/items/{pending}").status_code == 404
+
+
+def test_csv_has_one_row_per_assessment(client, sample_polygon):
+    wb_id, ids = _assessments(sample_polygon, n=2)
+    response = client.get(f"/api/v1/exports/assessments.csv?water_body_id={wb_id}")
+    assert response.headers["content-type"].startswith("text/csv")
+    rows = list(csv.DictReader(io.StringIO(response.text)))
+    assert list(rows[0]) == CSV_FIELDS and sorted(r["assessment_id"] for r in rows) == sorted(
+        map(str, ids)
+    )
+    assert all(r["level"] in {"low", "medium", "high"} and r["NDCI"] for r in rows)

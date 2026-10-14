@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints import (
     drivers,
     evidence,
+    exports,
     health,
     report,
     restatements,
@@ -26,3 +27,4 @@ api_router.include_router(restatements.router)
 api_router.include_router(surface_water.router)
 api_router.include_router(drivers.router)
 api_router.include_router(verified.router)
+api_router.include_router(exports.router)

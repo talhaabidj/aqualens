@@ -133,4 +133,8 @@ export const api = {
     ),
   getDrivers: (id: UUID) => request<SessionDrivers>(`/api/v1/sessions/${id}/drivers`),
   reportUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/sessions/${id}/report`,
+  stacItemUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac/items/${id}`,
+  stacCatalogUrl: () => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac`,
+  assessmentsCsvUrl: (waterBodyId: UUID) =>
+    `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/assessments.csv?water_body_id=${waterBodyId}`,
 };
