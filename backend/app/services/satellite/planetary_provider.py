@@ -178,11 +178,13 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
     science it checks is exactly the science production runs.
 
     The Scene Classification Layer (``SCL``) is read as well, so that
-    :func:`bandstack_from_cut` can mask cloud, cloud shadow and thin cirrus.
+    :func:`bandstack_from_cut` can mask cloud, cloud shadow and thin cirrus. It is
+    read first: a scene with no clear SCL pixel over the AOI raises
+    :class:`NoClearViewError` after one small read instead of seven.
     """
     dn: dict[str, np.ndarray] = {}
     grids: dict[str, Grid] = {}
-    for asset_key in (*BAND_KEYS.values(), SCL_KEY):
+    for asset_key in (SCL_KEY, *BAND_KEYS.values()):
         href = item.assets[asset_key].href
         with rasterio.open(href) as src:
             geom_in_band_crs = transform_geom("EPSG:4326", src.crs, geometry)
@@ -191,8 +193,21 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
             grids[asset_key] = Grid(
                 shape=dn[asset_key].shape, transform=src.window_transform(window), crs=src.crs
             )
+        if asset_key == SCL_KEY and not _has_clear_view(
+            dn[SCL_KEY], grids[SCL_KEY], geom_in_band_crs
+        ):
+            raise NoClearViewError(
+                f"scene {item.id}: the SCL shows no clear pixel over the AOI "
+                "(cloud, shadow, cirrus or no data)"
+            )
     props = {k: item.properties.get(k) for k in KEPT_PROPERTIES}
     return SceneCut(item_id=item.id, properties=props, geometry=geometry, dn=dn, grids=grids)
+
+
+def _has_clear_view(scl: np.ndarray, grid: Grid, geom: dict[str, Any]) -> bool:
+    """True when at least one SCL pixel inside the AOI is neither no-data nor cloudy. O(n)."""
+    inside = ~geometry_mask([geom], out_shape=grid.shape, transform=grid.transform)
+    return bool((inside & (scl != NODATA_DN) & ~np.isin(scl, _CLOUDY_SCL)).any())
 
 
 def boa_add_offset_dn(properties: dict[str, Any]) -> float:

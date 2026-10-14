@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, date, datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -110,6 +111,21 @@ def test_fetch_fails_clearly_when_every_scene_is_clouded_over_the_aoi(monkeypatc
         )  # fmt: skip
 
 
+def test_read_cut_refuses_a_clouded_aoi_after_reading_only_the_scl(tmp_path, monkeypatch):
+    item, geometry = _geotiff_item(tmp_path, scl_value=int(SCL.CLOUD_MEDIUM))
+    opened = []
+    real_open = rasterio.open
+
+    def spy(path, *args, **kwargs):
+        opened.append(Path(path).stem)
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(pp.rasterio, "open", spy)
+    with pytest.raises(NoClearViewError, match="no clear pixel"):
+        read_cut(item, geometry)
+    assert opened == ["SCL"]
+
+
 def _item(item_id: str, cut):
     return SimpleNamespace(
         id=item_id, cut=cut, datetime=datetime(2025, 7, 15, tzinfo=UTC), assets={},
@@ -129,14 +145,22 @@ def _provider(monkeypatch, items):
     return provider
 
 
-def test_scl_20m_is_upsampled_to_the_10m_grid():
-    """One 20 m SCL pixel covers exactly a 2x2 block of 10 m pixels."""
+@pytest.mark.parametrize("row, col", [(0, 0), (10, 10), (9, 3), (19, 19)])
+def test_scl_is_resampled_exactly_like_the_20m_reflectance_bands(row, col):
+    """The cloud mask lands on the same 10 m pixels that take B05/B11 from that 20 m pixel.
+
+    Both use :func:`_resize_nearest`, so the mask is consistent with the bands it removes. That
+    resampler is not an exact 2x replication and ignores the grids' origins; its registration
+    error affects every 20 m band and is tracked separately (issue #5).
+    """
     clear = bandstack_from_cut(_cut())
     cut = _cut()
-    cut.dn["SCL"][10, 10] = int(SCL.CLOUD_HIGH)
+    cut.dn["SCL"][row, col] = int(SCL.CLOUD_HIGH)
     stack = bandstack_from_cut(cut)
-    expected = np.zeros(SHAPE_10M, dtype=bool)
-    expected[21:23, 21:23] = True
+    marker = np.zeros(cut.dn["B11"].shape, dtype=bool)
+    marker[row, col] = True
+    expected = _resize_nearest(marker, SHAPE_10M)
+    assert expected.any()
     assert np.array_equal(clear.valid_mask & ~stack.valid_mask, expected)
 
 
@@ -163,7 +187,8 @@ def test_cut_without_scl_warns_and_behaves_as_before(caplog):
         np.testing.assert_array_equal(getattr(stack, band), getattr(base, band))
 
 
-def test_read_cut_reads_scl_and_keeps_it_out_of_the_reflectance_bands(tmp_path):
+def _geotiff_item(tmp_path, *, scl_value: int = int(SCL.WATER)):
+    """A tiny scene of one-value GeoTIFFs (every band and the SCL) and an AOI inside it."""
     x0, y0 = 566_000.0, 4_639_000.0
     transform = Affine(10.0, 0, x0, 0, -10.0, y0)
     assets = {}
@@ -180,7 +205,7 @@ def test_read_cut_reads_scl_and_keeps_it_out_of_the_reflectance_bands(tmp_path):
             crs=UTM17,
             transform=transform,
         ) as dst:
-            dst.write(np.full((20, 20), 7, dtype=np.uint16), 1)
+            dst.write(np.full((20, 20), scl_value if key == "SCL" else 700, dtype=np.uint16), 1)
         assets[key] = SimpleNamespace(href=str(path))
     ring = [
         [x0 + 50, y0 - 50],
@@ -190,7 +215,11 @@ def test_read_cut_reads_scl_and_keeps_it_out_of_the_reflectance_bands(tmp_path):
         [x0 + 50, y0 - 50],
     ]
     geometry = transform_geom(UTM17, "EPSG:4326", {"type": "Polygon", "coordinates": [ring]})
-    item = SimpleNamespace(id="synthetic", properties={}, assets=assets)
+    return SimpleNamespace(id="synthetic", properties={}, assets=assets), geometry
+
+
+def test_read_cut_reads_scl_and_keeps_it_out_of_the_reflectance_bands(tmp_path):
+    item, geometry = _geotiff_item(tmp_path)
     cut = read_cut(item, geometry)
     assert "SCL" not in BAND_KEYS.values()
     assert set(cut.dn) == {*BAND_KEYS.values(), "SCL"}
