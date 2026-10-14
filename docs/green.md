@@ -15,14 +15,14 @@ imagery and real Gemini calls. Medians with the 90 % interval from the Monte Car
 
 | | Before | After, fresh explanation | After, nothing changed since last look |
 |---|---|---|---|
-| Gemini calls | 12 | **5** | **0** |
-| Tokens | 63,057 | **12,212** (−81 %) | **0** |
-| Carbon | 0.80 g CO₂e (0.18–3.74) | **0.34 g** (0.08–1.48), −58 % | **0.016 g** (0.01–0.02), −98 % |
-| Water | 3.13 mL (0.84–11.95) | **1.30 mL** (0.35–4.82) | **0.025 mL** |
-| Energy | 2.94 Wh (0.74–12.42) | **1.22 Wh** (0.30–4.91) | **0.022 Wh** |
+| Gemini calls | 12 | **4** | **0** |
+| Tokens | 63,057 | **11,597** (−82 %) | **0** |
+| Carbon | 0.80 g CO₂e (0.18–3.74) | **0.28 g** (0.07–1.22), −65 % | **0.016 g** (0.01–0.02), −98 % |
+| Water | 3.13 mL (0.84–11.95) | **1.06 mL** (0.30–3.92) | **0.025 mL** |
+| Energy | 2.94 Wh (0.74–12.42) | **0.99 Wh** (0.26–4.03) | **0.022 Wh** |
 | Risk score | 0.2915, low | 0.2915, low | 0.2915, low |
 
-Before: assessment `db7d8943`. After, fresh: `c8bb4fbe`. After, repeat: `43da474a` (explanation
+Before: assessment `db7d8943`. After, fresh: `02744127`. After, repeat: `43da474a` (explanation
 reused from `73e3f47d`). The score is identical in every run: none of these changes touch the
 science (see [Guardrails](#guardrails)).
 
@@ -95,6 +95,7 @@ run and publishes it as a GitLab metrics report on every pipeline
 | **Deterministic-first Historian.** History, linear trends, a Mann-Kendall trend test and recalled notes are computed in code and handed to the Historian as one compact context, instead of being fetched by tool calls one metric at a time. | !12 | 12 → 5 calls, 63,057 → 13,054 tokens (−79 %); the Historian's input fell from 52,794 to 3,741 tokens. It also got *better*: before, it spent 8 calls and still fell back to "no briefing"; after, it returns a briefing with a significance-tested trend. |
 | **Reuse the explanation when nothing changed.** The score is deterministic; only its narrative costs model calls. A SHA-256 key over everything the narrative is written from (scene, score and contributors, index statistics, field evidence, science version) lets an identical re-assessment reuse the earlier explanation with no call. Only genuine model explanations are reused, never fallbacks or runs where an agent failed. | !14 | 6 calls, 0.428 g → **0 calls, 0.016 g** (−96 %) on an identical re-run. The page says so and links to the source assessment. |
 | **Compact prompts.** Every agent sent its system instruction pretty-printed, on every turn. | !16 | Fixed prompts 6,859 → 4,868 tokens (−29 %, Gemini `count_tokens`); a real assessment 13,662 → 12,212 tokens (−11 %). |
+| **Plan once per situation.** The Coordinator's playbook depends only on whether the lake has history and whether field evidence was submitted, so it now receives exactly that, and an identical request is answered from a response cache (SHA-256 of model, prompt, input and schema; 7-day TTL). The other agents read earlier model output or a growing history, so their requests never repeat and are not cached. | !19 | 5 → 4 calls, 0.337 g → 0.282 g per fresh assessment (−16 %): `c8bb4fbe` → `02744127`. |
 | **No agents on land.** When the area is mostly land, the water-quality indices mean little, so the multi-agent layer is skipped and one short narrative call explains the result. | (existing) | 1 call instead of the agent chain for non-water areas. |
 | **Right-sized models.** Coordinator and Analyst on `gemini-2.5-flash`; Scout, Historian, Reporter and Field Liaison on `gemini-3.5-flash-lite`. | !9 | Not measured separately: the receipt charges every call the same, since per-model energy is not disclosed. |
 
@@ -139,15 +140,17 @@ Per job: backend 130–156 s → 57–64 s, Earth Truth 95–109 s → 27 s, e2e
   one shrinks more than 5 % below it without the cap being lowered, so a saving cannot be quietly
   spent later. Raising a cap is a reviewed decision.
 - **Degraded output is never reused.** Explanation reuse ignores the offline narrator, failed
-  sessions, agent runs with any error, and fallback narratives.
+  sessions, agent runs with any error (a Historian that falls back to its stock text is recorded
+  as one), and fallback narratives. The response cache stores only schema-valid Coordinator plans.
 
 ## Limits
 
 - Gemini's energy per call is not disclosed; we use Google's own published median prompt, widened.
   The interval is wide because of that, and it is the dominant term.
 - The per-call model does not scale with tokens, so token reductions are reported as tokens only.
-- Repeated identical runs vary: the same inputs took 5–6 calls and 12,000–20,000 tokens across runs
-  (the Historian may choose to write a note). The before/after pairs above were run back to back.
+- Repeated identical runs vary: the same inputs took 4–7 calls and 10,000–21,000 tokens across runs
+  (the Historian may write a note, and Gemini outages trigger failover to other models). The
+  before/after pairs above were run back to back.
 - Receipts assume deployment in us-west1. The measurements above came from the local Docker stack;
   the compute term they affect is under 1 % of the total.
 - Eco CI estimates energy from CPU utilisation, not a power meter, and measures job scripts, not

@@ -241,6 +241,9 @@ def run_historian(
         briefing = result.parsed
     else:
         briefing = _fallback_briefing(len(user_payload["context"]["history"]))
+        # A degraded run: recorded as such so its explanation is never offered for reuse
+        # (app.services.explanation_cache only reuses assessments whose agents all succeeded).
+        builder.fail("no structured briefing; fallback text used")
 
     # Surface grounding citations and code-execution output into the
     # builder's outputs so the trace UI can render them next to the

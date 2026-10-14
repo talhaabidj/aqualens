@@ -515,7 +515,7 @@ CI runs every gate plus the WeasyPrint smoke test on each PR.
 Every assessment stores a measured carbon, water and energy receipt (ISO/IEC 21031 SCI, with a 90 %
 interval), shown on the session page and aggregated on `/verified`; every CI pipeline reports its
 own energy through Eco CI. Measured on the same lake and window, a fresh assessment went from
-0.80 g to 0.34 g CO₂e (12 to 5 Gemini calls), an unchanged re-assessment costs 0.016 g (no model
+0.80 g to 0.28 g CO₂e (12 to 4 Gemini calls), an unchanged re-assessment costs 0.016 g (no model
 call), and a main pipeline from 0.284 g to 0.100 g. Method, coefficients, every change and its
 evidence: [`docs/green.md`](docs/green.md).
 
