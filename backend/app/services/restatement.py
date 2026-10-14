@@ -38,7 +38,7 @@ from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
 from app.science import version as science_version
 from app.science.scene import SceneCut
-from app.services import pipeline
+from app.services import pipeline, watchlist
 from app.services.indices import compute_all
 from app.services.reasoning import deterministic_bundle
 from app.services.risk_model import RiskScore, score_risk
@@ -134,6 +134,7 @@ def restate_session(
             )
         )
         db.commit()
+        watchlist.notify_restatement(db, sess, old_level, new.level.value)
     return outcome
 
 

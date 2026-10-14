@@ -10,6 +10,7 @@ from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
 from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import IndexName, SpectralIndex
+from app.models.watch import WatchSubscription
 from app.models.water_body import WaterBody
 
 __all__ = [
@@ -30,5 +31,6 @@ __all__ = [
     "SessionStatus",
     "SpectralIndex",
     "Urgency",
+    "WatchSubscription",
     "WaterBody",
 ]

@@ -18,6 +18,7 @@ import {
 import { FadeIn } from "@/components/motion/fade-in";
 import { SessionCard } from "@/components/session/session-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { WatchButton } from "@/components/water-body/watch-button";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { api } from "@/lib/api-client";
 import type { IndexName, SpectralIndex } from "@/lib/api-types";
@@ -101,7 +102,10 @@ export default function WaterBodyDetail() {
               {formatArea(wb.area_km2)} · added {formatDate(wb.created_at)}
             </p>
           </div>
-          <WaterBodyActions waterBody={wb} />
+          <div className="flex flex-wrap items-center gap-2">
+            <WatchButton waterBodyId={wb.id} />
+            <WaterBodyActions waterBody={wb} />
+          </div>
         </div>
       </FadeIn>
 

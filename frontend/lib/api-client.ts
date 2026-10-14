@@ -16,6 +16,7 @@ import type {
   RiskAssessment,
   UUID,
   VerifiedReport,
+  WatchConfig,
   WaterBody,
   WaterBodyCreate,
   WaterBodyUpdate,
@@ -133,6 +134,14 @@ export const api = {
     ),
   getDrivers: (id: UUID) => request<SessionDrivers>(`/api/v1/sessions/${id}/drivers`),
   reportUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/sessions/${id}/report`,
+  getWatchConfig: () => request<WatchConfig>("/api/v1/watch/config"),
+  watchWaterBody: (id: UUID, subscription: PushSubscriptionJSON) =>
+    request<{ watching: boolean }>(`/api/v1/water-bodies/${id}/watch`, {
+      method: "POST",
+      json: subscription,
+    }),
+  unwatchWaterBody: (id: UUID, endpoint: string) =>
+    request<void>(`/api/v1/water-bodies/${id}/unwatch`, { method: "POST", json: { endpoint } }),
   stacItemUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac/items/${id}`,
   stacCatalogUrl: () => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac`,
   assessmentsCsvUrl: (waterBodyId: UUID) =>

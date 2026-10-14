@@ -9,7 +9,7 @@ key exists anywhere, and only this project's `main` branch can deploy.
 |---|---|
 | Cloud Run (API + web, scale to zero, max 2 instances) | 180,000 vCPU-s, 360,000 GiB-s, 2 M requests per month |
 | Artifact Registry (5 newest images kept) | 0.5 GB storage |
-| Secret Manager (2 secrets) | 6 active secret versions, 10,000 accesses per month |
+| Secret Manager (3 secrets: database URL, Gemini key, Web Push signing key) | 6 active secret versions, 10,000 accesses per month |
 | Database | provider's free plan (e.g. Neon) |
 
 A budget alert at 5 USD (10 / 50 / 100 %) warns long before any real cost.
@@ -24,7 +24,8 @@ A budget alert at 5 USD (10 / 50 / 100 %) warns long before any real cost.
    git clone https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens.git
    PROJECT_ID=<project> BILLING_ACCOUNT=<id> aqualens/deploy/gcp/bootstrap.sh
    ```
-   It is idempotent. At the end it prints five non-secret values and two commands.
+   It is idempotent. It also generates the Web Push signing key for watch alerts directly inside
+   Secret Manager (nobody sees it). At the end it prints five non-secret values and two commands.
 4. **Secrets:** run the two printed `gcloud secrets versions add` commands and paste the database
    URL (`postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require`) and the Gemini API key when
    asked. Nothing is echoed or stored in shell history.

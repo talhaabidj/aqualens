@@ -12,6 +12,7 @@ export const queryKeys = {
   fieldBrief: (id: UUID) => ["sessions", id, "field-brief"] as const,
   drivers: (id: UUID) => ["sessions", id, "drivers"] as const,
   verified: ["verified"] as const,
+  watchConfig: ["watch", "config"] as const,
   // ~10 m rounding: nearby re-taps share one cached answer (the source data is static).
   waterSnap: (lng: number, lat: number) =>
     ["surface-water", "snap", lng.toFixed(4), lat.toFixed(4)] as const,
