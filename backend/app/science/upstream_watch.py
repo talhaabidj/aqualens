@@ -269,9 +269,13 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network
     (args.report_dir / "report.json").write_text(json.dumps(report, indent=2, default=_np) + "\n")
     (args.report_dir / "issue.md").write_text(issue_body(report))
     print(issue_body(report))
-    if not report["healthy"] and args.file_issue:
+    if report["healthy"]:
+        return 0
+    if args.file_issue:
+        # The evidence issue is the signal; a failed job on top of it would repeat it every day.
         print("evidence issue:", file_issue(report))
-    return 0 if report["healthy"] else 1
+        return 0
+    return 1  # unhealthy and nobody was told
 
 
 def _np(o: Any) -> Any:

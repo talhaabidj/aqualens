@@ -42,13 +42,13 @@ class EarthTruthSummary(BaseModel):
     known_violations: list[str]
     resolved_known_violations: list[str]
     sites_with_regressions: int
-    status: Literal["pass", "known", "fail"]
+    status: Literal["pass", "known", "moved", "fail"]
     exit_code: int
     passed: bool
 
 
 class EarthTruthRun(BaseModel):
-    status: Literal["pass", "known", "fail"]
+    status: Literal["pass", "known", "moved", "fail"]
     checked_at: str
     runtime_ms: float
     summary: EarthTruthSummary
