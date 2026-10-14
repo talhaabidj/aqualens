@@ -433,6 +433,7 @@ export type VerifiedReport = {
   earth_truth: EarthTruthRun;
   restatements: { total: number; latest: Restatement[] };
   footprint: FootprintDigest | null;
+  lab_truth: LabTruth | null;
   sources: { name: string; role: string; licence: string; url: string }[];
 };
 
@@ -507,4 +508,25 @@ export type SamplingPlan = {
     history: number;
     note: string;
   };
+
+/** NOAA lab truth on /verified: AquaLens vs water samples analysed in a lab (app.science.noaa). */
+export type LabTruthBlock = {
+  n: number;
+  spearman_rho: number | null;
+  ci95: [number, number] | null;
+  chla_estimate: {
+    median_abs_error_ug_l: number;
+    median_bias_ug_l: number;
+    who_band_agreement: number;
+  } | null;
+  microcystin_at_or_above_epa: number;
+  of_those_flagged_medium_or_high: number;
+};
+
+export type LabTruth = {
+  overall: LabTruthBlock;
+  by_era: Record<string, LabTruthBlock>;
+  epa_microcystin_ug_l: number;
+  first_sample: string;
+  last_sample: string;
 };
