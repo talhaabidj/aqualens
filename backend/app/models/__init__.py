@@ -3,6 +3,7 @@
 from app.models.agent_memory import AgentMemory, MemoryKind
 from app.models.agent_trace import TRACE_SCHEMA_VERSION, AgentTrace
 from app.models.evidence import FieldEvidence
+from app.models.footprint import AssessmentFootprint
 from app.models.report import Report
 from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
@@ -15,6 +16,7 @@ __all__ = [
     "AOIType",
     "AgentMemory",
     "AgentTrace",
+    "AssessmentFootprint",
     "FieldEvidence",
     "IndexName",
     "MemoryKind",

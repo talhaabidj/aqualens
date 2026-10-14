@@ -923,7 +923,9 @@ def _json_candidates(text: str) -> list[str]:
 
 
 def _accumulate_token_usage(builder: AgentTraceBuilder, response: Any) -> None:
-    """Best-effort token tally — the SDK shape varies across releases."""
+    """Best-effort token tally — the SDK shape varies across releases. Also counts the call,
+    which the per-assessment footprint receipt needs (energy is estimated per call)."""
+    builder.record.llm_calls += 1
     usage = getattr(response, "usage_metadata", None)
     if usage is None:
         return

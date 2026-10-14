@@ -13,6 +13,7 @@ from app.core.database import get_session
 from app.core.tasks import InProcessJobRunner
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
+from app.models.footprint import AssessmentFootprint
 from app.models.report import Report
 from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment
@@ -22,6 +23,7 @@ from app.models.water_body import WaterBody
 from app.schemas.agent_trace import AgentTraceRead
 from app.schemas.evidence import EvidenceRead
 from app.schemas.field_brief import FieldBrief
+from app.schemas.footprint import FootprintRead
 from app.schemas.indices import SpectralIndexRead
 from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
@@ -285,6 +287,14 @@ def _build_detail(
                 .order_by(Restatement.created_at.desc())
             ).all()
         ],
+        footprint=_footprint(db, sess),
         created_at=sess.created_at,
         updated_at=sess.updated_at,
     )
+
+
+def _footprint(db: Session, sess: MonitoringSession) -> FootprintRead | None:
+    row = db.exec(
+        select(AssessmentFootprint).where(AssessmentFootprint.session_id == sess.id)
+    ).first()
+    return FootprintRead.model_validate(row.receipt) if row else None

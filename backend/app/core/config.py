@@ -139,6 +139,13 @@ class Settings(BaseSettings):
     # back to the single-call ``services/reasoning.py`` path. CI/test jobs
     # may run either mode depending on the suite (unit/API/e2e).
     aqualens_agentic_mode: bool = Field(default=True)
+    aqualens_grid_region: str = Field(
+        default="us-west1",
+        description=(
+            "Cloud region whose location-based grid intensity is used for the per-assessment "
+            "footprint receipt (app.green.coefficients.GRID_G_PER_KWH)."
+        ),
+    )
     aqualens_agent_step_delay_ms: int = Field(
         default=0,
         ge=0,
