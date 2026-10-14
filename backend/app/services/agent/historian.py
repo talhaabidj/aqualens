@@ -1,21 +1,19 @@
 """Historian agent — context briefing for the Analyst.
 
-Combines four flavours of Gemini capability in a single tool loop:
+Deterministic first: the session history, per-index linear trends with a Mann-Kendall
+significance test, and recent persistent notes are computed exactly in code
+(:func:`history_tools.historian_context`) and handed to Gemini in one compact block. The model
+then does what needs judgement:
 
-- **Function calling** over our DB tools (history, memory recall, memory
-  write) and the local trend math.
-- **Google Search grounding** for live regional water-quality news with
-  real citations.
-- **URL Context** to ingest the full article body of the top result so
-  the Historian can quote specifics, not just headlines.
-- **Code execution** so Gemini can run a Mann-Kendall trend
-  significance test in its Python sandbox when our simple linear
-  slope is non-zero.
+- **Function calling** for semantic memory recall and for writing a persistent note.
+- **Google Search grounding** for live regional water-quality news with real citations.
+- **URL Context** to read the top article when it is specifically about this water body.
 
-The agent also writes one or two short notes back into
-``agent_memory`` so future Historian runs for the same water body
-already know what we learned today. That's the persistent-memory
-half of the product's over-time continuity model.
+Precomputing replaced up to eight tool round trips, each of which re-sent the whole
+conversation (measured: 52.8k input tokens per run before, see the footprint receipt).
+
+The agent also writes one short note back into ``agent_memory`` so future Historian runs for
+the same water body already know what we learned today.
 """
 
 from __future__ import annotations
@@ -29,9 +27,8 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from app.core.logging import get_logger
-from app.models import MemoryKind, WaterBody
+from app.models import WaterBody
 from app.services.agent.gemini_runtime import (
-    NATIVE_TOOL_CODE_EXECUTION,
     NATIVE_TOOL_GOOGLE_SEARCH,
     NATIVE_TOOL_URL_CONTEXT,
     ToolSpec,
@@ -44,7 +41,9 @@ from app.services.agent.trace import AgentTraceBuilder
 LOGGER = get_logger(__name__)
 
 HISTORIAN_NAME = "historian"
-HISTORIAN_MAX_TURNS = 8
+# Context is precomputed, so the loop only needs: optional semantic recall or search, an
+# optional note, and the answer.
+HISTORIAN_MAX_TURNS = 4
 
 
 # ----------------------------------------------------------------------
@@ -110,29 +109,6 @@ def _serialise_system() -> str:
 
 
 def _tool_specs(*, db: Session, water_body_id: UUID, source_session_id: UUID) -> list[ToolSpec]:
-    def t_get_history(**kw: Any) -> dict[str, Any]:
-        return history_tools.get_session_history(
-            db=db,
-            water_body_id=water_body_id,
-            limit=int(kw.get("limit", 20)),
-        )
-
-    def t_compute_trend(**kw: Any) -> dict[str, Any]:
-        return history_tools.compute_trend(
-            metric=str(kw.get("metric", "NDCI")),
-            sessions=kw.get("sessions") or [],
-        )
-
-    def t_recall(**kw: Any) -> dict[str, Any]:
-        kinds_raw = kw.get("kinds") or []
-        kinds = [MemoryKind(k) for k in kinds_raw] if kinds_raw else None
-        return memory_tools.recall_persistent_notes(
-            db=db,
-            water_body_id=water_body_id,
-            kinds=kinds,
-            limit=int(kw.get("limit", 10)),
-        )
-
     def t_semantic(**kw: Any) -> dict[str, Any]:
         return memory_tools.semantic_recall_notes(
             db=db,
@@ -153,72 +129,6 @@ def _tool_specs(*, db: Session, water_body_id: UUID, source_session_id: UUID) ->
         )
 
     return [
-        ToolSpec(
-            name="get_session_history",
-            description=(
-                "Return prior completed sessions for the current water body, newest first, "
-                "joined with their risk row and aggregated indices. Use this once at the "
-                "start of the run."
-            ),
-            parameters={
-                "type": "object",
-                "properties": {
-                    "limit": {
-                        "type": "integer",
-                        "description": "Max prior sessions to return (default 20).",
-                    }
-                },
-            },
-            handler=t_get_history,
-        ),
-        ToolSpec(
-            name="compute_trend",
-            description=(
-                "Linear regression slope per day for ``metric`` across the given list of "
-                "prior sessions. ``metric`` is one of NDWI, MNDWI, NDTI, NDCI, NDVI, WRI, "
-                "or 'risk_score'."
-            ),
-            parameters={
-                "type": "object",
-                "properties": {
-                    "metric": {"type": "string"},
-                    "sessions": {
-                        "type": "array",
-                        "description": "Pass the 'sessions' field from get_session_history.",
-                        "items": {"type": "object"},
-                    },
-                },
-                "required": ["metric", "sessions"],
-            },
-            handler=t_compute_trend,
-        ),
-        ToolSpec(
-            name="recall_persistent_notes",
-            description=(
-                "Return prior Historian notes for this water body. Use to surface "
-                "observations the Analyst would benefit from but cannot derive from this "
-                "session's indices alone."
-            ),
-            parameters={
-                "type": "object",
-                "properties": {
-                    "kinds": {
-                        "type": "array",
-                        "items": {
-                            "type": "string",
-                            "enum": [
-                                "observation",
-                                "escalation",
-                                "false_alarm",
-                                "evidence_pattern",
-                            ],
-                        },
-                    },
-                    "limit": {"type": "integer"},
-                },
-            },
-            handler=t_recall,
-        ),
         ToolSpec(
             name="semantic_recall_notes",
             description=(
@@ -303,6 +213,13 @@ def run_historian(
         "place_hint": place_hint,
     }
 
+    # Deterministic first: history, trends (with Mann-Kendall significance) and recalled notes
+    # are computed exactly in code instead of through model round trips.
+    user_payload["context"] = history_tools.historian_context(
+        db=db,
+        water_body_id=water_body.id,
+        metrics=sorted({str(i.get("name")) for i in current_indices if i.get("name")}),
+    )
     specs = _tool_specs(
         db=db,
         water_body_id=water_body.id,
@@ -317,17 +234,13 @@ def run_historian(
         response_schema=HistorianBriefing,
         max_turns=max_turns,
         temperature=0.25,
-        gemini_native_tools=[
-            NATIVE_TOOL_GOOGLE_SEARCH,
-            NATIVE_TOOL_URL_CONTEXT,
-            NATIVE_TOOL_CODE_EXECUTION,
-        ],
+        gemini_native_tools=[NATIVE_TOOL_GOOGLE_SEARCH, NATIVE_TOOL_URL_CONTEXT],
     )
 
     if isinstance(result.parsed, HistorianBriefing):
         briefing = result.parsed
     else:
-        briefing = _fallback_briefing(builder)
+        briefing = _fallback_briefing(len(user_payload["context"]["history"]))
 
     # Surface grounding citations and code-execution output into the
     # builder's outputs so the trace UI can render them next to the
@@ -338,19 +251,10 @@ def run_historian(
     return briefing
 
 
-def _fallback_briefing(builder: AgentTraceBuilder) -> HistorianBriefing:
+def _fallback_briefing(prior_sessions: int) -> HistorianBriefing:
     """Salvage a briefing when the Historian failed to emit schema-valid JSON."""
-    last_history = next(
-        (
-            call.result
-            for call in reversed(builder.record.tool_calls)
-            if call.name == "get_session_history" and isinstance(call.result, dict)
-        ),
-        None,
-    )
-    n = (last_history or {}).get("count", 0)
     text = (
-        f"Historian fallback: {n} prior session(s) found for this water body, "
+        f"Historian fallback: {prior_sessions} prior session(s) found for this water body, "
         "no structured briefing was produced. Analyst should rely on the "
         "current-session indices alone."
     )

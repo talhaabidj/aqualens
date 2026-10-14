@@ -224,11 +224,6 @@ def test_historian_pulls_history_writes_note_returns_briefing(
 
     fake_gemini.extend(
         [
-            _response([_candidate([_fc_part("get_session_history", {"limit": 20})])]),
-            _response(
-                [_candidate([_fc_part("compute_trend", {"metric": "NDCI", "sessions": []})])]
-            ),
-            _response([_candidate([_fc_part("recall_persistent_notes", {"limit": 10})])]),
             _response(
                 [
                     _candidate(
@@ -293,12 +288,9 @@ def test_historian_pulls_history_writes_note_returns_briefing(
 
     compiled = rec.compile()["agent_runs"][0]
     tool_names = [tc["name"] for tc in compiled["tool_calls"]]
-    assert tool_names == [
-        "get_session_history",
-        "compute_trend",
-        "recall_persistent_notes",
-        "write_persistent_note",
-    ]
+    # History, trends and notes are precomputed in code; the model only writes the note.
+    assert tool_names == ["write_persistent_note"]
+    assert compiled["llm_calls"] == 2
     # Grounding extras surfaced into the agent outputs for the trace UI.
     extras = compiled["outputs"]["extras"]
     assert extras["citations"][0]["uri"] == "https://example.test/news/como-bloom"
@@ -334,3 +326,27 @@ def test_historian_falls_back_when_model_emits_garbage(db_session: Session, fake
 
     assert briefing.trend is None
     assert "fallback" in briefing.briefing_text.lower()
+
+
+# ----------------------------------------------------------------------
+# Deterministic context
+# ----------------------------------------------------------------------
+
+
+def test_historian_context_is_precomputed_and_compact(db_session: Session) -> None:
+    from app.services.agent.tools.history_tools import historian_context
+
+    wb, _ = _seed(db_session)
+    ctx = historian_context(db=db_session, water_body_id=wb.id, metrics=["NDCI"])
+    assert [h["date"] for h in ctx["history"]] == ["2026-04-01", "2026-04-08", "2026-04-15"]
+    assert set(ctx) == {"history", "trends", "recalled_notes"}
+
+
+def test_mann_kendall_matches_hand_checked_cases() -> None:
+    from app.services.agent.tools.history_tools import mann_kendall
+
+    rising = mann_kendall([0.10, 0.12, 0.15, 0.17, 0.21, 0.24, 0.30])
+    assert rising["s"] == 21 and rising["p"] < 0.01  # every pair increases: S = n(n-1)/2
+    flat = mann_kendall([0.2, 0.1, 0.2, 0.1, 0.2, 0.1])
+    assert flat["p"] > 0.5
+    assert mann_kendall([0.1, 0.2, 0.3]) is None  # too few points for the approximation

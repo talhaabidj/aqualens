@@ -995,8 +995,13 @@ def _extras_from_response(response: Any) -> dict[str, Any]:
 
 
 def to_json(value: Any) -> str:
-    """JSON-encode a value with a stable shape for prompt embedding."""
-    return json.dumps(value, indent=2, ensure_ascii=False, sort_keys=False, default=str)
+    """JSON-encode a value with a stable shape for prompt embedding.
+
+    Compact separators: indentation is whitespace the model pays for on every turn and gains
+    nothing from."""
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=False, default=str, separators=(",", ":")
+    )
 
 
 __all__ = [
