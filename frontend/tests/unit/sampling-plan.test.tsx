@@ -9,6 +9,7 @@ const PLAN: SamplingPlan = {
     {
       water_body_id: "a",
       water_body: "Lake Erie, western basin",
+      drinking_water_source: false,
       session_id: "s1",
       score: 50,
       level: "medium",
@@ -23,6 +24,7 @@ const PLAN: SamplingPlan = {
     {
       water_body_id: "b",
       water_body: "Rawal Lake",
+      drinking_water_source: true,
       session_id: "s2",
       score: 31,
       level: "low",
@@ -35,7 +37,13 @@ const PLAN: SamplingPlan = {
     },
   ],
   water_bodies_considered: 7,
-  assumptions: { sigma_default_points: 8, drift_points_per_day: 0.5, history: 5, note: "modelled" },
+  assumptions: {
+    sigma_default_points: 8,
+    drift_points_per_day: 0.5,
+    history: 5,
+    drinking_water_weight: 2,
+    note: "modelled",
+  },
 };
 
 describe("SamplingPlanView", () => {
@@ -43,7 +51,9 @@ describe("SamplingPlanView", () => {
     render(<SamplingPlanView plan={PLAN} />);
     const items = screen.getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("1Lake Erie, western basin");
-    expect(items[0]).toHaveTextContent("44 % chance of another band");
+    expect(items[0]).toHaveTextContent(/44 %\s*chance of another band/);
+    expect(items[0]).not.toHaveTextContent("Drinking water");
+    expect(items[1]).toHaveTextContent("Drinking water");
     expect(items[1]).toHaveTextContent("seen by satellite today");
     expect(screen.getByRole("link", { name: /Rawal Lake/ })).toHaveAttribute(
       "href",
@@ -54,7 +64,7 @@ describe("SamplingPlanView", () => {
   it("states that uncertainty is modelled and how", () => {
     render(<SamplingPlanView plan={PLAN} />);
     expect(screen.getByText(/Uncertainty is modelled, not measured/)).toHaveTextContent(
-      "0.5 points per day since the last satellite look. 7 water bodies considered.",
+      "0.5 points per day since the last satellite look. Drinking-water sources carry weight 2. 7 water bodies considered.",
     );
   });
 

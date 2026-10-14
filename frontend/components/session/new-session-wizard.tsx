@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { useCreateSession } from "@/hooks/use-sessions";
 import type { GeoJSONPolygon } from "@/lib/api-types";
@@ -62,6 +63,7 @@ export function NewSessionWizard({
   const [startDate, setStartDate] = useState(daysAgo(30));
   const [endDate, setEndDate] = useState(today());
   const [cloud, setCloud] = useState(30);
+  const [drinkingWater, setDrinkingWater] = useState(false);
   const createSession = useCreateSession();
 
   // Mirror the polygon centroid into the coordinate field (unless the
@@ -114,6 +116,7 @@ export function NewSessionWizard({
           name: name.trim(),
           geometry: polygon,
           source: polygonSource,
+          drinking_water_source: drinkingWater,
         },
         start_date: startDate,
         end_date: endDate,
@@ -127,7 +130,7 @@ export function NewSessionWizard({
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col lg:h-full">
       <header className="border-b border-border px-5 py-4">
         <div className="flex items-center justify-between">
           <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
@@ -154,7 +157,7 @@ export function NewSessionWizard({
         </ol>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-5 py-5">
+      <div className="px-5 py-5 lg:flex-1 lg:overflow-y-auto">
         {step === 1 ? (
           <div className="space-y-5">
             <div className="space-y-2">
@@ -176,6 +179,19 @@ export function NewSessionWizard({
                   setNameEdited(true);
                 }}
               />
+              <div className="flex items-start justify-between gap-3 pt-1">
+                <Label htmlFor="drinking-water" className="font-normal leading-snug">
+                  Supplies drinking water
+                  <span className="block text-2xs text-muted-foreground">
+                    Ranked first for lab sampling; its alerts stay on screen.
+                  </span>
+                </Label>
+                <Switch
+                  id="drinking-water"
+                  checked={drinkingWater}
+                  onCheckedChange={setDrinkingWater}
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="coords">Coordinates</Label>
@@ -280,7 +296,7 @@ export function NewSessionWizard({
         ) : null}
       </div>
 
-      <footer className="space-y-3 border-t border-border px-5 py-4">
+      <footer className="sticky bottom-16 z-20 space-y-3 border-t border-border bg-surface-1/95 px-5 py-4 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
         {step < 3 ? (
           <div className="flex items-center justify-between gap-3">
             <Button

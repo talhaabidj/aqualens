@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlmodel import Session, select
 
 from app.core.config import get_settings
@@ -57,6 +57,7 @@ def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
         centroid=centroid_geojson(geometry),
         area_km2=area_km2(geometry),
         source=payload.new_water_body.source,
+        drinking_water_source=payload.new_water_body.drinking_water_source,
     )
     db.add(wb)
     db.commit()
@@ -158,6 +159,25 @@ def list_sessions(
             )
         )
     return items
+
+
+@router.delete(
+    "/{session_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    response_class=Response,
+)
+def delete_failed_session(session_id: UUID, db: Session = Depends(get_session)) -> Response:
+    """Remove a failed run. Completed assessments are a record (they can be restated and cited)
+    and are never deleted one by one; delete the water body to remove its history."""
+    sess = db.get(MonitoringSession, session_id)
+    if sess is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if sess.status != SessionStatus.FAILED:
+        raise HTTPException(status_code=409, detail="Only failed runs can be removed.")
+    db.delete(sess)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{session_id}", response_model=SessionDetailRead)

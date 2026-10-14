@@ -11,6 +11,7 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       tag: data.tag,
       icon: "/icon.svg",
+      requireInteraction: Boolean(data.requireInteraction),
       data: { url: data.url || "/" },
     }),
   );

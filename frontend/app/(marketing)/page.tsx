@@ -1,32 +1,31 @@
 import type { Metadata } from "next";
 
-import { AgentConstellation } from "@/components/marketing/agent-constellation";
 import { CitationsMarquee } from "@/components/marketing/citations";
 import { CTA } from "@/components/marketing/cta";
 import { Hero } from "@/components/marketing/hero";
 import { IndicesShowcase } from "@/components/marketing/indices-showcase";
+import { SelfCheck } from "@/components/marketing/self-check";
+import { WhoItsFor } from "@/components/marketing/who-its-for";
 import { Workflow } from "@/components/marketing/workflow";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "AquaLens — autonomous freshwater monitoring",
+  title: "AquaLens — know which water to sample first",
   description:
-    "Pick an area on the map. AquaLens fetches Sentinel-2, computes water-quality indices, fuses field evidence, and writes an advisory risk brief — wrapped by a five-agent Gemini workflow.",
+    "Satellite screening for drinking-water utilities and reservoir managers: every lake and reservoir from Sentinel-2, ranked by where a lab sample would change the answer, with science that checks itself against real scenes and NOAA lab samples.",
   path: "/",
 });
 
 export default function Landing() {
-  // Hero pitches the product, IndicesShowcase explains *what* is
-  // measured, Workflow shows *how* the two pipelines run, and
-  // AgentConstellation drills into the agent layer. FeatureGrid was
-  // dropped — it duplicated the same material as Workflow / agent
-  // surface but in shallower form.
+  // Who it is for and why first, then the proof that the science stays right, then how it works.
+  // The agent layer is described on /methodology.
   return (
     <>
       <Hero />
-      <IndicesShowcase />
+      <WhoItsFor />
+      <SelfCheck />
       <Workflow />
-      <AgentConstellation />
+      <IndicesShowcase />
       <CitationsMarquee />
       <CTA />
     </>

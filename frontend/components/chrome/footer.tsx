@@ -38,7 +38,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border bg-surface-1">
       <div className="container py-12">
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_3fr]">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_3fr]">
           <div className="space-y-3">
             <Logo />
             <p className="max-w-sm text-sm text-muted-foreground">

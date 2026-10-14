@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 
@@ -120,3 +120,44 @@ def test_bulk_delete_is_all_or_nothing_when_any_id_is_missing(client: TestClient
     # The existing row must remain because the operation is transactional.
     still_there = client.get(f"/api/v1/water-bodies/{wb_id}")
     assert still_there.status_code == 200
+
+
+def test_drinking_water_source_flag_round_trips(client: TestClient, sample_polygon):
+    created = client.post(
+        "/api/v1/water-bodies", json={"name": "Reservoir", "geometry": sample_polygon}
+    ).json()
+    assert created["drinking_water_source"] is False
+    wb_id = created["id"]
+    flagged = client.patch(
+        f"/api/v1/water-bodies/{wb_id}", json={"drinking_water_source": True}
+    ).json()
+    assert flagged["drinking_water_source"] is True
+    renamed = client.patch(f"/api/v1/water-bodies/{wb_id}", json={"name": "Intake"}).json()
+    assert renamed["drinking_water_source"] is True  # a partial update leaves the flag alone
+
+
+def test_only_failed_runs_can_be_removed(client: TestClient, sample_polygon):
+    from sqlmodel import Session
+
+    from app.core.database import get_engine
+    from app.models.session import MonitoringSession, SessionStatus
+
+    created = client.post(
+        "/api/v1/sessions",
+        json={"new_water_body": {"name": "Delete Lake", "geometry": sample_polygon}},
+    ).json()
+    session_id = created["id"]
+    for _ in range(20):
+        if client.get(f"/api/v1/sessions/{session_id}").json()["status"] == "complete":
+            break
+        time.sleep(0.1)
+    assert client.delete(f"/api/v1/sessions/{session_id}").status_code == 409  # a record stays
+
+    with Session(get_engine()) as db:
+        sess = db.get(MonitoringSession, UUID(session_id))
+        sess.status = SessionStatus.FAILED
+        db.add(sess)
+        db.commit()
+    assert client.delete(f"/api/v1/sessions/{session_id}").status_code == 204
+    assert client.get(f"/api/v1/sessions/{session_id}").status_code == 404
+    assert client.delete(f"/api/v1/sessions/{uuid4()}").status_code == 404

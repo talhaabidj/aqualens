@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { FadeIn } from "@/components/motion/fade-in";
 import { Button } from "@/components/ui/button";
+import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -160,7 +161,7 @@ export default function WaterBodiesPage() {
         </header>
       </FadeIn>
 
-      <section className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading ? (
           Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-72 w-full rounded-xl" />
@@ -209,6 +210,7 @@ export default function WaterBodiesPage() {
                           <p className="text-xs text-muted-foreground">
                             {formatArea(wb.area_km2)} · added {formatDateTime(wb.created_at)}
                           </p>
+                          {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
                         </CardContent>
                       </button>
                     </>
@@ -227,6 +229,7 @@ export default function WaterBodiesPage() {
                           <p className="text-xs text-muted-foreground">
                             {formatArea(wb.area_km2)} · added {formatDateTime(wb.created_at)}
                           </p>
+                          {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
                         </CardContent>
                       </Link>
                       <div className="absolute right-3 bottom-3 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

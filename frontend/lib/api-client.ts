@@ -108,6 +108,8 @@ export const api = {
     return request<MonitoringSessionListItem[]>(`/api/v1/sessions${qs ? `?${qs}` : ""}`);
   },
   getSession: (id: UUID) => request<MonitoringSessionDetail>(`/api/v1/sessions/${id}`),
+  /** Failed runs only; the API refuses to delete a completed assessment. */
+  deleteFailedSession: (id: UUID) => request<void>(`/api/v1/sessions/${id}`, { method: "DELETE" }),
   getIndices: (id: UUID) => request<SpectralIndex[]>(`/api/v1/sessions/${id}/indices`),
   getRisk: (id: UUID) => request<RiskAssessment | null>(`/api/v1/sessions/${id}/risk`),
   getAgentTrace: (id: UUID) =>

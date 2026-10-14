@@ -223,8 +223,10 @@ export default function MonitorPage() {
   );
 
   return (
-    <div className="grid h-screen min-h-[640px] grid-rows-[1fr_auto] gap-0 lg:grid-cols-[1fr_400px] lg:grid-rows-1">
-      <div className="relative min-h-[420px] overflow-hidden border-b border-border lg:min-h-0 lg:border-b-0 lg:border-r">
+    <div className="flex flex-col lg:grid lg:h-screen lg:min-h-[640px] lg:grid-cols-[1fr_400px]">
+      {/* Phones: a map at the top half of the screen and the form flowing under it, with the
+          wizard's Continue bar pinned above the tab bar. Desktop: map and rail side by side. */}
+      <div className="relative h-[46svh] min-h-[300px] overflow-hidden border-b border-border lg:h-auto lg:min-h-0 lg:border-b-0 lg:border-r">
         <Map
           basemap={basemap}
           onReady={setMap}
@@ -264,7 +266,7 @@ export default function MonitorPage() {
             : "Click the map to pick a target."}
         </p>
       </div>
-      <aside className="flex min-h-0 flex-col bg-surface-1 lg:h-full">
+      <aside className="flex flex-col bg-surface-1 lg:h-full lg:min-h-0">
         <NewSessionWizard
           polygon={polygon}
           polygonSource={usingLake ? "jrc_gsw_snap" : "user_drawn"}

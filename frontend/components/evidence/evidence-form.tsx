@@ -143,7 +143,7 @@ export function EvidenceForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Water color" error={errors.water_color?.message}>
           <Select
             value={watch("water_color")}
@@ -193,7 +193,7 @@ export function EvidenceForm({
         </div>
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Field label="Dead fish count" error={errors.dead_fish_count?.message}>
           <Input type="number" min={0} {...register("dead_fish_count")} />
         </Field>

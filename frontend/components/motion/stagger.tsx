@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
 
 const CONTAINER: Variants = {
@@ -20,12 +20,11 @@ export function Stagger({
   children: ReactNode;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   return (
     <motion.div
       className={className}
       variants={CONTAINER}
-      initial={reduce ? "show" : "hidden"}
+      initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.2 }}
     >

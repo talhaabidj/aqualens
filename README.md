@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/talhaabidj/aqualens/main/assets/logo-animated.svg?v=3" width="720" alt="AquaLens — autonomous freshwater monitoring" />
 </a>
 
-**Autonomous freshwater monitoring with two linked pipelines: a deterministic remote-sensing core, and a traceable Gemini agent workflow.**
+**Satellite screening for drinking-water utilities and reservoir managers: which water to sample first, from science that checks itself.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-facc15.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](https://python.org)
@@ -20,6 +20,27 @@
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 
 ---
+
+## Who it is for
+
+On 2 August 2014 a cyanobacteria bloom surrounded the Lake Erie intake that supplies Toledo, Ohio;
+microcystin got through treatment and more than 400,000 people were told not to drink their tap
+water until 4 August ([Circle of Blue](https://circleofblue.org/2014/world/toledo-issues-emergency-warning-residents-drink-water)).
+Lab samples are precise but sparse; satellites see every lake every few days. AquaLens is the
+screening layer in between:
+
+- **Drinking-water utilities** watch every source reservoir from space. A water body flagged as a
+  drinking-water source ranks first for sampling, and its alerts stay on screen until dismissed.
+- **Reservoir and lake managers** spend a limited lab budget where it counts: the sampling planner
+  ranks water bodies by the chance that a lab sample would put them in a different risk band than
+  the satellite did (value of information, with its assumptions stated).
+- **Agencies reporting water quality** get coverage for lakes nobody samples, as open data (STAC and
+  CSV). In the 2024 UN-Water report on SDG 6.3.2, only 3 % of the data came from the poorer half of
+  UN member states ([UNEP GEMS/Water](https://gemstat.org/2024-sdg-632/)).
+
+A screening tool is only useful if its science stays right. That is what the rest of this
+repository is about.
+
 
 ## Life after code: AquaLens Earth Truth
 
@@ -387,7 +408,7 @@ All endpoints are mounted under **`/api/v1`**. Full payload schemas in [`docs/ap
 | `GET` | `/water-bodies` | List saved AOIs. |
 | `POST` | `/water-bodies` | Create from a GeoJSON polygon or a buffered point. |
 | `GET` | `/water-bodies/{id}` | Single AOI with centroid + area. |
-| `PATCH` | `/water-bodies/{id}` | Rename / re-describe. |
+| `PATCH` | `/water-bodies/{id}` | Rename, re-describe, or set `drinking_water_source` (ranked first for sampling; its alerts stay on screen). |
 | `DELETE` | `/water-bodies/{id}` | Cascade-deletes child sessions. |
 | `POST` | `/water-bodies/bulk-delete` | Transactional multi-select delete. |
 
@@ -418,8 +439,8 @@ All endpoints are mounted under **`/api/v1`**. Full payload schemas in [`docs/ap
 
 | Verb | Path | Notes |
 |---|---|---|
-| `GET` | `/planner` | Water bodies ranked by the chance that a lab sample would put them in a different risk band (value of information), with the reason and the stated uncertainty assumptions. |
-| `POST` | `/planner` | Same ranking with per-water-body weights, e.g. `{"weights": {"<id>": 3}}` for a drinking-water source. |
+| `GET` | `/planner` | Water bodies ranked by the chance that a lab sample would put them in a different risk band (value of information), with the reason and the stated uncertainty assumptions. Drinking-water sources carry weight 2. |
+| `POST` | `/planner` | Same ranking with your own per-water-body weights, e.g. `{"weights": {"<id>": 3}}`; they replace the defaults. |
 
 ### System
 

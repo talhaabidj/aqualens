@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, FileText, Mountain, Plus } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { AlertTriangle, ArrowLeft, FileText, Mountain, Plus, Trash2 } from "lucide-react";
 
 import { EvidenceList } from "@/components/evidence/evidence-list";
 import { FadeIn } from "@/components/motion/fade-in";
@@ -25,6 +27,8 @@ import { StatusPill } from "@/components/session/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useSession } from "@/hooks/use-sessions";
+import { api } from "@/lib/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import type { RiskLevel } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 import { formatRelative } from "@/lib/format";
@@ -111,8 +115,8 @@ export default function SessionDetailPage() {
         </header>
       </FadeIn>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <section className="space-y-6">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
+        <section className="min-w-0 space-y-6">
           {stillRunning ? (
             <ProcessingSkeleton
               status={data.status}
@@ -125,7 +129,7 @@ export default function SessionDetailPage() {
             <>
               {isFailed ? (
                 <FadeIn>
-                  <FailureNotice message={data.status_message} />
+                  <FailureNotice sessionId={data.id} message={data.status_message} />
                 </FadeIn>
               ) : null}
               {data.aoi_type && data.aoi_type !== "water" ? (
@@ -133,9 +137,30 @@ export default function SessionDetailPage() {
                   <AOIBanner aoiType={data.aoi_type} waterFraction={data.water_fraction} />
                 </FadeIn>
               ) : null}
-              <FadeIn>
-                <SceneMetadata session={data} />
-              </FadeIn>
+              {/* The answer first (what it means, how risky, why), then the evidence behind it. */}
+              {data.restatements?.length ? (
+                <FadeIn>
+                  <RestatementNotice restatements={data.restatements} />
+                </FadeIn>
+              ) : null}
+              {data.citizen_summary ? (
+                <FadeIn>
+                  <AnalysisSummaryCard
+                    summary={data.citizen_summary}
+                    sceneCapturedAt={data.scene_capture_date}
+                  />
+                </FadeIn>
+              ) : null}
+              {data.risk ? (
+                <FadeIn>
+                  <RiskCard risk={data.risk} />
+                </FadeIn>
+              ) : null}
+              {aoiIsWater && data.scene_id ? (
+                <FadeIn>
+                  <DriversCard sessionId={data.id} />
+                </FadeIn>
+              ) : null}
               {hasIndices ? (
                 <>
                   <FadeIn>
@@ -152,29 +177,9 @@ export default function SessionDetailPage() {
                   </CardContent>
                 </Card>
               )}
-              {data.restatements?.length ? (
-                <FadeIn>
-                  <RestatementNotice restatements={data.restatements} />
-                </FadeIn>
-              ) : null}
-              {data.risk ? (
-                <FadeIn>
-                  <RiskCard risk={data.risk} />
-                </FadeIn>
-              ) : null}
-              {aoiIsWater && data.scene_id ? (
-                <FadeIn>
-                  <DriversCard sessionId={data.id} />
-                </FadeIn>
-              ) : null}
-              {data.citizen_summary ? (
-                <FadeIn>
-                  <AnalysisSummaryCard
-                    summary={data.citizen_summary}
-                    sceneCapturedAt={data.scene_capture_date}
-                  />
-                </FadeIn>
-              ) : null}
+              <FadeIn>
+                <SceneMetadata session={data} />
+              </FadeIn>
               {aoiIsWater ? (
                 <FadeIn>
                   <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />
@@ -252,7 +257,21 @@ export default function SessionDetailPage() {
   );
 }
 
-function FailureNotice({ message }: { message: string | null }) {
+function FailureNotice({ sessionId, message }: { sessionId: string; message: string | null }) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => api.deleteFailedSession(sessionId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.sessions() });
+      toast.success("Failed run removed");
+      router.push("/sessions");
+    },
+    onError: (error) =>
+      toast.error("Could not remove the run", {
+        description: error instanceof Error ? error.message : undefined,
+      }),
+  });
   const detail = (message ?? "No backend error message was provided.").trim();
   return (
     <Card className="border-risk-high/35 bg-risk-high/10">
@@ -261,11 +280,25 @@ function FailureNotice({ message }: { message: string | null }) {
           <AlertTriangle className="size-3.5" /> Pipeline failed
         </p>
         <p className="text-sm text-foreground/90">
-          This run stopped before completion. Use these error details to debug the backend.
+          This run stopped before it produced a score. The most common cause is no clear
+          Sentinel-2 scene in the date window: try a longer window or a higher cloud limit.
         </p>
         <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-foreground">
           {detail}
         </pre>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link href="/monitor">Try another window</Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
+            <Trash2 className="size-3.5" aria-hidden /> Remove this run
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

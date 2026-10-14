@@ -45,6 +45,7 @@ def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_sessio
         centroid=centroid_geojson(geometry),
         area_km2=area_km2(geometry),
         source=payload.source or "user_drawn",
+        drinking_water_source=payload.drinking_water_source,
     )
     db.add(wb)
     db.commit()
@@ -78,6 +79,8 @@ def update_water_body(
         wb.name = data["name"]
     if "description" in data:
         wb.description = data["description"]
+    if data.get("drinking_water_source") is not None:
+        wb.drinking_water_source = data["drinking_water_source"]
 
     db.add(wb)
     db.commit()

@@ -114,7 +114,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
             one exactly as it would score yours.
           </p>
         </FadeIn>
-        <Stagger className="mt-6 grid gap-4 md:grid-cols-2">
+        <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           {run.sites.map((site) => (
             <StaggerItem key={site.id}>
               <SiteCard site={site} />
@@ -162,7 +162,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
             How the checks work
           </h2>
         </FadeIn>
-        <Stagger className="mt-6 grid gap-4 md:grid-cols-3">
+        <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {HOW.map((item, i) => (
             <StaggerItem key={item.title}>
               <div className="h-full rounded-md border border-border bg-card p-5">
@@ -184,7 +184,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
             {report.sources.map((source) => (
               <li
                 key={source.name}
-                className="grid gap-1 p-4 sm:grid-cols-[1fr_1.4fr_1fr] sm:gap-4"
+                className="grid grid-cols-1 gap-1 p-4 sm:grid-cols-[1fr_1.4fr_1fr] sm:gap-4"
               >
                 <a
                   href={source.url}
@@ -347,10 +347,10 @@ function SiteCard({ site }: { site: ReferenceSite }) {
         href={`${STAC_ITEM}${site.item_id}`}
         target="_blank"
         rel="noreferrer"
-        className="mt-4 inline-flex items-center gap-1 font-mono text-2xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="mt-4 inline-flex max-w-full items-center gap-1 font-mono text-2xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
-        {site.item_id}
-        <ExternalLink className="h-3 w-3" aria-hidden />
+        <span className="min-w-0 break-all">{site.item_id}</span>
+        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
         <span className="sr-only">Open the scene's catalogue record in a new tab</span>
       </a>
     </article>
@@ -463,7 +463,7 @@ function VerifiedSkeleton() {
     <div className="space-y-6" aria-busy="true" aria-label="Running the checks">
       <Skeleton className="h-36 w-full" />
       <Skeleton className="h-24 w-full" />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-56 w-full" />
         ))}

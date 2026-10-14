@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import type { RiskLevel } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 export function Hero() {
-  const reduce = useReducedMotion();
   return (
     <section className="relative isolate overflow-hidden">
       <div className="absolute inset-0 -z-10 grid-bg opacity-60" aria-hidden />
@@ -18,60 +17,60 @@ export function Hero() {
         aria-hidden
       />
 
-      <div className="container relative flex flex-col items-center pt-24 pb-20 text-center sm:pt-32 sm:pb-28">
+      <div className="container relative flex flex-col items-center pt-16 pb-16 text-center sm:pt-32 sm:pb-28">
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground shadow-elev-1"
         >
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" />
-          Live remote-sensing pipeline · advisory only
+          For drinking-water utilities and reservoir managers
         </motion.div>
 
         <motion.h1
-          initial={reduce ? false : { opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-          className="max-w-4xl font-display text-balance text-5xl leading-[1.05] tracking-tight sm:text-6xl"
+          className="max-w-4xl font-display text-balance text-[2.6rem] leading-[1.05] tracking-tight sm:text-6xl"
         >
-          The water you can{" "}
+          Know which water to{" "}
           <span className="bg-gradient-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
-            actually monitor
+            sample first
           </span>
           .
         </motion.h1>
 
         <motion.p
-          initial={reduce ? false : { opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.16 }}
           className="mt-5 max-w-2xl text-balance text-base text-muted-foreground sm:text-lg"
         >
-          AquaLens pulls recent Sentinel-2 imagery, computes six water-quality indices,
-          fuses optional field evidence, and writes a grounded risk brief — so the field
-          team knows where to sample first.
+          AquaLens screens every lake and reservoir you manage from free Sentinel-2 imagery,
+          ranks where a lab sample would most likely change the answer, and checks its own
+          science against real scenes and lab results every time its code changes.
         </motion.p>
 
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.22 }}
           className="mt-8 flex flex-wrap items-center justify-center gap-3"
         >
           <Button asChild size="lg">
             <Link href="/monitor" className="group">
-              Start monitoring
+              Assess a water body
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/methodology">View methodology</Link>
+            <Link href="/verified">See how it checks itself</Link>
           </Button>
         </motion.div>
 
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
           className="mt-14 w-full max-w-5xl"
@@ -132,7 +131,7 @@ function HeroScene() {
           Sample
         </span>
       </div>
-      <div className="grid gap-px bg-border sm:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-[1.4fr_1fr]">
         <div className="aspect-[16/10] bg-surface-1 p-6">
           <Heatmap />
         </div>

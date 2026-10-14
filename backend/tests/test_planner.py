@@ -102,3 +102,22 @@ def test_endpoints(client, sample_polygon):
     )
     posted = client.post("/api/v1/planner", json={"weights": {wb_id: 2.0}, "limit": 5}).json()
     assert posted["priorities"][0]["weight"] == 2.0
+
+
+def test_drinking_water_sources_weigh_double_unless_overridden(db_engine, sample_polygon):
+    with Session(get_engine()) as db:
+        tap = _seed_water_body(db, sample_polygon)
+        tap.drinking_water_source = True
+        db.add(tap)
+        db.commit()
+        other = _seed_water_body(db, sample_polygon)
+        _assessment(db, tap, 25.0, 0)  # further from the threshold than `other` ...
+        _assessment(db, other, 29.0, 0)
+        plan = planner.plan(db, now=NOW)
+        first, second = plan["priorities"]
+        # ... but a band error at a drinking-water source counts twice.
+        assert first["water_body_id"] == str(tap.id) and first["weight"] == 2.0
+        assert first["drinking_water_source"] and not second["drinking_water_source"]
+        assert first["reason"].endswith("drinking-water source, weight 2.")
+        assert plan["assumptions"]["drinking_water_weight"] == planner.DRINKING_WATER_WEIGHT
+        assert planner.plan(db, weights={tap.id: 1.0}, now=NOW)["priorities"][0]["weight"] == 1.0
