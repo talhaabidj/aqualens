@@ -11,14 +11,16 @@ change. Priority = P × weight. The weight is 1, or DRINKING_WATER_WEIGHT for a 
 drinking-water source (a policy choice, stated in the response), unless the caller passes its own.
 Ties go to the higher score.
 
-σ combines two sources, both stated assumptions rather than measurements:
+σ combines two sources:
 
-- the spread of the water body's recent scores (standard deviation of the last few assessments;
-  SIGMA_DEFAULT when there are fewer than three);
-- drift since the last satellite look: conditions change, so σ grows by DRIFT_PER_DAY points per day.
+- the spread at the satellite look: the standard deviation of the water body's recent scores, or
+  SIGMA_DEFAULT when there are fewer than three;
+- drift since the look: conditions change, so σ grows by DRIFT_PER_DAY points per day.
 
-σ = sqrt(spread² + (DRIFT_PER_DAY · days)²), at least SIGMA_MIN. The response carries these
-assumptions so a reader can judge them.
+σ = sqrt(spread² + (DRIFT_PER_DAY · days)²), at least SIGMA_MIN. SIGMA_DEFAULT and DRIFT_PER_DAY
+are measured against NOAA lab samples from western Lake Erie for the chlorophyll part of the score
+(app.science.planner_calibration; tests/test_planner_calibration.py keeps them equal to the fit).
+The other parts of the score are assumed to vary no more. The response states all of this.
 
 Time complexity O(W·H) for W water bodies and H recent assessments each; sorting O(W log W).
 """
@@ -40,11 +42,11 @@ from app.models.water_body import WaterBody
 BANDS = ((-math.inf, 33.0, "low"), (33.0, 66.0, "medium"), (66.0, math.inf, "high"))
 THRESHOLDS = ((33.0, "medium"), (66.0, "high"))
 HISTORY = 5  # recent assessments used for the spread
-SIGMA_DEFAULT = 8.0  # score points, when there are fewer than three assessments (assumption)
+# Measured (app.science.planner_calibration): satellite vs lab chlorophyll term at the look, RMS over
+# 174 NOAA match-ups before baseline 04.00; drift fitted on 4,262 same-station lab pairs 1-30 days apart.
+SIGMA_DEFAULT = 8.3  # score points, when there are fewer than three assessments
 SIGMA_MIN = 2.0
-DRIFT_PER_DAY = (
-    0.5  # score points of added uncertainty per day since the satellite look (assumption)
-)
+DRIFT_PER_DAY = 0.34  # score points of added uncertainty per day since the satellite look
 DRINKING_WATER_WEIGHT = 2.0  # a wrong band at a drinking-water source costs twice as much (policy)
 
 
@@ -151,6 +153,11 @@ def plan(
             "drift_points_per_day": DRIFT_PER_DAY,
             "history": HISTORY,
             "drinking_water_weight": DRINKING_WATER_WEIGHT,
-            "note": "Uncertainty is modelled, not measured: spread of recent scores plus drift since the last satellite look.",
+            "calibration": (
+                "Measured against NOAA lab samples (western Lake Erie) for the chlorophyll part of "
+                "the score: 8.3 points at the satellite look (174 match-ups), plus 0.34 per day "
+                "(4,262 lab pairs). Other parts of the score are assumed to vary no more."
+            ),
+            "note": "Spread of recent scores when there are three or more, else the calibrated value, plus drift since the last satellite look.",
         },
     }

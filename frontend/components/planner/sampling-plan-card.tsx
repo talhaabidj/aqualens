@@ -60,10 +60,11 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
       </ol>
       <p className="mt-3 text-2xs text-muted-foreground">
         Ranked by the chance that a lab sample would put the water body in a different risk band
-        than the satellite did. Uncertainty is modelled, not measured: the spread of the last{" "}
-        {plan.assumptions.history} scores (or {plan.assumptions.sigma_default_points} points with
-        fewer than three) plus {plan.assumptions.drift_points_per_day} points per day since the last
-        satellite look. Drinking-water sources carry weight {plan.assumptions.drinking_water_weight}.{" "}
+        than the satellite did. Uncertainty: the spread of the last {plan.assumptions.history}{" "}
+        scores, or {plan.assumptions.sigma_default_points} points with fewer than three, plus{" "}
+        {plan.assumptions.drift_points_per_day} points per day since the last satellite look; both
+        values are measured against NOAA lab samples for the chlorophyll part of the score (see
+        Verified). Drinking-water sources carry weight {plan.assumptions.drinking_water_weight}.{" "}
         {plan.water_bodies_considered} water bodies considered.
       </p>
     </>

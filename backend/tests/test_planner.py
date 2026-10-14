@@ -31,7 +31,7 @@ def test_probability_of_another_band(score, sigma, expected):
 
 def test_uncertainty_grows_with_staleness_and_spread():
     assert planner.sigma_for([], 0) == planner.SIGMA_DEFAULT
-    assert planner.sigma_for([], 30) == pytest.approx((8.0**2 + 15.0**2) ** 0.5)
+    assert planner.sigma_for([], 30) == pytest.approx((8.3**2 + (0.34 * 30) ** 2) ** 0.5)
     assert planner.sigma_for([50, 50, 50], 0) == planner.SIGMA_MIN  # stable history, fresh look
     assert planner.sigma_for([20, 40, 60], 0) == pytest.approx(20.0)
 
@@ -70,10 +70,10 @@ def test_plan_ranks_by_value_of_information_and_weights(db_engine, sample_polygo
         stale_mid = _seed_water_body(db, sample_polygon)
         _assessment(db, near_edge, 31.0, 0)
         _assessment(db, clear_low, 8.0, 0)
-        _assessment(db, stale_mid, 50.0, 40)
+        _assessment(db, stale_mid, 50.0, 120)
         result = planner.plan(db, now=NOW)
         names = [p["water_body_id"] for p in result["priorities"]]
-        # 40 days without a look (sigma ~21.5) outweighs sitting 2 points under a threshold today.
+        # 120 days without a look (sigma ~42) outweighs sitting 2 points under a threshold today.
         assert names == [str(stale_mid.id), str(near_edge.id), str(clear_low.id)]
         assert result["water_bodies_considered"] == 3 and "note" in result["assumptions"]
 

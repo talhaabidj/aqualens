@@ -513,6 +513,7 @@ export type SamplingPlan = {
     drift_points_per_day: number;
     history: number;
     drinking_water_weight: number;
+    calibration?: string;
     note: string;
   };
 };
@@ -531,10 +532,21 @@ export type LabTruthBlock = {
   of_those_flagged_medium_or_high: number;
 };
 
+/** The sampling planner's uncertainty, measured against the NOAA samples (app.science.planner_calibration). */
+export type PlannerCalibration = {
+  sigma_at_look_points: number;
+  drift_points_per_day: number;
+  look_n: number;
+  lab_pairs: number;
+  component: string;
+  limits: string;
+};
+
 export type LabTruth = {
   overall: LabTruthBlock;
   by_era: Record<string, LabTruthBlock>;
   epa_microcystin_ug_l: number;
   first_sample: string;
   last_sample: string;
+  planner_calibration?: PlannerCalibration | null;
 };
