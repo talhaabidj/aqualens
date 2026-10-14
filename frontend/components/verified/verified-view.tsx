@@ -18,6 +18,7 @@ import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FootprintDigestSection } from "@/components/verified/footprint-digest";
+import { LabTruthSection } from "@/components/verified/lab-truth";
 import { api } from "@/lib/api-client";
 import type {
   EarthTruthStatus,
@@ -135,6 +136,8 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           </FadeIn>
         ) : null}
       </section>
+
+      {report.lab_truth ? <LabTruthSection lab={report.lab_truth} /> : null}
 
       <section aria-labelledby="restatements-heading">
         <FadeIn>

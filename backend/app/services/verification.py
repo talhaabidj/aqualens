@@ -67,6 +67,21 @@ def _clean(value: Any) -> Any:
 
 
 @lru_cache(maxsize=1)
+def lab_truth_snapshot() -> dict[str, Any] | None:
+    """NOAA lab truth (app.science.noaa) on the bundled match-ups; cached for the process lifetime.
+
+    None when no match-ups are bundled. About 3 s once per process.
+    """
+    from app.science import noaa
+
+    matchups = noaa.evaluate()
+    if not matchups:
+        return None
+    dates = sorted(m.name[:10] for m in matchups)
+    return _clean({**noaa.summarise(matchups), "first_sample": dates[0], "last_sample": dates[-1]})
+
+
+@lru_cache(maxsize=1)
 def earth_truth_snapshot() -> dict[str, Any]:
     """Run Earth Truth on the bundled reference scenes; cached for the process lifetime."""
     started = time.perf_counter()
