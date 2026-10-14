@@ -88,7 +88,7 @@ def evaluate_site(site: Site, cut: SceneCut) -> SiteResult:
     from app.science.quality import CLOUDY
     from app.services.indices import compute_all, water_mask
     from app.services.risk_model import score_risk
-    from app.services.satellite.planetary_provider import _resize_nearest, bandstack_from_cut
+    from app.services.satellite.planetary_provider import align_to_grid, bandstack_from_cut
 
     t0 = time.perf_counter()
     stack = bandstack_from_cut(cut)
@@ -113,7 +113,8 @@ def evaluate_site(site: Site, cut: SceneCut) -> SiteResult:
     )
     checks = [inv.reflectance_bounds(bands, stack.valid_mask)]
     if "SCL" in cut.dn:
-        scl = _resize_nearest(cut.dn["SCL"], stack.valid_mask.shape)
+        # Same alignment function as production, so a shifted cloud edge cannot hide here.
+        scl = align_to_grid(cut.dn["SCL"], cut.grids["SCL"], cut.target_grid, 0)
         cloudy = np.isin(scl, [int(c) for c in CLOUDY])
         checks.append(inv.cloud_not_scored(cloudy, stack.valid_mask))
     if site.kind == "water" and "invariants" in site.roles:

@@ -25,14 +25,18 @@ from app.services.satellite import planetary_provider as pp
 from app.services.satellite.base import NoClearViewError, SceneNotFoundError
 from app.services.satellite.planetary_provider import (
     BAND_KEYS,
-    _resize_nearest,
+    align_to_grid,
     bandstack_from_cut,
     read_cut,
 )
 from tests.test_science_foundation import UTM17, _synthetic_cut
 
 BANDS = ("blue", "green", "red", "red_edge", "nir", "swir")
-SHAPE_10M = (40, 40)
+
+
+def _on_10m(cut, mask_20m):
+    """A 20 m boolean mask on the 10 m target grid, aligned from the SCL grid by the transforms."""
+    return align_to_grid(mask_20m, cut.grids["SCL"], cut.target_grid, fill=False)
 
 
 def _cut(scl_class: SCL | None = None):
@@ -56,7 +60,7 @@ def test_cloud_classes_are_nan_in_every_band_and_invalid(cls):
     clear = bandstack_from_cut(_cut())
     cut = _cut(cls)
     stack = bandstack_from_cut(cut)
-    cloud = _resize_nearest(cut.dn["SCL"] == int(cls), SHAPE_10M)
+    cloud = _on_10m(cut, cut.dn["SCL"] == int(cls))
     assert cloud.any() and clear.valid_mask[cloud].all()
     assert np.array_equal(stack.valid_mask, clear.valid_mask & ~cloud)
     for band in BANDS:
@@ -69,7 +73,7 @@ def test_cloud_pixels_leave_the_water_mask_and_the_aggregates():
     clear = bandstack_from_cut(_cut())
     cut = _cut(SCL.CLOUD_HIGH)
     stack = bandstack_from_cut(cut)
-    cloud = _resize_nearest(cut.dn["SCL"] == int(SCL.CLOUD_HIGH), SHAPE_10M)
+    cloud = _on_10m(cut, cut.dn["SCL"] == int(SCL.CLOUD_HIGH))
     assert water_mask(clear)[cloud].all()  # the cloud block looks like water to NDWI and MNDWI
     assert not water_mask(stack)[cloud].any()
     bundle, clear_bundle = compute_all(stack), compute_all(clear)
@@ -149,9 +153,8 @@ def _provider(monkeypatch, items):
 def test_scl_is_resampled_exactly_like_the_20m_reflectance_bands(row, col):
     """The cloud mask lands on the same 10 m pixels that take B05/B11 from that 20 m pixel.
 
-    Both use :func:`_resize_nearest`, so the mask is consistent with the bands it removes. That
-    resampler is not an exact 2x replication and ignores the grids' origins; its registration
-    error affects every 20 m band and is tracked separately (issue #5).
+    Both use :func:`align_to_grid` (issue #5), so the mask is consistent with the bands it
+    removes. Here the B11 grid, not the SCL, gives the expected 10 m pixels.
     """
     clear = bandstack_from_cut(_cut())
     cut = _cut()
@@ -159,7 +162,7 @@ def test_scl_is_resampled_exactly_like_the_20m_reflectance_bands(row, col):
     stack = bandstack_from_cut(cut)
     marker = np.zeros(cut.dn["B11"].shape, dtype=bool)
     marker[row, col] = True
-    expected = _resize_nearest(marker, SHAPE_10M)
+    expected = align_to_grid(marker, cut.grids["B11"], cut.target_grid, fill=False)
     assert expected.any()
     assert np.array_equal(clear.valid_mask & ~stack.valid_mask, expected)
 

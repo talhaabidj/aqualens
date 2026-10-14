@@ -66,6 +66,9 @@ OFFSET_FIRST_BASELINE = (4, 0)
 
 _BASELINE_RE = re.compile(r"(\d{2})\.(\d{2})")
 
+# Largest affine shear term still treated as zero (grid axis-aligned).
+_GRID_SHEAR_EPS = 1e-9
+
 
 class PlanetaryComputerProvider:
     """Real Sentinel-2 imagery via Microsoft Planetary Computer."""
@@ -236,6 +239,57 @@ def boa_add_offset_dn(properties: dict[str, Any]) -> float:
     return BOA_ADD_OFFSET_DN if version >= OFFSET_FIRST_BASELINE else 0.0
 
 
+def align_to_grid(arr: np.ndarray, src: Grid, dst: Grid, fill: Any) -> np.ndarray:
+    """Resample ``arr`` (on grid ``src``) onto grid ``dst`` by nearest neighbour, using the transforms.
+
+    Sentinel-2 L2A delivers B02, B03, B04 and B08 on a 10 m grid and B05, B11 and the Scene
+    Classification Layer on a 20 m grid. :func:`read_cut` crops each band with its own window, so
+    the 20 m window can start 10 m before or after the 10 m window. The 20 m value that belongs
+    to a 10 m pixel is therefore the one in the 20 m cell that *contains the 10 m pixel's
+    centre*, found from the two affine transforms. Pairing by array position instead (an
+    index ramp such as ``np.linspace``) ignores the origin offset and is not an exact 2x
+    replication, so bands were combined with a neighbouring ground cell (issue #5).
+
+    For destination row ``i`` and column ``j`` the pixel centre is at
+    ``x = dst.c + (j + 0.5) * dst.a`` and ``y = dst.f + (i + 0.5) * dst.e``. It falls in source
+    column ``floor((x - src.c) / src.a)`` and row ``floor((y - src.f) / src.e)``. ``floor`` (not
+    truncation) is required: a centre west or north of the source window gives a negative
+    fractional index, which must be out of the window, not cell 0.
+
+    Destination pixels whose centre lies outside the source window get ``fill``: ``np.nan`` for
+    reflectance, ``True`` (outside the AOI) for a mask, ``0`` (no data) for the SCL. The dtype of
+    ``arr`` is preserved, including ``bool``.
+
+    Raises :class:`SatelliteError` if the CRSs differ, either grid is rotated or sheared, or
+    ``arr.shape`` does not match ``src.shape``. Reprojection is never attempted: a different CRS
+    would need resampling, not an index lookup.
+
+    Complexity: O(rows + cols) for the index vectors, O(n) for the gather, n = destination pixels.
+    """
+    if src.crs != dst.crs:
+        raise SatelliteError(f"cannot align grids in different CRS: {src.crs} vs {dst.crs}")
+    for name, grid in (("source", src), ("destination", dst)):
+        t = grid.transform
+        if abs(t.b) > _GRID_SHEAR_EPS or abs(t.d) > _GRID_SHEAR_EPS or t.a == 0 or t.e == 0:
+            raise SatelliteError(f"cannot align a rotated or degenerate {name} grid: {t}")
+    if tuple(arr.shape) != tuple(src.shape):
+        raise SatelliteError(f"array shape {arr.shape} does not match its grid {src.shape}")
+
+    rows_n, cols_n = dst.shape
+    x = dst.transform.c + (np.arange(cols_n) + 0.5) * dst.transform.a
+    y = dst.transform.f + (np.arange(rows_n) + 0.5) * dst.transform.e
+    cols = np.floor((x - src.transform.c) / src.transform.a).astype(np.int64)
+    rows = np.floor((y - src.transform.f) / src.transform.e).astype(np.int64)
+    row_ok = (rows >= 0) & (rows < src.shape[0])
+    col_ok = (cols >= 0) & (cols < src.shape[1])
+
+    out = np.full(dst.shape, fill, dtype=arr.dtype)
+    out[np.ix_(np.flatnonzero(row_ok), np.flatnonzero(col_ok))] = arr[
+        np.ix_(rows[row_ok], cols[col_ok])
+    ]
+    return out
+
+
 def bandstack_from_cut(cut: SceneCut) -> BandStack:
     """Convert raw DN windows to the reflectance stack the indices use.
 
@@ -245,10 +299,11 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
     pre-04.00 encoding and Planetary Computer's harmonisation. Pixels outside
     the AOI polygon or equal to the no-data value are masked on the raw DN
     (before the offset, so no-data is never shifted into a valid-looking
-    value), every band is resampled to the highest-resolution grid, and only
-    then the combined validity mask is built. Sentinel-2 bands have mixed
-    native resolutions (B02/B03/B04/B08 at 10 m, B05/B11 at 20 m), so they
-    must be aligned before any element-wise combine.
+    value), every band is aligned to the finest grid (``cut.target_grid``) by
+    :func:`align_to_grid`, and only then the combined validity mask is built.
+    Sentinel-2 bands have mixed native resolutions (B02/B03/B04/B08 at 10 m,
+    B05/B11 at 20 m), so they must be aligned before any element-wise combine.
+    A 10 m pixel with no 20 m cell (at a window edge) is invalid.
 
     Cloud is not water. Cloud is bright and spectrally flat, so the sign test of
     NDWI and MNDWI in :func:`app.services.indices.water_mask` can pass it, and it
@@ -258,10 +313,12 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
     set to NaN in *every* band, and so leaves ``valid_mask``. NaN in all bands, not
     only in the mask, because :func:`app.services.indices.aggregate_index` falls
     back to all finite pixels when the water mask is empty, and that fallback must
-    never reach cloud. The 20 m SCL is resampled to the 10 m grid by nearest
-    neighbour, like the 20 m reflectance bands. A cut without SCL logs a warning
-    and is converted as before. A cut with no clear pixel left raises
-    :class:`NoClearViewError` rather than returning an all-NaN stack.
+    never reach cloud. The 20 m SCL is aligned to the 10 m grid by the same
+    transform-based nearest neighbour as the 20 m reflectance bands, so a cloud
+    edge removes exactly the 10 m pixels that take B05 and B11 from that cell. A
+    cut without SCL logs a warning and is converted as before. A cut with no clear
+    pixel left raises :class:`NoClearViewError` rather than returning an all-NaN
+    stack.
 
     Complexity: O(n) in the number of pixels per band (``np.isin`` against a
     constant four-element set is O(n)).
@@ -279,22 +336,20 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
         data = np.maximum(dn.astype(np.float32) + np.float32(offset_dn), 0.0) / REFLECTANCE_SCALE
         raw[friendly] = (data, mask)
 
-    # Pick the highest-resolution grid available — usually the 10 m bands.
-    target_shape = max((d.shape for d, _ in raw.values()), key=lambda s: s[0] * s[1])
+    # Align everything to the finest grid available (10 m for Sentinel-2) by the transforms.
+    target = cut.target_grid
 
     aligned: dict[str, np.ndarray] = {}
     masks: dict[str, np.ndarray] = {}
     for friendly, (data, mask) in raw.items():
-        if data.shape != target_shape:
-            data = _resize_nearest(data, target_shape)
-            mask = _resize_nearest(mask, target_shape)
+        grid = cut.grids[BAND_KEYS[friendly]]
+        data = align_to_grid(data, grid, target, np.nan)
+        mask = align_to_grid(mask, grid, target, True)
         aligned[friendly] = np.where(mask, np.nan, data)
         masks[friendly] = mask
 
     if SCL_KEY in cut.dn:
-        scl = cut.dn[SCL_KEY]
-        if scl.shape != target_shape:
-            scl = _resize_nearest(scl, target_shape)
+        scl = align_to_grid(cut.dn[SCL_KEY], cut.grids[SCL_KEY], target, NODATA_DN)
         cloud = np.isin(scl, _CLOUDY_SCL)
         for friendly in aligned:
             aligned[friendly] = np.where(cloud, np.nan, aligned[friendly])
@@ -304,7 +359,7 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
             cut.item_id,
         )
 
-    valid_mask = np.ones(target_shape, dtype=bool)
+    valid_mask = np.ones(target.shape, dtype=bool)
     for friendly, mask in masks.items():
         valid_mask = valid_mask & (~mask) & np.isfinite(aligned[friendly])
     if not valid_mask.any():
@@ -321,12 +376,3 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
         swir=aligned["swir"],
         valid_mask=valid_mask,
     )
-
-
-def _resize_nearest(arr: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
-    """Cheap nearest-neighbour resample that preserves dtype (incl. bool)."""
-    rows, cols = shape
-    src_rows, src_cols = arr.shape
-    row_idx = np.linspace(0, src_rows - 1, rows).astype(int)
-    col_idx = np.linspace(0, src_cols - 1, cols).astype(int)
-    return arr[np.ix_(row_idx, col_idx)]
