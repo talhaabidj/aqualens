@@ -444,6 +444,14 @@ package-web:
   variables:
     ECO_CI_LABEL: "package-web (production web image)"
   script:
+    # Cloud Run URLs are deterministic (service-projectnumber.region.run.app), so the web image can
+    # be built with the production API URL before anything is deployed.
+    - |
+      if [ -n "$GCP_WIF_PROVIDER" ]; then
+        n="$(echo "$GCP_WIF_PROVIDER" | cut -d/ -f2)"
+        PUBLIC_API_URL="https://aqualens-api-$n.$GCP_REGION.run.app"
+        PUBLIC_SITE_URL="https://aqualens-web-$n.$GCP_REGION.run.app"
+      fi
     - docker build --pull --build-arg NEXT_PUBLIC_API_URL="${PUBLIC_API_URL:-http://localhost:8000}" --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://localhost:3000}" -t "$CI_REGISTRY_IMAGE/web:$RELEASE_TAG" -t "$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA" frontend
     - docker push --all-tags "$CI_REGISTRY_IMAGE/web"
     - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/web:$RELEASE_TAG" > web-digest.txt
@@ -497,6 +505,52 @@ release:
         - name: "Evidence bundle (Earth Truth, SCI, licences, SBOMs, image digests)"
           url: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/evidence/$RELEASE_VERSION/evidence-$RELEASE_TAG.tgz"
           link_type: package
+
+# ---------------------------------------------------------------- Deploy
+# Production on Google Cloud Run (deploy/gcp/README.md). Present only on release pipelines once the
+# GCP variables exist. Starting deploy-production is the human production approval; it deploys the
+# exact images the release packaged and scanned.
+.on_release_gcp:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $GCP_PROJECT_ID
+      changes: *release-notes
+
+deploy-production:
+  extends: [.eco_ci]
+  stage: deploy
+  image: google/cloud-sdk:586.0.0-slim
+  needs: [release-version, release]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $GCP_PROJECT_ID
+      changes: *release-notes
+      when: manual
+  allow_failure: false
+  interruptible: false
+  resource_group: production
+  id_tokens:
+    GCP_ID_TOKEN:
+      aud: https://gitlab.com
+  variables:
+    ECO_CI_LABEL: "deploy-production (Cloud Run us-west1)"
+  environment:
+    name: production
+    url: $DEPLOY_URL
+  script:
+    - deploy/gcp/deploy.sh
+  artifacts:
+    reports:
+      dotenv: deploy.env
+      metrics: metrics.txt
+    paths: [eco/]
+
+monitor-production:
+  extends: [.on_release_gcp]
+  stage: monitor
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  needs: [deploy-production]
+  interruptible: false
+  script:
+    - deploy/gcp/verify.sh
 
 # ---------------------------------------------------------------- Govern
 # Science change control (AGENTS.md): a merge request that touches the governed science must be
@@ -601,6 +655,9 @@ green-report:
     - { job: e2e, optional: true }
     - { job: upstream-watch, optional: true }
     - { job: ci-image, optional: true }
+    - { job: licence-gate, optional: true }
+    - { job: package-api, optional: true }
+    - { job: package-web, optional: true }
   script:
     # A scoped merge request pipeline may measure nothing (e.g. docs only); that is not a failure.
     - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty
