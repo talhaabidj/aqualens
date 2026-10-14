@@ -89,6 +89,17 @@ class LabTruthBlock(BaseModel):
     of_those_flagged_medium_or_high: int
 
 
+class PlannerCalibration(BaseModel):
+    """The sampling planner's uncertainty, measured (app.science.planner_calibration)."""
+
+    sigma_at_look_points: float
+    drift_points_per_day: float
+    look_n: int
+    lab_pairs: int
+    component: str
+    limits: str
+
+
 class LabTruth(BaseModel):
     """AquaLens vs NOAA water samples analysed in a lab (app.science.noaa)."""
 
@@ -97,6 +108,7 @@ class LabTruth(BaseModel):
     epa_microcystin_ug_l: float
     first_sample: str
     last_sample: str
+    planner_calibration: PlannerCalibration | None = None
 
 
 class VerifiedRead(BaseModel):

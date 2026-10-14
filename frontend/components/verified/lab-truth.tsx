@@ -99,6 +99,26 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
           {lab.overall.microcystin_at_or_above_epa} matched samples reached the US EPA microcystin
           criterion ({lab.epa_microcystin_ug_l} µg/L), too few to claim anything about toxins.
         </p>
+        {lab.planner_calibration ? (
+          <div className="mt-4 max-w-3xl rounded-md border border-border bg-card p-4 text-sm">
+            <p className="font-medium">
+              The sampling planner&rsquo;s uncertainty comes from these samples
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              At the moment of a satellite look, the chlorophyll part of the score is within{" "}
+              <span className="font-mono text-foreground">
+                {lab.planner_calibration.sigma_at_look_points.toFixed(1)} points
+              </span>{" "}
+              of the lab (RMS, {lab.planner_calibration.look_n} match-ups before 2022), and it moves
+              by{" "}
+              <span className="font-mono text-foreground">
+                {lab.planner_calibration.drift_points_per_day.toFixed(2)} points a day
+              </span>{" "}
+              after that ({lab.planner_calibration.lab_pairs.toLocaleString("en")} pairs of lab
+              samples at the same station, 1 to 30 days apart). {lab.planner_calibration.limits}
+            </p>
+          </div>
+        ) : null}
         <p className="mt-2 font-mono text-2xs text-muted-foreground">
           Source: NOAA GLERL / CIGLR western Lake Erie HABs monitoring,{" "}
           <a href={NCEI} target="_blank" rel="noreferrer" className="underline underline-offset-2">

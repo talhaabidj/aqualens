@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { getOperatorKey } from "@/lib/operator-key";
 import type {
   AgentTrace,
   BackendErrorBody,
@@ -42,6 +43,11 @@ async function request<T>(
   const { json, headers, allow404, ...rest } = init;
   const url = `${env.NEXT_PUBLIC_API_URL}${path}`;
   const finalHeaders = new Headers(headers);
+  // Only changes carry the operator key; reads never need it.
+  const operatorKey = (rest.method ?? "GET").toUpperCase() === "GET" ? null : getOperatorKey();
+  if (operatorKey && !finalHeaders.has("authorization")) {
+    finalHeaders.set("authorization", `Bearer ${operatorKey}`);
+  }
   let body = rest.body;
   if (json !== undefined) {
     finalHeaders.set("content-type", "application/json");

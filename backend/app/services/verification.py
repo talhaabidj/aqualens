@@ -72,13 +72,30 @@ def lab_truth_snapshot() -> dict[str, Any] | None:
 
     None when no match-ups are bundled. About 3 s once per process.
     """
-    from app.science import noaa
+    from app.science import noaa, planner_calibration
 
     matchups = noaa.evaluate()
     if not matchups:
         return None
     dates = sorted(m.name[:10] for m in matchups)
-    return _clean({**noaa.summarise(matchups), "first_sample": dates[0], "last_sample": dates[-1]})
+    cal = planner_calibration.calibrate(matchups=matchups)
+    calibration = {
+        "sigma_at_look_points": cal["sigma_at_look_points"],
+        "drift_points_per_day": cal["drift_points_per_day"],
+        "look_n": cal["look"][planner_calibration.LOOK_ERA]["n"],
+        "lab_pairs": cal["drift"]["pairs"],
+        "component": cal["component"],
+        "limits": cal["limits"],
+    }
+    summary = noaa.summarise(matchups)
+    return _clean(
+        {
+            **summary,
+            "first_sample": dates[0],
+            "last_sample": dates[-1],
+            "planner_calibration": calibration,
+        }
+    )
 
 
 @lru_cache(maxsize=1)

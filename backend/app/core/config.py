@@ -139,6 +139,34 @@ class Settings(BaseSettings):
         default="mailto:aqualens@users.noreply.gitlab.com",
         description="VAPID contact (mailto: or https:) that push services may use to reach the operator.",
     )
+    aqualens_admin_token: str | None = Field(
+        default=None,
+        description=(
+            "Operator key for actions that delete or edit shared records (deleting or renaming water "
+            "bodies, the drinking-water flag). Sent as `Authorization: Bearer <key>`. Unset (local "
+            "development) leaves those actions open; a public deployment must set it."
+        ),
+    )
+    aqualens_assessments_per_ip_per_hour: int = Field(
+        default=6,
+        ge=0,
+        description="New assessments one client may start per hour (0 = no limit). Each costs model calls.",
+    )
+    aqualens_assessments_per_hour: int = Field(
+        default=60,
+        ge=0,
+        description="New assessments the whole service may start per hour (0 = no limit); protects the model quota.",
+    )
+    aqualens_trusted_proxy_hops: int = Field(
+        default=0,
+        ge=0,
+        le=5,
+        description=(
+            "Proxies in front of the API that append to X-Forwarded-For. The client address is taken "
+            "that many entries from the right; 0 uses the socket peer. Confirm the count after deploying "
+            "by sending a request with a forged X-Forwarded-For and checking which address is limited."
+        ),
+    )
     aqualens_llm_cache_ttl_hours: int = Field(
         default=168,
         ge=0,

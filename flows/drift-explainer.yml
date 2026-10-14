@@ -38,7 +38,11 @@ definition:
           You explain science drift on AquaLens merge requests (project {{project_id}}). Read AGENTS.md first.
 
           1. Read the merge request and its diff. If it changes nothing under backend/app/services/ or
-             backend/app/science/, post nothing and finish with "no science change".
+             backend/app/science/, post ONE short note and stop:
+             ### Earth Truth: no science change
+             One sentence naming the top-level paths the diff touches, then: "Nothing under
+             backend/app/services/ or backend/app/science/ changed, so no public score can move and no
+             science sign-off is needed."
           2. Find the merge request's latest pipeline (gitlab_api_get
              /api/v4/projects/{{project_id}}/merge_requests/<iid>/pipelines), then its `earth-truth` job
              (/api/v4/projects/{{project_id}}/pipelines/<id>/jobs). If that job has not finished, post one short note

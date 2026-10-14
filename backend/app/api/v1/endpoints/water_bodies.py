@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
 from app.core.database import get_session
+from app.core.guard import require_operator
 from app.models.water_body import WaterBody
 from app.schemas.water_body import (
     WaterBodyBulkDelete,
@@ -61,7 +62,9 @@ def get_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -> W
     return wb
 
 
-@router.patch("/{water_body_id}", response_model=WaterBodyRead)
+@router.patch(
+    "/{water_body_id}", response_model=WaterBodyRead, dependencies=[Depends(require_operator)]
+)
 def update_water_body(
     water_body_id: UUID,
     payload: WaterBodyUpdate,
@@ -90,6 +93,7 @@ def update_water_body(
 
 @router.delete(
     "/{water_body_id}",
+    dependencies=[Depends(require_operator)],
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     response_class=Response,
@@ -110,7 +114,11 @@ def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/bulk-delete", response_model=WaterBodyBulkDeleteResult)
+@router.post(
+    "/bulk-delete",
+    response_model=WaterBodyBulkDeleteResult,
+    dependencies=[Depends(require_operator)],
+)
 def bulk_delete_water_bodies(
     payload: WaterBodyBulkDelete, db: Session = Depends(get_session)
 ) -> WaterBodyBulkDeleteResult:
