@@ -4,7 +4,8 @@
 # short-lived token of the deployer service account (Workload Identity Federation).
 #
 # Needs: RELEASE_TAG, GCP_PROJECT_ID, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOYER_SA, GCP_RUNTIME_SA,
-# GCP_ID_TOKEN (the job's id_token), CI_REGISTRY_IMAGE. Writes deploy.env (dotenv) with the URLs.
+# GCP_ID_TOKEN (the job's id_token), CI_REGISTRY_IMAGE. Writes deploy.env (dotenv) with the URLs and
+# reports/restatement/summary.md (what this release restated, from the public API).
 set -euo pipefail
 
 : "${RELEASE_TAG:?}" "${GCP_PROJECT_ID:?}" "${GCP_REGION:?}" "${GCP_WIF_PROVIDER:?}"
@@ -60,6 +61,18 @@ gc run deploy aqualens-api --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG"
   --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown},AQUALENS_TRUSTED_PROXY_HOPS=${AQUALENS_TRUSTED_PROXY_HOPS:-1}" \
   --port 8000 --cpu 1 --memory 1Gi --no-cpu-throttling --min-instances 0 --max-instances 2 \
   --allow-unauthenticated
+
+echo "==> Restate past public assessments made with an older science version"
+# Same Sentinel-2 scene, current science; a Restatement row records old and new values, the reason
+# and this release. Idempotent: assessments already on the current version are left alone.
+RELEASE_URL="${CI_PROJECT_URL:-}/-/releases/$RELEASE_TAG"
+gc run jobs deploy aqualens-restate --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
+  --service-account "$GCP_RUNTIME_SA" --set-secrets "$SECRETS" \
+  --command python \
+  --args="-m,app.services.restatement,--reason,Science changes in AquaLens $RELEASE_TAG,--release-url,$RELEASE_URL,--report-dir,/tmp/restatement" \
+  --max-retries 0 --task-timeout 1800s
+gc run jobs execute aqualens-restate --region "$GCP_REGION" --wait
+python3 deploy/gcp/restatement_summary.py "$API_URL" "$RELEASE_TAG" reports/restatement
 
 echo "==> Web"
 gc run deploy aqualens-web --region "$GCP_REGION" --image "$AR/web:$RELEASE_TAG" \

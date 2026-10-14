@@ -557,7 +557,7 @@ deploy-production:
     reports:
       dotenv: deploy.env
       metrics: metrics.txt
-    paths: [eco/]
+    paths: [eco/, reports/restatement/]
 
 monitor-production:
   extends: [.on_release_gcp]
