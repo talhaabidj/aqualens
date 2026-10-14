@@ -89,7 +89,7 @@ sequenceDiagram
   PIPE->>PIPE: score_risk() (deterministic, untouched by LLM)
   alt AQUALENS_AGENTIC_MODE=true (production default)
     PIPE->>GEM: Coordinator plan (thinking mode)
-    PIPE->>GEM: Scout (function calling + vision)
+    PIPE->>GEM: Scout (place name, Google Search)
     PIPE->>GEM: Historian (search grounding + URL context + code exec)
     PIPE->>GEM: Analyst (draft → critique → optional rewrite)
     PIPE->>GEM: Reporter (structured citizen summary)
@@ -119,7 +119,7 @@ narrative step and persists two things alongside the existing
   session.
 - **`agent_memory`** — Historian-written distilled observations
   scoped per water body. Each row carries a 768-dim
-  `text-embedding-004` vector so future Historian runs can recall
+  `gemini-embedding-2` vector so future Historian runs can recall
   semantically related notes, not just the most recent ones. On
   Postgres a `pgvector(768)` mirror column + HNSW cosine index makes
   this fast; on SQLite the Python similarity path runs the same
@@ -132,8 +132,8 @@ flowchart LR
     end
     subgraph GATHER["Gather"]
       direction TB
-      SCOUT["Scout · Vision<br/>function calling + multimodal"]
-      HIST["Historian<br/>function calling + Google Search<br/>+ URL Context + code execution"]
+      SCOUT["Scout<br/>records the pipeline's scene<br/>+ names the place (Google Search)"]
+      HIST["Historian<br/>trends + Mann-Kendall computed in code<br/>+ Google Search + URL Context"]
     end
     subgraph WRITE["Write"]
       direction TB
@@ -146,7 +146,7 @@ flowchart LR
     SCOUT --> AN
     HIST --> AN
     AN --> RP
-    HIST <-->|text-embedding-004<br/>pgvector HNSW| MEM[(agent_memory)]
+    HIST <-->|gemini-embedding-2<br/>pgvector HNSW| MEM[(agent_memory)]
     PLAN -.->|JSONB| TR[(agent_traces)]
     GATHER -.->|JSONB| TR
     WRITE -.->|JSONB| TR
@@ -178,7 +178,7 @@ sequenceDiagram
 
   S1->>HIST: completes, e.g. NDCI ↑ 40 % over 60 days
   HIST->>DB: write_persistent_note("escalation: bloom suspected", embed)
-  Note over DB: 768-d text-embedding-004 vector stored<br/>and indexed with HNSW cosine
+  Note over DB: 768-d gemini-embedding-2 vector stored<br/>and indexed with HNSW cosine
   S2->>HIST: new session begins for the same water body
   HIST->>DB: semantic_recall_notes(query about the current state)
   DB-->>HIST: top-k prior notes by cosine similarity

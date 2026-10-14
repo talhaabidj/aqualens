@@ -28,8 +28,9 @@ Click *Start monitoring* (or `/monitor`). The page is split:
   terrain basemap switcher. Pick an AOI three ways: type a place name
   into the search bar (Nominatim autocomplete), paste decimal
   coordinates as `lat, lng`, or click anywhere on the map to drop a
-  pin. AquaLens turns the point into a ~1 km buffer polygon for you;
-  the wizard shows the live area readout.
+  pin. Tap a lake and AquaLens outlines it from the JRC Global Surface
+  Water map; elsewhere it uses a square around the pin. The wizard shows
+  the live area readout.
 - **Right** — a three-step wizard:
   1. *Area*: confirm the AOI name (auto-filled from the place search
      or the coordinates) and review the polygon on the mini-map.
@@ -82,12 +83,11 @@ Below the risk card you'll find **Agentic workflow** — a collapsible
 timeline of the five Gemini agents that ran on this session:
 
 - **Coordinator** plans the workflow.
-- **Scout** picks the Sentinel-2 scene; uses Gemini Vision on the
-  actual RGB thumbnail to flag haze or sun glint over the AOI.
-- **Historian** pulls prior sessions for this water body, computes a
-  trend, runs a Mann-Kendall significance test via Gemini code
-  execution, and cites real news with Google Search grounding +
-  URL Context. Writes a short note to per-water-body memory for next
+- **Scout** records the Sentinel-2 scene the pipeline chose and, when
+  the spot has no name, identifies the lake with Google Search.
+- **Historian** gets prior assessments for this water body with trends
+  and a Mann-Kendall significance test computed in code, and cites
+  local reporting with Google Search grounding + URL Context. Writes a short note to per-water-body memory for next
   time.
 - **Analyst** drafts the narrative, runs a self-critique pass, and
   rewrites once when the critique catches a violation. The trace
