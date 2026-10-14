@@ -106,3 +106,32 @@ def test_rescore_uses_new_evidence(db_engine, sample_polygon):
     with Session(get_engine()) as db:
         updated = db.query(RiskAssessment).filter(RiskAssessment.session_id == session_id).one()
         assert updated.score >= baseline_score
+
+
+def test_gemini_out_of_quota_still_completes_with_the_deterministic_narrator(
+    db_engine, sample_polygon, monkeypatch
+):
+    """One key, no rotation: when it is exhausted the assessment completes anyway, honestly labelled."""
+    from app.core import config as config_module
+    from app.services import reasoning
+    from app.services.pipeline import DETERMINISTIC_NARRATOR
+
+    monkeypatch.setenv("AQUALENS_FAKE_GEMINI", "0")
+    config_module.get_settings.cache_clear()
+
+    def exhausted(**_kw):
+        raise RuntimeError("Gemini reasoning failed after exhausting 1 key(s): 429 quota")
+
+    monkeypatch.setattr(reasoning, "generate_reasoning", exhausted)
+    try:
+        with Session(get_engine()) as db:
+            session_id = _seed_session(db, _seed_water_body(db, sample_polygon)).id
+        run_full(session_id)
+        with Session(get_engine()) as db:
+            sess = db.get(MonitoringSession, session_id)
+            risk = db.query(RiskAssessment).filter(RiskAssessment.session_id == session_id).one()
+            assert sess.status == SessionStatus.COMPLETE
+            assert risk.model_id == DETERMINISTIC_NARRATOR and risk.explanation_key is None
+            assert risk.reasoning
+    finally:
+        config_module.get_settings.cache_clear()

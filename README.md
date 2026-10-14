@@ -314,7 +314,6 @@ Optional but recommended:
 
 | Variable | Notes |
 |---|---|
-| `GOOGLE_API_KEY_FALLBACK` · `GOOGLE_API_KEY_FALLBACK_2` | Extra keys the runtime rolls over to on quota / 429. |
 | `AQUALENS_AGENTIC_MODE` | `true` (default). Set `false` to skip Pipeline 2 entirely. |
 | `AQUALENS_FAKE_GEMINI` | `1` for deterministic offline mode (CI / no-network demos). |
 
@@ -526,7 +525,7 @@ Every layer has a deterministic safety net so a session always produces a usable
 
 | Failure | Fallback |
 |---|---|
-| Gemini primary key 429 / quota | Roll over to `GOOGLE_API_KEY_FALLBACK[_2]`. |
+| Gemini quota / 429 (one key, never rotated) | Back off and retry, then the next model in `GEMINI_FALLBACK_MODELS`, then the deterministic narrator; the assessment always completes, labelled `deterministic-narrator`. |
 | Coordinator parse error | Baseline plan: Scout + Analyst + Reporter (Historian when history exists). |
 | Scout place lookup fails | Keep the water body name the user picked. |
 | Historian failure | Analyst runs without the briefing; memory write is skipped. |

@@ -126,8 +126,6 @@ def test_missing_api_key_raises_configuration_error(monkeypatch):
     settings = reasoning.get_settings()
     monkeypatch.setattr(settings, "aqualens_fake_gemini", False)
     monkeypatch.setattr(settings, "google_api_key", None)
-    monkeypatch.setattr(settings, "google_api_key_fallback", None)
-    monkeypatch.setattr(settings, "google_api_key_fallback_2", None)
     with pytest.raises(reasoning.ConfigurationError):
         reasoning.generate_reasoning(
             score=_score(),
@@ -137,70 +135,36 @@ def test_missing_api_key_raises_configuration_error(monkeypatch):
         )
 
 
-def test_quota_error_falls_over_to_fallback_key(monkeypatch):
+def test_one_key_only_extra_keys_are_ignored(monkeypatch):
+    """No key rotation: a leftover GOOGLE_API_KEY_FALLBACK is not read."""
+    from app.core import config as config_module
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "primary-key")
+    monkeypatch.setenv("GOOGLE_API_KEY_FALLBACK", "another-key")
+    monkeypatch.setenv("GOOGLE_API_KEY_FALLBACK_2", "third-key")
+    config_module.get_settings.cache_clear()
+    try:
+        assert config_module.get_settings().gemini_api_keys == ["primary-key"]
+    finally:
+        config_module.get_settings.cache_clear()
+
+
+def test_quota_on_the_only_key_raises_for_the_pipeline_to_handle(monkeypatch):
     settings = reasoning.get_settings()
     monkeypatch.setattr(settings, "aqualens_fake_gemini", False)
     monkeypatch.setattr(settings, "google_api_key", "primary-key")
-    monkeypatch.setattr(settings, "google_api_key_fallback", "fallback-key")
-    monkeypatch.setattr(settings, "google_api_key_fallback_2", None)
-
-    good_payload = (
-        '{"recommendation": "Sample within seven days.",'
-        ' "reasoning": "NDCI and NDTI both elevated; treat as advisory.",'
-        ' "limitations": "Advisory only; field sampling required."}'
-    )
 
     def fake_call(*, user_json, system_instruction, model, api_key):
-        if api_key == "primary-key":
-            raise reasoning.QuotaExceededError("429 RESOURCE_EXHAUSTED: quota exceeded for model")
-        return good_payload
+        raise reasoning.QuotaExceededError("429 RESOURCE_EXHAUSTED: quota exceeded for model")
 
-    with patch.object(reasoning, "_call_gemini", side_effect=fake_call) as call:
-        bundle = reasoning.generate_reasoning(
-            score=_score(),
-            indices=_aggregates(),
-            evidence=[],
-            water_body=_water_body(),
+    with (
+        patch.object(reasoning, "_call_gemini", side_effect=fake_call) as call,
+        pytest.raises(RuntimeError),
+    ):
+        reasoning.generate_reasoning(
+            score=_score(), indices=_aggregates(), evidence=[], water_body=_water_body()
         )
-
-    # First call to primary (quota), second call to fallback (success).
-    assert call.call_count == 2
-    assert call.call_args_list[0].kwargs["api_key"] == "primary-key"
-    assert call.call_args_list[1].kwargs["api_key"] == "fallback-key"
-    assert "sample" in bundle.recommendation.lower()
-
-
-def test_quota_error_uses_second_fallback_key(monkeypatch):
-    settings = reasoning.get_settings()
-    monkeypatch.setattr(settings, "aqualens_fake_gemini", False)
-    monkeypatch.setattr(settings, "google_api_key", "primary-key")
-    monkeypatch.setattr(settings, "google_api_key_fallback", "fallback-key-1")
-    monkeypatch.setattr(settings, "google_api_key_fallback_2", "fallback-key-2")
-
-    good_payload = (
-        '{"recommendation": "Sample within seven days.",'
-        ' "reasoning": "NDCI and NDTI both elevated; treat as advisory.",'
-        ' "limitations": "Advisory only; field sampling required."}'
-    )
-
-    def fake_call(*, user_json, system_instruction, model, api_key):
-        if api_key in {"primary-key", "fallback-key-1"}:
-            raise reasoning.QuotaExceededError("429 RESOURCE_EXHAUSTED: quota exceeded for model")
-        return good_payload
-
-    with patch.object(reasoning, "_call_gemini", side_effect=fake_call) as call:
-        bundle = reasoning.generate_reasoning(
-            score=_score(),
-            indices=_aggregates(),
-            evidence=[],
-            water_body=_water_body(),
-        )
-
-    assert call.call_count == 3
-    assert call.call_args_list[0].kwargs["api_key"] == "primary-key"
-    assert call.call_args_list[1].kwargs["api_key"] == "fallback-key-1"
-    assert call.call_args_list[2].kwargs["api_key"] == "fallback-key-2"
-    assert "sample" in bundle.recommendation.lower()
+    assert call.call_count == 1 and call.call_args.kwargs["api_key"] == "primary-key"
 
 
 def test_quota_classifier_recognises_common_signals():
