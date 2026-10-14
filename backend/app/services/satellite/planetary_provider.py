@@ -27,6 +27,7 @@ from app.science.scene import KEPT_PROPERTIES, Grid, SceneCut
 from app.services.satellite.base import (
     BandStack,
     ImageryBundle,
+    NoClearViewError,
     SatelliteError,
     SceneNotFoundError,
 )
@@ -112,19 +113,31 @@ class PlanetaryComputerProvider:
                 f"in {date_range}."
             )
 
-        item = items[0]
-        signed = planetary_computer.sign(item)
+        # Scene-level cloud cover says nothing about this AOI: take the newest scene that has a
+        # clear view of it, and never score one that has none (NoClearViewError).
+        signed, stack = None, None
+        for item in items:
+            candidate = planetary_computer.sign(item)
+            try:
+                stack = _read_bands(candidate, geometry)
+            except NoClearViewError as exc:
+                LOGGER.info("Skipping scene id=%s: %s", candidate.id, exc)
+                continue
+            except Exception as exc:  # pragma: no cover - exercised via integration
+                raise SatelliteError(f"failed to read scene bands: {exc}") from exc
+            signed = candidate
+            break
+        if signed is None or stack is None:
+            raise SceneNotFoundError(
+                f"Every Sentinel-2 L2A scene with cloud<{max_cloud_cover}% in {date_range} "
+                f"({len(items)} checked) is covered by cloud over this area."
+            )
         LOGGER.info(
             "Selected scene id=%s captured=%s cloud=%.2f",
             signed.id,
             signed.datetime,
             signed.properties.get("eo:cloud_cover", float("nan")),
         )
-
-        try:
-            stack = _read_bands(signed, geometry)
-        except Exception as exc:  # pragma: no cover - exercised via integration
-            raise SatelliteError(f"failed to read scene bands: {exc}") from exc
 
         capture_dt: datetime = signed.datetime or datetime.fromisoformat(
             signed.properties["datetime"].replace("Z", "+00:00")
@@ -232,7 +245,8 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
     back to all finite pixels when the water mask is empty, and that fallback must
     never reach cloud. The 20 m SCL is resampled to the 10 m grid by nearest
     neighbour, like the 20 m reflectance bands. A cut without SCL logs a warning
-    and is converted as before.
+    and is converted as before. A cut with no clear pixel left raises
+    :class:`NoClearViewError` rather than returning an all-NaN stack.
 
     Complexity: O(n) in the number of pixels per band (``np.isin`` against a
     constant four-element set is O(n)).
@@ -278,6 +292,10 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
     valid_mask = np.ones(target_shape, dtype=bool)
     for friendly, mask in masks.items():
         valid_mask = valid_mask & (~mask) & np.isfinite(aligned[friendly])
+    if not valid_mask.any():
+        raise NoClearViewError(
+            f"scene {cut.item_id} has no clear pixel over the AOI (cloud, shadow, cirrus or no data)"
+        )
 
     return BandStack(
         blue=aligned["blue"],

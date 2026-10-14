@@ -8,6 +8,7 @@ they assert the mechanics offline; the real-scene effect is measured by the Eart
 from __future__ import annotations
 
 import logging
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
 import numpy as np
@@ -19,6 +20,8 @@ from rasterio.warp import transform_geom
 from app.science import noaa
 from app.science.quality import CLOUDY, SCL
 from app.services.indices import compute_all, water_mask
+from app.services.satellite import planetary_provider as pp
+from app.services.satellite.base import NoClearViewError, SceneNotFoundError
 from app.services.satellite.planetary_provider import (
     BAND_KEYS,
     _resize_nearest,
@@ -74,16 +77,56 @@ def test_cloud_pixels_leave_the_water_mask_and_the_aggregates():
     assert bundle.water_fraction == pytest.approx(clear_bundle.water_fraction)
 
 
-def test_all_cloud_scene_does_not_fall_back_to_cloud_pixels():
-    """aggregate_index falls back to all finite pixels when the water mask is empty."""
+def test_all_cloud_scene_is_refused_not_scored():
+    """No clear pixel: refuse the scene. Scoring it would aggregate NaN, and the risk model clamps
+    NaN to the top of every range (a fully clouded lake scored 0.75, high, before this guard)."""
     cut = _cut()
     cut.dn["SCL"][:] = int(SCL.CLOUD_MEDIUM)
-    stack = bandstack_from_cut(cut)
-    assert not stack.valid_mask.any()
-    assert all(np.isnan(getattr(stack, band)).all() for band in BANDS)
-    bundle = compute_all(stack)
-    assert bundle.water_fraction == 0.0
-    assert all(a.sample_count == 0 for a in bundle.aggregates)
+    with pytest.raises(NoClearViewError, match="no clear pixel"):
+        bandstack_from_cut(cut)
+
+
+def test_fetch_skips_a_scene_clouded_over_the_aoi_and_takes_the_next(monkeypatch):
+    clouded, clear = _cut(), _cut()
+    clouded.dn["SCL"][:] = int(SCL.CLOUD_HIGH)
+    items = [_item("newest-clouded", clouded), _item("older-clear", clear)]
+    provider = _provider(monkeypatch, items)
+    bundle = provider.fetch(
+        geometry=clear.geometry, start_date=date(2025, 7, 1), end_date=date(2025, 7, 31),
+        max_cloud_cover=40.0,
+    )  # fmt: skip
+    assert bundle.scene_id == "older-clear"
+    assert bundle.bands.valid_mask.any()
+
+
+def test_fetch_fails_clearly_when_every_scene_is_clouded_over_the_aoi(monkeypatch):
+    clouded = _cut()
+    clouded.dn["SCL"][:] = int(SCL.THIN_CIRRUS)
+    provider = _provider(monkeypatch, [_item("a", clouded), _item("b", clouded)])
+    with pytest.raises(SceneNotFoundError, match="2 checked"):
+        provider.fetch(
+            geometry=clouded.geometry, start_date=date(2025, 7, 1), end_date=date(2025, 7, 31),
+            max_cloud_cover=40.0,
+        )  # fmt: skip
+
+
+def _item(item_id: str, cut):
+    return SimpleNamespace(
+        id=item_id, cut=cut, datetime=datetime(2025, 7, 15, tzinfo=UTC), assets={},
+        properties={"eo:cloud_cover": 20.0, "datetime": "2025-07-15T16:00:00Z"},
+    )  # fmt: skip
+
+
+def _provider(monkeypatch, items):
+    """A provider whose STAC search returns ``items`` and whose band read converts each item's cut."""
+    search = SimpleNamespace(items=lambda: iter(items))
+    provider = pp.PlanetaryComputerProvider("https://stac.invalid")
+    monkeypatch.setattr(
+        provider, "_client_lazy", lambda: SimpleNamespace(search=lambda **_: search)
+    )
+    monkeypatch.setattr(pp.planetary_computer, "sign", lambda item: item)
+    monkeypatch.setattr(pp, "_read_bands", lambda item, geometry: bandstack_from_cut(item.cut))
+    return provider
 
 
 def test_scl_20m_is_upsampled_to_the_10m_grid():
