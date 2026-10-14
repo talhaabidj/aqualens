@@ -101,3 +101,22 @@ def test_pin_uses_the_typed_pinned_version_argument():
     # GitLab 19.0 typed the pin as AiCatalogPinnedVersion; the deprecated String prefix is rejected.
     assert "$v: AiCatalogPinnedVersion!" in ce.M_PIN
     assert "pinnedVersion: $v" in ce.M_PIN and "pinnedVersionPrefix" not in ce.M_PIN
+
+
+def test_agents_are_enabled_without_triggers_and_pinned_when_present():
+    mapping = {
+        "agents": {
+            "agents/science-reviewer.yml": {
+                "catalog_id": "gid://item/9",
+                "latest_sync": {"catalog_version": "1.0.0"},
+            }
+        }
+    }
+    [create] = ce.plan(mapping, {}, {})
+    assert (create.kind, create.file, create.triggers) == ("create", "science-reviewer.yml", ())
+    [pin] = ce.plan(mapping, {}, {"gid://item/9": {"id": "c9", "flowTrigger": None}})
+    assert pin.kind == "pin"
+
+    sent = []
+    ce.apply([create], "1", lambda q, v: sent.append(v) or {"aiCatalogItemConsumerCreate": {}}, {})
+    assert "triggerTypes" not in sent[0]["i"]

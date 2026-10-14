@@ -11,6 +11,9 @@ are passed in the *create* call, so this script:
 3. creates it with the wanted trigger types if missing, or recreates it if its trigger types differ;
 4. otherwise pins it to the version catalog-sync just released.
 
+Agents (``agents/``) have no triggers: people pick them in Duo Chat. Every published agent is
+enabled in the project if missing and pinned otherwise.
+
 Usage:  python ci/catalog_enable.py [--plan] [--project-id ID]
 Auth:   GITLAB_TOKEN (CI) or the local ``glab`` login (see ci/gitlab_gql.py).
 ``--plan`` prints the actions without calling the API (used by the unit tests).
@@ -95,6 +98,11 @@ def plan(mapping: dict, triggers: dict, existing: dict[str, dict[str, Any] | Non
         want_ids = sorted(EVENT_TYPE_IDS[t] for t in want)
         kind = "pin" if (trigger and have_ids == want_ids) else "recreate"
         actions.append(Action(kind, file, item, version, want))
+    for path, entry in sorted(mapping.get("agents", {}).items()):
+        item = entry["catalog_id"]
+        version = (entry.get("latest_sync") or {}).get("catalog_version")
+        kind = "create" if existing.get(item) is None else "pin"
+        actions.append(Action(kind, Path(path).name, item, version, ()))
     return actions
 
 
@@ -119,16 +127,10 @@ def apply(
             cid = existing[a.item_id]["id"]  # type: ignore[index]
             _check(gql(M_DELETE, {"id": cid})["aiCatalogItemConsumerDelete"])
         if a.kind in {"create", "recreate"}:
-            res = gql(
-                M_CREATE,
-                {
-                    "i": {
-                        "itemId": a.item_id,
-                        "target": {"projectId": pid},
-                        "triggerTypes": list(a.triggers),
-                    }
-                },
-            )
+            create = {"itemId": a.item_id, "target": {"projectId": pid}}
+            if a.triggers:  # agents are enabled without triggers
+                create["triggerTypes"] = list(a.triggers)
+            res = gql(M_CREATE, {"i": create})
             data = _check(res["aiCatalogItemConsumerCreate"])
             account = (
                 ((data.get("itemConsumer") or {}).get("flowTrigger") or {})
@@ -161,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     project_id = args.project_id or os.environ["CI_PROJECT_ID"]
     gql = default_transport()
     existing = {}
-    for entry in mapping.get("flows", {}).values():
+    for entry in [*mapping.get("flows", {}).values(), *mapping.get("agents", {}).values()]:
         data = gql(
             Q_CONSUMER, {"id": entry["catalog_id"], "p": f"gid://gitlab/Project/{project_id}"}
         )
