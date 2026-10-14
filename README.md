@@ -21,8 +21,48 @@
 
 ---
 
+## Life after code: AquaLens Earth Truth
+
+AquaLens shipped in May 2026 with every test green. Its science was still wrong. In January 2022
+ESA changed how Sentinel-2 surface reflectance is encoded (processing baseline 04.00 adds a
++1000 offset to every pixel), AquaLens never subtracted it, and its synthetic-data tests could not
+notice. The same calm part of Lake Erie reads 0.008 near-infrared reflectance in a 2021 scene and
+0.107 in a 2025 scene; clear water should be dark (< 0.03). Every post-2022 score is inflated.
+
+This repository is what keeps a satellite model correct after the code is written, on GitLab:
+
+- **Earth Truth** re-runs the production science on 14 real Sentinel-2 scenes from four
+  continents (lakes, a river, land and city controls; frozen with SHA-256) and checks physics
+  invariants that no reviewer or model can argue with. Known failures are listed, with their
+  reason, in `backend/truth/known_violations.json`; the list can only shrink without a person.
+- **Governance** ([`AGENTS.md`](AGENTS.md)): agents investigate, explain and write fixes; they
+  never decide a score. Changes to the science need a science owner's approval (`science-gate`
+  job, `CODEOWNERS`). When a fix moves published scores, every past assessment is re-scored and
+  the change is published as a restatement on [`/verified`](frontend/app/(marketing)/verified/page.tsx)
+  and on the assessment itself.
+- **GitLab Duo Agent Platform flows** ([`flows/`](flows/), published to the AI Catalog): Science
+  Triage, Science Fix, Drift Explainer, Release Scribe, Outcome Reporter. Each is started by a
+  person (mention, assignment, marking a merge request ready), which makes the lifecycle
+  *assisted*: agents do the work, a person approves every step.
+
+| Stage | What runs | Where |
+|---|---|---|
+| Plan | Issue templates; **Upstream Watch** (run by a pipeline schedule or on demand) checks live scenes of watched lakes and new ESA processing baselines, and files one evidence-only issue | `.gitlab/issue_templates/`, `upstream-watch` job |
+| Create | **Science Triage** diagnoses from the evidence; **Science Fix** opens the fix merge request (never merges) | `flows/science-triage.yml`, `flows/science-fix.yml` |
+| Verify | Backend, frontend and end-to-end tests; Earth Truth; AI Catalog schema validation; prompt budget; **Drift Explainer** posts the before/after table | `verify` stage, `flows/drift-explainer.yml` |
+| Secure | SAST, secret detection, dependency scanning (CycloneDX SBOM), OSI licence gate; container scanning on release | `secure` stage, `ci/licence_gate.py` |
+| Package | Production images built and scanned when a release is approved | `package-api`, `package-web`, `container_scanning` |
+| Release | **Release Scribe** writes the notes and science changelog; merging its merge request approves the release; the pipeline publishes the release with an evidence bundle (Earth Truth, licences, SBOMs, image digests, SHA-256 manifest) | `flows/release-scribe.yml`, `release-evidence`, `release` |
+| Configure | Google Cloud set up as code, keyless (Workload Identity Federation) | [`deploy/gcp/`](deploy/gcp/) |
+| Deploy | Manual production approval, then Cloud Run | `deploy-production` |
+| Monitor | Earth Truth on the deployed build; Upstream Watch on live imagery; **Outcome Reporter** closes the loop on the issue | `monitor-production`, `flows/outcome-reporter.yml` |
+| Govern | Science gate, CODEOWNERS, known-violations ratchet, restatements, measured footprint per pipeline and per assessment | `science-gate`, `green-report`, [`docs/green.md`](docs/green.md) |
+
+---
+
 ## Table of contents
 
+- [Life after code: AquaLens Earth Truth](#life-after-code-aqualens-earth-truth)
 - [What AquaLens does](#what-aqualens-does)
 - [How it works — two pipelines](#how-it-works--two-pipelines)
 - [The five Gemini agents](#the-five-gemini-agents)
@@ -42,7 +82,7 @@
 
 ## What AquaLens does
 
-A user picks an area of interest — by place-name search, decimal coordinates, or a map click. AquaLens buffers the point into a ~1&nbsp;km monitoring polygon, pulls a fresh Sentinel-2 scene, computes six water-quality spectral indices on the water mask, produces a deterministic risk score, and then hands the bundle to a multi-agent Gemini workflow that writes the human-facing narrative and a citizen-friendly summary card.
+A user picks an area of interest — by place-name search, decimal coordinates, or a map click. Tapping a lake uses its outline from the JRC Global Surface Water map (elsewhere, a square around the point). AquaLens pulls a fresh Sentinel-2 scene, computes six water-quality spectral indices on the water mask, produces a deterministic risk score, and then hands the bundle to a multi-agent Gemini workflow that writes the human-facing narrative and a citizen-friendly summary card.
 
 The **numbers** (indices, score, level, urgency) are deterministic, unit-tested, and reproducible. The **agent layer** can pick inputs and write prose — it can never move the risk band.
 
