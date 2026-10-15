@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from app.models.spectral_index import IndexName
 from app.services.indices import (
@@ -14,6 +15,7 @@ from app.services.indices import (
     compute_ndvi,
     compute_ndwi,
     compute_wri,
+    scoring_mask,
     water_mask,
 )
 from app.services.satellite.base import BandStack
@@ -49,12 +51,21 @@ def _stack(**overrides) -> BandStack:
 
 
 def test_ndwi_water_is_positive():
+    """McFeeters NDWI: water reflects more green than near infrared."""
     stack = _stack(
-        nir=np.full((4, 4), 0.4, dtype=np.float32), swir=np.full((4, 4), 0.1, dtype=np.float32)
+        green=np.full((4, 4), 0.4, dtype=np.float32), nir=np.full((4, 4), 0.1, dtype=np.float32)
     )
     arr = compute_ndwi(stack)
     # NDWI = (0.4-0.1)/(0.4+0.1) = 0.6
     assert np.allclose(arr, 0.6, atol=1e-6)
+
+
+def test_ndwi_does_not_depend_on_swir():
+    """Issue #4: the old NIR/SWIR form flipped sign on noise over clear water (NIR ≈ SWIR ≈ 0.007)."""
+    green, nir = np.full((2, 2), 0.05, np.float32), np.full((2, 2), 0.007, np.float32)
+    a = compute_ndwi(_stack(green=green, nir=nir, swir=np.full((2, 2), 0.006, np.float32)))
+    b = compute_ndwi(_stack(green=green, nir=nir, swir=np.full((2, 2), 0.008, np.float32)))
+    assert np.array_equal(a, b) and np.all(a > 0)
 
 
 def test_mndwi_uses_green_minus_swir():
@@ -103,15 +114,15 @@ def test_wri_strong_water_signal():
 
 
 def test_safe_div_produces_nan_for_zero_denominator():
-    stack = _stack(nir=np.zeros((2, 2), dtype=np.float32), swir=np.zeros((2, 2), dtype=np.float32))
+    stack = _stack(green=np.zeros((2, 2), dtype=np.float32), nir=np.zeros((2, 2), dtype=np.float32))
     arr = compute_ndwi(stack)
     assert np.all(np.isnan(arr))
 
 
 def test_water_mask_requires_both_ndwi_and_mndwi_positive():
-    # Pixel A: water-like (NIR > SWIR, Green > SWIR) → both indices positive.
-    # Pixel B: dry land (NIR < SWIR, Green < SWIR) → both negative.
-    nir = np.array([[0.4, 0.05]], dtype=np.float32)
+    # Pixel A: water (Green > NIR, Green > SWIR) → both indices positive.
+    # Pixel B: dry land (Green < NIR, Green < SWIR) → both negative.
+    nir = np.array([[0.05, 0.4]], dtype=np.float32)
     swir = np.array([[0.05, 0.4]], dtype=np.float32)
     green = np.array([[0.3, 0.05]], dtype=np.float32)
     stack = _stack(nir=nir, swir=swir, green=green)
@@ -120,20 +131,57 @@ def test_water_mask_requires_both_ndwi_and_mndwi_positive():
     assert not mask[0, 1]
 
 
-def test_water_mask_filters_vegetation_false_positives():
-    # Vegetation: high NIR (so NDWI > 0) but low Green relative to SWIR
-    # (so MNDWI < 0). The combined mask should reject these pixels.
-    nir = np.full((2, 2), 0.40, dtype=np.float32)
-    swir = np.full((2, 2), 0.20, dtype=np.float32)
-    green = np.full((2, 2), 0.10, dtype=np.float32)
-    stack = _stack(nir=nir, swir=swir, green=green)
-
-    # Sanity: NDWI alone is positive (the false positive we're guarding against).
-    ndwi_only = np.all(compute_ndwi(stack) > 0)
-    assert ndwi_only
-
-    # Combined mask must reject these pixels because MNDWI is negative.
+def test_water_mask_rejects_vegetation():
+    # Vegetation reflects strongly in NIR: NDWI and MNDWI are both negative.
+    stack = _stack(
+        nir=np.full((2, 2), 0.40, np.float32),
+        swir=np.full((2, 2), 0.20, np.float32),
+        green=np.full((2, 2), 0.10, np.float32),
+    )
     assert not water_mask(stack).any()
+
+
+def test_water_mask_rejects_bright_surfaces_that_fool_mndwi():
+    # Built-up or bright soil: Green > SWIR (MNDWI > 0, a false positive alone) but NIR > Green.
+    stack = _stack(
+        green=np.full((2, 2), 0.20, np.float32),
+        nir=np.full((2, 2), 0.25, np.float32),
+        swir=np.full((2, 2), 0.15, np.float32),
+    )
+    assert np.all(compute_mndwi(stack) > 0)
+    assert not water_mask(stack).any()
+
+
+def test_scoring_mask_drops_water_touching_land_but_not_the_window_edge():
+    """S4: shore pixels mix land into the signal; open water at the window edge does not."""
+    shape = (12, 12)
+    green = np.full(shape, 0.06, np.float32)
+    nir = np.full(shape, 0.01, np.float32)
+    swir = np.full(shape, 0.005, np.float32)
+    nir[:, 9:], swir[:, 9:], green[:, 9:] = 0.3, 0.25, 0.08  # land on the right
+    stack = _stack(green=green, nir=nir, swir=swir)
+    scored, shoreline_only = scoring_mask(stack)
+    assert not shoreline_only
+    assert scored[:, :8].all()  # open water, including the window edge at column 0
+    assert not scored[:, 8].any()  # touches land
+    assert not scored[:, 9:].any()  # land
+
+
+def test_scoring_mask_keeps_a_narrow_river_and_says_so():
+    shape = (40, 40)
+    green = np.full(shape, 0.08, np.float32)
+    nir = np.full(shape, 0.3, np.float32)
+    swir = np.full(shape, 0.25, np.float32)
+    green[:, 19:21], nir[:, 19:21], swir[:, 19:21] = 0.06, 0.01, 0.005  # a 2-pixel river
+    scored, shoreline_only = scoring_mask(_stack(green=green, nir=nir, swir=swir))
+    assert shoreline_only and int(scored.sum()) == 80
+
+
+def test_aggregate_is_the_median_so_a_few_glinting_pixels_do_not_move_it():
+    arr = np.full((10, 10), 0.1, np.float32)
+    arr[0, :5] = 0.9  # 5 % outliers
+    agg = aggregate_index(IndexName.NDCI, arr, np.ones_like(arr, dtype=bool))
+    assert agg.value == pytest.approx(0.1)
 
 
 def test_aggregate_index_returns_masked_mean():
@@ -161,9 +209,10 @@ def test_compute_all_returns_six_indices():
 
 
 def test_compute_all_reports_water_fraction_for_water():
-    # An obviously-water scene (high NIR, low SWIR → NDWI > 0 everywhere).
+    # An obviously-water scene (green above NIR and SWIR everywhere).
     stack = _stack(
-        nir=np.full((4, 4), 0.45, dtype=np.float32),
+        green=np.full((4, 4), 0.30, dtype=np.float32),
+        nir=np.full((4, 4), 0.05, dtype=np.float32),
         swir=np.full((4, 4), 0.05, dtype=np.float32),
     )
     bundle = compute_all(stack)
@@ -171,9 +220,10 @@ def test_compute_all_reports_water_fraction_for_water():
 
 
 def test_compute_all_reports_water_fraction_for_land():
-    # Land-dominated scene (low NIR, high SWIR → NDWI < 0 everywhere).
+    # Land-dominated scene (NIR and SWIR above green → both indices negative everywhere).
     stack = _stack(
-        nir=np.full((4, 4), 0.05, dtype=np.float32),
+        green=np.full((4, 4), 0.05, dtype=np.float32),
+        nir=np.full((4, 4), 0.30, dtype=np.float32),
         swir=np.full((4, 4), 0.30, dtype=np.float32),
     )
     bundle = compute_all(stack)

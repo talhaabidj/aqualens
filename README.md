@@ -96,7 +96,7 @@ project history shows.
   plain-language brief per activity (swimming, pets, fishing, drinking).
 - **Know where to sample first.** The planner ranks water bodies by the chance that a lab sample
   would land in a different risk band than the satellite did; drinking-water sources weigh double.
-  Its uncertainty (8.3 points at the look, 0.34 more per day) is measured against NOAA lab samples.
+  Its uncertainty (24.2 points at the look, 0.99 more per day) is measured against NOAA lab samples.
 - **Watch a water body.** A browser alert when its risk level changes or a science fix restates it.
 - **Use the data.** Every assessment is a STAC item and a CSV row, linked to its source scene and
   the science version that produced it.

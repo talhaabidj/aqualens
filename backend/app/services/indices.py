@@ -5,9 +5,10 @@ formulas follow the standard remote-sensing definitions documented in
 ``docs/spectral_indices.md``. Division-by-zero is guarded by replacing
 zero denominators with NaN so downstream aggregation can mask them out.
 
-The :func:`aggregate_indices` helper computes the masked-mean,
-standard deviation, min, and max for one index across the water area
-defined by the NDWI water mask.
+The :func:`aggregate_index` helper computes the median (robust to the few
+mixed or glinting pixels a water area always has), standard deviation, min
+and max for one index across the *scored* water pixels: the water test
+(NDWI ∧ MNDWI) minus the pixels that touch land (:func:`scoring_mask`).
 """
 
 from __future__ import annotations
@@ -26,8 +27,14 @@ def _safe_div(num: np.ndarray, den: np.ndarray) -> np.ndarray:
 
 
 def compute_ndwi(stack: BandStack) -> np.ndarray:
-    """NDWI = (NIR - SWIR) / (NIR + SWIR)."""
-    return _safe_div(stack.nir - stack.swir, stack.nir + stack.swir)
+    """NDWI = (Green - NIR) / (Green + NIR) (McFeeters 1996), the open-water index.
+
+    Until October 2026 this was ``(NIR - SWIR) / (NIR + SWIR)``, Gao's (1996) index of
+    *vegetation* water content. Over clear water both NIR and SWIR sit near zero (about 0.007 on
+    Lake Erie), so its sign was noise: the water test kept as little as 4.7 % of the pixels
+    Sentinel-2's own scene classification calls water (issue #4).
+    """
+    return _safe_div(stack.green - stack.nir, stack.green + stack.nir)
 
 
 def compute_mndwi(stack: BandStack) -> np.ndarray:
@@ -70,7 +77,7 @@ class IndexAggregate:
 
 
 _BAND_MAP: dict[IndexName, list[str]] = {
-    IndexName.NDWI: ["B08 (NIR)", "B11 (SWIR)"],
+    IndexName.NDWI: ["B03 (Green)", "B08 (NIR)"],
     IndexName.MNDWI: ["B03 (Green)", "B11 (SWIR)"],
     IndexName.NDTI: ["B04 (Red)", "B03 (Green)"],
     IndexName.NDCI: ["B05 (Red Edge)", "B04 (Red)"],
@@ -84,19 +91,17 @@ def water_mask(
     ndwi_threshold: float = 0.0,
     mndwi_threshold: float = 0.0,
 ) -> np.ndarray:
-    """Boolean mask for likely-water pixels.
+    """Boolean mask for likely-water pixels: NDWI > 0 **and** MNDWI > 0.
 
-    Combines NDWI **and** MNDWI rather than relying on NDWI alone. NDWI
-    above zero is a known false positive over vegetation: plants reflect
-    NIR strongly, which inflates ``(NIR - SWIR) / (NIR + SWIR)``. MNDWI
-    swaps NIR for Green, so it stays *negative* over vegetation while
-    remaining positive over real water — requiring both indices to agree
-    filters out forests, wet fields, and floodplain margins that fooled
-    the NDWI-only mask.
+    Water reflects more green than near infrared (NDWI, McFeeters 1996) and
+    more green than shortwave infrared (MNDWI, Xu 2006). Each alone has known
+    false positives: NDWI over built-up surfaces and shadow, MNDWI over some
+    bright soils. Requiring both keeps open water and drops those. On the 14
+    reference scenes this keeps 71-100 % of the pixels Sentinel-2's scene
+    classification calls water, against 4.7-100 % for the old NIR/SWIR NDWI.
 
-    Reference: Xu, H. (2006). "Modification of normalised difference
-    water index (NDWI) to enhance open water features in remotely sensed
-    imagery." International Journal of Remote Sensing, 27(14), 3025–3033.
+    References: McFeeters, S. K. (1996), Int. J. Remote Sensing 17(7),
+    1425-1432. Xu, H. (2006), Int. J. Remote Sensing 27(14), 3025-3033.
     """
     ndwi = compute_ndwi(stack)
     mndwi = compute_mndwi(stack)
@@ -109,13 +114,47 @@ def water_mask(
     )
 
 
+MIN_WATER_PIXELS = 50
+"""Fewest scored water pixels (0.5 ha at 10 m) for a published score; fewer is "insufficient"."""
+
+
+def _dilate(mask: np.ndarray) -> np.ndarray:
+    """Binary dilation with a 3x3 cross; pixels outside the array count as False. O(n)."""
+    padded = np.pad(mask, 1, constant_values=False)
+    return (
+        padded[1:-1, 1:-1]
+        | padded[:-2, 1:-1]
+        | padded[2:, 1:-1]
+        | padded[1:-1, :-2]
+        | padded[1:-1, 2:]
+    )
+
+
+def scoring_mask(stack: BandStack, water: np.ndarray | None = None) -> tuple[np.ndarray, bool]:
+    """Water pixels that are scored, and whether only shoreline pixels were left.
+
+    A 10 m pixel next to land mixes land and water reflectance (the adjacency effect), which
+    inflates chlorophyll and vegetation signals at every shore. Water pixels touching a *valid
+    land* pixel are dropped. The edge of the analysis window and masked cloud are not land, so
+    open water at the window edge is kept. When that leaves fewer than
+    :data:`MIN_WATER_PIXELS` (a river reach, a small pond), all water pixels are scored and the
+    second value is True, which lowers confidence. O(n).
+    """
+    water = water_mask(stack) if water is None else water
+    land = stack.valid_mask & ~water
+    core = water & ~_dilate(land)
+    if int(np.count_nonzero(core)) >= MIN_WATER_PIXELS:
+        return core, False
+    return water, bool(np.count_nonzero(water))
+
+
 def _interpret(name: IndexName, value: float) -> str:
     match name:
         case IndexName.NDWI:
             if value > 0.3:
                 return "clear open water"
             if value > 0.0:
-                return "water present, possibly turbid or mixed"
+                return "water present, possibly turbid, algal or mixed"
             return "land-dominated; little open water"
         case IndexName.MNDWI:
             if value > 0.3:
@@ -156,16 +195,19 @@ def _interpret(name: IndexName, value: float) -> str:
 
 
 def aggregate_index(name: IndexName, array: np.ndarray, mask: np.ndarray) -> IndexAggregate:
-    """Compute statistics for ``array`` over ``mask`` pixels."""
+    """Median (robust to mixed and glinting pixels), spread and range of ``array`` over ``mask``.
+
+    When the mask is empty (a land area), every finite pixel is described instead, so a land or
+    mixed area still gets descriptive numbers; confidence marks such an assessment as having too
+    little water to score. O(n).
+    """
     if mask.shape != array.shape:
         raise ValueError("mask and array shapes must match")
     valid = mask & np.isfinite(array)
     samples = array[valid]
     if samples.size == 0:
-        # Fall back to all-finite pixels when the water mask is empty so we
-        # still report a meaningful number; flagged via sample_count.
         samples = array[np.isfinite(array)]
-    value = float(np.mean(samples)) if samples.size else float("nan")
+    value = float(np.median(samples)) if samples.size else float("nan")
     min_val = float(np.min(samples)) if samples.size else float("nan")
     max_val = float(np.max(samples)) if samples.size else float("nan")
     stddev = float(np.std(samples)) if samples.size else float("nan")
@@ -193,20 +235,26 @@ _COMPUTERS = {
 
 @dataclass(slots=True, frozen=True)
 class IndexBundle:
-    """Aggregated indices for a scene, plus the water-mask coverage stat."""
+    """Aggregated indices for a scene, plus what confidence needs to know about the water."""
 
     aggregates: list[IndexAggregate]
     water_fraction: float
     """Fraction of valid pixels passing the NDWI ∧ MNDWI water test."""
+    water_pixels: int = 0
+    """Pixels passing the water test."""
+    scored_pixels: int = 0
+    """Water pixels the indices were computed over (:func:`scoring_mask`)."""
+    shoreline_only: bool = False
+    """True when every water pixel touches land, so shoreline pixels had to be scored."""
+    scored: np.ndarray | None = None
+    """The scored-pixel mask, for confidence statistics."""
 
 
 def compute_all(stack: BandStack) -> IndexBundle:
-    """Compute every index over the water mask + report water coverage.
+    """Compute every index over the scored water pixels and report water coverage.
 
-    The water fraction lets downstream code decide whether the AOI is
-    actually a body of water (high fraction) or a patch of land (low
-    fraction). It's computed from the same combined NDWI∧MNDWI mask that
-    drives the per-index aggregation, so it costs essentially nothing.
+    The water fraction (water-test pixels over valid pixels) lets downstream code decide whether
+    the AOI is a body of water, a mixed area or land. O(n) in pixels.
     """
     mask = water_mask(stack)
     ndwi = compute_ndwi(stack)
@@ -217,5 +265,13 @@ def compute_all(stack: BandStack) -> IndexBundle:
     valid_count = int(np.count_nonzero(valid))
     water_count = int(np.count_nonzero(mask))
     fraction = water_count / valid_count if valid_count > 0 else 0.0
-    aggregates = [aggregate_index(name, fn(stack), mask) for name, fn in _COMPUTERS.items()]
-    return IndexBundle(aggregates=aggregates, water_fraction=fraction)
+    scored, shoreline_only = scoring_mask(stack, mask)
+    aggregates = [aggregate_index(name, fn(stack), scored) for name, fn in _COMPUTERS.items()]
+    return IndexBundle(
+        aggregates=aggregates,
+        water_fraction=fraction,
+        water_pixels=water_count,
+        scored_pixels=int(np.count_nonzero(scored)),
+        shoreline_only=shoreline_only,
+        scored=scored,
+    )

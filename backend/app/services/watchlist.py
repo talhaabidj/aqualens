@@ -124,6 +124,11 @@ def _announce(
     return sent
 
 
+def _too_little_water(sess: MonitoringSession) -> bool:
+    """True when confidence found too little clear water to score: never alert on that."""
+    return bool(sess.quality and sess.quality.get("level") == "insufficient")
+
+
 def notify_assessment(
     db: Session, sess: MonitoringSession, client: httpx.Client | None = None
 ) -> int:
@@ -131,7 +136,7 @@ def notify_assessment(
     try:
         risk = db.exec(select(RiskAssessment).where(RiskAssessment.session_id == sess.id)).first()
         water_body = db.get(WaterBody, sess.water_body_id)
-        if risk is None or water_body is None:
+        if risk is None or water_body is None or _too_little_water(sess):
             return 0
         level = risk.level.value
         message = _message(
@@ -155,7 +160,7 @@ def notify_restatement(
 ) -> int:
     """After a restatement changes a level; only for the water body's latest assessment. Never raises."""
     try:
-        if old_level == new_level:
+        if old_level == new_level or _too_little_water(sess):
             return 0
         latest = db.exec(
             select(MonitoringSession)

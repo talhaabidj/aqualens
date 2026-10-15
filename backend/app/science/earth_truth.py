@@ -63,6 +63,7 @@ class SiteResult:
     score: float
     level: str
     water_p10_nir: float
+    confidence: str = "unknown"
     invariants: list[inv.InvariantResult] = field(default_factory=list)
     regressions: list[str] = field(default_factory=list)
 
@@ -76,6 +77,7 @@ class SiteResult:
             "water_fraction": _r(self.water_fraction),
             "score": _r(self.score, 2),
             "level": self.level,
+            "confidence": self.confidence,
         }
 
 
@@ -85,7 +87,8 @@ def _r(x: float, nd: int = 4) -> float | None:
 
 def evaluate_site(site: Site, cut: SceneCut) -> SiteResult:
     """Run the production science on one reference scene."""
-    from app.science.quality import CLOUDY
+    from app.science.quality import CLOUDY, SCL
+    from app.services.confidence import assess
     from app.services.indices import compute_all, water_mask
     from app.services.risk_model import score_risk
     from app.services.satellite.planetary_provider import align_to_grid, bandstack_from_cut
@@ -111,7 +114,14 @@ def evaluate_site(site: Site, cut: SceneCut) -> SiteResult:
         level=risk.level.value,
         water_p10_nir=nir_p10,
     )
+    quality = assess(stack, bundle)
+    result.confidence = quality.level
     checks = [inv.reflectance_bounds(bands, stack.valid_mask)]
+    if "glint" in site.roles:
+        checks.append(inv.glint_lowers_confidence(quality.swir_water_p50, quality.level))
+    if "SCL" in cut.dn and site.kind == "water":
+        scl_aligned = align_to_grid(cut.dn["SCL"], cut.grids["SCL"], cut.target_grid, 0)
+        checks.append(inv.scl_water_kept((scl_aligned == int(SCL.WATER)) & stack.valid_mask, water))
     if "SCL" in cut.dn:
         # Same alignment function as production, so a shifted cloud edge cannot hide here.
         scl = align_to_grid(cut.dn["SCL"], cut.grids["SCL"], cut.target_grid, 0)
@@ -143,6 +153,8 @@ def compare(
         out.append(f"score: {expected['score']} → {got['score']}")
     if got["level"] != expected["level"]:
         out.append(f"level: {expected['level']} → {got['level']}")
+    if "confidence" in expected and got["confidence"] != expected["confidence"]:
+        out.append(f"confidence: {expected['confidence']} → {got['confidence']}")
     return out
 
 

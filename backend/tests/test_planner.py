@@ -31,9 +31,22 @@ def test_probability_of_another_band(score, sigma, expected):
 
 def test_uncertainty_grows_with_staleness_and_spread():
     assert planner.sigma_for([], 0) == planner.SIGMA_DEFAULT
-    assert planner.sigma_for([], 30) == pytest.approx((8.3**2 + (0.34 * 30) ** 2) ** 0.5)
+    assert planner.sigma_for([], 30) == pytest.approx(
+        (planner.SIGMA_DEFAULT**2 + (planner.DRIFT_PER_DAY * 30) ** 2) ** 0.5
+    )
     assert planner.sigma_for([50, 50, 50], 0) == planner.SIGMA_MIN  # stable history, fresh look
     assert planner.sigma_for([20, 40, 60], 0) == pytest.approx(20.0)
+
+
+def test_a_wide_confidence_interval_widens_sigma_but_a_narrow_one_never_narrows_it():
+    wide = (20.0, 20.0 + 2 * planner.Z90 * 40.0)  # 90 % interval implying sigma = 40
+    assert planner.sigma_for([], 0, wide) == pytest.approx(40.0)
+    assert planner.sigma_for([], 0, (30.0, 31.0)) == planner.SIGMA_DEFAULT
+
+
+def test_no_answer_reason_says_a_sample_is_the_only_answer():
+    text = planner.no_answer_reason(3, drinking_water=True)
+    assert "too little clear water" in text and "3 days ago" in text and "weight 2" in text
 
 
 def test_reason_names_the_nearest_threshold_and_the_age():

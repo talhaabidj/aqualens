@@ -12,6 +12,8 @@ still obey physics on real Sentinel-2 scenes:
 - The same calm site must look the same across ESA processing baselines.
 - No pixel that ESA's Scene Classification Layer labels as cloud, cloud shadow
   or thin cirrus may be scored (issue #3: cloud passes the water test).
+- The water test must keep most of the clear pixels the Scene Classification
+  Layer calls water (issue #4: a NIR/SWIR NDWI kept as little as 4.7 %).
 
 Thresholds are deliberately loose bounds from the remote-sensing literature
 (clear-water NIR reflectance ≈ 0.00–0.02; water SWIR ≈ 0) and are tuned
@@ -32,6 +34,8 @@ LAND_WATER_FRACTION_MAX = 0.10
 CROSS_BASELINE_NIR_P10_DELTA_MAX = 0.02
 MIN_WATER_PIXELS = 30
 CLOUD_SCORED_MAX_FRACTION = 0.0
+SCL_WATER_KEPT_MIN = 0.60
+GLINT_SWIR_P50_MAX = 0.03
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +142,43 @@ def cloud_not_scored(cloudy: np.ndarray, scored: np.ndarray) -> InvariantResult:
         frac,
         CLOUD_SCORED_MAX_FRACTION,
         "share of scored pixels that the SCL labels cloud, cloud shadow or thin cirrus",
+    )
+
+
+def scl_water_kept(scl_water: np.ndarray, water: np.ndarray) -> InvariantResult:
+    """The water test keeps at least SCL_WATER_KEPT_MIN of the clear pixels the SCL calls water.
+
+    ``scl_water`` is SCL class 6 on the scoring grid, restricted to valid (clear) pixels. Sen2Cor
+    misses some bright, turbid or algal water, so the limit is loose: it catches a broken water
+    test, not a disagreement at the margins.
+    """
+    name = "scl_water_kept"
+    n = int(scl_water.sum())
+    if n < MIN_WATER_PIXELS:
+        return _skip(name, f"only {n} SCL water pixels")
+    frac = int(np.count_nonzero(scl_water & water)) / n
+    return InvariantResult(
+        name,
+        frac >= SCL_WATER_KEPT_MIN,
+        frac,
+        SCL_WATER_KEPT_MIN,
+        "share of clear SCL-water pixels that the NDWI ∧ MNDWI water test keeps (at least)",
+    )
+
+
+def glint_lowers_confidence(swir_water_p50: float | None, confidence_level: str) -> InvariantResult:
+    """On a sun-glint reference scene the glint guard must fire: confidence is not "high".
+
+    Glint lifts every band, so a scene with bright SWIR over water must never be presented with
+    full confidence (product plan S5).
+    """
+    value = float("nan") if swir_water_p50 is None else swir_water_p50
+    return InvariantResult(
+        "glint_lowers_confidence",
+        confidence_level != "high",
+        value,
+        GLINT_SWIR_P50_MAX,
+        f"median SWIR over water (glint above the limit); confidence {confidence_level}",
     )
 
 

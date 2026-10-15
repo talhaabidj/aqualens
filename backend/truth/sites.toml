@@ -151,3 +151,66 @@ aoi_cloud_min = 0.25
 aoi_cloud_max = 0.75
 kind = "water"
 roles = ["cloud", "regression"]
+
+# Added 2026-10-15 (product plan §5.2: 20 scenes). Small-reservoir, glint and Simly positions were
+# chosen by measurement on live Sentinel-2, not by eye (water pixels, SWIR over water).
+
+[[site]]
+id = "vanern_2025"
+name = "Lake Vänern, Sweden (large clear European lake)"
+lon = 13.40
+lat = 58.90
+window = "2025-06-01/2025-08-31"
+max_cloud = 10
+kind = "water"
+roles = ["invariants", "regression"]
+
+[[site]]
+id = "balaton_2025"
+name = "Lake Balaton, Hungary (shallow, turbid, past cyanobacteria blooms)"
+lon = 17.75
+lat = 46.85
+window = "2025-06-01/2025-08-31"
+max_cloud = 10
+kind = "water"
+roles = ["regression"]
+
+[[site]]
+id = "simly_2025"
+name = "Simly Dam reservoir, Islamabad (drinking-water source)"
+lon = 73.3402
+lat = 33.7234
+window = "2025-03-01/2025-05-31"
+max_cloud = 10
+kind = "water"
+roles = ["invariants", "regression"]
+
+[[site]]
+id = "needwood_2025"
+name = "Lake Needwood, Maryland (small reservoir, about 16 ha of water)"
+lon = -77.130
+lat = 39.118
+window = "2025-06-01/2025-09-30"
+max_cloud = 10
+kind = "water"
+roles = ["invariants", "regression"]
+
+[[site]]
+id = "nasser_glint_2025"
+name = "Lake Nasser, Egypt, sun glint (SWIR over water 0.093)"
+lon = 32.70
+lat = 22.90
+window = "2025-05-19/2025-05-20"
+max_cloud = 10
+kind = "water"
+roles = ["glint", "regression"]
+
+[[site]]
+id = "rawal_2021"
+name = "Rawal Lake, Islamabad, pre-2022 baseline"
+lon = 73.125
+lat = 33.700
+window = "2021-04-01/2021-06-30"
+max_cloud = 10
+kind = "water"
+roles = ["regression"]

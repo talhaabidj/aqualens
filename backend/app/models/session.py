@@ -79,6 +79,10 @@ class MonitoringSession(IDMixin, TimestampMixin, SQLModel, table=True):
     scene_thumbnail_url: str | None = Field(default=None, sa_column=Column(String(500)))
     scene_metadata: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
 
+    # How well the satellite saw the water (app.services.confidence): level, reasons, clear
+    # water pixels, cloud share, glint, the hazard's 90 % interval, estimated chlorophyll-a.
+    quality: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+
     # Land-vs-water classification computed from the NDWI mask.
     water_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
     aoi_type: AOIType | None = Field(

@@ -5,6 +5,11 @@ of computed indices and optional field evidence. The score is a pure
 function of its inputs — no LLM, no randomness — so it can be tested
 and audited. The narrative reasoning produced by ``services.reasoning``
 is separate; it never overrides the numeric score returned here.
+
+The satellite part of the score is the water-quality hazard of
+:mod:`app.services.hazard` (chlorophyll, turbidity, floating biomass). How
+well the water was seen is confidence (:mod:`app.services.confidence`) and
+never adds to the score.
 """
 
 from __future__ import annotations
@@ -15,18 +20,8 @@ from dataclasses import dataclass, field
 from app.models.evidence import FieldEvidence, Odor, WaterColor
 from app.models.risk_assessment import RiskLevel, Urgency
 from app.models.spectral_index import IndexName
+from app.services import hazard
 from app.services.indices import IndexAggregate
-
-# Weights for each contributing factor. The base-score weights sum to 1.0
-# before evidence adjustments are applied; evidence_bonus is added on top
-# and the final value is clamped to [0, 1].
-WEIGHTS: dict[str, float] = {
-    "ndci": 0.40,
-    "ndti": 0.25,
-    "ndvi_shore": 0.10,
-    "mndwi_floor": 0.10,
-    "ndwi_floor": 0.15,
-}
 
 # How much each evidence flag contributes to the bonus.
 EVIDENCE_WEIGHTS: dict[str, float] = {
@@ -63,14 +58,6 @@ class RiskScore:
     level: RiskLevel
     urgency: Urgency
     contributors: dict[str, float] = field(default_factory=dict)
-
-
-def _normalize(value: float, low: float, high: float) -> float:
-    """Linearly scale ``value`` from ``[low, high]`` to ``[0, 1]``."""
-    if high == low:
-        return 0.0
-    scaled = (value - low) / (high - low)
-    return max(0.0, min(1.0, scaled))
 
 
 def _index_lookup(indices: Iterable[IndexAggregate]) -> dict[IndexName, float]:
@@ -164,33 +151,17 @@ def score_risk(
 
     values = _index_lookup(indices)
 
-    contributors: dict[str, float] = {}
-
-    # NDCI: chlorophyll signal → bloom risk.
-    ndci_norm = _normalize(values.get(IndexName.NDCI, 0.0), -0.1, 0.5)
-    contributors["ndci"] = WEIGHTS["ndci"] * ndci_norm
-
-    # NDTI: turbidity.
-    ndti_norm = _normalize(values.get(IndexName.NDTI, 0.0), -0.2, 0.6)
-    contributors["ndti"] = WEIGHTS["ndti"] * ndti_norm
-
-    # NDVI over the water mask is a stress proxy — high NDVI inside water
-    # often indicates floating biomass or shoreline encroachment.
-    ndvi_norm = _normalize(values.get(IndexName.NDVI, 0.0), 0.0, 0.6)
-    contributors["ndvi_shore"] = WEIGHTS["ndvi_shore"] * ndvi_norm
-
-    # MNDWI floor: if MNDWI is low the water signal is weak, which makes the
-    # other indices less reliable. Add a small "uncertainty" penalty.
-    mndwi = values.get(IndexName.MNDWI, 0.0)
-    mndwi_pen = 1.0 - _normalize(mndwi, 0.0, 0.5)
-    contributors["mndwi_floor"] = WEIGHTS["mndwi_floor"] * mndwi_pen
-
-    # NDWI floor: same idea — low NDWI = unreliable water signal.
-    ndwi = values.get(IndexName.NDWI, 0.0)
-    ndwi_pen = 1.0 - _normalize(ndwi, 0.0, 0.5)
-    contributors["ndwi_floor"] = WEIGHTS["ndwi_floor"] * ndwi_pen
-
-    base_score = sum(contributors.values())
+    # Chlorophyll (NDCI), turbidity (NDTI) and biomass over the water (NDVI); the hazard is the
+    # larger of the WHO chlorophyll view and the weighted indices (app.services.hazard). A missing
+    # index (NaN) contributes nothing; the confidence report says why it is missing.
+    ndci = values.get(IndexName.NDCI, float("nan"))
+    ndti = values.get(IndexName.NDTI, float("nan"))
+    ndvi = values.get(IndexName.NDVI, float("nan"))
+    contributors: dict[str, float] = {
+        k: float(v) for k, v in hazard.terms(ndci, ndti, ndvi).items()
+    }
+    contributors["who_chlorophyll"] = float(hazard.who_chlorophyll(ndci))
+    base_score = float(hazard.hazard(ndci, ndti, ndvi))
 
     bonus, evidence_contrib = _evidence_bonus(evidence)
     contributors.update({f"evidence.{k}": v for k, v in evidence_contrib.items()})

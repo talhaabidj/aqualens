@@ -15,6 +15,14 @@ History:
              pixel over the AOI (issue #3, !53, !54);
            - align the 20 m bands (B05, B11, SCL) to the 10 m grid by the affine transforms, not
              by array position (issue #5, !58, !59).
+           - the hazard measures water quality only: chlorophyll on the WHO (2021) alert levels
+             (12 and 24 µg/L, Mishra & Mishra 2012), raised by turbidity and floating biomass;
+             the old "weak water signal" penalties are gone (confidence, not hazard);
+           - NDWI is McFeeters' green/NIR open-water index (issue #4); indices are medians over
+             water pixels that do not touch land; fewer than 50 clear water pixels is
+             "insufficient" rather than a score;
+           - confidence (cloud, glint, shoreline, a 90 % bootstrap interval) and an
+             experimental chlorophyll-a estimate are reported with every assessment.
            During development the second and third fixes were numbered 1.2.0 and 1.3.0; they
            were folded into 1.1.0 before release, and no 1.2.0 or 1.3.0 was ever published.
 """

@@ -348,6 +348,11 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
         aligned[friendly] = np.where(mask, np.nan, data)
         masks[friendly] = mask
 
+    # AOI pixels with data in every band, before cloud is removed (for the cloud share).
+    has_data = np.ones(target.shape, dtype=bool)
+    for mask in masks.values():
+        has_data &= ~mask
+    cloud = np.zeros(target.shape, dtype=bool)
     if SCL_KEY in cut.dn:
         scl = align_to_grid(cut.dn[SCL_KEY], cut.grids[SCL_KEY], target, NODATA_DN)
         cloud = np.isin(scl, _CLOUDY_SCL)
@@ -375,4 +380,6 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
         nir=aligned["nir"],
         swir=aligned["swir"],
         valid_mask=valid_mask,
+        aoi_pixels=int(np.count_nonzero(has_data)),
+        cloud_pixels=int(np.count_nonzero(has_data & cloud)),
     )

@@ -43,6 +43,7 @@ import numpy as np
 
 from app.science.golden import TRUTH_DIR
 from app.science.quality import CLOUDY, SCL
+from app.services.hazard import WHO_CHLA_BANDS_UG_L, chla_ug_l
 
 NOAA_DIR = TRUTH_DIR / "noaa"
 SAMPLES_FILE = NOAA_DIR / "samples.csv"
@@ -53,9 +54,7 @@ STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 EPA_MICROCYSTIN_UG_L = 8.0  # US EPA recreational criterion for microcystins (2019)
 # Published NDCI -> chlorophyll-a quadratic (Mishra & Mishra 2012, Remote Sensing of Environment 117,
 # 394-406), used as published: it is NOT fitted to these samples, so this is an independent test.
-MISHRA_2012 = (14.039, 86.115, 194.325)
 # WHO (2021) chlorophyll-a alert levels: drinking-water Alert Level 2 and recreational Alert Level 2.
-WHO_CHLA_BANDS_UG_L = (12.0, 24.0)
 OFFSET_BASELINE = (4, 0)  # Sentinel-2 processing baseline that introduced the +1000 DN offset
 HALF_SIDE_DEG = 0.00068  # ≈ 75 m in latitude: a 150 m square around the station
 WATER_CLASS, CLOUDY_CLASSES = int(SCL.WATER), tuple(int(c) for c in CLOUDY)
@@ -212,9 +211,7 @@ def estimate_chla(ndci: np.ndarray) -> np.ndarray:
     The quadratic is U-shaped with its minimum (~4.5 µg/L) at NDCI = -b/2c ≈ -0.22; below that it
     would rise again, which is physically meaningless, so NDCI is held at the vertex there.
     """
-    a, b, c = MISHRA_2012
-    n = np.maximum(np.asarray(ndci, float), -b / (2 * c))
-    return a + b * n + c * n * n
+    return np.asarray(chla_ug_l(ndci), float)
 
 
 def who_band(chla: np.ndarray) -> np.ndarray:
