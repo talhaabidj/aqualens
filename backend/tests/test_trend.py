@@ -90,3 +90,16 @@ def test_trend_endpoint_404_and_shape(client, monkeypatch, sample_polygon):
     ).json()
     body = client.get(f"/api/v1/water-bodies/{wb['id']}/trend?months=2").json()
     assert len(body["months"]) == 2 and body["summary"]["months_seen"] == 0
+
+
+def test_offline_deployments_report_every_month_as_a_gap_without_network(monkeypatch):
+    from app.core import config
+
+    monkeypatch.setenv("AQUALENS_USE_SAMPLE_PROVIDER", "1")
+    config.get_settings.cache_clear()
+    monkeypatch.setattr(trend, "month_look", lambda *a: pytest.fail("no live reads offline"))
+    try:
+        out = trend.trend("offline", {}, months=3, today=date(2026, 10, 5))
+    finally:
+        config.get_settings.cache_clear()
+    assert out["summary"]["months_seen"] == 0 and all(m["look"] is None for m in out["months"])

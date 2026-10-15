@@ -169,6 +169,10 @@ def month_look(
     return None
 
 
+def _no_live_imagery(geometry: dict[str, Any], first: date, last: date) -> MonthLook | None:
+    return None
+
+
 def trend(
     key: str,
     geometry: dict[str, Any],
@@ -177,7 +181,13 @@ def trend(
     look: Callable[[dict[str, Any], date, date], MonthLook | None] | None = None,
 ) -> dict[str, Any]:
     """Monthly looks (oldest first, gaps as None) and their summary. ``key`` identifies the area."""
-    look = look or month_look  # resolved at call time, so it can be replaced in tests
+    if look is None:
+        from app.core.config import get_settings
+
+        # Offline (demo / CI) deployments have no live imagery: every month is an honest gap.
+        # month_look is resolved at call time, so it can be replaced in tests.
+        offline = get_settings().aqualens_use_sample_provider
+        look = _no_live_imagery if offline else month_look
     months = max(1, min(months, MAX_MONTHS))
     today = today or datetime.now(UTC).date()
     windows = month_windows(today, months)
