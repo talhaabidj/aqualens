@@ -170,6 +170,10 @@ export default function DashboardPage() {
                                 <span className="text-muted-foreground"> / 100</span>
                               </span>
                             </span>
+                          ) : latest?.confidence === "insufficient" ? (
+                            <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                              No clear view
+                            </span>
                           ) : null}
                           <ChevronRight
                             className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
@@ -229,7 +233,7 @@ export default function DashboardPage() {
                           </span>
                         ) : (
                           <span className="font-mono text-2xs uppercase text-muted-foreground">
-                            {s.status}
+                            {s.confidence === "insufficient" ? "no clear view" : s.status}
                           </span>
                         )}
                       </Link>

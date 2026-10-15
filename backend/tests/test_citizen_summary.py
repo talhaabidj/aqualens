@@ -212,3 +212,24 @@ def test_session_detail_schema_carries_activities() -> None:
     )
     read = CitizenSummaryRead(**summary.model_dump())
     assert [a.key for a in read.activities] == ["swim", "pets", "fish", "drink"]
+
+
+def test_too_little_clear_water_gives_no_verdict_even_on_a_high_score() -> None:
+    """Confidence 'insufficient': the summary says so and never shows a risk tone."""
+    quality = {
+        "level": "insufficient",
+        "reasons": ["only 12 clear water pixels"],
+        "cloud_fraction": 0.8,
+    }
+    summary = build_citizen_summary(
+        risk=_risk("high", "elevated"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.9,
+        evidence_count=0,
+        quality=quality,
+    )
+    assert summary is not None
+    assert summary.tone == "unknown"
+    assert summary.headline == "Not enough clear water to score"
+    assert "12 clear water pixels" in summary.what_we_could_not_check
+    assert "80%" in summary.what_we_could_not_check

@@ -92,6 +92,7 @@ def render_report_html(
         water_fraction=session.water_fraction,
         evidence_count=len(evidence_list),
         reporter_payload=risk.field_brief if risk else None,
+        quality=session.quality,
     )
 
     return _TEMPLATE.render(

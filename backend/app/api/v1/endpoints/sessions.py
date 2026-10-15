@@ -30,6 +30,7 @@ from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
 from app.schemas.session import (
     CitizenSummaryRead,
+    ConfidenceRead,
     SessionCreate,
     SessionDetailRead,
     SessionListItem,
@@ -155,6 +156,7 @@ def list_sessions(
                 status=sess.status,
                 risk_level=risk.level.value if risk else None,
                 risk_score=risk.score if risk else None,
+                confidence=(sess.quality or {}).get("level"),
                 scene_capture_date=sess.scene_capture_date,
                 created_at=sess.created_at,
                 updated_at=sess.updated_at,
@@ -279,6 +281,7 @@ def _build_detail(
         water_fraction=sess.water_fraction,
         evidence_count=len(evidence),
         reporter_payload=risk.field_brief if risk else None,
+        quality=sess.quality,
     )
     return SessionDetailRead(
         id=sess.id,
@@ -296,6 +299,7 @@ def _build_detail(
         scene_metadata=sess.scene_metadata,
         water_fraction=sess.water_fraction,
         aoi_type=sess.aoi_type,
+        quality=ConfidenceRead.model_validate(sess.quality) if sess.quality else None,
         indices=[SpectralIndexRead.model_validate(idx) for idx in indices],
         evidence=[EvidenceRead.model_validate(ev) for ev in evidence],
         risk=risk_read,

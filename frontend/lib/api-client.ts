@@ -111,7 +111,9 @@ export const api = {
     if (params?.limit) search.set("limit", String(params.limit));
     if (params?.offset) search.set("offset", String(params.offset));
     const qs = search.toString();
-    return request<MonitoringSessionListItem[]>(`/api/v1/sessions${qs ? `?${qs}` : ""}`);
+    return request<MonitoringSessionListItem[]>(`/api/v1/sessions${qs ? `?${qs}` : ""}`).then(
+      (items) => items.map(withoutUnscoredLevel),
+    );
   },
   getSession: (id: UUID) => request<MonitoringSessionDetail>(`/api/v1/sessions/${id}`),
   /** Failed runs only; the API refuses to delete a completed assessment. */
@@ -157,3 +159,13 @@ export const api = {
   assessmentsCsvUrl: (waterBodyId: UUID) =>
     `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/assessments.csv?water_body_id=${waterBodyId}`,
 };
+
+/**
+ * An assessment that saw too little clear water has no risk level: clear level and score so every
+ * list, chart and ranking treats it as unscored. Its `confidence` says why.
+ */
+export function withoutUnscoredLevel(item: MonitoringSessionListItem): MonitoringSessionListItem {
+  return item.confidence === "insufficient"
+    ? { ...item, risk_level: null, risk_score: null }
+    : item;
+}

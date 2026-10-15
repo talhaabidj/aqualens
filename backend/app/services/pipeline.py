@@ -320,7 +320,9 @@ def score_and_explain(
     # Analyst would only end up saying "this isn't water" which is
     # information the deterministic citizen summary already conveys.
     # Burning Gemini tokens on it would be wasted.
-    aoi_is_water = sess.aoi_type is None or sess.aoi_type.value == "water"
+    # Too little clear water to score: nothing for the agents to explain either.
+    insufficient = (sess.quality or {}).get("level") == "insufficient"
+    aoi_is_water = (sess.aoi_type is None or sess.aoi_type.value == "water") and not insufficient
     use_agentic = (
         settings.aqualens_agentic_mode
         and not settings.aqualens_fake_gemini
