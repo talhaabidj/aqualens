@@ -109,6 +109,9 @@ default:
   - .gitlab-ci.yml
 .ci-files: &ci-files
   - ci/**/*
+  - kit/**/*
+  - adopters/**/*
+  - templates/**/*
   - .gitlab-ci.yml
 .code-files: &code-files
   - backend/**/*.py
@@ -673,7 +676,9 @@ ci-tooling-tests:
     - changes: *ci-files
   script:
     - pip install -q pytest pyyaml
-    - pytest -q ci/ --junitxml=reports/ci-junit.xml
+    - pytest -q ci/ kit/tests adopters/ndvi-drought/tests --junitxml=reports/ci-junit.xml
+    # The Science Gate kit on its example adopter (a drought score): must pass its approved baseline.
+    - cd adopters/ndvi-drought && PYTHONPATH=../../kit python -m science_gate_kit check
   artifacts:
     when: always
     reports:

@@ -1,0 +1,100 @@
+spec:
+  inputs:
+    config:
+      default: science-gate.toml
+      description: Path to the adopter's science-gate.toml (scorer, cases, expectations, invariants).
+    governed_paths:
+      type: array
+      default: ["**/*"]
+      description: Files whose change needs the truth check and an owner's sign-off.
+    stage:
+      default: test
+      description: Stage for both jobs (the sign-off job needs the truth job of the same stage).
+    python_image:
+      default: python:3.13-slim
+      description: Image with the adopter's scorer runtime (Python 3.11+).
+    install:
+      default: ""
+      description: Shell command that installs the scorer's own dependencies (e.g. pip install -r requirements.txt).
+    owners_section:
+      default: Science
+      description: CODEOWNERS section whose members can sign off.
+    signoff_label:
+      default: science-signoff
+      description: Label an owner adds after the latest push to sign off (when GitLab bars an author approval).
+    kit_project:
+      default: gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens
+      description: Project that hosts the kit (kit/science_gate_kit).
+    kit_ref:
+      default: main
+      description: Tag or commit of the kit to use; pin it.
+---
+# Science Gate (from AquaLens Earth Truth). Two jobs:
+#   science-truth  scores the golden cases, runs the invariants, compares with approved values.
+#                  Exit 4 (approved values moved) is a warning on merge requests, a failure elsewhere.
+#   science-gate   a manual job that blocks the merge request until a code owner signs off and runs
+#                  it; it refuses while the truth check says "moved" or "fail".
+
+.science-gate-kit:
+  image: $[[ inputs.python_image ]]
+  variables:
+    KIT_PROJECT: $[[ inputs.kit_project ]]
+    KIT_REF: $[[ inputs.kit_ref ]]
+  before_script:
+    - |
+      python - <<'EOF'
+      import io, os, tarfile, urllib.parse, urllib.request
+      project = urllib.parse.quote(os.environ["KIT_PROJECT"], safe="")
+      url = (f"{os.environ['CI_API_V4_URL']}/projects/{project}/repository/archive.tar.gz"
+             f"?sha={urllib.parse.quote(os.environ['KIT_REF'])}&path=kit/science_gate_kit")
+      data = urllib.request.urlopen(url, timeout=60).read()
+      os.makedirs(".science-gate-kit/science_gate_kit", exist_ok=True)
+      with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+          for m in tar.getmembers():
+              if m.isfile() and "/kit/science_gate_kit/" in m.name:
+                  target = os.path.join(".science-gate-kit", m.name.split("/kit/", 1)[1])
+                  with open(target, "wb") as fh:
+                      fh.write(tar.extractfile(m).read())
+      EOF
+    - export PYTHONPATH="$CI_PROJECT_DIR/.science-gate-kit${PYTHONPATH:+:$PYTHONPATH}"
+    - if [ -n "$[[ inputs.install ]]" ]; then sh -c "$[[ inputs.install ]]"; fi
+
+science-truth:
+  extends: .science-gate-kit
+  stage: $[[ inputs.stage ]]
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: $[[ inputs.governed_paths ]]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - |
+      code=0
+      python -m science_gate_kit check --config "$[[ inputs.config ]]" || code=$?
+      if [ "$code" = 4 ] && [ "$CI_PIPELINE_SOURCE" != "merge_request_event" ]; then
+        echo "Approved values moved outside a merge request: re-baseline in a governed merge request."
+        exit 1
+      fi
+      exit "$code"
+  allow_failure:
+    exit_codes: [4]
+  artifacts:
+    when: always
+    paths: [reports/science-gate/]
+
+science-gate:
+  extends: .science-gate-kit
+  stage: $[[ inputs.stage ]]
+  needs:
+    - { job: science-truth, artifacts: true }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: $[[ inputs.governed_paths ]]
+      when: manual
+      allow_failure: false
+  variables:
+    SCIENCE_GATE_OWNERS_SECTION: $[[ inputs.owners_section ]]
+    SCIENCE_GATE_LABEL: $[[ inputs.signoff_label ]]
+    SCIENCE_GATE_REPORT: reports/science-gate/report.json
+  script:
+    - python -m science_gate_kit gate

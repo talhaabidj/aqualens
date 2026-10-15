@@ -1,0 +1,15 @@
+# The whole governance of this score: one include. Pin kit_ref to a released tag.
+include:
+  - component: $CI_SERVER_FQDN/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/science-gate@main
+    inputs:
+      governed_paths: ["drought/**/*", "truth/**/*", "science-gate.toml"]
+      kit_ref: main
+
+stages: [test]
+
+unit-tests:
+  stage: test
+  image: python:3.13-slim
+  script:
+    - pip install -q pytest==9.0.3
+    - python -m pytest -q
