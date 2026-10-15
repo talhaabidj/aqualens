@@ -23,7 +23,7 @@ from app.services.satellite.base import BandStack
 
 def _safe_div(num: np.ndarray, den: np.ndarray) -> np.ndarray:
     den_safe = np.where(np.abs(den) < 1e-9, np.nan, den)
-    return num / den_safe
+    return np.asarray(num / den_safe)
 
 
 def compute_ndwi(stack: BandStack) -> np.ndarray:
@@ -105,7 +105,7 @@ def water_mask(
     """
     ndwi = compute_ndwi(stack)
     mndwi = compute_mndwi(stack)
-    return (
+    return np.asarray(
         stack.valid_mask
         & np.isfinite(ndwi)
         & np.isfinite(mndwi)
@@ -121,7 +121,7 @@ MIN_WATER_PIXELS = 50
 def _dilate(mask: np.ndarray) -> np.ndarray:
     """Binary dilation with a 3x3 cross; pixels outside the array count as False. O(n)."""
     padded = np.pad(mask, 1, constant_values=False)
-    return (
+    return np.asarray(
         padded[1:-1, 1:-1]
         | padded[:-2, 1:-1]
         | padded[2:, 1:-1]

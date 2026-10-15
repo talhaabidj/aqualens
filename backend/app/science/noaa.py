@@ -33,17 +33,20 @@ import hashlib
 import io
 import json
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from app.science.golden import TRUTH_DIR
 from app.science.quality import CLOUDY, SCL
 from app.services.hazard import WHO_CHLA_BANDS_UG_L, chla_ug_l
+
+if TYPE_CHECKING:
+    from app.science.scene import SceneCut
 
 NOAA_DIR = TRUTH_DIR / "noaa"
 SAMPLES_FILE = NOAA_DIR / "samples.csv"
@@ -180,7 +183,7 @@ def ranks(x: np.ndarray) -> np.ndarray:
     """1-based ranks with ties sharing their average rank."""
     values, inverse, counts = np.unique(x, return_inverse=True, return_counts=True)
     ends = np.cumsum(counts)
-    return ((ends - counts + 1 + ends) / 2.0)[inverse]
+    return np.asarray(((ends - counts + 1 + ends) / 2.0)[inverse])
 
 
 def spearman(x: np.ndarray, y: np.ndarray) -> float:
@@ -248,7 +251,13 @@ def cut_name(sample: Sample) -> str:
     return f"{sample.date.isoformat()}_{sample.station}"
 
 
-def _fetch_with_retry(fetch_cut, sign, item, s: Sample, attempts: int = 3):  # pragma: no cover
+def _fetch_with_retry(
+    fetch_cut: Callable[..., SceneCut],
+    sign: Callable[[Any], Any],
+    item: Any,
+    s: Sample,
+    attempts: int = 3,
+) -> SceneCut | None:  # pragma: no cover
     """Network reads fail transiently; retry, then skip the sample rather than stop the run."""
     import time
 
@@ -287,12 +296,16 @@ def fetch(
         if not items:
             continue
         noon = datetime.combine(day, datetime.min.time()) + timedelta(hours=16)  # ~ local noon, UTC
-        items.sort(key=lambda it: abs((it.datetime.replace(tzinfo=None) - noon).total_seconds()))
+        # Each item with its acquisition time (naive UTC), nearest to the sample day's noon first.
+        stamped = sorted(
+            ((it, it.datetime.replace(tzinfo=None)) for it in items if it.datetime is not None),
+            key=lambda pair: abs((pair[1] - noon).total_seconds()),
+        )
         for s in {(s.date, s.station): s for s in group}.values():
             base = CUTS_DIR / cut_name(s)
             if base.with_suffix(".npz").exists():
                 continue
-            for item in items:
+            for item, acquired in stamped:
                 if not shape(item.geometry).contains(Point(s.lon, s.lat)):
                     continue
                 cut = _fetch_with_retry(fetch_cut, planetary_computer.sign, item, s)
@@ -301,7 +314,7 @@ def fetch(
                 if not clear_water(cut.dn["SCL"]):
                     continue
                 cut.meta = {"sample": {**asdict(s), "date": s.date.isoformat()},
-                            "hours_from_sample_day_noon": round((item.datetime.replace(tzinfo=None) - noon).total_seconds() / 3600, 1)}  # fmt: skip
+                            "hours_from_sample_day_noon": round((acquired - noon).total_seconds() / 3600, 1)}  # fmt: skip
                 cut.save(base)
                 saved += 1
                 print(
@@ -445,7 +458,7 @@ def build(source: Path) -> list[Sample]:
             {"url": f"https://www.ncei.noaa.gov/archive/accession/{accession}", "files": {}},
         )
         provenance["accessions"][accession]["files"][path.name] = hashlib.sha256(raw).hexdigest()
-    write_samples(samples)
+    write_samples(samples, SAMPLES_FILE)
     PROVENANCE_FILE.write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n")
     return samples
 

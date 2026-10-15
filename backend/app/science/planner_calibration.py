@@ -52,7 +52,7 @@ def ndci_for_chla(chla: np.ndarray) -> np.ndarray:
     a, b, c = hazard.MISHRA_2012
     chla = np.asarray(chla, float)
     disc = np.maximum(b * b - 4 * c * (a - chla), 0.0)
-    return (-b + np.sqrt(disc)) / (2 * c)
+    return np.asarray((-b + np.sqrt(disc)) / (2 * c))
 
 
 @lru_cache(maxsize=8192)

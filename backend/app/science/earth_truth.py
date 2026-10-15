@@ -189,14 +189,16 @@ def run(golden_dir: Path = GOLDEN_DIR) -> tuple[dict[str, SiteResult], list[inv.
 def load_expectations(path: Path = EXPECTATIONS_FILE) -> dict[str, Any]:
     if not path.exists():
         return {"tolerance": DEFAULT_TOLERANCE, "sites": {}}
-    return json.loads(path.read_text())
+    data: dict[str, Any] = json.loads(path.read_text())
+    return data
 
 
 def load_known_violations(path: Path = KNOWN_VIOLATIONS_FILE) -> dict[str, dict[str, str]]:
     """``{"<site>/<invariant>": {"reason": ..., "tracking": ...}}``; empty when absent."""
     if not path.exists():
         return {}
-    return json.loads(path.read_text()).get("violations", {})
+    violations: dict[str, dict[str, str]] = json.loads(path.read_text()).get("violations", {})
+    return violations
 
 
 def violation_key(scope: str, invariant: str) -> str:
@@ -452,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
         res.regressions = compare(res, expectations["sites"].get(sid), tol)
     report = write_reports(results, pair_checks, args.report_dir, load_known_violations())
     print((args.report_dir / "summary.md").read_text())
-    return report["summary"]["exit_code"]
+    return int(report["summary"]["exit_code"])
 
 
 if __name__ == "__main__":  # pragma: no cover

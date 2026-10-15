@@ -10,9 +10,9 @@ requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Talha Abid" }]
 dependencies = [
-  "fastapi==0.115.6",
+  "fastapi==0.143.2",
   "uvicorn[standard]==0.32.1",
-  "starlette==0.41.3",
+  "starlette==1.8.0",
   "pydantic==2.12.5",
   "pydantic-settings==2.7.0",
   "sqlmodel==0.0.22",
@@ -27,25 +27,29 @@ dependencies = [
   "pystac-client==0.8.5",
   "planetary-computer==1.0.0",
   "google-genai==2.30.1",
-  "Jinja2==3.1.5",
-  "weasyprint==63.1",
+  "Jinja2==3.1.6",
+  "weasyprint==70.0",
   "matplotlib==3.10.0",
   "httpx==0.28.1",
-  "python-multipart==0.0.20",
-  "Pillow==11.0.0",
+  "python-multipart==0.0.32",
+  "Pillow==12.3.0",
   "cryptography==50.0.2",
   "http-ece==1.2.1",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "pytest==8.3.4",
-  "pytest-asyncio==0.24.0",
-  "pytest-mock==3.14.0",
+  "pytest==9.0.3",
+  "pytest-asyncio==1.4.0",
+  "pytest-mock==3.16.0",
   "respx==0.21.1",
   "ruff==0.8.4",
-  "black==24.10.0",
+  "black==26.3.1",
   "freezegun==1.5.1",
+  "mypy==1.13.0",
+  "hypothesis==6.122.3",
+  "pytest-cov==7.1.0",
+  "pip-audit==2.7.3",
 ]
 
 [tool.setuptools.packages.find]
@@ -84,6 +88,34 @@ extend-exclude = '''
   | dist
 )/
 '''
+
+[tool.mypy]
+# Strict typing for the science core (product plan §6): Earth Truth, the hazard, confidence,
+# indices and the risk model. Run in CI by the `backend` job.
+python_version = "3.13"
+strict = true
+ignore_missing_imports = true
+follow_imports = "silent"
+files = [
+  "app/science",
+  "app/services/hazard.py",
+  "app/services/confidence.py",
+  "app/services/indices.py",
+  "app/services/risk_model.py",
+]
+# Bare `np.ndarray` (no dtype parameter) is accepted: numpy's generic arrays add noise without
+# catching errors in this code; every other strict check is on.
+disable_error_code = ["type-arg"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+omit = ["app/demo.py"]
+
+[tool.coverage.report]
+# Lines marked "pragma: no cover" talk to the network (STAC, GitLab, NOAA) and are exercised by the
+# Upstream Watch and golden-fetch jobs, not unit tests.
+exclude_also = ["pragma: no cover", "if TYPE_CHECKING:", "if __name__ == .__main__.:"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
