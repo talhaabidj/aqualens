@@ -8,6 +8,7 @@ session are cleared before new ones are written.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterable
 from typing import Any
 from uuid import UUID
@@ -15,6 +16,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session as DBSession
 from sqlmodel import Session
 
+from app.core import telemetry
 from app.core.database import get_engine
 from app.core.logging import get_logger
 from app.green.record import Meter, record_footprint
@@ -599,20 +601,24 @@ def run_full(session_id: UUID) -> None:
     """Run every step of the pipeline for one session."""
 
     meter = Meter()
-    with _open_session() as db:
+    started = time.perf_counter()
+    with _open_session() as db, telemetry.tracer.start_as_current_span("assessment") as span:
         sess, water_body = _load_session_and_water_body(db, session_id)
+        span.set_attribute("aqualens.session_id", str(sess.id))
         _set_status(db, sess, SessionStatus.PROCESSING, "Fetching imagery")
 
         try:
-            bundle = retrieve_imagery(sess, water_body)
-            store_imagery_metadata(db, sess, bundle)
+            with telemetry.tracer.start_as_current_span("assessment.imagery"):
+                bundle = retrieve_imagery(sess, water_body)
+                store_imagery_metadata(db, sess, bundle)
             LOGGER.info("Imagery acquired for session %s: %s", sess.id, bundle.scene_id)
 
             _set_status(db, sess, SessionStatus.PROCESSING, "Computing indices")
-            index_bundle = compute_all(bundle.bands)
-            indices = store_indices(db, sess, index_bundle.aggregates)
-            quality = confidence.assess(bundle.bands, index_bundle)
-            _store_aoi_classification(db, sess, index_bundle.water_fraction, quality)
+            with telemetry.tracer.start_as_current_span("assessment.indices"):
+                index_bundle = compute_all(bundle.bands)
+                indices = store_indices(db, sess, index_bundle.aggregates)
+                quality = confidence.assess(bundle.bands, index_bundle)
+                _store_aoi_classification(db, sess, index_bundle.water_fraction, quality)
             LOGGER.info(
                 "Indices computed for session %s · water_fraction=%.2f aoi=%s",
                 sess.id,
@@ -621,19 +627,30 @@ def run_full(session_id: UUID) -> None:
             )
 
             _set_status(db, sess, SessionStatus.PROCESSING, "Scoring risk")
-            risk = score_and_explain(db, sess, water_body, indices)
+            with telemetry.tracer.start_as_current_span("assessment.score_and_explain"):
+                risk = score_and_explain(db, sess, water_body, indices)
             LOGGER.info("Risk %s/%s for session %s", risk.level, risk.urgency, sess.id)
 
             _set_status(db, sess, SessionStatus.PROCESSING, "Generating report")
-            evidence = _existing_evidence(db, sess)
-            generate_and_store_report(db, sess, water_body, indices, evidence, risk)
+            with telemetry.tracer.start_as_current_span("assessment.report"):
+                evidence = _existing_evidence(db, sess)
+                generate_and_store_report(db, sess, water_body, indices, evidence, risk)
 
             record_footprint(db, sess, meter)
             _set_status(db, sess, SessionStatus.COMPLETE, "Report ready")
             watchlist.notify_assessment(db, sess)
+            span.set_attribute("aqualens.confidence", quality.level)
+            telemetry.record_assessment(
+                quality.level,
+                None if quality.insufficient else risk.level.value,
+                time.perf_counter() - started,
+                "complete",
+            )
         except Exception as exc:  # pragma: no cover - exercised via integration
             LOGGER.exception("Pipeline failed for session %s", sess.id)
             _set_status(db, sess, SessionStatus.FAILED, f"{type(exc).__name__}: {exc}")
+            span.record_exception(exc)
+            telemetry.record_assessment(None, None, time.perf_counter() - started, "failed")
 
 
 def rescore_with_new_evidence(session_id: UUID) -> None:

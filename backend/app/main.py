@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.api.v1.router import api_router
+from app.core import telemetry
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
 
@@ -49,6 +50,9 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(api_router)
+    telemetry.configure(
+        app
+    )  # OTLP traces and metrics, only when OTEL_EXPORTER_OTLP_ENDPOINT is set
 
     upload_dir: Path = settings.upload_dir
     upload_dir.mkdir(parents=True, exist_ok=True)

@@ -35,6 +35,9 @@ dependencies = [
   "Pillow==12.3.0",
   "cryptography==50.0.2",
   "http-ece==1.2.1",
+  "opentelemetry-api==1.45.1",
+  "opentelemetry-sdk==1.45.1",
+  "opentelemetry-exporter-otlp-proto-http==1.45.1",
 ]
 
 [project.optional-dependencies]
