@@ -32,3 +32,56 @@ for (const { path, name } of PAGES) {
     expect(blocking, blocking.join("\n")).toEqual([]);
   });
 }
+
+/**
+ * An assessment page and a water-body page (confidence, drivers, trend cards). Uses an existing
+ * assessment, or starts one (CI runs the sample provider and the deterministic narrator).
+ */
+test("an assessment and its water body have no serious or critical violations", async ({
+  page,
+  request,
+}) => {
+  const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  let sessions = await (await request.get(`${api}/api/v1/sessions?limit=20`)).json();
+  let done = sessions.find((s: { status: string }) => s.status === "complete");
+  if (!done) {
+    const ring = [
+      [9.2, 45.95],
+      [9.3, 45.95],
+      [9.3, 46.02],
+      [9.2, 46.02],
+      [9.2, 45.95],
+    ];
+    const created = await request.post(`${api}/api/v1/sessions`, {
+      data: {
+        new_water_body: {
+          name: "Accessibility check",
+          geometry: { type: "Polygon", coordinates: [ring] },
+        },
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+    await expect
+      .poll(
+        async () => {
+          sessions = await (await request.get(`${api}/api/v1/sessions?limit=20`)).json();
+          done = sessions.find((s: { status: string }) => s.status === "complete");
+          return Boolean(done);
+        },
+        { timeout: 45_000 },
+      )
+      .toBe(true);
+  }
+  for (const path of [`/sessions/${done.id}`, `/water-bodies/${done.water_body_id}`]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .exclude(".maplibregl-canvas")
+      .analyze();
+    const blocking = results.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${path} ${v.id} (${v.impact}): ${v.nodes.length} element(s) — ${v.help}`);
+    expect(blocking, blocking.join("\n")).toEqual([]);
+  }
+});
