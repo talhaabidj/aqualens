@@ -382,7 +382,19 @@ export type SessionDrivers = {
     days_from_scene: number;
     source: string;
   } | null;
-  notes: { driver: "rainfall" | "temperature"; level: "info" | "watch"; text: string }[];
+  /** ESA WorldCover shares in a 1 km ring around the water; absent on older API responses. */
+  land_use?: {
+    shares: Record<string, number>;
+    pressure_share: number;
+    land_pixels: number;
+    ring_m: number;
+    source: string;
+  } | null;
+  notes: {
+    driver: "rainfall" | "temperature" | "land_use";
+    level: "info" | "watch";
+    text: string;
+  }[];
   unavailable: Record<string, string>;
 };
 

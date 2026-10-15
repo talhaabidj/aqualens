@@ -33,8 +33,16 @@ class WaterTemperatureRead(BaseModel):
     source: str
 
 
+class LandUseRead(BaseModel):
+    shares: dict[str, float]
+    pressure_share: float
+    land_pixels: int
+    ring_m: float
+    source: str
+
+
 class DriverNote(BaseModel):
-    driver: Literal["rainfall", "temperature"]
+    driver: Literal["rainfall", "temperature", "land_use"]
     level: Literal["info", "watch"]
     text: str
 
@@ -43,5 +51,6 @@ class DriversRead(BaseModel):
     reference_date: date
     rainfall: RainfallRead | None
     water_temperature: WaterTemperatureRead | None
+    land_use: LandUseRead | None = None
     notes: list[DriverNote]
     unavailable: dict[str, str]
