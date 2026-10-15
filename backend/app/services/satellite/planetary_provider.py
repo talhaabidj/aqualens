@@ -10,7 +10,10 @@ No API key is required for STAC search or URL signing.
 
 from __future__ import annotations
 
+import json
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from typing import Any
 
@@ -22,6 +25,7 @@ from rasterio.features import geometry_mask, geometry_window
 from rasterio.warp import transform_geom
 
 from app.core.logging import get_logger
+from app.science.fetch import GDAL_CLOUD_ENV
 from app.science.quality import CLOUDY
 from app.science.scene import KEPT_PROPERTIES, Grid, SceneCut
 from app.services.satellite.base import (
@@ -64,6 +68,9 @@ BOA_ADD_OFFSET_DN = -1000.0
 # First ESA processing baseline (major, minor) whose DNs carry BOA_ADD_OFFSET_DN.
 OFFSET_FIRST_BASELINE = (4, 0)
 
+SEARCH_TTL_S = 3600.0
+SEARCH_CACHE_SIZE = 128
+
 _BASELINE_RE = re.compile(r"(\d{2})\.(\d{2})")
 
 # Largest affine shear term still treated as zero (grid axis-aligned).
@@ -78,6 +85,34 @@ class PlanetaryComputerProvider:
     def __init__(self, stac_url: str) -> None:
         self._stac_url = stac_url
         self._client: Client | None = None
+        # (geometry, window, cloud) -> (time, unsigned items). Re-assessing a lake, or several
+        # people assessing it, repeats the same search; new scenes arrive every few days, so an
+        # hour is safe. Items are signed afresh on every use (signed URLs expire).
+        self._searches: dict[str, tuple[float, list[Any]]] = {}
+
+    def _search(
+        self, geometry: dict[str, Any], date_range: str, max_cloud_cover: float
+    ) -> list[Any]:
+        key = json.dumps([geometry, date_range, max_cloud_cover], sort_keys=True)
+        hit = self._searches.get(key)
+        if hit and time.monotonic() - hit[0] < SEARCH_TTL_S:
+            return hit[1]
+        items = list(
+            self._client_lazy()
+            .search(
+                collections=["sentinel-2-l2a"],
+                intersects=geometry,
+                datetime=date_range,
+                query={"eo:cloud_cover": {"lt": max_cloud_cover}},
+                sortby=[{"field": "properties.datetime", "direction": "desc"}],
+                limit=10,
+            )
+            .items()
+        )
+        if len(self._searches) >= SEARCH_CACHE_SIZE:
+            self._searches.pop(next(iter(self._searches)))
+        self._searches[key] = (time.monotonic(), items)
+        return items
 
     def _client_lazy(self) -> Client:
         if self._client is None:
@@ -92,7 +127,6 @@ class PlanetaryComputerProvider:
         end_date: date,
         max_cloud_cover: float,
     ) -> ImageryBundle:
-        client = self._client_lazy()
         date_range = f"{start_date.isoformat()}/{end_date.isoformat()}"
         LOGGER.info(
             "Planetary Computer search: collection=sentinel-2-l2a window=%s cloud<%.1f",
@@ -100,16 +134,7 @@ class PlanetaryComputerProvider:
             max_cloud_cover,
         )
 
-        search = client.search(
-            collections=["sentinel-2-l2a"],
-            intersects=geometry,
-            datetime=date_range,
-            query={"eo:cloud_cover": {"lt": max_cloud_cover}},
-            sortby=[{"field": "properties.datetime", "direction": "desc"}],
-            limit=10,
-        )
-
-        items = list(search.items())
+        items = self._search(geometry, date_range, max_cloud_cover)
         if not items:
             raise SceneNotFoundError(
                 f"No Sentinel-2 L2A scene with cloud<{max_cloud_cover}% intersects the AOI "
@@ -172,37 +197,45 @@ def _read_bands(item: Any, geometry: dict[str, Any]) -> BandStack:
     return bandstack_from_cut(read_cut(item, geometry))
 
 
+def _read_band(href: str, geometry: dict[str, Any]) -> tuple[np.ndarray, Grid, dict[str, Any]]:
+    """One band's AOI window as raw DNs, its grid, and the AOI in the band's CRS.
+
+    The crop window is the one ``rasterio.mask.mask(crop=True)`` uses. GDAL is configured for
+    cloud-optimised GeoTIFFs (no directory listing, HTTP/2 multiplexing, merged range requests),
+    so only the AOI's blocks are fetched.
+    """
+    with rasterio.Env(**GDAL_CLOUD_ENV), rasterio.open(href) as src:
+        geom_in_band_crs = transform_geom("EPSG:4326", src.crs, geometry)
+        window = geometry_window(src, [geom_in_band_crs])
+        data = src.read(1, window=window)
+        grid = Grid(shape=data.shape, transform=src.window_transform(window), crs=src.crs)
+        return data, grid, geom_in_band_crs
+
+
 def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
-    """Read each band's AOI window sequentially as raw DNs (a :class:`SceneCut`).
+    """Read the AOI windows of a scene as raw DNs (a :class:`SceneCut`).
 
-    The crop window is the one ``rasterio.mask.mask(crop=True)`` uses, so the
-    pixels are the same as before this function existed. The Earth Truth
-    suite feeds stored SceneCuts through :func:`bandstack_from_cut`, so the
-    science it checks is exactly the science production runs.
-
-    The Scene Classification Layer (``SCL``) is read as well, so that
-    :func:`bandstack_from_cut` can mask cloud, cloud shadow and thin cirrus. It is
-    read first: a scene with no clear SCL pixel over the AOI raises
-    :class:`NoClearViewError` after one small read instead of seven.
+    The Scene Classification Layer (``SCL``) is read first: a scene with no clear SCL pixel over
+    the AOI raises :class:`NoClearViewError` after one small read. The six reflectance bands are
+    then read concurrently (I/O-bound range requests, so threads overlap the network latency;
+    wall time is about the slowest band instead of the sum). The Earth Truth suite feeds stored
+    SceneCuts through :func:`bandstack_from_cut`, so the science it checks is exactly the science
+    production runs.
     """
     dn: dict[str, np.ndarray] = {}
     grids: dict[str, Grid] = {}
-    for asset_key in (SCL_KEY, *BAND_KEYS.values()):
-        href = item.assets[asset_key].href
-        with rasterio.open(href) as src:
-            geom_in_band_crs = transform_geom("EPSG:4326", src.crs, geometry)
-            window = geometry_window(src, [geom_in_band_crs])
-            dn[asset_key] = src.read(1, window=window)
-            grids[asset_key] = Grid(
-                shape=dn[asset_key].shape, transform=src.window_transform(window), crs=src.crs
-            )
-        if asset_key == SCL_KEY and not _has_clear_view(
-            dn[SCL_KEY], grids[SCL_KEY], geom_in_band_crs
-        ):
-            raise NoClearViewError(
-                f"scene {item.id}: the SCL shows no clear pixel over the AOI "
-                "(cloud, shadow, cirrus or no data)"
-            )
+    scl, scl_grid, geom = _read_band(item.assets[SCL_KEY].href, geometry)
+    if not _has_clear_view(scl, scl_grid, geom):
+        raise NoClearViewError(
+            f"scene {item.id}: the SCL shows no clear pixel over the AOI "
+            "(cloud, shadow, cirrus or no data)"
+        )
+    dn[SCL_KEY], grids[SCL_KEY] = scl, scl_grid
+    keys = list(BAND_KEYS.values())
+    with ThreadPoolExecutor(max_workers=len(keys)) as pool:
+        reads = pool.map(lambda key: _read_band(item.assets[key].href, geometry), keys)
+        for key, (data, grid, _) in zip(keys, reads, strict=True):
+            dn[key], grids[key] = data, grid
     props = {k: item.properties.get(k) for k in KEPT_PROPERTIES}
     return SceneCut(item_id=item.id, properties=props, geometry=geometry, dn=dn, grids=grids)
 
