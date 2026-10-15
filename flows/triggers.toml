@@ -26,3 +26,11 @@ why = "a maintainer asks for a release on the release-request issue"
 [flows."outcome-reporter.yml"]
 triggers = ["mention"]
 why = "the maintainer who ran the production deployment asks for the closing summary"
+
+[flows."restatement-writer.yml"]
+triggers = ["mention"]
+why = "the science owner asks for the public restatement text after a science fix is merged"
+
+[flows."upstream-analyst.yml"]
+triggers = ["mention"]
+why = "a person asks, on an Upstream Watch issue, whether the provider, the science or the water changed"

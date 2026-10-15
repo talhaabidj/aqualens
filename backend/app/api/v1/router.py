@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     evidence,
     exports,
     health,
+    mcp,
     planner,
     report,
     restatements,
@@ -32,3 +33,4 @@ api_router.include_router(verified.router)
 api_router.include_router(exports.router)
 api_router.include_router(watch.router)
 api_router.include_router(planner.router)
+api_router.include_router(mcp.router)

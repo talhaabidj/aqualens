@@ -1,0 +1,44 @@
+"""``/api/v1/mcp``: AquaLens's read-only MCP endpoint (Streamable HTTP, stateless JSON).
+
+Protocol and tools: :mod:`app.services.mcp_server`. POST carries one JSON-RPC message (or, for
+2025-03-26 clients, a batch). There is no server-to-client stream, so GET and DELETE answer 405.
+A browser ``Origin`` outside the configured CORS origins is refused (DNS-rebinding protection,
+required by the transport); clients without an Origin (IDEs, CLIs, agents) are served.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
+from sqlmodel import Session
+
+from app.core.config import get_settings
+from app.core.database import get_session
+from app.services import mcp_server
+
+router = APIRouter(prefix="/mcp", tags=["mcp"])
+
+
+@router.post("")
+async def mcp_post(request: Request, db: Session = Depends(get_session)) -> Response:
+    origin = request.headers.get("origin")
+    if origin and origin not in get_settings().cors_origins_list:
+        return JSONResponse({"error": "origin not allowed"}, status_code=403)
+    try:
+        payload: Any = json.loads(await request.body())
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JSONResponse(mcp_server._error(None, mcp_server.PARSE_ERROR, "invalid JSON"))
+    if isinstance(payload, list):
+        answers = [a for a in (mcp_server.handle(m, db) for m in payload) if a is not None]
+        return JSONResponse(answers) if answers else Response(status_code=202)
+    answer = mcp_server.handle(payload, db)
+    return JSONResponse(answer) if answer is not None else Response(status_code=202)
+
+
+@router.get("")
+@router.delete("")
+def mcp_no_stream() -> Response:
+    return Response(status_code=405, headers={"Allow": "POST"})

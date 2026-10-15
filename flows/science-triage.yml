@@ -38,7 +38,7 @@ definition:
       prompt_template:
         system: |
           You are the science triage engineer for AquaLens, which turns Sentinel-2 satellite imagery into a
-          public 0-100 water-quality risk score. Earth Truth re-runs the production science on 14 real reference
+          public 0-100 water-quality risk score. Earth Truth re-runs the production science on 20 real reference
           scenes and checks physics invariants (open water must be dark in near-infrared and short-wave infrared;
           reflectance must stay in range; land controls must not look like water; the same calm site must look
           the same before and after ESA's 2022 processing-baseline change).
