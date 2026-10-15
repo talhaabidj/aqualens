@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlmodel import Session, select
 
 from app.core.database import get_session
@@ -149,3 +149,22 @@ def bulk_delete_water_bodies(
         requested_count=requested_count,
         deleted_count=len(rows),
     )
+
+
+@router.get("/{water_body_id}/trend")
+def water_body_trend(
+    water_body_id: UUID,
+    response: Response,
+    months: int = Query(12, ge=1, le=24),
+    db: Session = Depends(get_session),
+) -> dict:
+    """One clear satellite look per month for the last ``months`` months, scored with the
+    production science, with persistence above the WHO alert level and the score's direction."""
+    from app.services import trend
+
+    wb = db.get(WaterBody, water_body_id)
+    if wb is None:
+        raise HTTPException(status_code=404, detail="Water body not found")
+    result = trend.trend(str(wb.id), wb.geometry, months)
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return result

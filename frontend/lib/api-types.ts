@@ -584,3 +584,29 @@ export type LabTruth = {
   last_sample: string;
   planner_calibration?: PlannerCalibration | null;
 };
+
+// --- Monthly satellite trend (app.services.trend) ----------------------------------------
+
+export type MonthLook = {
+  month: ISODate;
+  scene_date: ISODate;
+  scene_id: string;
+  score: number;
+  level: RiskLevel;
+  chla_ug_l: number | null;
+  confidence: ConfidenceLevel;
+};
+
+export type SatelliteTrend = {
+  months: { month: ISODate; look: MonthLook | null }[];
+  summary: {
+    months_seen: number;
+    months: number;
+    persistence: number | null;
+    peak_month: ISODate | null;
+    slope_per_year: number | null;
+    direction: "rising" | "falling" | "stable" | null;
+    direction_note: string | null;
+  };
+  method: string;
+};
