@@ -3,9 +3,12 @@
 - ``require_operator``: deleting or editing shared records (water bodies, the drinking-water flag)
   needs ``Authorization: Bearer <AQUALENS_ADMIN_TOKEN>``. Without a configured key (local
   development) the check is off.
-- ``limit_assessments``: each new assessment costs satellite reads and model calls, so a client may
-  start ``AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`` per hour and the service
-  ``AQUALENS_ASSESSMENTS_PER_HOUR``. Over the limit: 429 with Retry-After.
+- ``limit_assessments``: each new assessment costs satellite reads and model calls, so an anonymous
+  client may start ``AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`` per hour and all anonymous clients
+  together ``AQUALENS_ASSESSMENTS_PER_HOUR``. An organisation that sends its API key
+  (``X-API-Key``, app.services.api_keys) has its own hourly quota instead, outside both anonymous
+  limits; an unknown or revoked key is refused (401), never treated as anonymous. Over a limit:
+  429 with Retry-After.
 
 The limiter keeps its windows in memory, per instance: with N instances a client can reach N times
 the per-IP limit. That is acceptable for a demo with at most two instances, and stated here.
@@ -20,9 +23,11 @@ import threading
 import time
 from collections import deque
 
-from fastapi import HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, status
+from sqlmodel import Session
 
 from app.core.config import get_settings
+from app.core.database import get_session
 
 WINDOW_S = 3600.0
 
@@ -83,8 +88,23 @@ def require_operator(request: Request) -> None:
         )
 
 
-def limit_assessments(request: Request) -> None:
+def limit_assessments(request: Request, db: Session = Depends(get_session)) -> None:
     settings = get_settings()
+    supplied = request.headers.get("x-api-key", "").strip()
+    if supplied:
+        from app.services import api_keys
+
+        key = api_keys.verify(db, supplied)
+        if key is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unknown or revoked API key.",
+                headers={"WWW-Authenticate": "X-API-Key"},
+            )
+        wait = ASSESSMENTS.hit(f"key:{key.id}", key.assessments_per_hour)
+        if wait:
+            _too_many(wait, f"{key.organisation} has used its hourly assessment quota.")
+        return
     who = client_address(request, settings.aqualens_trusted_proxy_hops)
     wait = ASSESSMENTS.hit(f"ip:{who}", settings.aqualens_assessments_per_ip_per_hour)
     if wait:

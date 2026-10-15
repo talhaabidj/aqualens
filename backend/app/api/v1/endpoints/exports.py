@@ -145,5 +145,24 @@ def assessments_csv(
     )
 
 
+@router.get("/exports/gems.csv")
+def gems_csv(
+    request: Request, db: Session = Depends(get_session), water_body_id: UUID | None = None
+) -> Response:
+    """Scored assessments as GEMS/Water-style long rows (station, date, parameter, value, unit,
+    method, data quality): supplementary Earth-observation indicators for SDG 6.3.2 Level 2."""
+    rows = db.exec(
+        _completed(db, water_body_id).order_by(MonitoringSession.created_at.desc())
+    ).all()
+    return Response(
+        content=exports.gems_csv_text(_items(db, rows, request)),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": 'attachment; filename="aqualens-gems-eo-indicators.csv"',
+            "X-AquaLens-Note": exports.GEMS_NOTE,
+        },
+    )
+
+
 def _json(body: dict) -> str:
     return json.dumps(body, default=str)

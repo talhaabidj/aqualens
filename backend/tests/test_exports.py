@@ -72,3 +72,40 @@ def test_csv_has_one_row_per_assessment(client, sample_polygon):
         map(str, ids)
     )
     assert all(r["level"] in {"low", "medium", "high"} and r["NDCI"] for r in rows)
+
+
+def test_exports_carry_confidence_and_publish_no_score_for_an_insufficient_look(
+    client, sample_polygon
+):
+    from app.models.session import MonitoringSession
+
+    wb_id, [scored, unscored] = _assessments(sample_polygon, n=2)
+    with Session(get_engine()) as db:
+        sess = db.get(MonitoringSession, unscored)
+        sess.quality = {"level": "insufficient", "reasons": ["only 9 clear water pixels"]}
+        db.add(sess)
+        db.commit()
+    item = client.get(f"/api/v1/stac/items/{unscored}").json()["properties"]
+    assert item["aqualens:score"] is None and item["aqualens:level"] is None
+    assert (
+        item["aqualens:confidence"] == "insufficient" and "not enough clear water" in item["title"]
+    )
+    ok = client.get(f"/api/v1/stac/items/{scored}").json()["properties"]
+    assert (
+        ok["aqualens:confidence"] in {"high", "medium", "low"} and ok["aqualens:score"] is not None
+    )
+
+    gems = client.get(f"/api/v1/exports/gems.csv?water_body_id={wb_id}")
+    assert "not SDG 6.3.2 core parameters" in gems.headers["x-aqualens-note"]
+    rows = list(csv.DictReader(io.StringIO(gems.text)))
+    assert {r["assessment_id"] for r in rows} == {str(scored)}  # the unscored look is left out
+    params = {r["parameter"] for r in rows}
+    assert {
+        "Water-quality risk score",
+        "Water-quality risk level",
+        "Turbidity index (NDTI)",
+    } <= params
+    assert all(
+        r["data_quality"].startswith("confidence ") and r["method"].startswith("Sentinel-2")
+        for r in rows
+    )

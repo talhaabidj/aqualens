@@ -102,3 +102,52 @@ def test_browsers_may_send_patch_and_the_operator_key_cross_origin(client):
     assert preflight.status_code == 200
     assert "PATCH" in preflight.headers["access-control-allow-methods"]
     assert "authorization" in preflight.headers["access-control-allow-headers"].lower()
+
+
+def test_organisation_keys_are_issued_by_the_operator_and_stored_as_a_hash(client, configured):
+    configured(AQUALENS_ADMIN_TOKEN="op")
+    body = {"organisation": "Islamabad Water", "assessments_per_hour": 3}
+    assert client.post("/api/v1/api-keys", json=body).status_code == 403
+    issued = client.post("/api/v1/api-keys", json=body, headers={"Authorization": "Bearer op"})
+    assert issued.status_code == 201
+    key = issued.json()["key"]
+    assert key.startswith("aql_") and issued.json()["key_prefix"] == key[:12]
+    listed = client.get("/api/v1/api-keys", headers={"Authorization": "Bearer op"}).json()
+    assert listed[0]["organisation"] == "Islamabad Water" and "key" not in listed[0]
+
+    from sqlmodel import Session
+
+    from app.core.database import get_engine
+    from app.models.api_key import ApiKey
+
+    with Session(get_engine()) as db:
+        from uuid import UUID
+
+        stored = db.get(ApiKey, UUID(listed[0]["id"]))
+        assert stored.key_hash != key and key not in stored.key_hash
+
+
+def test_an_organisation_key_replaces_the_anonymous_limits_with_its_own_quota(
+    client, sample_polygon, configured
+):
+    configured(AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR="1", AQUALENS_ASSESSMENTS_PER_HOUR="1")
+    key = client.post(
+        "/api/v1/api-keys", json={"organisation": "Lab", "assessments_per_hour": 3}
+    ).json()
+    body = {"new_water_body": {"name": "Lake", "geometry": sample_polygon}}
+    with_key = {"X-API-Key": key["key"]}
+    codes = [
+        client.post("/api/v1/sessions", json=body, headers=with_key).status_code for _ in range(4)
+    ]
+    assert codes == [201, 201, 201, 429]  # its own quota of 3, past the anonymous limit of 1
+    assert (
+        client.post("/api/v1/sessions", json=body).status_code == 201
+    )  # anonymous still has its 1
+    assert (
+        client.post("/api/v1/sessions", json=body, headers={"X-API-Key": "aql_forged"}).status_code
+        == 401
+    )
+
+    client.delete(f"/api/v1/api-keys/{key['id']}")
+    revoked = client.post("/api/v1/sessions", json=body, headers=with_key)
+    assert revoked.status_code == 401

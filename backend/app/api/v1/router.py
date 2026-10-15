@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    api_keys,
     drivers,
     evidence,
     exports,
@@ -34,3 +35,4 @@ api_router.include_router(exports.router)
 api_router.include_router(watch.router)
 api_router.include_router(planner.router)
 api_router.include_router(mcp.router)
+api_router.include_router(api_keys.router)

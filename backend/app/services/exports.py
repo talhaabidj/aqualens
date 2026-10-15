@@ -60,7 +60,13 @@ def stac_item(
     api_base: str,
     site_base: str,
 ) -> dict[str, Any]:
-    """One completed assessment as a STAC 1.1 Item (a GeoJSON Feature)."""
+    """One completed assessment as a STAC 1.1 Item (a GeoJSON Feature).
+
+    An assessment that saw too little clear water ("insufficient" confidence) has no score or
+    level here either, as everywhere in AquaLens.
+    """
+    quality = sess.quality or {}
+    scored = quality.get("level") != "insufficient"
     window = {
         "start_datetime": iso(datetime.combine(sess.start_date, time.min)),
         "end_datetime": iso(datetime.combine(sess.end_date, time.max.replace(microsecond=0))),
@@ -68,12 +74,26 @@ def stac_item(
     properties: dict[str, Any] = {
         "datetime": iso(sess.scene_capture_date) if sess.scene_capture_date else None,
         **window,
-        "title": f"{wb.name}: {risk.level.value} ({risk.score * 100:.0f}/100)",
+        "title": (
+            f"{wb.name}: {risk.level.value} ({risk.score * 100:.0f}/100)"
+            if scored
+            else f"{wb.name}: not enough clear water to score"
+        ),
         "eo:cloud_cover": sess.scene_cloud_cover,
         "aqualens:water_body": wb.name,
-        "aqualens:score": round(risk.score * 100.0, 2),
-        "aqualens:level": risk.level.value,
-        "aqualens:urgency": risk.urgency.value,
+        "aqualens:water_body_id": str(wb.id),
+        "aqualens:score": round(risk.score * 100.0, 2) if scored else None,
+        "aqualens:level": risk.level.value if scored else None,
+        "aqualens:urgency": risk.urgency.value if scored else None,
+        "aqualens:confidence": quality.get("level"),
+        "aqualens:confidence_reasons": quality.get("reasons", []),
+        "aqualens:score_ci": (
+            [round(v * 100.0, 1) for v in quality["hazard_ci"]]
+            if scored and quality.get("hazard_ci")
+            else None
+        ),
+        "aqualens:chla_estimate_ug_l": quality.get("chla_ug_l") if scored else None,
+        "aqualens:drinking_water_source": wb.drinking_water_source,
         "aqualens:science_version": risk.science_version,
         "aqualens:water_fraction": sess.water_fraction,
         "aqualens:aoi_type": sess.aoi_type.value if sess.aoi_type else None,
@@ -157,7 +177,8 @@ def collection(
 
 CSV_FIELDS = [
     "assessment_id", "water_body", "longitude", "latitude", "scene_id", "scene_date", "cloud_cover",
-    "score", "level", "urgency", "science_version", "water_fraction", *INDEX_ORDER, "co2e_g",
+    "score", "level", "urgency", "confidence", "chla_estimate_ug_l", "science_version",
+    "water_fraction", *INDEX_ORDER, "co2e_g",
 ]  # fmt: skip
 
 
@@ -180,10 +201,70 @@ def csv_text(items: list[dict[str, Any]]) -> str:
                 "score": p["aqualens:score"],
                 "level": p["aqualens:level"],
                 "urgency": p["aqualens:urgency"],
+                "confidence": p["aqualens:confidence"],
+                "chla_estimate_ug_l": p["aqualens:chla_estimate_ug_l"],
                 "science_version": p["aqualens:science_version"],
                 "water_fraction": p["aqualens:water_fraction"],
                 **{k: p["aqualens:indices"].get(k) for k in INDEX_ORDER},
                 "co2e_g": (p.get("aqualens:footprint") or {}).get("co2e_g"),
             }
         )
+    return out.getvalue()
+
+
+# GEMS/Water-style long format: one row per station, date and parameter.
+GEMS_FIELDS = [
+    "station_id", "station_name", "latitude", "longitude", "drinking_water_source", "sample_date",
+    "parameter", "value", "unit", "method", "data_quality", "science_version", "assessment_id",
+]  # fmt: skip
+EO_METHOD = "Sentinel-2 L2A (ESA), AquaLens science {v}"
+GEMS_NOTE = (
+    "Supplementary Earth-observation indicators (satellite, not in-situ samples). They are not SDG "
+    "6.3.2 core parameters (oxygen, salinity, nitrogen, phosphorus, acidity); countries may use "
+    "them in Level 2 reporting alongside in-situ monitoring."
+)
+
+
+def gems_rows(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Scored assessments as GEMS/Water-style rows; looks with too little clear water are left out."""
+    rows: list[dict[str, Any]] = []
+    for item in items:
+        p, (w, s, e, n) = item["properties"], item["bbox"]
+        if p["aqualens:level"] is None:
+            continue
+        version = p["aqualens:science_version"]
+        base = {
+            "station_id": p["aqualens:water_body_id"],
+            "station_name": p["aqualens:water_body"],
+            "latitude": round((s + n) / 2, 6),
+            "longitude": round((w + e) / 2, 6),
+            "drinking_water_source": p["aqualens:drinking_water_source"],
+            "sample_date": (p["datetime"] or "")[:10],
+            "data_quality": f"confidence {p['aqualens:confidence'] or 'not recorded'}",
+            "science_version": version,
+            "assessment_id": item["id"],
+        }
+        method = EO_METHOD.format(v=version)
+        if p["aqualens:chla_estimate_ug_l"] is not None:
+            rows.append({**base, "parameter": "Chlorophyll-a (estimated)",
+                         "value": p["aqualens:chla_estimate_ug_l"], "unit": "ug/L",
+                         "method": f"{method}; NDCI, Mishra & Mishra (2012); experimental"})  # fmt: skip
+        ndti = p["aqualens:indices"].get("NDTI")
+        if ndti is not None:
+            rows.append({**base, "parameter": "Turbidity index (NDTI)", "value": round(ndti, 4),
+                         "unit": "dimensionless", "method": f"{method}; (red - green)/(red + green)"})  # fmt: skip
+        rows.append({**base, "parameter": "Water-quality risk score", "value": p["aqualens:score"],
+                     "unit": "0-100", "method": f"{method}; advisory screening"})  # fmt: skip
+        rows.append({**base, "parameter": "Water-quality risk level", "value": p["aqualens:level"],
+                     "unit": "low/medium/high", "method": f"{method}; WHO chlorophyll alert levels"})  # fmt: skip
+    return rows
+
+
+def gems_csv_text(items: list[dict[str, Any]]) -> str:
+    """GEMS/Water-style CSV of :func:`gems_rows`."""
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=GEMS_FIELDS)
+    writer.writeheader()
+    for row in gems_rows(items):
+        writer.writerow(row)
     return out.getvalue()
