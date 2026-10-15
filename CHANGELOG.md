@@ -2,8 +2,10 @@
 
 ## v1.1.0 (science version 1.1.0)
 
-- **Science:** three governed fixes. (1) Subtract the Sentinel-2 BOA reflectance offset (−1000 DN) for processing baselines 04.00 and later. (2) Never score SCL cloud, cloud shadow or thin cirrus as water, and refuse a scene with no clear view. (3) Align the 20 m bands to the 10 m grid by geolocation. Three reference lakes move from medium to low; Earth Truth goes from 17 known violations to 0 across 51 checks. Past assessments are restated on deploy. See #1, #3, #5.
-- Other changes: sampling planner and drinking-water sources, NOAA lab truth, `/verified`, STAC and CSV exports, watch alerts, operator key and rate limits, per-assessment footprint receipt, Cloud Run deployment pipeline, science sign-off tooling, a daily Upstream Watch, and CI that fails only when something is broken.
+- **Science:** the 2022 Sentinel-2 offset is corrected, cloud is never scored, bands are aligned by geolocation, and the water test uses the standard green/near-infrared NDWI. The risk level follows the WHO chlorophyll alert levels: against 213 NOAA lab samples the level matches the lab's band 58 % of the time (33 % before) and catches all 3 toxic samples. Confidence is reported beside every score, and too little clear water gives no score. Earth Truth: 20 reference scenes, 87 checks, 0 failures. Past assessments are restated on deploy.
+- **Product:** the confidence card; 12 months from space; land use around the water; a GEMS/Water export for SDG 6.3.2 Level 2; organisation API keys; the sampling planner and drinking-water sources; NOAA lab truth; `/verified`; STAC and CSV exports; watch alerts; footprint receipts.
+- **Platform:** seven GitLab Duo flows, the Science Reviewer agent, Duo Code Review, an MCP server, OpenTelemetry, the Science Gate kit and a second adopter, a daily Upstream Watch, and CI that fails only when something is broken.
+- **Security:** 35 known dependency vulnerabilities fixed; pip-audit in CI; operator key and rate limits.
 - Full notes: `release-notes/v1.1.0.md`.
 
 ## v1.0.0
