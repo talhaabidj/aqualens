@@ -185,7 +185,7 @@ backend:
   extends: [.eco_ci, .py_job]
   stage: verify
   variables:
-    ECO_CI_LABEL: "backend (ruff + black + pytest)"
+    ECO_CI_LABEL: "backend (ruff + black + mypy + pytest + coverage)"
     DATABASE_URL: sqlite:///./test.db
     GOOGLE_API_KEY: test-key
   rules:
@@ -199,14 +199,25 @@ backend:
     - cd backend
     - ruff check .
     - black --check .
+    # Strict typing on the science core (files and options in pyproject.toml [tool.mypy]).
+    - mypy
+    # Coverage gates: 85 % of the backend, 90 % of the science core (Earth Truth, hazard,
+    # confidence, indices, risk model). Network-only code is marked "pragma: no cover".
     - python -m pytest -q -p no:cacheprovider --junitxml=../reports/backend-junit.xml
+      --cov --cov-report=term --cov-report=xml:../reports/coverage.xml --cov-fail-under=85
+    - coverage report --fail-under=90
+      --include='app/science/*,app/services/hazard.py,app/services/confidence.py,app/services/indices.py,app/services/risk_model.py'
     # Licences of every installed Python package, for the licence gate (secure stage).
     - python ../ci/licences_python.py > ../reports/licences-python.json
+  coverage: '/^TOTAL.*\s(\d+(?:\.\d+)?)%$/'
   artifacts:
     when: always
     reports:
       junit: reports/backend-junit.xml
       metrics: metrics.txt
+      coverage_report:
+        coverage_format: cobertura
+        path: reports/coverage.xml
     paths:
       - eco/
       - reports/licences-python.json
@@ -401,6 +412,28 @@ dependency-scanning:
       when: never
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
     - changes: *dependency-files
+
+# Known vulnerabilities in the Python dependencies (OSV / PyPI advisory database), production and
+# dev, as installed in the CI image. Runs on main and when dependencies change; a newly published
+# advisory against a pinned version fails main, which is the point.
+pip-audit:
+  stage: secure
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - changes: *ci-image-files
+      variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    - changes: *dependency-files
+  script:
+    - mkdir -p reports
+    - pip-audit --progress-spinner off --desc on -f json -o reports/pip-audit.json || true
+    - pip-audit --progress-spinner off
+  artifacts:
+    when: always
+    paths: [reports/pip-audit.json]
 
 # Third-party components must carry an OSI-approved licence (hackathon rules §4). Reads the licence
 # lists the backend and frontend jobs wrote from their installed dependencies.

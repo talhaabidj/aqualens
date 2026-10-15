@@ -163,10 +163,9 @@ export function Workflow() {
               Two pipelines. One session trace.
             </h2>
             <p className="mt-4 text-balance text-muted-foreground">
-              The deterministic numeric core runs first and produces the
-              auditable numbers. The Gemini agent layer wraps it: agents
-              choose inputs and write prose, but they can&apos;t move the
-              risk band. Every decision lands in the per-session trace.
+              The deterministic numeric core runs first and produces the auditable numbers. The
+              Gemini agent layer wraps it: agents choose inputs and write prose, but they can&apos;t
+              move the risk band. Every decision lands in the per-session trace.
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
               <KindLegend kind="deterministic" />
@@ -180,8 +179,7 @@ export function Workflow() {
           <div className="mt-12 rounded-2xl border border-border bg-card/70 p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-display text-xl tracking-tight">
-                Pipeline 1
-                <span className="text-muted-foreground"> · deterministic core</span>
+                Pipeline 1<span className="text-muted-foreground"> · deterministic core</span>
               </h3>
               <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-400/5 px-2 py-0.5 text-2xs font-medium text-emerald-300">
                 <CheckCircle2 className="size-3" aria-hidden />
@@ -190,7 +188,7 @@ export function Workflow() {
             </div>
             <ol className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
               {DETERMINISTIC_STEPS.map((step, idx) => (
-                <FadeIn key={step.n} delay={0.08 + idx * 0.04}>
+                <FadeIn as="li" key={step.n} delay={0.08 + idx * 0.04}>
                   <DeterministicCard step={step} />
                 </FadeIn>
               ))}
@@ -211,8 +209,7 @@ export function Workflow() {
           <div className="rounded-2xl border border-border bg-card/70 p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-display text-xl tracking-tight">
-                Pipeline 2
-                <span className="text-muted-foreground"> · Gemini agent layer</span>
+                Pipeline 2<span className="text-muted-foreground"> · Gemini agent layer</span>
               </h3>
               <span className="inline-flex items-center gap-1.5 rounded-md border border-aqua-400/30 bg-aqua-400/5 px-2 py-0.5 text-2xs font-medium text-aqua-300">
                 <Sparkles className="size-3" aria-hidden />
@@ -221,7 +218,7 @@ export function Workflow() {
             </div>
             <ol className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {AGENT_STEPS.map((agent, idx) => (
-                <FadeIn key={agent.n} delay={0.3 + idx * 0.04}>
+                <FadeIn as="li" key={agent.n} delay={0.3 + idx * 0.04}>
                   <AgentCard agent={agent} />
                 </FadeIn>
               ))}
@@ -232,10 +229,9 @@ export function Workflow() {
         <FadeIn delay={0.5}>
           <p className="mt-10 text-center text-sm text-muted-foreground">
             Every agent run is captured in the{" "}
-            <span className="text-foreground">Agentic workflow</span> card on the
-            session page. If any agent fails the orchestrator records the
-            failure and falls back to a deterministic path, so a session always
-            produces a usable brief.
+            <span className="text-foreground">Agentic workflow</span> card on the session page. If
+            any agent fails the orchestrator records the failure and falls back to a deterministic
+            path, so a session always produces a usable brief.
           </p>
         </FadeIn>
       </div>
@@ -246,7 +242,7 @@ export function Workflow() {
 function DeterministicCard({ step }: { step: DeterministicStep }) {
   const Icon = step.icon;
   return (
-    <li className="h-full rounded-xl border border-border bg-surface-0 p-5">
+    <div className="h-full rounded-xl border border-border bg-surface-0 p-5">
       <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
         Step {step.n}
       </p>
@@ -258,17 +254,17 @@ function DeterministicCard({ step }: { step: DeterministicStep }) {
         </div>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">{step.body}</p>
-    </li>
+    </div>
   );
 }
 
 function AgentCard({ agent }: { agent: AgentStep }) {
   const Icon = agent.icon;
   return (
-    <li
+    <div
       className={cn(
         "group relative h-full overflow-hidden rounded-xl border border-border bg-surface-0 p-5 transition-[transform,box-shadow,border-color] duration-300",
-        "hover:-translate-y-0.5 hover:shadow-elev-2 hover:border-transparent hover:ring-1",
+        "hover:-translate-y-0.5 hover:border-transparent hover:shadow-elev-2 hover:ring-1",
         agent.ring,
       )}
     >
@@ -289,15 +285,14 @@ function AgentCard({ agent }: { agent: AgentStep }) {
         <Icon className={cn("mt-0.5 size-5 shrink-0", agent.tint)} aria-hidden />
         <div className="min-w-0">
           <h4 className="font-display text-xl tracking-tight">
-            {agent.name}{" "}
-            <span className="text-muted-foreground">·</span>{" "}
+            {agent.name} <span className="text-muted-foreground">·</span>{" "}
             <span className={agent.tint}>{agent.action}</span>
           </h4>
           <p className="text-xs text-muted-foreground">{agent.capability}</p>
         </div>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">{agent.body}</p>
-    </li>
+    </div>
   );
 }
 
