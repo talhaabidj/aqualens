@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import type { UUID } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
+import { registerServiceWorker } from "@/lib/service-worker";
 
 const STORE = "aqualens-watched";
 type State = "checking" | "off" | "on" | "busy" | "denied" | "unsupported";
@@ -76,7 +77,7 @@ export function WatchButton({ waterBodyId }: { waterBodyId: UUID }) {
   }
 
   async function subscription(publicKey: string) {
-    const registration = await navigator.serviceWorker.register("/sw.js");
+    const registration = await registerServiceWorker();
     await navigator.serviceWorker.ready;
     return (
       (await registration.pushManager.getSubscription()) ??

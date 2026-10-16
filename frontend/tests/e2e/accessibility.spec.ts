@@ -41,9 +41,10 @@ test("an assessment and its water body have no serious or critical violations", 
   page,
   request,
 }) => {
-  // Against a live provider the water body's first 12-month view reads a year of imagery (about a
-  // minute when nothing is cached); CI's sample provider answers at once.
-  test.setTimeout(180_000);
+  // Against a live provider the water body's first 12-month view reads a year of imagery (one to
+  // two minutes when nothing is cached, longer while other tests share the machine); CI's sample
+  // provider answers at once. The view is warmed through the API below, so the page scan is quick.
+  test.setTimeout(300_000);
   const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
   let sessions = await (await request.get(`${api}/api/v1/sessions?limit=20`)).json();
   let done = sessions.find((s: { status: string }) => s.status === "complete");
@@ -75,6 +76,9 @@ test("an assessment and its water body have no serious or critical violations", 
       )
       .toBe(true);
   }
+  await request.get(`${api}/api/v1/water-bodies/${done.water_body_id}/trend?months=12`, {
+    timeout: 280_000,
+  });
   for (const path of [`/sessions/${done.id}`, `/water-bodies/${done.water_body_id}`]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
