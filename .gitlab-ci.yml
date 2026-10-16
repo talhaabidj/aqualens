@@ -759,7 +759,11 @@ green-report:
     - { job: package-web, optional: true }
   script:
     # A scoped merge request pipeline may measure nothing (e.g. docs only); that is not a failure.
-    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty
+    # Each job's energy is compared with the last default-branch report; growth past 30 % exits 3,
+    # shown as a warning (Eco CI moves with runner load, so a person looks; nothing is blocked).
+    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty --fetch-previous
+  allow_failure:
+    exit_codes: [3]
   artifacts:
     when: always
     reports:

@@ -63,3 +63,44 @@ def test_missing_measurements_exit_nonzero(tmp_path):
 def test_allow_empty_accepts_a_pipeline_that_measured_nothing(tmp_path):
     args = ["--eco-dir", str(tmp_path), "--out", str(tmp_path / "o"), "--allow-empty"]
     assert gr.main(args) == 0
+
+
+def _eco(tmp_path, jobs):
+    eco = tmp_path / "eco"
+    eco.mkdir()
+    for job in jobs:
+        (eco / f"{job}.metrics.txt").write_text(METRICS.replace("backend", job))
+        (eco / f"{job}.output.txt").write_text(OUTPUT)
+    return eco
+
+
+def _previous(tmp_path, joules):
+    prev = tmp_path / "previous.json"
+    prev.write_text(json.dumps({"jobs": [{"job": j, "joules": v} for j, v in joules.items()]}))
+    return prev
+
+
+def test_a_job_that_grew_past_the_threshold_raises_the_warning_exit(tmp_path):
+    eco = _eco(tmp_path, ["backend", "frontend"])  # each measures 215.1 J
+    prev = _previous(tmp_path, {"backend": 150.0, "frontend": 210.0, "gone": 99.0})
+    out = tmp_path / "out"
+    code = gr.main(["--eco-dir", str(eco), "--out", str(out), "--previous", str(prev)])
+    assert code == gr.EXIT_REGRESSED  # backend +43 %
+    report = json.loads((out / "report.json").read_text())
+    rows = {r["job"]: r for r in report["comparison"]}
+    assert rows["backend"]["regressed"] and not rows["frontend"]["regressed"]
+    assert "gone" not in rows  # a job that no longer runs is not compared
+    assert "⚠️ grew" in (out / "summary.md").read_text()
+
+
+def test_small_jobs_and_a_missing_previous_report_never_alarm(tmp_path):
+    eco = _eco(tmp_path, ["backend"])
+    prev = _previous(tmp_path, {"backend": 10.0})  # under 20 J: noise
+    args = ["--eco-dir", str(eco), "--out", str(tmp_path / "o"), "--previous", str(prev)]
+    assert gr.main(args) == 0
+    assert gr.compare(gr.summarise(gr.collect(eco)), None, 30.0) == []
+
+
+def test_fetching_outside_ci_gives_no_previous_report(monkeypatch):
+    monkeypatch.delenv("CI_API_V4_URL", raising=False)
+    assert gr.fetch_previous() is None
