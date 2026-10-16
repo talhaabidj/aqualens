@@ -38,6 +38,7 @@ def test_osi_expressions(expression, ok):
 
 def test_normalise_maps_every_term():
     assert lg.normalise("BSD License OR Apache Software License") == "BSD-3-Clause OR Apache-2.0"
+    assert lg.normalise("3-Clause BSD License") == "BSD-3-Clause"
 
 
 def _write(tmp_path, py, npm):
