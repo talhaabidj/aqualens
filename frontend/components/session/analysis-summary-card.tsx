@@ -58,7 +58,7 @@ const TONES: Record<CitizenSummaryTone, ToneMeta> = {
     Icon: ShieldAlert,
   },
   avoid: {
-    badge: "border-risk-high/60 bg-risk-high/10 text-risk-high",
+    badge: "border-risk-high/60 bg-risk-high/10 text-risk-high-fg",
     tile: "border-risk-high/40 bg-risk-high/[0.07]",
     ring: "ring-risk-high/30",
     Icon: AlertTriangle,

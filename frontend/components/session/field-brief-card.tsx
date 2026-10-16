@@ -48,7 +48,7 @@ const PRIORITY: Record<FieldTask["priority"], PriorityMeta> = {
     label: "Do today",
     description: "Highest priority — within 24 hours",
     icon: AlertOctagon,
-    tone: "border-risk-high/60 bg-risk-high/10 text-risk-high",
+    tone: "border-risk-high/60 bg-risk-high/10 text-risk-high-fg",
   },
   p1: {
     label: "Do this week",

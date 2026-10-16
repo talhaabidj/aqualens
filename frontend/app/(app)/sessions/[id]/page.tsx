@@ -334,7 +334,7 @@ const LEVEL_TONE: Record<RiskLevel, { value: string; chip: string; dot: string }
   },
   high: {
     value: "text-risk-high",
-    chip: "border-risk-high/60 bg-risk-high/15 text-risk-high",
+    chip: "border-risk-high/60 bg-risk-high/15 text-risk-high-fg",
     dot: "bg-risk-high",
   },
 };
