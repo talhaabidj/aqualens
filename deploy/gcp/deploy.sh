@@ -34,14 +34,14 @@ cat >"$PWD/.gcp_credentials.json" <<JSON
 JSON
 gcloud auth login --quiet --cred-file="$PWD/.gcp_credentials.json"
 
-echo "==> Copy the released images to Artifact Registry (no rebuild)"
+echo "==> Promote the approved candidate images to Artifact Registry under the release tag (no rebuild)"
 curl -sSfL -o /tmp/crane.tgz \
   "https://github.com/google/go-containerregistry/releases/download/$CRANE_VERSION/go-containerregistry_Linux_x86_64.tar.gz"
 echo "$CRANE_SHA256  /tmp/crane.tgz" | sha256sum -c -
 tar -xzf /tmp/crane.tgz -C /tmp crane
 gcloud auth print-access-token | /tmp/crane auth login "$AR_HOST" -u oauth2accesstoken --password-stdin
 for image in api web; do
-  /tmp/crane copy "$CI_REGISTRY_IMAGE/$image:$RELEASE_TAG" "$AR/$image:$RELEASE_TAG"
+  /tmp/crane copy "$CI_REGISTRY_IMAGE/$image:${CI_COMMIT_SHA:?}" "$AR/$image:$RELEASE_TAG"
 done
 
 SECRETS="DATABASE_URL=aqualens-database-url:latest,GOOGLE_API_KEY=aqualens-gemini-api-key:latest"
