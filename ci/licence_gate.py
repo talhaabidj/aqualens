@@ -40,6 +40,7 @@ ALIASES = {
     "apache license 2.0": "Apache-2.0",
     "mit license": "MIT",
     "bsd license": "BSD-3-Clause",
+    "3-clause bsd license": "BSD-3-Clause",  # protobuf's metadata
     "bsd": "BSD-3-Clause",
     "isc license (iscl)": "ISC",
     "mozilla public license 2.0 (mpl 2.0)": "MPL-2.0",

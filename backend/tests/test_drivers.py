@@ -123,3 +123,22 @@ def test_api_returns_drivers_and_caches_only_complete_answers(client, db_session
         client.get("/api/v1/sessions/00000000-0000-0000-0000-000000000000/drivers").status_code
         == 404
     )
+
+
+def test_land_use_shares_count_land_only_and_flag_nutrient_pressure():
+    import numpy as np
+
+    from app.services import drivers as d
+
+    classes = np.full((20, 20), 10, np.uint8)  # tree cover
+    classes[:, :8] = 40  # cropland
+    classes[:2, 8:10] = 50  # built-up
+    classes[15:, :] = 80  # permanent water: not land
+    ring = np.ones_like(classes, dtype=bool)
+    land = d.land_use_shares(classes, ring)
+    assert land is not None and land.land_pixels == 300
+    assert land.shares["cropland"] == round(8 * 15 / 300, 3)
+    assert land.pressure_share == round((8 * 15 + 2 * 2) / 300, 3)
+    note = d.interpret(None, None, land)[0]
+    assert note.driver == "land_use" and note.level == "watch" and "fields or built-up" in note.text
+    assert d.land_use_shares(classes, np.zeros_like(ring)) is None  # too few land pixels

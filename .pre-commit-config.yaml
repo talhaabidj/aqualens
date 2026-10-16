@@ -1,0 +1,59 @@
+# Pre-commit hooks (product plan §6). Install once:  pipx install pre-commit && pre-commit install
+#   pre-commit install --hook-type commit-msg     # also checks the DCO sign-off
+# The local hooks call the project's own pinned tools (backend/pyproject.toml, frontend/package.json),
+# so they agree with CI exactly. CI runs the same checks; the hooks only catch them earlier.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+        exclude: ^frontend/pnpm-lock\.yaml$
+      - id: check-toml
+      - id: end-of-file-fixer
+        exclude: ^backend/truth/golden/
+      - id: trailing-whitespace
+        exclude: ^backend/truth/golden/
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff (backend)
+        entry: bash -c 'cd backend && ruff check --fix .'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+      - id: black
+        name: black (backend)
+        entry: bash -c 'cd backend && black .'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+      - id: mypy
+        name: mypy --strict (science core)
+        entry: bash -c 'cd backend && mypy'
+        language: system
+        files: ^backend/app/(science|services/(hazard|confidence|indices|risk_model))
+        pass_filenames: false
+      - id: earth-truth-guard
+        name: governed truth files change only with a science version note
+        entry: >-
+          bash -c 'git diff --cached --name-only | grep -q "^backend/truth/expectations.json" && ! git diff --cached --name-only | grep -q "^backend/app/science/version.py" && { echo "expectations.json changed without backend/app/science/version.py (AGENTS.md rule 2)"; exit 1; } || exit 0'
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: prettier
+        name: prettier (frontend)
+        entry: bash -c 'cd frontend && pnpm exec prettier --write --ignore-unknown "${@#frontend/}"' --
+        language: system
+        files: ^frontend/.*\.(ts|tsx|css|json|md)$
+      - id: dco
+        name: DCO sign-off (git commit -s)
+        entry: >-
+          bash -c 'grep -q "^Signed-off-by: " "$1" || { echo "Commit message needs a Signed-off-by line: use git commit -s"; exit 1; }' --
+        language: system
+        stages: [commit-msg]

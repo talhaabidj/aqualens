@@ -20,12 +20,12 @@ export function CitationsMarquee() {
             Built on open data and free infrastructure
           </p>
         </FadeIn>
-        <div className="mt-6 overflow-hidden mask-fade-r">
+        <div className="mask-fade-r mt-6 overflow-hidden">
           <div className="flex w-max animate-marquee gap-12 will-change-transform">
             {[...SOURCES, ...SOURCES].map((s, i) => (
               <span
                 key={`${s}-${i}`}
-                className="whitespace-nowrap font-mono text-xs uppercase tracking-wider text-muted-foreground/80"
+                className="whitespace-nowrap font-mono text-xs uppercase tracking-wider text-muted-foreground"
               >
                 {s}
               </span>

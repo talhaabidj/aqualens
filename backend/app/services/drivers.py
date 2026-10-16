@@ -1,4 +1,4 @@
-"""Physical drivers around a satellite assessment: recent rainfall and water temperature.
+"""Physical drivers around a satellite assessment: rainfall, water temperature and land use.
 
 These are independent lines of evidence with a physical reason to matter. They explain and
 qualify an assessment; they never change its score (the hazard comes from the water's optics).
@@ -10,6 +10,9 @@ qualify an assessment; they never change its score (the hazard comes from the wa
   (``lwir11``, Kelvin = DN x 0.00341802 + 149.0), over pixels Landsat's own QA flags as clear
   water, eroded 2 pixels (60 m) from the shore because the thermal band is natively 100 m.
   Cyanobacteria out-compete other algae in warm water (above ~25 degC; Paerl & Huisman 2008).
+* **Land use around the water** from ESA WorldCover 2021 (10 m, v200; CC BY 4.0): the share of
+  cropland and built-up land in a 1 km ring around the water body. Fertiliser runoff and
+  wastewater are the main nutrient sources that feed algae (Carpenter et al. 1998).
 
 Each source fails independently: a missing driver is reported, never fatal.
 """
@@ -49,6 +52,16 @@ KELVIN = 273.15
 # QA_PIXEL bits (Landsat C2): 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow, 7 water.
 QA_BAD = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5)
 QA_WATER = 1 << 7
+WORLDCOVER = "esa-worldcover"
+WORLDCOVER_CLASSES: dict[int, str] = {
+    10: "tree cover", 20: "shrubland", 30: "grassland", 40: "cropland", 50: "built-up",
+    60: "bare or sparse vegetation", 70: "snow and ice", 80: "permanent water",
+    90: "herbaceous wetland", 95: "mangroves", 100: "moss and lichen",
+}  # fmt: skip
+PRESSURE_CLASSES = (40, 50)  # cropland, built-up: nutrient sources
+RING_M = 1000.0
+PRESSURE_SHARE = 0.40
+MIN_LAND_PIXELS = 100
 THERMAL_ERODE_PX = 2
 MIN_THERMAL_PIXELS = 9
 WARM_C = 25.0
@@ -78,8 +91,19 @@ class WaterTemperature:
 
 
 @dataclass(frozen=True, slots=True)
+class LandUse:
+    shares: dict[str, float]
+    """Share of the land pixels in the ring, per WorldCover class name (water excluded)."""
+    pressure_share: float
+    """Cropland plus built-up, of the land pixels in the ring."""
+    land_pixels: int
+    ring_m: float = RING_M
+    source: str = "ESA WorldCover 2021 v200 (10 m), CC BY 4.0"
+
+
+@dataclass(frozen=True, slots=True)
 class Note:
-    driver: str  # rainfall | temperature
+    driver: str  # rainfall | temperature | land_use
     level: str  # info | watch
     text: str
 
@@ -89,6 +113,7 @@ class Drivers:
     reference_date: date
     rainfall: Rainfall | None = None
     water_temperature: WaterTemperature | None = None
+    land_use: LandUse | None = None
     notes: list[Note] = field(default_factory=list)
     unavailable: dict[str, str] = field(default_factory=dict)
 
@@ -128,7 +153,30 @@ def surface_temperature(
     return round(float(p50), 1), round(float(p10), 1), round(float(p90), 1), int(celsius.size)
 
 
-def interpret(rain: Rainfall | None, temp: WaterTemperature | None) -> list[Note]:
+def land_use_shares(classes: np.ndarray, ring: np.ndarray) -> LandUse | None:
+    """WorldCover class shares over the land pixels of the ring (water and no-data excluded). O(n)."""
+    land = ring & (classes > 0) & (classes != 80)
+    n = int(land.sum())
+    if n < MIN_LAND_PIXELS:
+        return None
+    values, counts = np.unique(classes[land], return_counts=True)
+    shares = {
+        WORLDCOVER_CLASSES.get(int(v), f"class {int(v)}"): round(int(c) / n, 3)
+        for v, c in zip(values, counts, strict=True)
+    }
+    pressure = sum(
+        int(c) for v, c in zip(values, counts, strict=True) if int(v) in PRESSURE_CLASSES
+    )
+    return LandUse(
+        shares=dict(sorted(shares.items(), key=lambda kv: -kv[1])),
+        pressure_share=round(pressure / n, 3),
+        land_pixels=n,
+    )
+
+
+def interpret(
+    rain: Rainfall | None, temp: WaterTemperature | None, land: LandUse | None = None
+) -> list[Note]:
     notes: list[Note] = []
     if rain is not None and rain.days_with_data > 0:
         wettest = max((mm for _, mm in rain.daily_mm if mm is not None), default=0.0)
@@ -183,6 +231,28 @@ def interpret(rain: Rainfall | None, temp: WaterTemperature | None) -> list[Note
                     "info",
                     f"Mild water ({temp.celsius:.0f} °C): warm enough for algae, below the range that "
                     "favours cyanobacteria.",
+                )
+            )
+    if land is not None:
+        crop = land.shares.get("cropland", 0.0)
+        built = land.shares.get("built-up", 0.0)
+        if land.pressure_share >= PRESSURE_SHARE:
+            notes.append(
+                Note(
+                    "land_use",
+                    "watch",
+                    f"{land.pressure_share:.0%} of the land within 1 km is fields or built-up "
+                    f"({crop:.0%} cropland, {built:.0%} built-up). Fertiliser runoff and wastewater "
+                    "feed algae, so this water body is under nutrient pressure.",
+                )
+            )
+        else:
+            notes.append(
+                Note(
+                    "land_use",
+                    "info",
+                    f"Mostly natural land within 1 km ({land.pressure_share:.0%} fields or "
+                    "built-up): little nutrient pressure from the surroundings.",
                 )
             )
     return notes
@@ -250,12 +320,35 @@ def water_temperature_near(
     return None
 
 
+def land_use_around(geometry: dict[str, Any], lon: float, lat: float) -> LandUse | None:
+    """WorldCover shares in a 1 km ring around the water body (the polygon itself excluded)."""
+    from app.services.surface_water import _local_metric
+
+    to_metric = _local_metric(lon, lat)
+    to_lonlat = Transformer.from_crs(to_metric.target_crs, "EPSG:4326", always_xy=True)
+    water_m = ops.transform(to_metric.transform, shape(geometry))
+    ring = ops.transform(to_lonlat.transform, water_m.buffer(RING_M).difference(water_m))
+    client = Client.open(get_settings().pc_stac_url)
+    items = sorted(
+        client.search(collections=[WORLDCOVER], intersects=ring.__geo_interface__).items(),
+        key=lambda it: str(it.properties.get("esa_worldcover:product_version", "")),
+        reverse=True,  # v200 (2021) before v100 (2020)
+    )
+    if not items:
+        return None
+    signed = planetary_computer.sign(items[0])
+    classes, grid = _read_window(signed.assets["map"].href, geometry_bounds(ring.__geo_interface__))
+    inside = geometry_mask([ring], out_shape=classes.shape, transform=grid.transform, invert=True)
+    return land_use_shares(classes, inside)
+
+
 def gather(geometry: dict[str, Any], lon: float, lat: float, reference: date) -> Drivers:
-    """Both drivers for one assessment, fetched concurrently; each source fails independently."""
+    """The drivers for one assessment, fetched concurrently; each source fails independently."""
     drivers = Drivers(reference_date=reference)
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         rain_job = pool.submit(rainfall_before, lon, lat, reference)
         temp_job = pool.submit(water_temperature_near, geometry, reference)
+        land_job = pool.submit(land_use_around, geometry, lon, lat)
         try:
             drivers.rainfall = rain_job.result()
             if drivers.rainfall.days_with_data == 0:
@@ -274,5 +367,12 @@ def gather(geometry: dict[str, Any], lon: float, lat: float, reference: date) ->
         except Exception as exc:
             LOGGER.warning("temperature driver unavailable: %s", exc)
             drivers.unavailable["temperature"] = "Landsat thermal data unreachable"
-    drivers.notes = interpret(drivers.rainfall, drivers.water_temperature)
+        try:
+            drivers.land_use = land_job.result()
+            if drivers.land_use is None:
+                drivers.unavailable["land_use"] = "no WorldCover land pixels around this water body"
+        except Exception as exc:
+            LOGGER.warning("land-use driver unavailable: %s", exc)
+            drivers.unavailable["land_use"] = "ESA WorldCover unreachable"
+    drivers.notes = interpret(drivers.rainfall, drivers.water_temperature, drivers.land_use)
     return drivers

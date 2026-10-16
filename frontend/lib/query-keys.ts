@@ -3,6 +3,7 @@ import type { UUID } from "@/lib/api-types";
 export const queryKeys = {
   waterBodies: ["water-bodies"] as const,
   waterBody: (id: UUID) => ["water-bodies", id] as const,
+  trend: (id: UUID, months: number) => ["water-bodies", id, "trend", months] as const,
   sessions: (filter?: { water_body_id?: UUID }) => ["sessions", filter ?? {}] as const,
   session: (id: UUID) => ["sessions", id] as const,
   indices: (id: UUID) => ["sessions", id, "indices"] as const,

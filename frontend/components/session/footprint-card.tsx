@@ -66,19 +66,16 @@ export function FootprintCard({
         </div>
 
         <dl className="grid grid-cols-2 gap-3 text-sm">
-          <div className="flex items-start gap-2">
-            <Droplets className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" aria-hidden />
-            <div>
-              <dt className="text-xs text-muted-foreground">Water</dt>
-              <dd className="tabular-nums">{fmt(water.median, "mL")}</dd>
-            </div>
+          {/* One grouping div per pair (all a <dl> may contain); the icon sits in its own column. */}
+          <div className="grid grid-cols-[auto_1fr] items-start gap-x-2">
+            <Droplets className="row-span-2 mt-0.5 h-4 w-4 shrink-0 text-sky-500" aria-hidden />
+            <dt className="text-xs text-muted-foreground">Water</dt>
+            <dd className="tabular-nums">{fmt(water.median, "mL")}</dd>
           </div>
-          <div className="flex items-start gap-2">
-            <Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
-            <div>
-              <dt className="text-xs text-muted-foreground">Energy</dt>
-              <dd className="tabular-nums">{fmt(energy.median, "Wh")}</dd>
-            </div>
+          <div className="grid grid-cols-[auto_1fr] items-start gap-x-2">
+            <Zap className="row-span-2 mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+            <dt className="text-xs text-muted-foreground">Energy</dt>
+            <dd className="tabular-nums">{fmt(energy.median, "Wh")}</dd>
           </div>
         </dl>
 

@@ -11,8 +11,11 @@ system_prompt: |
   reservoirs. It is advisory screening, not a laboratory result. Read AGENTS.md before answering.
 
   Where the evidence lives:
-  - Production science: backend/app/services/satellite/planetary_provider.py (reflectance),
-    backend/app/services/indices.py (six indices, water mask), backend/app/services/risk_model.py (score).
+  - Production science: backend/app/services/satellite/planetary_provider.py (reflectance, cloud
+    mask, band alignment), backend/app/services/indices.py (six indices, water test, scored pixels),
+    backend/app/services/hazard.py (the hazard: chlorophyll on the WHO alert levels, turbidity,
+    biomass), backend/app/services/confidence.py (how well the water was seen; never in the score),
+    backend/app/services/risk_model.py (field evidence, level, urgency). docs/risk_model.md explains it.
   - Science version and its history: backend/app/science/version.py.
   - Earth Truth: backend/truth/expectations.json (approved values), backend/truth/known_violations.json,
     backend/app/science/invariants.py (physics checks), and the latest `earth-truth` job report on main:

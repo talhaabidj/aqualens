@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { DrinkingWaterToggle } from "@/components/water-body/drinking-water-toggle";
 import { looksFrom, RiskHistoryChart } from "@/components/water-body/risk-history-chart";
+import { SatelliteTrendCard } from "@/components/water-body/satellite-trend";
 import { WatchButton } from "@/components/water-body/watch-button";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { api } from "@/lib/api-client";
@@ -127,6 +128,10 @@ export default function WaterBodyDetail() {
                 )}
               </CardContent>
             </Card>
+          </FadeIn>
+
+          <FadeIn>
+            <SatelliteTrendCard waterBodyId={wb.id} />
           </FadeIn>
 
           <FadeIn>

@@ -1,0 +1,50 @@
+{
+  "cases": {
+    "extreme_drought": {
+      "class": "extreme",
+      "drought_share": 1.0,
+      "pixels_used": 64,
+      "vci_median": 5.03
+    },
+    "mild_drought": {
+      "class": "mild",
+      "drought_share": 0.7656,
+      "pixels_used": 64,
+      "vci_median": 35.33
+    },
+    "moderate_drought": {
+      "class": "moderate",
+      "drought_share": 0.9844,
+      "pixels_used": 64,
+      "vci_median": 23.81
+    },
+    "normal_year": {
+      "class": "none",
+      "drought_share": 0.0781,
+      "pixels_used": 64,
+      "vci_median": 51.28
+    },
+    "severe_drought": {
+      "class": "severe",
+      "drought_share": 0.9844,
+      "pixels_used": 64,
+      "vci_median": 16.89
+    },
+    "some_pixels_without_history": {
+      "class": "none",
+      "drought_share": 0.1852,
+      "pixels_used": 54,
+      "vci_median": 44.31
+    },
+    "wet_year": {
+      "class": "none",
+      "drought_share": 0.0,
+      "pixels_used": 64,
+      "vci_median": 80.14
+    }
+  },
+  "tolerance": {
+    "drought_share": 0.02,
+    "vci_median": 0.5
+  }
+}

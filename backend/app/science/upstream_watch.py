@@ -278,13 +278,13 @@ def file_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
                 f"/projects/{pid}/issues/{issue['iid']}/notes",
                 {"body": "Still failing.\n\n" + body},
             )
-            return issue["web_url"]
+            return str(issue["web_url"])
     created = _api(
         "POST",
         f"/projects/{pid}/issues",
         {"title": ISSUE_TITLE, "description": body, "labels": f"{ISSUE_LABEL},science"},
     )
-    return created["web_url"]
+    return str(created["web_url"])
 
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network

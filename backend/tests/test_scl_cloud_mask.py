@@ -227,3 +227,30 @@ def test_read_cut_reads_scl_and_keeps_it_out_of_the_reflectance_bands(tmp_path):
     assert "SCL" not in BAND_KEYS.values()
     assert set(cut.dn) == {*BAND_KEYS.values(), "SCL"}
     assert set(cut.grids) == set(cut.dn)
+
+
+def test_stac_searches_are_cached_for_an_hour_and_signed_afresh(monkeypatch):
+    clear = _cut()
+    calls = []
+    provider = _provider(monkeypatch, [_item("only", clear)])
+    real_client = provider._client_lazy
+
+    def counting_client():
+        client = real_client()
+        return SimpleNamespace(search=lambda **kw: calls.append(kw) or client.search(**kw))
+
+    monkeypatch.setattr(provider, "_client_lazy", counting_client)
+    args = {
+        "geometry": clear.geometry,
+        "start_date": date(2025, 7, 1),
+        "end_date": date(2025, 7, 31),
+    }
+    provider.fetch(max_cloud_cover=40.0, **args)
+    provider.fetch(max_cloud_cover=40.0, **args)
+    assert len(calls) == 1  # the second assessment of the same lake reuses the search
+    provider.fetch(max_cloud_cover=20.0, **args)
+    assert len(calls) == 2  # a different query searches again
+    now = pp.time.monotonic()
+    monkeypatch.setattr(pp.time, "monotonic", lambda: now + pp.SEARCH_TTL_S + 1)
+    provider.fetch(max_cloud_cover=40.0, **args)
+    assert len(calls) == 3  # stale after an hour

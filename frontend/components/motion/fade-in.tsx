@@ -17,7 +17,7 @@ export function FadeIn({
   children: ReactNode;
   delay?: number;
   className?: string;
-  as?: "div" | "section" | "article" | "header" | "footer" | "main";
+  as?: "div" | "section" | "article" | "header" | "footer" | "main" | "li";
 }) {
   const Tag = motion[as as keyof typeof motion] as typeof motion.div;
   return (

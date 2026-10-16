@@ -1,7 +1,7 @@
 name: "AquaLens · Drift Explainer"
 description: >-
   When a merge request that touches AquaLens science is marked ready, reads the Earth Truth report of
-  its pipeline (14 real Sentinel-2 reference scenes) and posts a before/after explanation: which public
+  its pipeline (20 real Sentinel-2 reference scenes) and posts a before/after explanation: which public
   scores move, by how much, why physically, and whether the physics invariants now hold. It gives the
   human scientist what they need to sign off; it never approves or merges.
 public: true

@@ -10,6 +10,7 @@ import type {
   WaterBodyBulkDeleteResult,
   MonitoringSessionDetail,
   MonitoringSessionListItem,
+  SatelliteTrend,
   SessionCreatePayload,
   SessionDrivers,
   SpectralIndex,
@@ -91,6 +92,8 @@ export const api = {
   createWaterBody: (payload: WaterBodyCreate) =>
     request<WaterBody>("/api/v1/water-bodies", { method: "POST", json: payload }),
   getWaterBody: (id: UUID) => request<WaterBody>(`/api/v1/water-bodies/${id}`),
+  getTrend: (id: UUID, months = 12) =>
+    request<SatelliteTrend>(`/api/v1/water-bodies/${id}/trend?months=${months}`),
   updateWaterBody: (id: UUID, payload: WaterBodyUpdate) =>
     request<WaterBody>(`/api/v1/water-bodies/${id}`, { method: "PATCH", json: payload }),
   deleteWaterBody: (id: UUID) => request<void>(`/api/v1/water-bodies/${id}`, { method: "DELETE" }),
@@ -158,6 +161,8 @@ export const api = {
   stacCatalogUrl: () => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac`,
   assessmentsCsvUrl: (waterBodyId: UUID) =>
     `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/assessments.csv?water_body_id=${waterBodyId}`,
+  gemsCsvUrl: (waterBodyId: UUID) =>
+    `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/gems.csv?water_body_id=${waterBodyId}`,
 };
 
 /**

@@ -48,6 +48,11 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` | `/restatements` | Published restatements, newest first. |
 | `GET` | `/stac` · `/stac/items` · `/stac/items/{id}` | Completed assessments as a STAC 1.1 collection and items. |
 | `GET` | `/exports/assessments.csv` | Completed assessments as CSV (optionally `water_body_id`). |
+| `GET` | `/exports/gems.csv` | GEMS/Water-style long rows of Earth-observation indicators (SDG 6.3.2 Level 2). |
+| `GET` | `/water-bodies/{id}/trend` | One clear look per month (`months` 1–24), scored with the production science; gaps stay gaps. A view with uncached months reads live imagery and is **Limited** separately (`AQUALENS_LIVE_READS_*`); `complete: false` (and `Cache-Control: no-store`) when a month failed transiently. |
+| `GET` `POST` | `/api-keys` | **Operator**, and 503 when no operator key is configured. List keys, or issue one (shown once) with its own hourly assessment quota. |
+| `DELETE` | `/api-keys/{id}` | **Operator**, 503 without an operator key. Revoke a key. |
+| `POST` | `/mcp` | Read-only MCP endpoint (JSON-RPC, at most 20 messages per batch); see `docs/mcp.md`. |
 
 ## Health
 

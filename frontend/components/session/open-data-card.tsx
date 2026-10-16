@@ -1,4 +1,4 @@
-import { Database, FileJson, Sheet } from "lucide-react";
+import { Database, FileJson, FileSpreadsheet, Sheet } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api-client";
@@ -15,6 +15,11 @@ export function OpenDataCard({ sessionId, waterBodyId }: { sessionId: UUID; wate
       href: api.assessmentsCsvUrl(waterBodyId),
       label: "All assessments of this lake (CSV)",
       icon: Sheet,
+    },
+    {
+      href: api.gemsCsvUrl(waterBodyId),
+      label: "Earth-observation indicators, GEMS/Water format (CSV, for SDG 6.3.2 Level 2)",
+      icon: FileSpreadsheet,
     },
     { href: api.stacCatalogUrl(), label: "Full catalogue (STAC)", icon: Database },
   ];

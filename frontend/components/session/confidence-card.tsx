@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const LEVEL_STYLE: Record<Confidence["level"], string> = {
   high: "bg-risk-low/15 text-risk-low",
   medium: "bg-risk-medium/15 text-risk-medium",
-  low: "bg-risk-high/15 text-risk-high",
+  low: "bg-risk-high/15 text-risk-high-fg",
   insufficient: "bg-muted text-muted-foreground",
 };
 

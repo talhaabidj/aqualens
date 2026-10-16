@@ -382,7 +382,19 @@ export type SessionDrivers = {
     days_from_scene: number;
     source: string;
   } | null;
-  notes: { driver: "rainfall" | "temperature"; level: "info" | "watch"; text: string }[];
+  /** ESA WorldCover shares in a 1 km ring around the water; absent on older API responses. */
+  land_use?: {
+    shares: Record<string, number>;
+    pressure_share: number;
+    land_pixels: number;
+    ring_m: number;
+    source: string;
+  } | null;
+  notes: {
+    driver: "rainfall" | "temperature" | "land_use";
+    level: "info" | "watch";
+    text: string;
+  }[];
   unavailable: Record<string, string>;
 };
 
@@ -571,4 +583,30 @@ export type LabTruth = {
   first_sample: string;
   last_sample: string;
   planner_calibration?: PlannerCalibration | null;
+};
+
+// --- Monthly satellite trend (app.services.trend) ----------------------------------------
+
+export type MonthLook = {
+  month: ISODate;
+  scene_date: ISODate;
+  scene_id: string;
+  score: number;
+  level: RiskLevel;
+  chla_ug_l: number | null;
+  confidence: ConfidenceLevel;
+};
+
+export type SatelliteTrend = {
+  months: { month: ISODate; look: MonthLook | null }[];
+  summary: {
+    months_seen: number;
+    months: number;
+    persistence: number | null;
+    peak_month: ISODate | null;
+    slope_per_year: number | null;
+    direction: "rising" | "falling" | "stable" | null;
+    direction_note: string | null;
+  };
+  method: string;
 };

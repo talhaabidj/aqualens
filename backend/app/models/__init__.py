@@ -2,6 +2,7 @@
 
 from app.models.agent_memory import AgentMemory, MemoryKind
 from app.models.agent_trace import TRACE_SCHEMA_VERSION, AgentTrace
+from app.models.api_key import ApiKey
 from app.models.evidence import FieldEvidence
 from app.models.footprint import AssessmentFootprint
 from app.models.llm_cache import LlmResponseCache
@@ -18,6 +19,7 @@ __all__ = [
     "AOIType",
     "AgentMemory",
     "AgentTrace",
+    "ApiKey",
     "AssessmentFootprint",
     "FieldEvidence",
     "IndexName",

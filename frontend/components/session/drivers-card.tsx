@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CloudRain, Info, Thermometer, TriangleAlert } from "lucide-react";
+import { CloudRain, Info, Sprout, Thermometer, TriangleAlert } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +32,11 @@ export function DriversCard({ sessionId }: { sessionId: UUID }) {
       </CardHeader>
       <CardContent>
         {query.isPending ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading">
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            aria-busy="true"
+            aria-label="Loading"
+          >
             <Skeleton className="h-36" />
             <Skeleton className="h-36" />
           </div>
@@ -50,9 +54,10 @@ export function DriversCard({ sessionId }: { sessionId: UUID }) {
 
 export function DriversView({ drivers }: { drivers: SessionDrivers }) {
   const { rainfall: rain, water_temperature: temp } = drivers;
+  const land = drivers.land_use ?? null;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Tile icon={<CloudRain className="h-4 w-4" aria-hidden />} title="Rain, 7 days before">
           {rain && rain.days_with_data > 0 ? (
             <>
@@ -97,6 +102,22 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
             <Unavailable text={drivers.unavailable.temperature ?? "No thermal view yet."} />
           )}
         </Tile>
+        <Tile icon={<Sprout className="h-4 w-4" aria-hidden />} title="Land within 1 km">
+          {land ? (
+            <>
+              <p className="font-display text-3xl tabular-nums tracking-tight">
+                {Math.round(land.pressure_share * 100)}
+                <span className="ml-1 text-base text-muted-foreground">% fields or built-up</span>
+              </p>
+              <LandBar shares={land.shares} />
+              <p className="mt-2 text-2xs text-muted-foreground">
+                ESA WorldCover 2021 (10 m) · CC BY 4.0
+              </p>
+            </>
+          ) : (
+            <Unavailable text={drivers.unavailable.land_use ?? "No land-cover data."} />
+          )}
+        </Tile>
       </div>
       {drivers.notes.length > 0 ? (
         <ul className="space-y-2">
@@ -125,6 +146,44 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
           ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+const LAND_COLOURS: Record<string, string> = {
+  cropland: "bg-amber-400",
+  "built-up": "bg-rose-400",
+  "tree cover": "bg-emerald-500",
+  grassland: "bg-lime-400",
+  shrubland: "bg-teal-400",
+  "herbaceous wetland": "bg-sky-400",
+};
+
+/** The main land-cover classes in the ring as one stacked bar, largest first, with a legend. */
+function LandBar({ shares }: { shares: Record<string, number> }) {
+  const top = Object.entries(shares).slice(0, 4);
+  return (
+    <div className="mt-2">
+      <div className="flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+        {top.map(([name, share]) => (
+          <span
+            key={name}
+            className={cn("h-full", LAND_COLOURS[name] ?? "bg-muted-foreground")}
+            style={{ width: `${share * 100}%` }}
+          />
+        ))}
+      </div>
+      <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-2xs text-muted-foreground">
+        {top.map(([name, share]) => (
+          <li key={name} className="flex items-center gap-1.5">
+            <span
+              className={cn("size-1.5 rounded-full", LAND_COLOURS[name] ?? "bg-muted-foreground")}
+              aria-hidden
+            />
+            {name} {Math.round(share * 100)}%
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
