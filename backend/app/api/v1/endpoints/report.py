@@ -1,20 +1,27 @@
 """Report download endpoint.
 
-The PDF is rebuilt from the persisted session data on every request. This
-costs ~1s of WeasyPrint render time but guarantees the user sees the
-latest template — including layout fixes shipped after the session was
-first analysed.
+A PDF is rendered once per version of what it shows. The cache key is a SHA-256 over the
+renderer (its code, template and logo) and every row the report reads (session, water body,
+indices, risk, field evidence). An unchanged report is served from disk instead of spending
+~1 s of WeasyPrint CPU again; a new template, a restatement or new evidence changes the key,
+so a reader never sees a stale layout or stale numbers. The key is also the ETag, so a
+browser that already holds this version gets a 304 with no body.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import UTC, datetime
+from functools import lru_cache
+from importlib.resources import files
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from sqlmodel import Session, select
+from sqlmodel import Session, SQLModel, select
 
 from app.core.database import get_session
 from app.core.logging import get_logger
@@ -24,6 +31,7 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
+from app.services import report_generator
 from app.services.report_generator import (
     persist_report,
     render_report_html,
@@ -35,8 +43,47 @@ LOGGER = get_logger(__name__)
 router = APIRouter(prefix="/sessions/{session_id}/report", tags=["reports"])
 
 
+@lru_cache(maxsize=1)
+def _renderer_digest() -> str:
+    """The renderer's own version: its code, template and logo (fixed for a process)."""
+    h = hashlib.sha256(Path(report_generator.__file__).read_bytes())
+    templates = files("app.services.templates")
+    for name in ("report.html.j2", "brand-logo.png"):
+        h.update(templates.joinpath(name).read_bytes())
+    return h.hexdigest()
+
+
+def _row(row: SQLModel) -> dict[str, Any]:
+    return row.model_dump()
+
+
+def report_key(
+    *,
+    session: MonitoringSession,
+    water_body: WaterBody,
+    indices: list[SpectralIndex],
+    risk: RiskAssessment,
+    evidence: list[FieldEvidence],
+) -> str:
+    """SHA-256 of everything the PDF is made from: same key, same PDF."""
+    inputs = {
+        "renderer": _renderer_digest(),
+        "session": _row(session),
+        "water_body": _row(water_body),
+        "indices": [_row(i) for i in indices],
+        "risk": _row(risk),
+        "evidence": [_row(e) for e in evidence],
+    }
+    blob = json.dumps(inputs, sort_keys=True, default=str).encode()
+    return hashlib.sha256(blob).hexdigest()
+
+
+def _key_file(pdf: Path) -> Path:
+    return pdf.with_name(pdf.name + ".key")
+
+
 @router.get("", response_class=FileResponse)
-def get_report(session_id: UUID, db: Session = Depends(get_session)) -> FileResponse:
+def get_report(session_id: UUID, request: Request, db: Session = Depends(get_session)) -> Response:
     sess = db.get(MonitoringSession, session_id)
     if sess is None:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -67,18 +114,31 @@ def get_report(session_id: UUID, db: Session = Depends(get_session)) -> FileResp
         ).all()
     )
 
-    # Rebuild every time — render cost is low enough for on-demand usage and
-    # avoids serving stale layouts once the template has been updated.
-    html = render_report_html(
-        session=sess,
-        water_body=water_body,
-        indices=indices,
-        evidence=evidence,
-        risk=risk,
+    key = report_key(
+        session=sess, water_body=water_body, indices=indices, risk=risk, evidence=evidence
     )
-    pdf_bytes = render_report_pdf(html)
-    report: Report = persist_report(db, session=sess, pdf_bytes=pdf_bytes)
-    LOGGER.info("Rendered report on demand for session %s (%d bytes)", sess.id, len(pdf_bytes))
+    etag = f'"{key}"'
+    headers = {"Cache-Control": "no-cache", "ETag": etag}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+
+    report = db.exec(select(Report).where(Report.session_id == sess.id)).one_or_none()
+    cached = report is not None and Path(report.file_path).exists()
+    if cached and report is not None:
+        key_file = _key_file(Path(report.file_path))
+        cached = key_file.exists() and key_file.read_text() == key
+    if not cached or report is None:
+        html = render_report_html(
+            session=sess,
+            water_body=water_body,
+            indices=indices,
+            evidence=evidence,
+            risk=risk,
+        )
+        pdf_bytes = render_report_pdf(html)
+        report = persist_report(db, session=sess, pdf_bytes=pdf_bytes)
+        _key_file(Path(report.file_path)).write_text(key)
+        LOGGER.info("Rendered report for session %s (%d bytes)", sess.id, len(pdf_bytes))
 
     path = Path(report.file_path)
     if not path.exists():
@@ -89,5 +149,5 @@ def get_report(session_id: UUID, db: Session = Depends(get_session)) -> FileResp
         path=path,
         media_type=report.content_type,
         filename=f"aqualens-analysis-{date_tag}.pdf",
-        headers={"Cache-Control": "no-store, max-age=0, must-revalidate"},
+        headers={**headers, "X-AquaLens-Report": "cached" if cached else "rendered"},
     )

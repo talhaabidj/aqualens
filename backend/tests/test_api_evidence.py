@@ -66,3 +66,37 @@ def test_report_download_returns_pdf(client: TestClient, sample_polygon):
     content_disposition = response.headers.get("content-disposition", "")
     assert re.search(r'filename="aqualens-analysis-\d{8}\.pdf"', content_disposition)
     assert response.content.startswith(b"%PDF")
+
+
+def test_an_unchanged_report_is_served_from_cache_and_revalidates(
+    client: TestClient, sample_polygon
+):
+    sid = _create_session(client, sample_polygon)
+    first = client.get(f"/api/v1/sessions/{sid}/report")
+    assert first.status_code == 200 and first.headers["x-aqualens-report"] == "rendered"
+    again = client.get(f"/api/v1/sessions/{sid}/report")
+    assert again.headers["x-aqualens-report"] == "cached"
+    assert again.content == first.content and again.headers["etag"] == first.headers["etag"]
+    # A browser that already holds this version downloads nothing.
+    unchanged = client.get(
+        f"/api/v1/sessions/{sid}/report", headers={"If-None-Match": first.headers["etag"]}
+    )
+    assert unchanged.status_code == 304 and unchanged.content == b""
+
+
+def test_new_evidence_renders_a_new_report(client: TestClient, sample_polygon):
+    sid = _create_session(client, sample_polygon)
+    first = client.get(f"/api/v1/sessions/{sid}/report")
+    payload = (
+        '{"water_color": "green", "odor": "rotten", "algae_present": true, '
+        '"dead_fish_count": 6, "rainfall_mm": 20.0, "complaints_count": 3}'
+    )
+    submit = client.post(f"/api/v1/sessions/{sid}/evidence", data={"payload": payload})
+    assert submit.status_code == 201
+    for _ in range(30):
+        if client.get(f"/api/v1/sessions/{sid}").json()["status"] == "complete":
+            break
+        time.sleep(0.1)
+    after = client.get(f"/api/v1/sessions/{sid}/report")
+    assert after.headers["x-aqualens-report"] == "rendered"
+    assert after.headers["etag"] != first.headers["etag"]
