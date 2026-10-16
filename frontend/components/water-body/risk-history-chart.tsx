@@ -104,8 +104,10 @@ export function RiskHistoryChart({ looks }: { looks: Look[] }) {
               fontSize={10}
             />
             <Tooltip
-              labelFormatter={(v: number) => `Scene of ${formatDate(new Date(v))}`}
-              formatter={(value: number) => [`${value} / 100`, "Risk score"]}
+              labelFormatter={(v) =>
+                typeof v === "number" ? `Scene of ${formatDate(new Date(v))}` : ""
+              }
+              formatter={(value) => [`${value ?? "–"} / 100`, "Risk score"]}
               contentStyle={{
                 background: "var(--popover)",
                 border: "1px solid var(--border)",

@@ -73,7 +73,7 @@ function IndexCard({ index }: { index: SpectralIndex }) {
             {formatNumber(index.value)}
           </span>
         </div>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {index.bands.join(" · ")}
         </p>
       </CardHeader>
@@ -99,7 +99,7 @@ function IndexCard({ index }: { index: SpectralIndex }) {
                   fontSize: 11,
                 }}
                 labelFormatter={() => ""}
-                formatter={(v: number) => [formatNumber(v), index.name]}
+                formatter={(v) => [typeof v === "number" ? formatNumber(v) : "–", index.name]}
               />
               <ReferenceLine y={index.value} stroke="var(--aqua-500)" strokeDasharray="3 3" />
               <Area

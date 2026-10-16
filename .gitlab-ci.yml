@@ -269,8 +269,9 @@ frontend:
       metrics: metrics.txt
     paths:
       - eco/
-      # P6: the production build, reused by e2e.
+      # P6: the production build, reused by e2e (with the MapLibre worker the build copied).
       - frontend/.next/
+      - frontend/public/maplibre/
       - reports/licences-npm.json
     exclude:
       - frontend/.next/cache/**/*

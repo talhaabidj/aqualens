@@ -33,7 +33,9 @@ const SCHEMA = z.object({
   reporter_name: z.string().max(120).optional(),
 });
 
-type FormValues = z.infer<typeof SCHEMA>;
+// What the inputs hold (numbers arrive as text and are coerced) and what the schema returns.
+type FormInput = z.input<typeof SCHEMA>;
+type FormValues = z.output<typeof SCHEMA>;
 
 const COLOR_OPTIONS: WaterColor[] = [
   "clear",
@@ -74,7 +76,7 @@ export function EvidenceForm({
     control,
     formState: { errors, isSubmitSuccessful },
     reset,
-  } = useForm<FormValues>({
+  } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(SCHEMA),
     defaultValues: {
       water_color: "clear",

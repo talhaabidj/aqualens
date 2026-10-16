@@ -1,6 +1,7 @@
 "use client";
 
-import maplibregl, {
+import {
+  Map as MapLibreMapClass,
   AttributionControl,
   type LngLatLike,
   type Map as MapLibreMap,
@@ -10,6 +11,7 @@ import maplibregl, {
 } from "maplibre-gl";
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 
+import { configureMaplibre } from "@/lib/maplibre";
 import { cn } from "@/lib/utils";
 
 export type Basemap = "street" | "satellite" | "terrain";
@@ -56,7 +58,8 @@ export function Map({
 
   useEffect(() => {
     if (!ref.current || mapRef.current) return;
-    const map = new maplibregl.Map({
+    configureMaplibre();
+    const map = new MapLibreMapClass({
       container: ref.current,
       style: STYLE_URL[basemap] as unknown as StyleSpecification,
       center: initialCenter as LngLatLike,

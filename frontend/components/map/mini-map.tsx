@@ -1,10 +1,15 @@
 "use client";
 
-import maplibregl, { type Map as MapLibreMap, type StyleSpecification } from "maplibre-gl";
+import {
+  Map as MapLibreMapClass,
+  type Map as MapLibreMap,
+  type StyleSpecification,
+} from "maplibre-gl";
 import { useEffect, useRef } from "react";
 
 import type { GeoJSONPolygon } from "@/lib/api-types";
 import { polygonBounds } from "@/lib/geo";
+import { configureMaplibre } from "@/lib/maplibre";
 import { cn } from "@/lib/utils";
 
 // The basemap style is bundled inline so every preview starts from the same
@@ -66,7 +71,8 @@ export function MiniMap({ polygon, className }: { polygon: GeoJSONPolygon; class
   useEffect(() => {
     if (!ref.current || mapRef.current) return;
 
-    const map = new maplibregl.Map({
+    configureMaplibre();
+    const map = new MapLibreMapClass({
       container: ref.current,
       style: INLINE_STYLE,
       center: [0, 0],
