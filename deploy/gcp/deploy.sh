@@ -58,7 +58,7 @@ echo "==> API"
 # request returns. Scale to zero when idle; at most two instances.
 gc run deploy aqualens-api --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
   --service-account "$GCP_RUNTIME_SA" --set-secrets "$API_SECRETS" \
-  --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown},AQUALENS_TRUSTED_PROXY_HOPS=${AQUALENS_TRUSTED_PROXY_HOPS:-1}" \
+  --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown},AQUALENS_TRUSTED_PROXY_HOPS=${AQUALENS_TRUSTED_PROXY_HOPS:-1},AQUALENS_ENVIRONMENT=production,GITLAB_PROJECT_ID=${CI_PROJECT_ID:-},GITLAB_PROJECT_NAME=${CI_PROJECT_NAME:-}${OTEL_EXPORTER_OTLP_ENDPOINT:+,OTEL_EXPORTER_OTLP_ENDPOINT=$OTEL_EXPORTER_OTLP_ENDPOINT}" \
   --port 8000 --cpu 1 --memory 1Gi --no-cpu-throttling --min-instances 0 --max-instances 2 \
   --allow-unauthenticated
 

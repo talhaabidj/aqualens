@@ -46,6 +46,25 @@ def test_without_a_collector_nothing_is_configured(monkeypatch):
     assert telemetry.configure(FastAPI()) is False
 
 
+def test_resource_links_telemetry_to_the_gitlab_project_and_commit():
+    env = {
+        "AQUALENS_REVISION": "4e191f1abc",
+        "AQUALENS_ENVIRONMENT": "production",
+        "GITLAB_PROJECT_ID": "87574631",
+        "GITLAB_PROJECT_NAME": "aqualens",
+    }
+    attributes = telemetry.resource_attributes(env)
+    assert attributes["service.name"] == "aqualens-api"
+    assert attributes["service.version"] == "4e191f1abc"
+    assert attributes["deployment.environment.name"] == "production"
+    assert attributes["gitlab.project.id"] == "87574631"
+    assert attributes["gitlab.project.name"] == "aqualens"
+    local = telemetry.resource_attributes({})
+    assert local["service.version"] == local["aqualens.version"]
+    assert local["deployment.environment.name"] == "development"
+    assert "gitlab.project.id" not in local
+
+
 def test_requests_become_spans_named_by_route_with_a_duration():
     SPANS.clear()
     app = FastAPI()
