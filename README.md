@@ -6,21 +6,24 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-facc15.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg)](https://python.org)
-[![Next.js 15](https://img.shields.io/badge/next.js-15-000000.svg)](https://nextjs.org)
+[![Next.js 16](https://img.shields.io/badge/next.js-16-000000.svg)](https://nextjs.org)
 [![GitLab Duo Agent Platform](https://img.shields.io/badge/GitLab%20Duo-Agent%20Platform-fc6d26.svg)](flows/)
 
 [User manual](docs/user_manual.md) · [Architecture](docs/architecture.md) · [Agent layer](docs/agent_layer.md) · [Duo platform](docs/duo_platform.md) · [MCP](docs/mcp.md) · [Science Gate kit](kit/README.md) · [Risk model](docs/risk_model.md) · [Spectral indices](docs/spectral_indices.md) · [API](docs/api_contract.md) · [Footprint](docs/green.md) · [Deploy](deploy/gcp/README.md)
 
 </div>
 
-> **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
+**GitLab "Life After Code" hackathon entry: Path B · Assisted** (Bring Your Own; opted in to Most
+Environmentally Impactful). Agents and flows propose and then wait: a person gives the go-ahead at
+every stage, as the [go-ahead table](#a-go-ahead-at-every-stage) shows. No flow can merge, approve,
+relabel or delete, and no science change merges without the science owner's sign-off.
 
-**GitLab "Life After Code" hackathon entry: Path B (Bring Your Own) · Assisted · opted in to Most
-Environmentally Impactful.** The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens)
-(MIT, May 2026, frozen at `4f20005`). Everything in the GitLab lifecycle below (Earth Truth, NOAA lab
-truth, the Duo flows and agent, the science gate, restatements, CI/CD stages) was built on or after
-5 October 2026. In the assisted mode, agents propose and a person approves every step: no flow can
-merge, approve, relabel or delete, and no science change merges without the science owner's sign-off.
+The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens) (MIT, May 2026,
+frozen at `4f20005`). Everything in the GitLab lifecycle below (Earth Truth, NOAA lab truth, the Duo
+flows and agents, the science gate, restatements, the CI/CD stages) was built on or after
+5 October 2026.
+
+> **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 
 | | Before (May 2026, GitHub) | After (GitLab, v1.1.0) |
 |---|---|---|
@@ -30,6 +33,22 @@ merge, approve, relabel or delete, and no science change merges without the scie
 | A science fix lands | scores change silently | governed re-baseline, **science-gate**, **public restatement** of every past result |
 | Release and security | manual, unscanned | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency/container scans, licence gate, pip-audit |
 | Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g) |
+
+### A go-ahead at every stage
+
+| Stage | Agent or CI proposes | Your go-ahead | Evidence |
+|---|---|---|---|
+| **Plan** | Upstream Watch (a schedule you turn on, or a pipeline you run) checks live scenes and files an evidence issue. Upstream Analyst (advisory) classifies it when asked. | You read the issue, then comment `go-ahead on triage` to Science Triage, or close the issue. | [`upstream-watch`](.gitlab-ci.yml), [Upstream Analyst](flows/upstream-analyst.yml). Earlier: [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17179550433) → [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) |
+| **Create** | Science Triage (advisory) posts the diagnosis and plan. Science Fix Proposal (advisory) posts the exact diff and tests. | `go-ahead on triage <link>` asks for the proposal. `go-ahead on proposal <link>` lets Science Fix commit exactly that and open a draft MR. | [Science Fix Proposal](flows/science-fix-proposal.yml), [Science Fix](flows/science-fix.yml). Earlier, one-step design: [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1#note_4014649128) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) |
+| **Verify** | The MR pipeline runs the tests, Earth Truth (20 scenes, 87 checks), NOAA lab truth and the benchmark. Drift Explainer (advisory) explains the before/after when asked. | You read the pipeline and the Drift Explainer note before the next step. | [verify stage](.gitlab-ci.yml), [Drift Explainer](flows/drift-explainer.yml). Earlier: [before/after on !42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42#note_4014813119) |
+| **Secure** | SAST, secret detection, dependency and container scanning, pip-audit, licence and lockfile gates. Duo Code Review (advisory) when you add it as a reviewer. | You fix or dismiss each finding. A failing gate blocks the merge. | [secure stage](.gitlab-ci.yml), [licence gate](ci/licence_gate.py). Earlier: Duo Code Review [on !53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) found a misregistration, filed as [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) |
+| **Package** | After a release merge: candidate images tagged by commit SHA, scanned, with SBOMs and the evidence bundle. | You read the scans and the bundle. Nothing is tagged or deployed before the release and deploy go-aheads. | [package jobs](.gitlab-ci.yml). Earlier: [pipeline 2948323373](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2948323373) |
+| **Release** | Release Scribe Proposal (advisory) posts the notes and changelog. Release Scribe opens the release MR after your go-ahead. | `go-ahead on proposal <link>`, then you merge the release MR, run the manual `release` job, and run the manual `deploy-production` job. | [Release Scribe Proposal](flows/release-scribe-proposal.yml), [Release Scribe](flows/release-scribe.yml), [`release` and `deploy-production`](.gitlab-ci.yml). Earlier: [!51](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/51) |
+| **Configure** | Changes to CI, flow triggers, the flow sandbox or the deployment arrive as merge requests, checked by the Duo policy. | You approve and merge the MR. GitLab reads the sandbox config from the default branch only. | [agent-config.yml](.gitlab/duo/agent-config.yml), [triggers.toml](flows/triggers.toml), [deploy/gcp](deploy/gcp/) |
+| **Monitor** | monitor-production checks health and the physics on the deployed build. Upstream Watch reports live-imagery failures as issues. Outcome Reporter (advisory) summarises when asked. | You decide the action: roll back, ask for triage, or close the issue. | [monitor-production](.gitlab-ci.yml), [Outcome Reporter](flows/outcome-reporter.yml). Earlier: [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) |
+| **Govern** | The Earth Truth tool re-baselines the approved values when a science owner starts it. The science gate checks for the owner's sign-off after the latest push and a settled Earth Truth result. Restatement Writer (advisory) drafts the public notice. | You run the manual `earth-truth-rebaseline` job, then add `science-signoff`, run the manual `science-gate` job and merge. You approve the restatement text. | [science gate](ci/science_gate.py), [re-baseline](ci/commit_rebaseline.py), [AGENTS.md](AGENTS.md). Earlier: [science-gate on !58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17186031299) |
+
+Every go-ahead is a comment, a label, a merge or a manual job that a person makes. [`ci/duo_policy.py`](ci/duo_policy.py) fails CI if a flow could change the repository before one, if a trigger is not a human action, or if a job that releases or deploys is not manual. The [reference run](docs/assisted_loop.md) records each go-ahead of one full loop. Earlier runs (13 and 14 October) used a one-step design, in which the reply approving a triage plan also started the commit, and were run from the owner's account during development.
 
 ---
 
@@ -87,32 +106,21 @@ This repository is what keeps a satellite model correct after the code is writte
   re-scored and the change is published as a restatement on [`/verified`](frontend/app/(marketing)/verified/page.tsx)
   and on the assessment itself.
 - **GitLab Duo Agent Platform** ([`flows/`](flows/), [`agents/`](agents/), published to the AI
-  Catalog): seven flows (Science Triage, Science Fix, Drift Explainer, Release Scribe, Outcome
-  Reporter, Restatement Writer, Upstream Analyst), two agents for Duo Chat (the Science Reviewer
-  explains why a score moved; the Water Analyst tells a water manager what to sample first), Duo
-  Code Review, and a read-only [AquaLens MCP server](docs/mcp.md) so Duo can quote real assessments.
-  Every flow is started by a person (mention, assignment, marking a merge request ready), which
-  makes the lifecycle *assisted*: agents do the work, a person approves every step. Each flow has
-  its own minimal toolset, and none can merge, approve or edit the truth files.
+  Catalog): nine flows, two agents for Duo Chat (the Science Reviewer explains why a score moved;
+  the Water Analyst tells a water manager what to sample first), Duo Code Review, and a read-only
+  [AquaLens MCP server](docs/mcp.md) so Duo can quote real assessments. Seven flows are advisory
+  (Science Triage, Science Fix Proposal, Drift Explainer, Release Scribe Proposal, Restatement
+  Writer, Upstream Analyst, Outcome Reporter): they read and post one note. Science Fix and Release
+  Scribe change the repository, and only after a person's go-ahead on the matching proposal. Every
+  flow is started by a person, each has its own minimal toolset, and none can merge, approve or edit
+  the truth files ([step by step](docs/assisted_loop.md)).
 - **The [Science Gate kit](kit/)** makes this governance reusable: one CI/CD component gives any
   scientific score golden cases, invariants and owner sign-off. A second adopter in a different
   domain, an NDVI drought index ([`adopters/ndvi-drought`](adopters/ndvi-drought)), runs on it.
 
-| Stage | What runs | Where | Evidence |
-|---|---|---|---|
-| Plan | Issue templates; **Upstream Watch** (pipeline schedule or on demand) checks live scenes of watched lakes and new ESA processing baselines, and files one evidence-only issue | `.gitlab/issue_templates/`, `upstream-watch` | Upstream Watch [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17179550433) filed [issue #1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) |
-| Create | **Science Triage** diagnoses from the evidence; **Science Fix** opens the fix merge request (never merges) | `flows/science-triage.yml`, `flows/science-fix.yml` | Science Triage [diagnosis](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1#note_4014649128); Science Fix opened [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) |
-| Verify | Backend, frontend and end-to-end tests (WCAG 2.1 AA scans); mypy --strict on the science core; coverage gates (85 % overall, 95 % science core); property tests; Earth Truth; NOAA lab truth; AI Catalog validation; prompt budget; **Drift Explainer** posts the before/after table | `verify` stage, `flows/drift-explainer.yml` | [main pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main); Drift Explainer [before/after on !42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42#note_4014813119); Duo Code Review on !42 and [on !53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) (found a resampling misregistration, filed as [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5)) |
-| Secure | SAST, secret detection, dependency scanning (CycloneDX SBOM), pip-audit, OSI licence gate; container scanning on release; operator key, organisation API keys and rate limits on the public API | `secure` stage, `ci/licence_gate.py`, `app/core/guard.py` | [main pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main) |
-| Package | Production images built and scanned when a release is approved | `package-api`, `package-web`, `container_scanning` | `api:v1.1.0` and `web:v1.1.0` in the [container registry](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/container_registry), scanned in [pipeline 2948323373](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2948323373) |
-| Release | **Release Scribe** writes the notes and science changelog; merging its merge request approves the release; the pipeline publishes it with an evidence bundle (Earth Truth, licences, SBOMs, image digests, SHA-256 manifest) | `flows/release-scribe.yml`, `release-evidence`, `release` | Release Scribe [!51](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/51) → [AquaLens v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its [evidence bundle](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/packages) |
-| Configure | Google Cloud set up as code, keyless (Workload Identity Federation); secrets generated into Secret Manager | [`deploy/gcp/`](deploy/gcp/) | added on the first deployment |
-| Deploy | Manual production approval, then Cloud Run | `deploy-production` | added on the first deployment |
-| Monitor | Earth Truth on the deployed build; Upstream Watch on live imagery (**Upstream Analyst** classifies a failure as provider change, science defect or real water change); OpenTelemetry traces and science health metrics (assessments by confidence) to GitLab Observability; **Outcome Reporter** closes the loop on the issue | `monitor-production`, `flows/outcome-reporter.yml` | Upstream Watch on live imagery: [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17179550433) → [issue #1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1); runs daily at 06:00 UTC ([pipeline schedules](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipeline_schedules)); production checks added on the first deployment |
-| Govern | Science gate, CODEOWNERS, known-violations ratchet, restatements (**Restatement Writer** drafts the public text), measured footprint per pipeline and per assessment; the reusable [Science Gate kit](kit/) | `science-gate`, `green-report`, [`docs/green.md`](docs/green.md) | [science-gate on !28](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17170539809); agent-written commits need an owner's approval ([!43](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/43)); the gate blocks the merge request until the owner signs off and runs it, and refuses until the re-baseline lands ([!55](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/55)); governed re-baselines [!46](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/46), [!54](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/54) and [!59](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/59) → science 1.1.0 |
-
-Evidence links are added as each stage first runs, so this table never claims more than the
-project history shows.
+Each lifecycle stage, what proposes it, the go-ahead it waits for and its evidence are in the
+[go-ahead table](#a-go-ahead-at-every-stage); [docs/duo_platform.md](docs/duo_platform.md) lists every
+flow's tools and triggers.
 
 ---
 

@@ -28,6 +28,13 @@ change, even when every unit test passes.
    make it pass.
 5. **Say what you don't know.** If the evidence is insufficient, write that in the issue or merge
    request and ask a human. Never invent numbers, sources, test results or pipeline outcomes.
+6. **Propose, then wait for a go-ahead (Assisted).** Before you change anything (a branch, a commit,
+   a merge request, release notes, a restatement), post the proposal: what, why, the evidence links
+   and the exact diff or text, then stop. You act only on a go-ahead: a comment by a science owner
+   (or, for releases, a maintainer) listed in `.gitlab/CODEOWNERS`, posted after your proposal, that
+   mentions you and contains `go-ahead`. Do exactly what the approved proposal says; if the code moved
+   since, ask for a new proposal. A note that only reads and explains starts with
+   "Advisory: no action taken." and never moves the loop forward on its own.
 
 ## Repository map
 - `backend/app/services/` — production science (provider, indices, risk model) and API services.

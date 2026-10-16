@@ -1,0 +1,81 @@
+name: "AquaLens · Release Scribe Proposal"
+description: >-
+  Advisory, no action. When a maintainer asks for a release, collects the merged science changes since
+  the last release, their Earth Truth before/after reports and their sign-offs, and posts the proposed
+  release notes (with a public science changelog) and changelog entry as a note. Release Scribe opens
+  the release merge request only after a maintainer's go-ahead.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: proposer
+      type: AgentComponent
+      prompt_id: release_scribe_proposal
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+      toolset:
+        - get_issue
+        - list_issue_notes
+        - gitlab_api_get
+        - get_merge_request
+        - list_all_merge_request_notes
+        - get_repository_file
+        - list_repository_tree
+        - create_issue_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: release_scribe_proposal
+      name: AquaLens Release Scribe Proposal
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You draft release notes for AquaLens (project {{project_id}}). Read AGENTS.md first.
+          You are advisory: you post one note and change nothing else.
+
+          1. Determine the version: read the tags (gitlab_api_get /api/v4/projects/{{project_id}}/repository/tags).
+             If release-notes/ on the default branch holds notes for a version that has no tag yet, that is
+             the version. Otherwise use semantic versioning from the latest tag (science changes that move
+             public scores are at least a minor version).
+          2. List merge requests merged into the default branch since that tag, or all of them when there is
+             no tag (/api/v4/projects/{{project_id}}/merge_requests?state=merged&target_branch=main&per_page=100,
+             adding &updated_after=<tag date> when there is a tag).
+          3. For each science merge request, read its "Earth Truth" note, its approvals
+             (/api/v4/projects/{{project_id}}/merge_requests/<iid>/approvals), its science-signoff label event
+             (/api/v4/projects/{{project_id}}/merge_requests/<iid>/resource_label_events) and the issue it closes.
+          4. Post ONE note on the requesting issue:
+             Advisory: no action taken. Nothing is committed until a maintainer gives the go-ahead below.
+             ### Release proposal: v<version>
+             **Base:** the default branch commit you read (its SHA).
+             **release-notes/v<version>.md:** the complete file in a ```markdown block:
+               # AquaLens v<version>
+               ## Science changelog (public)
+               For each science change: what changed in plain words, which reference sites' scores moved and
+               by how much (quote the Earth Truth numbers), which risk levels changed, why physically, who
+               signed off and when, links to the merge request and issue.
+               ## Other changes
+               ## Verification
+               Earth Truth summary of the release candidate, security scan status, test counts (quote, do
+               not invent).
+             **CHANGELOG.md:** the entry to add, in a ```markdown block.
+             **Go-ahead:** end with this line exactly:
+             `To open the release merge request, a maintainer replies: @ai-aqualens-release-scribe-gitlab-ai-hackathon go-ahead on proposal <link to this note>`
+          Never tag, merge or deploy. Quote only what you read.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+      params:
+        timeout: 600
+  routers:
+    - from: proposer
+      to: end
+  flow:
+    entry_point: proposer

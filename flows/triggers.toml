@@ -1,8 +1,8 @@
 # How each AquaLens flow is enabled in this project and what starts it.
 #
-# Read by ci/catalog_publish.py. Every trigger is a human action (GitLab only fires
-# flow triggers for human users), which is what makes the lifecycle "Assisted":
-# a person opens or approves each step.
+# Read by ci/catalog_publish.py and ci/duo_policy.py. Every trigger is a human action
+# (GitLab only fires flow triggers for human users). Flows that change the repository start only
+# from a mention: the comment that mentions them is the go-ahead on a proposal they must find.
 #
 # trigger types: mention, assign, assign_reviewer, merge_request_ready, work_item,
 # pipeline_hooks, merge_request, merge_request_code_conflict, commit_to_default_branch, scheduled
@@ -11,17 +11,25 @@
 triggers = ["mention", "assign"]
 why = "a maintainer asks for triage on an Earth Truth issue (mention or assignment)"
 
+[flows."science-fix-proposal.yml"]
+triggers = ["mention"]
+why = "a science owner's go-ahead on a triage plan (a comment that mentions the flow)"
+
 [flows."science-fix.yml"]
 triggers = ["mention"]
-why = "a maintainer approves the triage plan by mentioning the Fix flow"
+why = "a science owner's go-ahead on a Science Fix Proposal (a comment that mentions the flow)"
 
 [flows."drift-explainer.yml"]
-triggers = ["merge_request_ready", "mention"]
-why = "a person marks the draft science MR ready for review"
+triggers = ["mention"]
+why = "a person asks for the before/after on a science merge request"
+
+[flows."release-scribe-proposal.yml"]
+triggers = ["mention"]
+why = "a maintainer asks for release notes on the release-request issue"
 
 [flows."release-scribe.yml"]
 triggers = ["mention"]
-why = "a maintainer asks for a release on the release-request issue"
+why = "a maintainer's go-ahead on a Release Scribe Proposal (a comment that mentions the flow)"
 
 [flows."outcome-reporter.yml"]
 triggers = ["mention"]
