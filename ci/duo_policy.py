@@ -1,7 +1,7 @@
 """What the Duo Agent Platform is allowed to do in AquaLens, checked from the repository.
 
 - No flow or agent can merge, approve, label, delete, push to the default branch or run commands;
-  the Science Reviewer agent is read-only.
+  every agent in ``agents/`` is read-only.
 - Every flow is enabled in ``flows/triggers.toml`` and every trigger is a human action.
 - ``.gitlab/duo/agent-config.yml`` keeps the flow sandbox closed: GitLab's default image (with the
   sandbox runtime), no setup script, no extra network domains, no Unix sockets.
@@ -23,7 +23,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 FLOWS = ROOT / "flows"
 TRIGGERS = FLOWS / "triggers.toml"
-AGENT = ROOT / "agents" / "science-reviewer.yml"
+AGENTS = ROOT / "agents"
 AGENT_CONFIG = ROOT / ".gitlab" / "duo" / "agent-config.yml"
 DOC = ROOT / "docs" / "duo_platform.md"
 
@@ -90,9 +90,10 @@ def problems() -> list[str]:
         if file not in flows:
             out.append(f"flows/triggers.toml: {file} has no flow file")
 
-    agent_tools = yaml.safe_load(AGENT.read_text()).get("tools", [])
-    if writes := [t for t in agent_tools if is_write(t) or forbidden([t])]:
-        out.append(f"agents/science-reviewer.yml: not read-only {writes}")
+    for agent in sorted(AGENTS.glob("*.yml")):
+        agent_tools = yaml.safe_load(agent.read_text()).get("tools", [])
+        if writes := [t for t in agent_tools if is_write(t) or forbidden([t])]:
+            out.append(f"agents/{agent.name}: not read-only {writes}")
 
     config = yaml.safe_load(AGENT_CONFIG.read_text()) or {}
     if extra := set(config) - AGENT_CONFIG_KEYS:

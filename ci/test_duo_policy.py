@@ -16,14 +16,13 @@ import duo_policy as dp  # noqa: E402
 def repo(tmp_path, monkeypatch):
     """A copy of the policed files, with the module pointed at it."""
     shutil.copytree(dp.FLOWS, tmp_path / "flows")
-    (tmp_path / "agents").mkdir()
-    shutil.copy(dp.AGENT, tmp_path / "agents" / dp.AGENT.name)
+    shutil.copytree(dp.AGENTS, tmp_path / "agents")
     (tmp_path / "duo").mkdir()
     shutil.copy(dp.AGENT_CONFIG, tmp_path / "duo" / dp.AGENT_CONFIG.name)
     shutil.copy(dp.DOC, tmp_path / dp.DOC.name)
     monkeypatch.setattr(dp, "FLOWS", tmp_path / "flows")
     monkeypatch.setattr(dp, "TRIGGERS", tmp_path / "flows" / "triggers.toml")
-    monkeypatch.setattr(dp, "AGENT", tmp_path / "agents" / dp.AGENT.name)
+    monkeypatch.setattr(dp, "AGENTS", tmp_path / "agents")
     monkeypatch.setattr(dp, "AGENT_CONFIG", tmp_path / "duo" / dp.AGENT_CONFIG.name)
     monkeypatch.setattr(dp, "DOC", tmp_path / dp.DOC.name)
     return tmp_path
@@ -63,9 +62,10 @@ def test_a_trigger_for_a_missing_flow_is_caught(repo):
     assert any("upstream-analyst.yml has no flow file" in p for p in dp.problems())
 
 
-def test_the_science_reviewer_must_stay_read_only(repo):
-    _edit(repo / "agents" / dp.AGENT.name, "  - get_commit_diff", "  - get_commit_diff\n  - create_issue_note")
-    assert any("not read-only ['create_issue_note']" in p for p in dp.problems())
+@pytest.mark.parametrize("agent", ["science-reviewer.yml", "water-analyst.yml"])
+def test_every_agent_must_stay_read_only(repo, agent):
+    _edit(repo / "agents" / agent, "  - gitlab_api_get", "  - gitlab_api_get\n  - create_issue_note")
+    assert any(f"agents/{agent}: not read-only ['create_issue_note']" in p for p in dp.problems())
 
 
 @pytest.mark.parametrize(

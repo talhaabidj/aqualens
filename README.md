@@ -88,7 +88,8 @@ This repository is what keeps a satellite model correct after the code is writte
   and on the assessment itself.
 - **GitLab Duo Agent Platform** ([`flows/`](flows/), [`agents/`](agents/), published to the AI
   Catalog): seven flows (Science Triage, Science Fix, Drift Explainer, Release Scribe, Outcome
-  Reporter, Restatement Writer, Upstream Analyst), the Science Reviewer agent for Duo Chat, Duo
+  Reporter, Restatement Writer, Upstream Analyst), two agents for Duo Chat (the Science Reviewer
+  explains why a score moved; the Water Analyst tells a water manager what to sample first), Duo
   Code Review, and a read-only [AquaLens MCP server](docs/mcp.md) so Duo can quote real assessments.
   Every flow is started by a person (mention, assignment, marking a merge request ready), which
   makes the lifecycle *assisted*: agents do the work, a person approves every step. Each flow has

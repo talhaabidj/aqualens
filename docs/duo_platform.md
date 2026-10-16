@@ -61,6 +61,11 @@ default branch only.
 - **Science Reviewer** ([`agents/science-reviewer.yml`](../agents/science-reviewer.yml)): answers
   questions in Duo Chat about why a score moved, read-only, quoting the repository, Earth Truth and
   the merge requests.
+- **Water Analyst** ([`agents/water-analyst.yml`](../agents/water-analyst.yml)): answers a water
+  manager's operational questions (what is at a WHO alert level now, how sure the satellite is,
+  where to sample first, what was restated). With the AquaLens MCP server connected in an IDE or the
+  Duo CLI it quotes live assessments, and GitLab asks the person to approve each MCP call; without it,
+  it quotes the repository's verified reports and says it is not looking at live data. Read-only.
 - **AquaLens MCP server** ([`docs/mcp.md`](mcp.md)): a read-only MCP endpoint of the AquaLens API, so
   Duo in an IDE or the CLI can quote real assessments, confidence, restatements and the sampling
   plan. [`.gitlab/duo/mcp.json`](../.gitlab/duo/mcp.json) connects a workspace to a local stack.
