@@ -9,10 +9,24 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.2.0",
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-10-16T20:10:32.634Z",
+        "definition_hash": "2b4d35fdf7eee79d"
+      }
+    },
+    "agents/water-analyst.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018461",
+      "name": "AquaLens · Water Analyst",
+      "created_at": "2026-10-16T20:10:33.009Z",
+      "item_consumers": {
+        "additional": []
+      },
+      "latest_sync": {
+        "git_tag": "catalog-1.4.0",
         "catalog_version": "1.0.0",
-        "synced_at": "2026-10-14T19:48:03.433Z",
-        "definition_hash": "98152603e46de1f5"
+        "synced_at": "2026-10-16T20:10:33.009Z",
+        "definition_hash": "68146d255374b578"
       }
     }
   },
@@ -25,10 +39,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.1.0",
-        "catalog_version": "1.1.0",
-        "synced_at": "2026-10-14T18:20:07.543Z",
-        "definition_hash": "95e4d6432b4f404f"
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.2.0",
+        "synced_at": "2026-10-16T20:10:37.326Z",
+        "definition_hash": "440fbb061ad0a9d2"
       }
     },
     "flows/outcome-reporter.yml": {
@@ -39,10 +53,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.3.0",
-        "catalog_version": "1.2.0",
-        "synced_at": "2026-10-14T21:37:37.768Z",
-        "definition_hash": "d2e320af3bb16cc7"
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.3.0",
+        "synced_at": "2026-10-16T20:10:37.878Z",
+        "definition_hash": "39e57b9112005868"
       }
     },
     "flows/release-scribe.yml": {
@@ -53,34 +67,94 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.1.0",
-        "catalog_version": "1.1.0",
-        "synced_at": "2026-10-14T18:20:09.987Z",
-        "definition_hash": "5bb9773a5ff5ee9b"
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.2.0",
+        "synced_at": "2026-10-16T20:10:39.825Z",
+        "definition_hash": "33a82e81d48208c8"
       }
     },
     "flows/science-fix.yml": {
       "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018058",
       "name": "AquaLens · Science Fix",
       "created_at": "2026-10-13T15:22:18+00:00",
-      "item_consumers": {},
+      "item_consumers": {
+        "additional": []
+      },
       "latest_sync": {
-        "git_tag": "manual-2026-10-13",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-10-13T15:22:18+00:00",
-        "definition_hash": "1f30d921789ac3d1"
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-10-16T20:10:41.688Z",
+        "definition_hash": "0f8dd914947a2f87"
       }
     },
     "flows/science-triage.yml": {
       "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018059",
       "name": "AquaLens · Science Triage",
       "created_at": "2026-10-13T15:22:20+00:00",
-      "item_consumers": {},
+      "item_consumers": {
+        "additional": []
+      },
       "latest_sync": {
-        "git_tag": "manual-2026-10-13",
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-10-16T20:10:42.146Z",
+        "definition_hash": "61e036c1fe95f20e"
+      }
+    },
+    "flows/release-scribe-proposal.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018462",
+      "name": "AquaLens · Release Scribe Proposal",
+      "created_at": "2026-10-16T20:10:39.378Z",
+      "item_consumers": {
+        "additional": []
+      },
+      "latest_sync": {
+        "git_tag": "catalog-1.4.0",
         "catalog_version": "1.0.0",
-        "synced_at": "2026-10-13T15:22:20+00:00",
-        "definition_hash": "3b292cb870548c8f"
+        "synced_at": "2026-10-16T20:10:39.378Z",
+        "definition_hash": "9804f7af7e815d12"
+      }
+    },
+    "flows/restatement-writer.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018463",
+      "name": "AquaLens · Restatement Writer",
+      "created_at": "2026-10-16T20:10:40.432Z",
+      "item_consumers": {
+        "additional": []
+      },
+      "latest_sync": {
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-10-16T20:10:40.432Z",
+        "definition_hash": "db73f6852e08a62c"
+      }
+    },
+    "flows/science-fix-proposal.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018464",
+      "name": "AquaLens · Science Fix Proposal",
+      "created_at": "2026-10-16T20:10:41.018Z",
+      "item_consumers": {
+        "additional": []
+      },
+      "latest_sync": {
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-10-16T20:10:41.018Z",
+        "definition_hash": "b21d168a72e39ebe"
+      }
+    },
+    "flows/upstream-analyst.yml": {
+      "catalog_id": "gid://gitlab/Ai::Catalog::Item/1018465",
+      "name": "AquaLens · Upstream Analyst",
+      "created_at": "2026-10-16T20:10:42.753Z",
+      "item_consumers": {
+        "additional": []
+      },
+      "latest_sync": {
+        "git_tag": "catalog-1.4.0",
+        "catalog_version": "1.0.0",
+        "synced_at": "2026-10-16T20:10:42.753Z",
+        "definition_hash": "80db21a4741a3ca6"
       }
     }
   }
