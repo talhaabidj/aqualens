@@ -18,6 +18,12 @@ definition:
           as: "goal"
         - from: "context:project_id"
           as: "project_id"
+        - from: "context:inputs.user_rule"
+          as: "agents_dot_md"
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: "workspace_agent_skills"
+          optional: true
       toolset:
         - gitlab_api_get
         - get_issue
@@ -60,6 +66,10 @@ definition:
           Project id: {{project_id}}
           Trigger context:
           {{goal}}
+          Project rules (AGENTS.md, may be empty):
+          {{agents_dot_md}}
+          Project skills (skills/, may be empty):
+          {{workspace_agent_skills}}
       params:
         timeout: 300
   routers:

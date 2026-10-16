@@ -11,6 +11,7 @@
   that ends by asking for that go-ahead). Flows that only post notes say they are advisory.
 - Every CI job that releases, deploys or commits (a ``release:`` or ``environment:`` keyword, AI
   Catalog publishing, the re-baseline commit) runs only when a person starts it (``when: manual``).
+- Every flow agent reads AGENTS.md and the project skills (``skills/``) as optional inputs.
 - README.md and ``docs/duo_platform.md`` carry the go-ahead table: all nine stages, a link each.
 - ``.gitlab/duo/agent-config.yml`` keeps the flow sandbox closed: GitLab's default image (with the
   sandbox runtime), no setup script, no extra network domains, no Unix sockets.
@@ -60,6 +61,8 @@ AGENT_CONFIG_KEYS = {"network_policy", "cache"}
 NOTE_TOOLS = {"create_issue_note", "create_merge_request_note"}
 GO_AHEAD_CHECK = "GO-AHEAD CHECK"
 ADVISORY = "Advisory: no action taken."
+# Context GitLab passes to custom flows only when they ask for it: AGENTS.md and the project skills.
+CONTEXT_INPUTS = {"context:inputs.user_rule", "context:inputs.workspace_agent_skills"}
 # The lifecycle stages the hackathon names; each needs a row (and a link) in the go-ahead table.
 STAGES = (
     "plan",
@@ -192,6 +195,14 @@ def assisted_problems(flows: dict[str, dict[str, Any]], triggers: dict[str, Any]
     out: list[str] = []
     asked_for = {f: "\n".join(_prompts(d).values()) for f, d in flows.items()}
     for file, doc in flows.items():
+        for c in doc["definition"].get("components", []):
+            if c["type"] != "AgentComponent":
+                continue
+            given = {
+                i["from"] for i in c.get("inputs", []) if isinstance(i, dict) and i.get("optional")
+            }
+            if missing := sorted(CONTEXT_INPUTS - given):
+                out.append(f"{file}: {c['name']} does not read {', '.join(missing)} (optional)")
         for name in misrouted_approvals(doc):
             out.append(
                 f"{file}: approval step {name} sends its answer to a component that has not run"

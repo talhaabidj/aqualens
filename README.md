@@ -113,7 +113,8 @@ This repository is what keeps a satellite model correct after the code is writte
   Writer, Upstream Analyst, Outcome Reporter): they read and post one note. Science Fix and Release
   Scribe change the repository, and only after a person's go-ahead on the matching proposal. Every
   flow is started by a person, each has its own minimal toolset, and none can merge, approve or edit
-  the truth files ([step by step](docs/assisted_loop.md)).
+  the truth files ([step by step](docs/assisted_loop.md)). Five project [skills](skills/) give every
+  flow the same Earth Truth, governance, Sentinel-2, restatement and footprint knowledge.
 - **The [Science Gate kit](kit/)** makes this governance reusable: one CI/CD component gives any
   scientific score golden cases, invariants and owner sign-off. A second adopter in a different
   domain, an NDVI drought index ([`adopters/ndvi-drought`](adopters/ndvi-drought)), runs on it.

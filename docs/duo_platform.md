@@ -106,10 +106,41 @@ default branch only.
 - **Duo Code Review**: an AI Catalog trigger on "assign reviewer" starts the foundational Code
   Review flow on a science merge request (it found the band-misregistration bug, #5).
 
+## Skills and project rules
+
+Every flow agent receives [`AGENTS.md`](../AGENTS.md) and the project skills in [`skills/`](../skills/)
+through the optional `context:inputs.user_rule` and `context:inputs.workspace_agent_skills` inputs
+(GitLab passes them to custom flows only when a flow asks; the policy check fails if one does not).
+Each skill is a `SKILL.md` with a name and a description, loaded when a task matches it, and also
+available as a slash command in the Duo CLI and the IDE extensions:
+
+| Skill | Used for |
+|---|---|
+| [`earth-truth`](../skills/earth-truth/SKILL.md) | reading Earth Truth reports, exit codes, what "moved" means, what never to edit |
+| [`governed-science-change`](../skills/governed-science-change/SKILL.md) | the path from evidence to sign-off, and when a go-ahead is valid |
+| [`sentinel2-water-science`](../skills/sentinel2-water-science/SKILL.md) | Sentinel-2 L2A facts and the AquaLens indices, levels and confidence |
+| [`public-restatement`](../skills/public-restatement/SKILL.md) | writing restatements residents can rely on |
+| [`sci-footprint`](../skills/sci-footprint/SKILL.md) | measuring and reporting SCI and pipeline energy honestly |
+
+Duo Code Review and Duo Chat in the GitLab UI do not load project skills (GitLab's limitation); the
+agents there read the same rules from `AGENTS.md`.
+
+## Observability
+
+The API exports OpenTelemetry traces and metrics when `OTEL_EXPORTER_OTLP_ENDPOINT` is set
+([`app/core/telemetry.py`](../backend/app/core/telemetry.py)). Each resource carries the attributes
+GitLab Observability uses to link telemetry to code: `gitlab.project.id`, `gitlab.project.name`,
+`service.version` (the deployed commit) and `deployment.environment.name`; `deploy-production`
+sets them on Cloud Run and passes the endpoint when the CI variable exists. To use it, enable
+Observability on the group (Observe → Setup, Developer role), set `OTEL_EXPORTER_OTLP_ENDPOINT` to
+the group's OTLP endpoint, and optionally `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs` so GitLab
+also exports this project's pipelines as traces.
+
 ## Not configured from this repository
 
 These are project or group settings, or need a deployment, and are set in GitLab itself:
 
+- group Observability and its CI/CD variables (above);
 - the project's tool-governance policy for the flow service accounts (the toolsets above already
   limit each flow; the policy adds "always ask" for write tools on top);
 - the foundational Security Review and Fix CI/CD Pipeline flows (started from the GitLab UI on a

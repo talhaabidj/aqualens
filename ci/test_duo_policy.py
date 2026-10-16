@@ -250,3 +250,15 @@ def test_the_go_ahead_table_needs_every_stage_with_a_link(repo):
     found = dp.problems()
     assert "README.md: go-ahead table has no package row" in found
     assert "duo_platform.md: govern row has no link" in found
+
+
+def test_a_flow_that_does_not_read_agents_md_or_the_skills_is_caught(repo):
+    _edit(
+        repo / "flows" / "drift-explainer.yml",
+        '        - from: "context:inputs.workspace_agent_skills"\n          as: "workspace_agent_skills"\n          optional: true\n',
+        "",
+    )
+    assert (
+        "drift-explainer.yml: explainer does not read context:inputs.workspace_agent_skills (optional)"
+        in dp.problems()
+    )
