@@ -6,7 +6,8 @@ Maintainer, which hackathon participants are not, but a project member can enabl
 in the project. GitLab creates the flow's service account and trigger only when the trigger types
 are passed in the *create* call, so this script:
 
-1. reads the mapping and ``flows/triggers.toml``;
+1. reads the mapping and ``flows/triggers.toml``. In CI the mapping comes from the default branch:
+   catalog-sync commits the new item ids there after the tag, so the tag's own copy is out of date;
 2. for each flow, looks up the project's consumer of that item;
 3. creates it with the wanted trigger types if missing, or recreates it if its trigger types differ;
 4. otherwise pins it to the version catalog-sync just released.
@@ -26,6 +27,8 @@ import json
 import os
 import sys
 import tomllib
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -72,6 +75,20 @@ def load_plan_inputs(
     if unknown:
         raise ValueError(f"unknown trigger types in {triggers_path.name}: {sorted(unknown)}")
     return mapping, triggers
+
+
+def mapping_from_branch(env: dict[str, str], opener=urllib.request.urlopen) -> dict | None:
+    """The mapping on the default branch (where catalog-sync commits it), or None outside CI."""
+    api, project = env.get("CI_API_V4_URL"), env.get("CI_PROJECT_ID")
+    branch, token = env.get("CI_DEFAULT_BRANCH"), env.get("GITLAB_TOKEN")
+    if not (api and project and branch and token):
+        return None
+    path = urllib.parse.quote(MAPPING.name, safe="")
+    url = f"{api}/projects/{project}/repository/files/{path}/raw?ref={urllib.parse.quote(branch)}"
+    request = urllib.request.Request(url, headers={"PRIVATE-TOKEN": token})
+    with opener(request, timeout=30) as response:
+        data: dict = json.loads(response.read())
+    return data
 
 
 def plan(mapping: dict, triggers: dict, existing: dict[str, dict[str, Any] | None]) -> list[Action]:
@@ -156,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project-id", help="defaults to CI_PROJECT_ID")
     args = parser.parse_args(argv)
     mapping, triggers = load_plan_inputs()
+    if not args.plan and (fresh := mapping_from_branch(dict(os.environ))) is not None:
+        mapping = fresh
     if args.plan:
         for a in plan(mapping, triggers, {}):
             print(a)
