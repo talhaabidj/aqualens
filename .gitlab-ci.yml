@@ -675,6 +675,9 @@ ci-tooling-tests:
       when: never
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
     - changes: *ci-files
+    # The Duo policy (ci/duo_policy.py) also reads the flows, the agent, their sandbox and docs.
+    - changes: *catalog-files
+    - changes: [.gitlab/duo/**/*, docs/duo_platform.md]
   script:
     - pip install -q pytest pyyaml
     - pytest -q ci/ kit/tests adopters/ndvi-drought/tests --junitxml=reports/ci-junit.xml

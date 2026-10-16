@@ -1,0 +1,13 @@
+# Execution environment for AquaLens's Duo flows (read from the default branch only).
+#
+# The flows work through GitLab API tools; none runs code on the runner (ci/duo_policy.py checks
+# this). So the environment stays as small and closed as GitLab allows:
+# - GitLab's default executor image, which carries the sandbox runtime; no `image` override.
+# - No `setup_script`: nothing is installed or downloaded per run, and nothing runs outside the
+#   sandbox with the triggering user's token.
+# - The sandbox reaches only its defaults (this GitLab instance and the Duo Workflow Service):
+#   no extra domains, no package registries, no Unix sockets.
+network_policy:
+  include_recommended_allowed: false
+  allow_all_unix_sockets: false
+  allowed_domains: []
