@@ -33,6 +33,8 @@ def test_the_api_publishes_no_level_or_score_for_an_unscored_look(client, sample
     )
     detail = client.get(f"/api/v1/sessions/{sess_id}").json()
     assert detail["risk"] is None and detail["quality"]["level"] == "insufficient"
+    summary = detail["citizen_summary"]  # the plain-language "not enough clear water" summary
+    assert summary is not None and "clear water" in summary["headline"].lower()
 
 
 def test_the_report_says_there_is_no_score(db_engine, sample_polygon):

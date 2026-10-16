@@ -280,10 +280,13 @@ def _build_detail(
     risk: RiskAssessment | None,
     report: Report | None,
 ) -> SessionDetailRead:
-    # A look with too little clear water has no score: the API never publishes a level for it.
-    risk_read = RiskAssessmentRead.model_validate(risk) if risk and not _unscored(sess) else None
+    risk_full = RiskAssessmentRead.model_validate(risk) if risk else None
+    # A look with too little clear water has no score: the API never publishes a level for it. The
+    # citizen summary still gets the stored risk, because it returns the "not enough clear water"
+    # summary before it reads any risk value.
+    risk_read = None if _unscored(sess) else risk_full
     summary = build_citizen_summary(
-        risk=risk_read,
+        risk=risk_full,
         aoi_type=sess.aoi_type,
         water_fraction=sess.water_fraction,
         evidence_count=len(evidence),
