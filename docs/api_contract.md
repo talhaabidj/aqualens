@@ -39,7 +39,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` `POST` | `/sessions/{id}/evidence` | List / submit field evidence (**Limited**; re-scores the session). |
 | `GET` | `/sessions/{id}/trace` | The agent trace (404 when the agent layer was off). |
 | `GET` | `/sessions/{id}/field-brief` | Legacy compatibility (404 when absent). |
-| `GET` | `/sessions/{id}/report` | The PDF report, rendered on each request. |
+| `GET` | `/sessions/{id}/report` | The PDF report, rendered once per version of what it shows (ETag; 304 when unchanged). |
 | `GET` | `/planner` | Where to sample first: value-of-information ranking; uncertainty calibrated against NOAA lab samples (`assumptions.calibration`). |
 | `POST` | `/planner` | The same ranking with your own weights per water body. |
 | `GET` | `/watch/config` | Whether alerts are available, and the public key browsers need. |
@@ -48,6 +48,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` | `/restatements` | Published restatements, newest first. |
 | `GET` | `/stac` · `/stac/items` · `/stac/items/{id}` | Completed assessments as a STAC 1.1 collection and items. |
 | `GET` | `/exports/assessments.csv` | Completed assessments as CSV (optionally `water_body_id`). |
+| `GET` | `/exports/assessments.geojson` | The same as a GeoJSON FeatureCollection for GIS tools (`water_body_id`, `latest=true` for one feature per water body). |
 | `GET` | `/exports/gems.csv` | GEMS/Water-style long rows of Earth-observation indicators (SDG 6.3.2 Level 2). |
 | `GET` | `/water-bodies/{id}/trend` | One clear look per month (`months` 1–24), scored with the production science; gaps stay gaps. A view with uncached months reads live imagery and is **Limited** separately (`AQUALENS_LIVE_READS_*`); `complete: false` (and `Cache-Control: no-store`) when a month failed transiently. |
 | `GET` `POST` | `/api-keys` | **Operator**, and 503 when no operator key is configured. List keys, or issue one (shown once) with its own hourly assessment quota. |
@@ -207,8 +208,10 @@ assessment within a few hundred milliseconds.
 GET /api/v1/sessions/{id}/report
 ```
 
-Re-renders the PDF from persisted session rows on every request, then
-returns it as `application/pdf` with
+Renders the PDF once per version of what it shows: the file is cached under a SHA-256 of the
+renderer (code, template, logo) and every row the report reads, so a restatement, new field
+evidence or a new template renders a fresh one. The key is the `ETag`; a request with a matching
+`If-None-Match` (strong, weak or `*`) gets 304 with no body. Otherwise it returns `application/pdf` with
 `Content-Disposition: attachment; filename=aqualens-analysis-YYYYMMDD.pdf`.
 
 ## Static files

@@ -19,6 +19,57 @@ function signed(value: number): string {
  * Lab truth: AquaLens's chlorophyll signal against NOAA water samples from western Lake Erie,
  * matched to a clear Sentinel-2 overpass within a day. A report, not a pass/fail check.
  */
+/** What the public risk level flags against the lab: alerts caught, false alarms, band agreement. */
+function RiskLevelTruth({ lab }: { lab: LabTruth }) {
+  const r = lab.overall.risk_level;
+  if (!r) return null;
+  const stats = [
+    {
+      value: `${r.of_those_flagged_medium_or_high} of ${r.alert_level_1_or_above}`,
+      label: "samples at or above the WHO alert level (12 µg/L) flagged medium or high",
+    },
+    {
+      value: `${r.of_those_flagged_medium_or_high_anyway} of ${r.below_alert_level_1}`,
+      label: "samples below it flagged anyway: the false alarms",
+    },
+    {
+      value: `${Math.round(r.who_band_agreement * 100)} %`,
+      label: "of risk levels in the lab's own WHO band",
+    },
+    ...(r.alert_precision != null
+      ? [
+          {
+            value: `${Math.round(r.alert_precision * 100)} %`,
+            label: "of flags were at the alert level (precision)",
+          },
+        ]
+      : []),
+    ...(r.alert_recall != null
+      ? [
+          {
+            value: `${Math.round(r.alert_recall * 100)} %`,
+            label: "of alert-level samples flagged (recall)",
+          },
+        ]
+      : []),
+  ];
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-medium">What the risk level flags</h3>
+      <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col bg-card p-4">
+            <dt className="text-xs text-muted-foreground">{s.label}</dt>
+            <dd className="order-first font-display text-2xl tabular-nums tracking-tight">
+              {s.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 export function LabTruthSection({ lab }: { lab: LabTruth }) {
   // The offset era first: it is the one the science fix has to improve.
   const eras = Object.entries(lab.by_era).sort(
@@ -88,6 +139,10 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
             </table>
           </div>
         </div>
+      </FadeIn>
+
+      <FadeIn>
+        <RiskLevelTruth lab={lab} />
       </FadeIn>
 
       <FadeIn>

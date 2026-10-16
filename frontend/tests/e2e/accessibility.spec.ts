@@ -41,6 +41,9 @@ test("an assessment and its water body have no serious or critical violations", 
   page,
   request,
 }) => {
+  // Against a live provider the water body's first 12-month view reads a year of imagery (about a
+  // minute when nothing is cached); CI's sample provider answers at once.
+  test.setTimeout(180_000);
   const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
   let sessions = await (await request.get(`${api}/api/v1/sessions?limit=20`)).json();
   let done = sessions.find((s: { status: string }) => s.status === "complete");

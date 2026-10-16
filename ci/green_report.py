@@ -11,22 +11,35 @@ and ``eco-ci-output.txt`` (incl. operational and embodied CO2e). Each job copies
 Outputs ``reports/green/report.json``, ``summary.md`` and ``metrics.txt`` (GitLab metrics report, so
 merge requests show the change against the target branch in the widget).
 
-Usage: python ci/green_report.py [--eco-dir eco] [--out reports/green]
+Regression alarm: with ``--fetch-previous`` (CI) or ``--previous FILE``, each job's energy is compared
+with the same job in the last report on the default branch. A job that grew by more than
+``--warn-pct`` (default 30 %) makes the script exit 3, which CI shows as a warning: Eco CI estimates
+move with runner load, so the alarm asks a person to look rather than blocking a merge. Jobs under
+20 J are not compared (their energy is mostly noise). Without a previous report there is no
+comparison and no alarm.
+
+Usage: python ci/green_report.py [--eco-dir eco] [--out reports/green] [--fetch-previous]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 _METRIC = re.compile(r'^"(?P<job>[^:]+): (?P<name>[^"]+):"\s+(?P<value>[-0-9.eE]+)\s*$')
 _CO2_ENERGY = re.compile(r"CO₂ from energy is:\s*([0-9.eE-]+)\s*g")
 _CO2_EMBODIED = re.compile(r"CO₂ from manufacturing \(embodied carbon\) is:\s*([0-9.eE-]+)\s*g")
 _INTENSITY = re.compile(r"for this location:\s*(?:<b>)?([0-9.]+)\s*gCO₂eq/kWh")
+
+EXIT_REGRESSED = 3
+MIN_COMPARABLE_J = 20.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +119,43 @@ def summarise(jobs: list[JobEnergy]) -> dict[str, object]:
     }
 
 
+def compare(
+    summary: dict[str, Any], previous: dict[str, Any] | None, warn_pct: float
+) -> list[dict[str, Any]]:
+    """Per-job energy against the previous report; ``regressed`` when it grew past ``warn_pct``."""
+    if not previous:
+        return []
+    before = {j["job"]: j["joules"] for j in previous.get("jobs", [])}
+    rows = []
+    for j in summary["jobs"]:
+        prev = before.get(j["job"])
+        if not prev or prev < MIN_COMPARABLE_J or not j["joules"]:
+            continue
+        change = (j["joules"] - prev) / prev * 100.0
+        rows.append({"job": j["job"], "joules": j["joules"], "previous_joules": prev,
+                     "change_pct": round(change, 1), "regressed": change > warn_pct})  # fmt: skip
+    return rows
+
+
+def fetch_previous() -> dict[str, Any] | None:
+    """The last green report on the default branch (GitLab job artifacts); None if unavailable."""
+    api, project = os.environ.get("CI_API_V4_URL"), os.environ.get("CI_PROJECT_ID")
+    if not api or not project:
+        return None
+    branch = os.environ.get("CI_DEFAULT_BRANCH", "main")
+    url = f"{api}/projects/{project}/jobs/artifacts/{branch}/raw/reports/green/report.json?job=green-report"
+    request = urllib.request.Request(url)
+    if token := os.environ.get("CI_JOB_TOKEN"):
+        request.add_header("JOB-TOKEN", token)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data: dict[str, Any] = json.loads(response.read())
+            return data
+    except Exception as exc:  # no previous report is a normal state, never a failure
+        print(f"no previous green report ({exc}); no comparison", file=sys.stderr)
+        return None
+
+
 def write(summary: dict[str, object], out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -125,6 +175,21 @@ def write(summary: dict[str, object], out: Path) -> None:
         f"{rows}\n\n"
         f"**SCI per pipeline run: {summary['sci_g_per_pipeline']} gCO₂e** "
         f"({summary['energy_wh']} Wh). Method: {summary['method']}.\n"
+        + _comparison_md(summary.get("comparison"))  # type: ignore[arg-type]
+    )
+
+
+def _comparison_md(rows: list[dict[str, Any]] | None) -> str:
+    if not rows:
+        return ""
+    lines = "\n".join(
+        f"| {r['job']} | {r['previous_joules']:.1f} | {r['joules']:.1f} | {r['change_pct']:+.1f} % | "
+        f"{'⚠️ grew' if r['regressed'] else 'ok'} |"
+        for r in rows
+    )
+    return (
+        "\n#### Energy against the last default-branch pipeline\n\n"
+        "| Job | Before (J) | Now (J) | Change | |\n|---|---|---|---|---|\n" + lines + "\n"
     )
 
 
@@ -137,14 +202,27 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="succeed when no job was measured (a merge request pipeline that skipped them all)",
     )
+    parser.add_argument("--previous", type=Path, help="a previous report.json to compare against")
+    parser.add_argument("--fetch-previous", action="store_true",
+                        help="compare against the last report on the default branch (in CI)")  # fmt: skip
+    parser.add_argument("--warn-pct", type=float, default=30.0)
     args = parser.parse_args(argv)
     jobs = collect(args.eco_dir)
     if not jobs:
         print(f"no Eco CI measurements in {args.eco_dir}", file=sys.stderr)
         return 0 if args.allow_empty else 1
     summary = summarise(jobs)
+    previous = (
+        json.loads(args.previous.read_text()) if args.previous
+        else fetch_previous() if args.fetch_previous else None
+    )  # fmt: skip
+    summary["comparison"] = compare(summary, previous, args.warn_pct)
     write(summary, args.out)
     print((args.out / "summary.md").read_text())
+    regressed = [r["job"] for r in summary["comparison"] if r["regressed"]]  # type: ignore[union-attr]
+    if regressed:
+        print(f"energy grew more than {args.warn_pct:.0f} % in: {', '.join(regressed)}", file=sys.stderr)
+        return EXIT_REGRESSED
     return 0
 
 

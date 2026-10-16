@@ -1,4 +1,4 @@
-import { Database, FileJson, FileSpreadsheet, Sheet } from "lucide-react";
+import { Database, FileJson, FileSpreadsheet, Map as MapIcon, Sheet } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api-client";
@@ -6,7 +6,8 @@ import type { UUID } from "@/lib/api-types";
 
 /**
  * Open data for researchers and reporting: this assessment as a STAC Item (traceable to its
- * Sentinel-2 scene), the lake's assessments as CSV, and the whole catalogue.
+ * Sentinel-2 scene), the lake's assessments as CSV and as GeoJSON for GIS tools, and the whole
+ * catalogue.
  */
 export function OpenDataCard({ sessionId, waterBodyId }: { sessionId: UUID; waterBodyId: UUID }) {
   const links = [
@@ -15,6 +16,11 @@ export function OpenDataCard({ sessionId, waterBodyId }: { sessionId: UUID; wate
       href: api.assessmentsCsvUrl(waterBodyId),
       label: "All assessments of this lake (CSV)",
       icon: Sheet,
+    },
+    {
+      href: api.assessmentsGeojsonUrl(waterBodyId),
+      label: "All assessments of this lake (GeoJSON, for QGIS or ArcGIS)",
+      icon: MapIcon,
     },
     {
       href: api.gemsCsvUrl(waterBodyId),

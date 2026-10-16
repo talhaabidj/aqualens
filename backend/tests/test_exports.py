@@ -74,6 +74,20 @@ def test_csv_has_one_row_per_assessment(client, sample_polygon):
     assert all(r["level"] in {"low", "medium", "high"} and r["NDCI"] for r in rows)
 
 
+def test_geojson_has_flat_properties_and_a_latest_layer(client, sample_polygon):
+    wb_id, ids = _assessments(sample_polygon, n=2)
+    response = client.get(f"/api/v1/exports/assessments.geojson?water_body_id={wb_id}")
+    assert response.headers["content-type"].startswith("application/geo+json")
+    body = response.json()
+    assert body["type"] == "FeatureCollection" and len(body["features"]) == 2
+    feature = body["features"][0]
+    assert feature["geometry"]["type"] in {"Polygon", "MultiPolygon"}
+    assert set(CSV_FIELDS) <= set(feature["properties"])  # flat, GIS-ready columns
+    assert feature["properties"]["water_body_id"] == str(wb_id)
+    latest = client.get(f"/api/v1/exports/assessments.geojson?water_body_id={wb_id}&latest=true")
+    assert [f["id"] for f in latest.json()["features"]] == [body["features"][0]["id"]]
+
+
 def test_exports_carry_confidence_and_publish_no_score_for_an_insufficient_look(
     client, sample_polygon
 ):

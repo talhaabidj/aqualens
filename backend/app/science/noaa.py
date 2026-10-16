@@ -62,6 +62,7 @@ OFFSET_BASELINE = (4, 0)  # Sentinel-2 processing baseline that introduced the +
 HALF_SIDE_DEG = 0.00068  # ≈ 75 m in latitude: a 150 m square around the station
 WATER_CLASS, CLOUDY_CLASSES = int(SCL.WATER), tuple(int(c) for c in CLOUDY)
 MIN_WATER_SHARE = 0.6
+LEVEL_RANK = {"low": 0, "medium": 1, "high": 2}  # lines up with who_band: 0, 1, 2
 BOOTSTRAP, SEED = 2000, 20260214
 
 # Column names differ between NCEI vintages (2012–2019 descriptive headers, 2020+ snake_case).
@@ -381,6 +382,24 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
                 "median_bias_ug_l": round(float(np.median(est - lab)), 2),
                 "who_band_agreement": round(float(np.mean(who_band(est) == who_band(lab))), 3),
             }
+            # The public risk level against the lab's WHO band: what a reader of a score sees,
+            # including the cost (samples below the alert level that are flagged anyway).
+            level = np.array([LEVEL_RANK[m.level] for m in rows])
+            band = who_band(lab)
+            alert, flagged = band >= 1, level >= 1
+            caught = int((flagged & alert).sum())
+            result["risk_level"] = {
+                "who_band_agreement": round(float(np.mean(level == band)), 3),
+                "alert_level_1_or_above": int(alert.sum()),
+                "of_those_flagged_medium_or_high": caught,
+                "below_alert_level_1": int((~alert).sum()),
+                "of_those_flagged_medium_or_high_anyway": int((flagged & ~alert).sum()),
+                # Bloom detection against WHO alert level 1 (12 µg/L chlorophyll-a in the lab):
+                # precision = flagged samples that were at the alert level; recall = alert-level
+                # samples that were flagged. None when there is nothing to divide by.
+                "alert_precision": round(caught / int(flagged.sum()), 3) if flagged.any() else None,
+                "alert_recall": round(caught / int(alert.sum()), 3) if alert.any() else None,
+            }
         toxic = [
             m for m in rows if m.microcystin is not None and m.microcystin >= EPA_MICROCYSTIN_UG_L
         ]
@@ -397,6 +416,10 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
         "epa_microcystin_ug_l": EPA_MICROCYSTIN_UG_L,
         "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED},
     }
+
+
+def _pct(x: float | None) -> str:
+    return "n/a" if x is None else f"{x:.0%}"
 
 
 def markdown(summary: dict[str, Any]) -> str:
@@ -431,6 +454,20 @@ def markdown(summary: dict[str, Any]) -> str:
             f"{b['chla_estimate']['who_band_agreement']:.0%} |"
             for label, b in [("all", summary["overall"]), *summary["by_era"].items()]
             if "chla_estimate" in b
+        ],
+        "",
+        "The public risk level (low, medium, high) against the lab's WHO band, and what it flags:",
+        "",
+        "| Sentinel-2 baseline | Level in the lab's WHO band | Lab at alert level 1+ flagged | "
+        "Lab below alert level 1 flagged anyway | Alert precision | Alert recall |",
+        "|---|---|---|---|---|---|",
+        *[
+            f"| {label} | {r['who_band_agreement']:.0%} | "
+            f"{r['of_those_flagged_medium_or_high']} of {r['alert_level_1_or_above']} | "
+            f"{r['of_those_flagged_medium_or_high_anyway']} of {r['below_alert_level_1']} | "
+            f"{_pct(r['alert_precision'])} | {_pct(r['alert_recall'])} |"
+            for label, b in [("all", summary["overall"]), *summary["by_era"].items()]
+            if (r := b.get("risk_level"))
         ],
         "",
         "Source: NOAA GLERL/CIGLR western Lake Erie HABs monitoring, NCEI (doi:10.25921/11da-3x54). "

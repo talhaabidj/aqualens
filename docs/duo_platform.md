@@ -27,7 +27,7 @@ Upstream Watch (daily schedule) ── evidence issue
 Every flow is published to the AI Catalog from [`flows/`](../flows/) by the `catalog-sync` job and
 enabled with its triggers from [`flows/triggers.toml`](../flows/triggers.toml). GitLab fires flow
 triggers only for human actions. Each flow gets the smallest toolset that does its job; the table
-is generated from the flow files:
+is generated from the flow files by `python ci/duo_policy.py table`, and CI fails if it goes stale:
 
 | Flow | Started by | Reads | Writes |
 |---|---|---|---|
@@ -39,16 +39,33 @@ is generated from the flow files:
 | Science Triage | mention, assign | `get_issue`, `list_issue_notes`, `get_repository_file`, `list_repository_tree`, `gitlab_blob_search`, `gitlab_api_get`, `list_commits` | `create_issue_note` |
 | Upstream Analyst | mention | `get_issue`, `list_issue_notes`, `get_repository_file`, `list_repository_tree`, `gitlab_api_get`, `get_job_logs` | `create_issue_note` |
 
-Nothing in any toolset can merge, approve, change labels, delete, or push to the default branch.
+Nothing in any toolset can merge, approve, change labels, delete, push to the default branch, or
+run commands; [`ci/duo_policy.py`](../ci/duo_policy.py) checks this on every change to a flow, the
+agent or their triggers, along with "every trigger is a human action".
 Science Fix and Release Scribe can create a branch, commit to it and open a merge request; their
 commits are authored by the flow's service account, so the science gate always demands an explicit
 owner sign-off for them.
+
+## Where flows run
+
+[`.gitlab/duo/agent-config.yml`](../.gitlab/duo/agent-config.yml) keeps each flow's runner session
+as small and closed as GitLab allows. The flows work through GitLab API tools and run no code, so
+the session uses GitLab's default executor image (which carries the sandbox runtime), installs
+nothing (no `setup_script`, so nothing runs outside the sandbox with the triggering user's token),
+and reaches only GitLab and the Duo Workflow Service: no extra domains, no package registries, no
+Unix sockets. The policy check fails if any of that is loosened. GitLab reads this file from the
+default branch only.
 
 ## Agent and MCP
 
 - **Science Reviewer** ([`agents/science-reviewer.yml`](../agents/science-reviewer.yml)): answers
   questions in Duo Chat about why a score moved, read-only, quoting the repository, Earth Truth and
   the merge requests.
+- **Water Analyst** ([`agents/water-analyst.yml`](../agents/water-analyst.yml)): answers a water
+  manager's operational questions (what is at a WHO alert level now, how sure the satellite is,
+  where to sample first, what was restated). With the AquaLens MCP server connected in an IDE or the
+  Duo CLI it quotes live assessments, and GitLab asks the person to approve each MCP call; without it,
+  it quotes the repository's verified reports and says it is not looking at live data. Read-only.
 - **AquaLens MCP server** ([`docs/mcp.md`](mcp.md)): a read-only MCP endpoint of the AquaLens API, so
   Duo in an IDE or the CLI can quote real assessments, confidence, restatements and the sampling
   plan. [`.gitlab/duo/mcp.json`](../.gitlab/duo/mcp.json) connects a workspace to a local stack.

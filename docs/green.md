@@ -120,6 +120,13 @@ pipelines are cancelled, and scheduled monitoring pipelines no longer re-run the
 
 Per job: backend 130–156 s → 57–64 s, Earth Truth 95–109 s → 27 s, e2e 269–285 s → 121–131 s.
 
+### Architecture: do work once
+
+| Change | Effect, measured |
+|---|---|
+| **Render each PDF report once per version of what it shows.** It was re-rendered with WeasyPrint on every download. It is now cached under a SHA-256 of the renderer (code, template, logo) and every row the report reads, so a new template, a restatement or new field evidence still renders a fresh one; the key is also the ETag, so a browser holding the current version gets a 304 and no body. | Local stack, 7 assessments: first download 0.57 s median (0.50–0.71 s), every later one 0.009 s (−98 %). |
+| **Concurrent band reads and a satellite-search cache.** The six bands of a scene are read in parallel, and identical STAC searches are answered from a one-hour cache. | Cold band reads of one scene, 6 sites × 2 rounds in alternating order: median 7.96 s → 5.64 s (p90 9.36 → 7.26 s). The search cache was not measured separately. |
+
 ## Making it visible
 
 - **On every assessment:** a footprint card with carbon (and its 90 % interval), water, energy, the
@@ -133,12 +140,17 @@ Per job: backend 130–156 s → 57–64 s, Earth Truth 95–109 s → 27 s, e2e
 ## Guardrails
 
 - **The science does not move.** Every change above sits after scoring. Earth Truth re-runs the
-  production science on 14 real Sentinel-2 reference scenes; its output is identical before and
-  after each change, and the assessments above keep the same score (0.2915).
+  production science on its real Sentinel-2 reference scenes (14 when these changes were made,
+  20 now); its output was identical before and after each change, and the assessments above kept
+  the same score (0.2915).
 - **Savings are locked in.** A prompt budget ([`backend/app/green/prompt_budget.json`](../backend/app/green/prompt_budget.json))
   caps each agent's fixed prompt. The test suite fails if a prompt grows past its cap, and also if
   one shrinks more than 5 % below it without the cap being lowered, so a saving cannot be quietly
   spent later. Raising a cap is a reviewed decision.
+- **A regression raises an alarm.** `green-report` compares each job's energy with the same job in
+  the last default-branch pipeline and lists the change. A job that grew by more than 30 % turns the
+  report into a warning (exit 3, allowed to fail): Eco CI estimates move with runner load, so a
+  person looks instead of a merge being blocked by noise. Jobs under 20 J are not compared.
 - **Degraded output is never reused.** Explanation reuse ignores the offline narrator, failed
   sessions, agent runs with any error (a Historian that falls back to its stock text is recorded
   as one), and fallback narratives. The response cache stores only schema-valid Coordinator plans.

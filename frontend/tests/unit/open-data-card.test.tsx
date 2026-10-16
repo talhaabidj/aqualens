@@ -14,6 +14,10 @@ describe("OpenDataCard", () => {
       "href",
       expect.stringMatching(/assessments\.csv\?water_body_id=wb-9$/),
     );
+    expect(screen.getByRole("link", { name: /GeoJSON/ })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/assessments\.geojson\?water_body_id=wb-9$/),
+    );
     expect(screen.getByRole("link", { name: /Full catalogue/ })).toHaveAttribute(
       "href",
       expect.stringMatching(/\/api\/v1\/stac$/),

@@ -15,6 +15,22 @@
 
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 
+**GitLab "Life After Code" hackathon entry: Path B (Bring Your Own) · Assisted · opted in to Most
+Environmentally Impactful.** The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens)
+(MIT, May 2026, frozen at `4f20005`). Everything in the GitLab lifecycle below (Earth Truth, NOAA lab
+truth, the Duo flows and agent, the science gate, restatements, CI/CD stages) was built on or after
+5 October 2026. In the assisted mode, agents propose and a person approves every step: no flow can
+merge, approve, relabel or delete, and no science change merges without the science owner's sign-off.
+
+| | Before (May 2026, GitHub) | After (GitLab, v1.1.0) |
+|---|---|---|
+| Is the science right? | synthetic unit tests, green while every post-2022 score was inflated | **Earth Truth**: production science on 20 real scenes, 87 physics checks in CI; **NOAA lab truth** on 213 samples |
+| Does the score mean anything? | level in the lab's WHO band 33 %; 1 of 143 alert-level samples flagged | **58 %; 122 of 143 flagged**; false alarms stated (20 of 70) |
+| A data provider changes its format | invisible | **Upstream Watch** files evidence; **Science Triage → Science Fix → Drift Explainer** propose; the owner approves each step |
+| A science fix lands | scores change silently | governed re-baseline, **science-gate**, **public restatement** of every past result |
+| Release and security | manual, unscanned | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency/container scans, licence gate, pip-audit |
+| Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g) |
+
 ---
 
 ## Who it is for
@@ -62,8 +78,8 @@ This repository is what keeps a satellite model correct after the code is writte
   now follows the WHO alert levels for chlorophyll, and against those lab samples it lands in the
   lab's own WHO band 58 % of the time (33 % before), flags 122 of the 143 samples at alert level 1
   or above (1 before), and flags all 3 samples above the EPA microcystin limit (1 before). The
-  chlorophyll estimate still reads low (median −5.7 µg/L); it is labelled experimental wherever it
-  is shown ([`app/science/noaa.py`](backend/app/science/noaa.py), [risk model](docs/risk_model.md)).
+  cost: 20 of the 70 samples below alert level 1 are flagged too (0 before). The chlorophyll
+  estimate still reads low (median −5.4 µg/L); it is labelled experimental wherever it is shown ([`app/science/noaa.py`](backend/app/science/noaa.py), [risk model](docs/risk_model.md)).
 - **Governance** ([`AGENTS.md`](AGENTS.md)): agents investigate, explain and write fixes; they
   never decide a score. A change that moves the science waits at a manual `science-gate` job until a
   science owner (`CODEOWNERS`) signs it off after the latest push, and the gate refuses until the
@@ -72,7 +88,8 @@ This repository is what keeps a satellite model correct after the code is writte
   and on the assessment itself.
 - **GitLab Duo Agent Platform** ([`flows/`](flows/), [`agents/`](agents/), published to the AI
   Catalog): seven flows (Science Triage, Science Fix, Drift Explainer, Release Scribe, Outcome
-  Reporter, Restatement Writer, Upstream Analyst), the Science Reviewer agent for Duo Chat, Duo
+  Reporter, Restatement Writer, Upstream Analyst), two agents for Duo Chat (the Science Reviewer
+  explains why a score moved; the Water Analyst tells a water manager what to sample first), Duo
   Code Review, and a read-only [AquaLens MCP server](docs/mcp.md) so Duo can quote real assessments.
   Every flow is started by a person (mention, assignment, marking a merge request ready), which
   makes the lifecycle *assisted*: agents do the work, a person approves every step. Each flow has
@@ -85,7 +102,7 @@ This repository is what keeps a satellite model correct after the code is writte
 |---|---|---|---|
 | Plan | Issue templates; **Upstream Watch** (pipeline schedule or on demand) checks live scenes of watched lakes and new ESA processing baselines, and files one evidence-only issue | `.gitlab/issue_templates/`, `upstream-watch` | Upstream Watch [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17179550433) filed [issue #1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) |
 | Create | **Science Triage** diagnoses from the evidence; **Science Fix** opens the fix merge request (never merges) | `flows/science-triage.yml`, `flows/science-fix.yml` | Science Triage [diagnosis](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1#note_4014649128); Science Fix opened [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) |
-| Verify | Backend, frontend and end-to-end tests (WCAG 2.1 AA scans); mypy --strict on the science core; coverage gates (85 % overall, 90 % science core); property tests; Earth Truth; NOAA lab truth; AI Catalog validation; prompt budget; **Drift Explainer** posts the before/after table | `verify` stage, `flows/drift-explainer.yml` | [main pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main); Drift Explainer [before/after on !42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42#note_4014813119); Duo Code Review on !42 and [on !53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) (found a resampling misregistration, filed as [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5)) |
+| Verify | Backend, frontend and end-to-end tests (WCAG 2.1 AA scans); mypy --strict on the science core; coverage gates (85 % overall, 95 % science core); property tests; Earth Truth; NOAA lab truth; AI Catalog validation; prompt budget; **Drift Explainer** posts the before/after table | `verify` stage, `flows/drift-explainer.yml` | [main pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main); Drift Explainer [before/after on !42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42#note_4014813119); Duo Code Review on !42 and [on !53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) (found a resampling misregistration, filed as [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5)) |
 | Secure | SAST, secret detection, dependency scanning (CycloneDX SBOM), pip-audit, OSI licence gate; container scanning on release; operator key, organisation API keys and rate limits on the public API | `secure` stage, `ci/licence_gate.py`, `app/core/guard.py` | [main pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main) |
 | Package | Production images built and scanned when a release is approved | `package-api`, `package-web`, `container_scanning` | `api:v1.1.0` and `web:v1.1.0` in the [container registry](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/container_registry), scanned in [pipeline 2948323373](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2948323373) |
 | Release | **Release Scribe** writes the notes and science changelog; merging its merge request approves the release; the pipeline publishes it with an evidence bundle (Earth Truth, licences, SBOMs, image digests, SHA-256 manifest) | `flows/release-scribe.yml`, `release-evidence`, `release` | Release Scribe [!51](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/51) → [AquaLens v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its [evidence bundle](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/packages) |
@@ -205,7 +222,7 @@ Every layer has a deterministic safety net so a session always produces a usable
 | AOI classified as land or mixed | The agent chain is skipped; one short narrative call explains the result. UI shows a *Not water* badge and the citizen summary explains why. |
 | Cloud over the water | Cloud, shadow and cirrus are never scored; the newest scene with a clear view of the water is used instead. If none in the window has one, the assessment says so instead of scoring cloud. |
 | Too little clear water (< 0.5 ha) | No score and no level: the assessment says "not enough clear water to score", sends no alert, and ranks first for a field sample. |
-| WeasyPrint render error | API returns 500 with the original message; cached PDFs are never served stale because regeneration happens on every download. |
+| WeasyPrint render error | API returns 500 with the original message. A cached PDF is never stale: its key covers the renderer and every row it shows, so any change renders a new one. |
 
 All failures are recorded in the per-session trace — degraded behaviour is never silent.
 

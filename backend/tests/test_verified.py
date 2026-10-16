@@ -50,6 +50,9 @@ def test_api_reports_noaa_lab_truth(client):
     assert lab["first_sample"] < lab["last_sample"]
     assert set(lab["by_era"]) == {"before 04.00", "04.00 onwards (offset)"}
     assert {"median_bias_ug_l", "who_band_agreement"} <= set(lab["overall"]["chla_estimate"])
+    level = lab["overall"]["risk_level"]
+    assert level["alert_level_1_or_above"] + level["below_alert_level_1"] == lab["overall"]["n"]
+    assert 0 <= level["of_those_flagged_medium_or_high_anyway"] <= level["below_alert_level_1"]
 
 
 def test_verified_publishes_the_planner_calibration(client):

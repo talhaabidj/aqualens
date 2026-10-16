@@ -55,8 +55,10 @@ never lower the chlorophyll view.
 CIGLR western Lake Erie lab samples matched to clear overpasses, the level matches the lab's own
 WHO band 58 % of the time (33 % for the weighted indices alone), 122 of 143 samples at alert level 1
 or above are flagged (1 of 143 before), and all 3 samples above the EPA microcystin limit are
-flagged (1 of 3 before). The estimate reads low (median bias −5.7 µg/L), so these numbers are
-conservative.
+flagged (1 of 3 before). The cost is false alarms: 20 of the 70 samples below alert level 1 are
+flagged medium or high (0 before). As bloom detection at alert level 1 that is 86 % precision and 85 %
+recall (before: 100 % precision, 1 % recall, from a single flag). The estimate reads low (median bias −5.4 µg/L), so the alert
+numbers are conservative. `python -m app.science.noaa check` reports all of these.
 
 ### Step 3 — Evidence bonus
 

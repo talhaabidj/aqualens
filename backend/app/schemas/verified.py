@@ -80,11 +80,24 @@ class ChlaEstimate(BaseModel):
     who_band_agreement: float
 
 
+class RiskLevelTruth(BaseModel):
+    """The public risk level against the lab's WHO band: the alerts it catches and its false alarms."""
+
+    who_band_agreement: float
+    alert_level_1_or_above: int
+    of_those_flagged_medium_or_high: int
+    below_alert_level_1: int
+    of_those_flagged_medium_or_high_anyway: int
+    alert_precision: float | None = None
+    alert_recall: float | None = None
+
+
 class LabTruthBlock(BaseModel):
     n: int
     spearman_rho: float | None = None
     ci95: list[float] | None = None
     chla_estimate: ChlaEstimate | None = None
+    risk_level: RiskLevelTruth | None = None
     microcystin_at_or_above_epa: int
     of_those_flagged_medium_or_high: int
 

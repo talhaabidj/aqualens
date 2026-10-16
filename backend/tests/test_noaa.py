@@ -153,3 +153,21 @@ def test_summary_reports_chla_estimate_error():
     assert set(est) == {"median_abs_error_ug_l", "median_bias_ug_l", "who_band_agreement"}
     assert 0 <= est["who_band_agreement"] <= 1
     assert "Median absolute error" in noaa.markdown(noaa.summarise(rows))
+
+
+def test_summary_reports_the_public_level_against_the_lab_band_and_its_false_alarms():
+    # lab chlorophyll-a and the level AquaLens gave: two at alert level 1+ (one flagged),
+    # three below it (one flagged anyway); the level is in the lab's band for 3 of 5.
+    cases = [(30.0, "high"), (15.0, "low"), (5.0, "low"), (8.0, "medium"), (2.0, "low")]
+    rows = [_matchup(i, "before 04.00", c, 0.0, level=lv) for i, (c, lv) in enumerate(cases)]
+    summary = noaa.summarise(rows)
+    assert summary["overall"]["risk_level"] == {
+        "who_band_agreement": 0.6,
+        "alert_level_1_or_above": 2,
+        "of_those_flagged_medium_or_high": 1,
+        "below_alert_level_1": 3,
+        "of_those_flagged_medium_or_high_anyway": 1,
+        "alert_precision": 0.5,  # 2 flagged, 1 at the alert level
+        "alert_recall": 0.5,  # 2 at the alert level, 1 flagged
+    }
+    assert "| all | 60% | 1 of 2 | 1 of 3 | 50% | 50% |" in noaa.markdown(summary)
