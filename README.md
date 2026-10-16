@@ -15,6 +15,22 @@
 
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 
+**GitLab "Life After Code" hackathon entry: Path B (Bring Your Own) · Assisted · opted in to Most
+Environmentally Impactful.** The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens)
+(MIT, May 2026, frozen at `4f20005`). Everything in the GitLab lifecycle below (Earth Truth, NOAA lab
+truth, the Duo flows and agent, the science gate, restatements, CI/CD stages) was built on or after
+5 October 2026. In the assisted mode, agents propose and a person approves every step: no flow can
+merge, approve, relabel or delete, and no science change merges without the science owner's sign-off.
+
+| | Before (May 2026, GitHub) | After (GitLab, v1.1.0) |
+|---|---|---|
+| Is the science right? | synthetic unit tests, green while every post-2022 score was inflated | **Earth Truth**: production science on 20 real scenes, 87 physics checks in CI; **NOAA lab truth** on 213 samples |
+| Does the score mean anything? | level in the lab's WHO band 33 %; 1 of 143 alert-level samples flagged | **58 %; 122 of 143 flagged**; false alarms stated (20 of 70) |
+| A data provider changes its format | invisible | **Upstream Watch** files evidence; **Science Triage → Science Fix → Drift Explainer** propose; the owner approves each step |
+| A science fix lands | scores change silently | governed re-baseline, **science-gate**, **public restatement** of every past result |
+| Release and security | manual, unscanned | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency/container scans, licence gate, pip-audit |
+| Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g) |
+
 ---
 
 ## Who it is for

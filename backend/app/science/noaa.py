@@ -386,13 +386,19 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
             # including the cost (samples below the alert level that are flagged anyway).
             level = np.array([LEVEL_RANK[m.level] for m in rows])
             band = who_band(lab)
-            alert = band >= 1
+            alert, flagged = band >= 1, level >= 1
+            caught = int((flagged & alert).sum())
             result["risk_level"] = {
                 "who_band_agreement": round(float(np.mean(level == band)), 3),
                 "alert_level_1_or_above": int(alert.sum()),
-                "of_those_flagged_medium_or_high": int((level[alert] >= 1).sum()),
+                "of_those_flagged_medium_or_high": caught,
                 "below_alert_level_1": int((~alert).sum()),
-                "of_those_flagged_medium_or_high_anyway": int((level[~alert] >= 1).sum()),
+                "of_those_flagged_medium_or_high_anyway": int((flagged & ~alert).sum()),
+                # Bloom detection against WHO alert level 1 (12 µg/L chlorophyll-a in the lab):
+                # precision = flagged samples that were at the alert level; recall = alert-level
+                # samples that were flagged. None when there is nothing to divide by.
+                "alert_precision": round(caught / int(flagged.sum()), 3) if flagged.any() else None,
+                "alert_recall": round(caught / int(alert.sum()), 3) if alert.any() else None,
             }
         toxic = [
             m for m in rows if m.microcystin is not None and m.microcystin >= EPA_MICROCYSTIN_UG_L
@@ -410,6 +416,10 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
         "epa_microcystin_ug_l": EPA_MICROCYSTIN_UG_L,
         "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED},
     }
+
+
+def _pct(x: float | None) -> str:
+    return "n/a" if x is None else f"{x:.0%}"
 
 
 def markdown(summary: dict[str, Any]) -> str:
@@ -449,12 +459,13 @@ def markdown(summary: dict[str, Any]) -> str:
         "The public risk level (low, medium, high) against the lab's WHO band, and what it flags:",
         "",
         "| Sentinel-2 baseline | Level in the lab's WHO band | Lab at alert level 1+ flagged | "
-        "Lab below alert level 1 flagged anyway |",
-        "|---|---|---|---|",
+        "Lab below alert level 1 flagged anyway | Alert precision | Alert recall |",
+        "|---|---|---|---|---|---|",
         *[
             f"| {label} | {r['who_band_agreement']:.0%} | "
             f"{r['of_those_flagged_medium_or_high']} of {r['alert_level_1_or_above']} | "
-            f"{r['of_those_flagged_medium_or_high_anyway']} of {r['below_alert_level_1']} |"
+            f"{r['of_those_flagged_medium_or_high_anyway']} of {r['below_alert_level_1']} | "
+            f"{_pct(r['alert_precision'])} | {_pct(r['alert_recall'])} |"
             for label, b in [("all", summary["overall"]), *summary["by_era"].items()]
             if (r := b.get("risk_level"))
         ],

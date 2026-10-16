@@ -88,6 +88,8 @@ class RiskLevelTruth(BaseModel):
     of_those_flagged_medium_or_high: int
     below_alert_level_1: int
     of_those_flagged_medium_or_high_anyway: int
+    alert_precision: float | None = None
+    alert_recall: float | None = None
 
 
 class LabTruthBlock(BaseModel):

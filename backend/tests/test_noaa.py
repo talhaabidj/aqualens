@@ -167,5 +167,7 @@ def test_summary_reports_the_public_level_against_the_lab_band_and_its_false_ala
         "of_those_flagged_medium_or_high": 1,
         "below_alert_level_1": 3,
         "of_those_flagged_medium_or_high_anyway": 1,
+        "alert_precision": 0.5,  # 2 flagged, 1 at the alert level
+        "alert_recall": 0.5,  # 2 at the alert level, 1 flagged
     }
-    assert "| all | 60% | 1 of 2 | 1 of 3 |" in noaa.markdown(summary)
+    assert "| all | 60% | 1 of 2 | 1 of 3 | 50% | 50% |" in noaa.markdown(summary)
