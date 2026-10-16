@@ -422,7 +422,8 @@ dependency-scanning:
 pip-audit:
   stage: secure
   image: $CI_PY_IMAGE:$CI_PY_TAG
-  needs: []
+  # When the requirements change this job uses the branch's CI image, so it must wait for ci-image.
+  needs: [{ job: ci-image, optional: true }]
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
