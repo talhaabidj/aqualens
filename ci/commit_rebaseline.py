@@ -3,9 +3,10 @@
 Runs in the manual ``earth-truth-rebaseline`` job, after ``python -m app.science.earth_truth baseline``
 has regenerated ``backend/truth/expectations.json``. Starting that job is the science owner's
 go-ahead for the re-baseline (AGENTS.md rule 2), so this refuses unless the person who started it is
-a science owner in ``.gitlab/CODEOWNERS``. It commits that one file, unchanged from the tool's
-output, and only if the branch has not moved since the pipeline's commit. Exit 0 also when nothing
-moved (no commit).
+a science owner in ``.gitlab/CODEOWNERS``, and refuses when the merge request changes
+``.gitlab-ci.yml`` or ``ci/`` (so the job definition and this script are the reviewed ones). It commits
+that one file, unchanged from the tool's output, authored as the person who started the job, and only
+if the branch has not moved since the pipeline's commit. Exit 0 also when nothing moved (no commit).
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from science_gate import CODEOWNERS, science_owners
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTATIONS = "backend/truth/expectations.json"
+# A merge request that changes these could change what this job does, so it may not run it.
+PROTECTED = (".gitlab-ci.yml", "ci/")
 
 
 def _request(method: str, url: str, token: str, body: dict[str, Any] | None = None) -> Any:
@@ -40,11 +43,38 @@ def committed(path: str) -> str:
     ).stdout
 
 
-def main(env: dict[str, str] | None = None, call=_request, read_head=committed) -> int:
+def changed_files(base: str) -> list[str]:
+    out = subprocess.run(
+        ["git", "diff", "--name-only", f"{base}...HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    ).stdout
+    return [line for line in out.splitlines() if line]
+
+
+def main(
+    env: dict[str, str] | None = None,
+    call=_request,
+    read_head=committed,
+    changes=changed_files,
+) -> int:
     env = dict(os.environ) if env is None else env
     starter = env.get("GITLAB_USER_LOGIN", "")
     if starter not in science_owners(CODEOWNERS.read_text()):
         print(f"{starter or 'unknown'} is not a science owner; nothing committed.", file=sys.stderr)
+        return 1
+    base = env.get("CI_MERGE_REQUEST_DIFF_BASE_SHA", "")
+    if not base:
+        print("not a merge request pipeline; nothing committed.", file=sys.stderr)
+        return 1
+    if touched := [f for f in changes(base) if f.startswith(PROTECTED)]:
+        print(
+            f"this merge request changes {', '.join(touched)}; re-baseline it after those changes "
+            "are reviewed and merged separately. Nothing committed.",
+            file=sys.stderr,
+        )
         return 1
     new = (ROOT / EXPECTATIONS).read_text()
     if new == read_head(EXPECTATIONS):
@@ -75,6 +105,8 @@ def main(env: dict[str, str] | None = None, call=_request, read_head=committed) 
         {
             "branch": branch,
             "commit_message": message,
+            "author_name": env.get("GITLAB_USER_NAME", starter),
+            "author_email": env.get("GITLAB_USER_EMAIL", ""),
             "actions": [{"action": "update", "file_path": EXPECTATIONS, "content": new}],
         },
     )

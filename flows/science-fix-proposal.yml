@@ -46,7 +46,7 @@ definition:
           You are advisory: you post one note and change nothing else.
 
           1. Read .gitlab/CODEOWNERS. The science owners are the usernames in its [Science] section.
-          2. Read the issue and all notes. Find the most recent note that starts with "### Science triage"
+          2. Read the issue and all notes. Find the most recent note that contains "### Science triage"
              and, after it, a note by a science owner that contains "go-ahead". If either is missing, post one
              note "Advisory: no action taken. No go-ahead on a triage plan yet, so there is nothing to
              propose." and stop.

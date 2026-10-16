@@ -688,7 +688,7 @@ science-gate:
   variables:
     EARTH_TRUTH_REPORT: reports/earth-truth/report.json
     # GitLab serves label history and diff versions only to signed-in callers, even on a public
-    # project. Read access only; masked and hidden. The gate is a check, not a hard boundary (merge
+    # project. The gate only reads with it; masked and hidden. The gate is a check, not a hard boundary (merge
     # request code controls its own CI): the boundary is that agents cannot merge, a person does.
     SCIENCE_GATE_TOKEN: $CATALOG_SYNC_TOKEN
   script:
@@ -696,8 +696,10 @@ science-gate:
 
 # Go-ahead for a governed re-baseline (AGENTS.md rule 2): a science owner starts this job on a science
 # merge request after reading the Drift Explainer before/after. It regenerates the approved values with
-# the Earth Truth tool and commits only that file to the merge request's branch, under the owner's
-# token; ci/commit_rebaseline.py refuses anyone who is not a science owner. Sign off after its push.
+# the Earth Truth tool and commits only that file to the merge request's branch through the API with
+# CATALOG_SYNC_TOKEN (the project owner's token), authored as the person who started the job.
+# ci/commit_rebaseline.py refuses anyone who is not a science owner, and refuses when the merge request
+# changes .gitlab-ci.yml or ci/, so the job and its script are the reviewed ones. Sign off after its push.
 earth-truth-rebaseline:
   extends: [.py_job]
   stage: govern
@@ -718,6 +720,7 @@ earth-truth-rebaseline:
   variables:
     DATABASE_URL: sqlite:///./earth-truth.db
     GOOGLE_API_KEY: test-key
+    GIT_DEPTH: "0"  # the check compares the merge request with its base
     REBASELINE_TOKEN: $CATALOG_SYNC_TOKEN
   script:
     - cd backend && python -m app.science.earth_truth baseline && cd ..
