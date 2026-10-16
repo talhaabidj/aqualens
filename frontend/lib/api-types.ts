@@ -292,6 +292,8 @@ export type MonitoringSessionDetail = {
   scene_metadata: Record<string, unknown> | null;
   water_fraction: number | null;
   aoi_type: AOIType | null;
+  /** How well the satellite saw the water; null on assessments made before October 2026. */
+  quality?: Confidence | null;
   indices: SpectralIndex[];
   evidence: FieldEvidence[];
   risk: RiskAssessment | null;
@@ -316,9 +318,28 @@ export type MonitoringSessionListItem = {
   status: SessionStatus;
   risk_level: RiskLevel | null;
   risk_score: number | null;
+  /** "insufficient": too little clear water to score; the client then clears level and score. */
+  confidence?: ConfidenceLevel | null;
   scene_capture_date: ISODateTime | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+};
+
+export type ConfidenceLevel = "high" | "medium" | "low" | "insufficient";
+
+/** How well the satellite saw the water. Never part of the score (app.services.confidence). */
+export type Confidence = {
+  level: ConfidenceLevel;
+  reasons: string[];
+  water_pixels: number;
+  scored_pixels: number;
+  water_fraction: number;
+  cloud_fraction: number | null;
+  swir_water_p50: number | null;
+  /** 90 % interval of the satellite hazard (0-1), before field evidence. */
+  hazard_ci: [number, number] | null;
+  /** Experimental chlorophyll-a estimate (Mishra & Mishra 2012), µg/L. */
+  chla_ug_l: number | null;
 };
 
 export type SessionCreatePayload = {
@@ -495,8 +516,9 @@ export type SamplingPriority = {
   water_body: string;
   drinking_water_source: boolean;
   session_id: UUID;
-  score: number;
-  level: RiskLevel;
+  /** null when the satellite saw too little clear water to score. */
+  score: number | null;
+  level: RiskLevel | "insufficient";
   days_since_look: number;
   sigma: number;
   p_other_band: number;

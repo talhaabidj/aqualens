@@ -14,7 +14,9 @@ const LEVEL_TONE: Record<string, string> = {
 };
 
 export function SessionCard({ session }: { session: MonitoringSessionListItem }) {
-  const tone = session.risk_level ? LEVEL_TONE[session.risk_level] : "ring-border hover:ring-aqua-500/40";
+  const tone = session.risk_level
+    ? LEVEL_TONE[session.risk_level]
+    : "ring-border hover:ring-aqua-500/40";
   const locationLabel = formatLocationLabel({
     name: session.water_body_name,
     lat: session.water_body_latitude,
@@ -32,9 +34,7 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
       <Card className="border-0 ring-0 transition-shadow group-hover:shadow-elev-2">
         <div className="space-y-4 p-5">
           <header className="flex items-center justify-between gap-3">
-            <h3 className="line-clamp-1 font-display text-lg tracking-tight">
-              {locationLabel}
-            </h3>
+            <h3 className="line-clamp-1 font-display text-lg tracking-tight">{locationLabel}</h3>
             <StatusPill status={session.status} />
           </header>
           <div className="flex items-end justify-between gap-4">
@@ -69,6 +69,10 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
                   / 100
                 </p>
               </div>
+            ) : session.confidence === "insufficient" ? (
+              <p className="max-w-24 text-right font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                No clear view
+              </p>
             ) : null}
           </div>
         </div>

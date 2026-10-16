@@ -3,12 +3,13 @@
 The planner (app.services.planner) needs two numbers: how far the true score may be from the
 satellite score at the moment of the look (σ at the look), and how fast that grows with every day
 since (drift per day). Both used to be assumptions. This module measures them for the part of the
-score that a lab can check: the chlorophyll term (NDCI, 40 % of the score).
+score that a lab can check: the hazard from chlorophyll alone (NDCI; app.services.hazard), which
+sets the level whenever chlorophyll dominates.
 
 Chain, every step published or production code:
 
     lab chlorophyll-a (µg/L) --Mishra & Mishra 2012, inverted--> equivalent NDCI
-    equivalent NDCI --production risk model (score_risk), NDCI contribution--> score points
+    equivalent NDCI --production hazard, chlorophyll only (ndti, ndvi absent)--> score points
 
 - **σ at the look**: satellite chlorophyll term minus the lab's, over the frozen match-ups (lab
   sample and clear Sentinel-2 overpass within a day) from before ESA baseline 04.00. The offset era
@@ -39,8 +40,8 @@ from typing import Any
 
 import numpy as np
 
-from app.models.spectral_index import IndexName
 from app.science import noaa
+from app.services import hazard
 
 DRIFT_WINDOW_DAYS = (1, 30)
 LOOK_ERA = "before 04.00"
@@ -48,7 +49,7 @@ LOOK_ERA = "before 04.00"
 
 def ndci_for_chla(chla: np.ndarray) -> np.ndarray:
     """Invert the Mishra (2012) quadratic on its physical branch; below its minimum, the vertex."""
-    a, b, c = noaa.MISHRA_2012
+    a, b, c = hazard.MISHRA_2012
     chla = np.asarray(chla, float)
     disc = np.maximum(b * b - 4 * c * (a - chla), 0.0)
     return (-b + np.sqrt(disc)) / (2 * c)
@@ -56,15 +57,11 @@ def ndci_for_chla(chla: np.ndarray) -> np.ndarray:
 
 @lru_cache(maxsize=8192)
 def _points(ndci: float) -> float:
-    from app.services.indices import IndexAggregate
-    from app.services.risk_model import score_risk
-
-    agg = IndexAggregate(IndexName.NDCI, ndci, ndci, ndci, 0.0, 1, "", ["B05", "B04"])
-    return score_risk([agg]).contributors["ndci"] * 100.0
+    return float(hazard.hazard(ndci, float("nan"), float("nan"))) * 100.0
 
 
 def chlorophyll_points(ndci: Iterable[float]) -> np.ndarray:
-    """The production risk model's chlorophyll contribution, in score points (0 to 40)."""
+    """The production hazard from chlorophyll alone, in score points (0 to 100)."""
     return np.array([_points(round(float(n), 4)) for n in ndci])
 
 
@@ -143,7 +140,7 @@ def calibrate(
         "drift_points_per_day": drift["drift_points_per_day"],
         "look": look,
         "drift": drift,
-        "component": "chlorophyll (NDCI, 40 % of the score)",
+        "component": "the hazard from chlorophyll alone (NDCI)",
         "source": "NOAA GLERL / CIGLR western Lake Erie lab samples; Mishra & Mishra (2012)",
         "limits": (
             "One basin; the chlorophyll part of the score only (other terms assumed to vary no "

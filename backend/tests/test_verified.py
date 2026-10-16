@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 
 from app.science import version as science_version
+from app.science.golden import load_sites
 from app.services import verification
 
 
 def test_snapshot_runs_the_harness_on_every_reference_scene():
     snap = verification.earth_truth_snapshot()
-    assert len(snap["sites"]) == 14
+    assert len(snap["sites"]) == len(load_sites())
     assert snap["status"] in {"pass", "known", "moved", "fail"}
     json.dumps(snap, allow_nan=False)  # skipped checks (NaN) are serialised as null
     known = [i for s in snap["sites"] for i in s["invariants"] if i["known"]]
@@ -21,7 +22,7 @@ def test_snapshot_runs_the_harness_on_every_reference_scene():
 def test_api_reports_build_truth_restatements_and_sources(client):
     body = client.get("/api/v1/verified").json()
     assert body["build"]["science_version"] == science_version.SCIENCE_VERSION
-    assert body["earth_truth"]["summary"]["sites"] == 14
+    assert body["earth_truth"]["summary"]["sites"] == len(load_sites())
     assert body["restatements"] == {"total": 0, "latest": []}
     names = {s["name"] for s in body["sources"]}
     assert "Copernicus Sentinel-2 L2A" in names

@@ -47,6 +47,25 @@ const PLAN: SamplingPlan = {
 };
 
 describe("SamplingPlanView", () => {
+  it("shows a look with too little clear water as no clear view, without a level", () => {
+    const unscored: SamplingPlan = {
+      ...PLAN,
+      priorities: [
+        {
+          ...PLAN.priorities[0]!,
+          score: null,
+          level: "insufficient",
+          p_other_band: 0.667,
+          reason:
+            "The satellite saw too little clear water to score, so a sample is the only answer.",
+        },
+      ],
+    };
+    render(<SamplingPlanView plan={unscored} />);
+    expect(screen.getByText("No clear view")).toBeInTheDocument();
+    expect(screen.queryByText(/insufficient/i)).not.toBeInTheDocument();
+  });
+
   it("lists water bodies in priority order with the chance and the reason", () => {
     render(<SamplingPlanView plan={PLAN} />);
     const items = screen.getAllByRole("listitem");

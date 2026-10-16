@@ -5,6 +5,12 @@
     "item_id": "S2C_MSIL2A_20250413T161851_R040_T15PXS_20250413T212014",
     "processing_baseline": "05.11"
   },
+  "balaton_2025": {
+    "cloud_cover": 0.327252,
+    "datetime": "2025-08-24T09:50:51.025000Z",
+    "item_id": "S2C_MSIL2A_20250824T095051_R079_T33TXM_20250824T140215",
+    "processing_baseline": "05.11"
+  },
   "erie_central_2021": {
     "cloud_cover": 0.185021,
     "datetime": "2021-09-16T16:18:29.024000Z",
@@ -59,7 +65,31 @@
     "item_id": "S2C_MSIL2A_20250331T060651_R134_T42RUQ_20250331T102712",
     "processing_baseline": "05.11"
   },
+  "nasser_glint_2025": {
+    "cloud_cover": 0.021168,
+    "datetime": "2025-05-19T08:16:21.024000Z",
+    "item_id": "S2C_MSIL2A_20250519T081621_R121_T36QVL_20250519T140613",
+    "processing_baseline": "05.11"
+  },
+  "needwood_2025": {
+    "cloud_cover": 0.593891,
+    "datetime": "2025-09-04T15:59:21.025000Z",
+    "item_id": "S2C_MSIL2A_20250904T155921_R097_T18SUJ_20250904T213757",
+    "processing_baseline": "05.11"
+  },
+  "rawal_2021": {
+    "cloud_cover": 0.607231,
+    "datetime": "2021-06-29T05:46:39.024000Z",
+    "item_id": "S2B_MSIL2A_20210629T054639_R048_T43SCT_20210630T120713",
+    "processing_baseline": "03.00"
+  },
   "rawal_2025": {
+    "cloud_cover": 0.289638,
+    "datetime": "2025-04-24T05:47:01.025000Z",
+    "item_id": "S2C_MSIL2A_20250424T054701_R048_T43SCT_20250424T102614",
+    "processing_baseline": "05.11"
+  },
+  "simly_2025": {
     "cloud_cover": 0.289638,
     "datetime": "2025-04-24T05:47:01.025000Z",
     "item_id": "S2C_MSIL2A_20250424T054701_R048_T43SCT_20250424T102614",
@@ -75,6 +105,12 @@
     "cloud_cover": 0.00147,
     "datetime": "2025-08-28T14:47:51.025000Z",
     "item_id": "S2C_MSIL2A_20250828T144751_R139_T19LCC_20250828T193815",
+    "processing_baseline": "05.11"
+  },
+  "vanern_2025": {
+    "cloud_cover": 0.148998,
+    "datetime": "2025-08-16T10:30:41.025000Z",
+    "item_id": "S2C_MSIL2A_20250816T103041_R108_T33VVF_20250816T161514",
     "processing_baseline": "05.11"
   },
   "winam_gulf_2025": {

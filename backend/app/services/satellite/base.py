@@ -41,6 +41,10 @@ class BandStack:
     nir: np.ndarray
     swir: np.ndarray
     valid_mask: np.ndarray
+    aoi_pixels: int = 0
+    """Pixels inside the AOI polygon with data (before the cloud mask); 0 when unknown."""
+    cloud_pixels: int = 0
+    """Of those, pixels removed as SCL cloud, cloud shadow or thin cirrus."""
 
     def shape(self) -> tuple[int, int]:
         return self.green.shape  # type: ignore[return-value]

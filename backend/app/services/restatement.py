@@ -38,7 +38,7 @@ from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
 from app.science import version as science_version
 from app.science.scene import SceneCut
-from app.services import pipeline, watchlist
+from app.services import confidence, pipeline, watchlist
 from app.services.indices import compute_all
 from app.services.reasoning import deterministic_bundle
 from app.services.risk_model import RiskScore, score_risk
@@ -88,7 +88,9 @@ def restate_session(
         return Outcome(sid, sess.scene_id, "skipped", detail="water body missing")
 
     cut = load_cut(sess.scene_id, water_body.geometry)
-    bundle = compute_all(bandstack_from_cut(cut))
+    stack = bandstack_from_cut(cut)
+    bundle = compute_all(stack)
+    quality = confidence.assess(stack, bundle)
     evidence = pipeline._existing_evidence(db, sess)
     new = score_risk(bundle.aggregates, evidence)
     old_score, old_level, old_version = float(risk.score), risk.level.value, risk.science_version
@@ -106,7 +108,7 @@ def restate_session(
         return outcome
 
     rows = pipeline.store_indices(db, sess, bundle.aggregates)
-    pipeline._store_aoi_classification(db, sess, bundle.water_fraction)
+    pipeline._store_aoi_classification(db, sess, bundle.water_fraction, quality)
     narrative = deterministic_bundle(
         new, bundle.aggregates, aoi_type=pipeline._classify_aoi(bundle.water_fraction).value
     )

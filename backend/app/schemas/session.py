@@ -72,6 +72,8 @@ class SessionListItem(BaseModel):
     status: SessionStatus
     risk_level: str | None
     risk_score: float | None
+    confidence: str | None = None
+    """high | medium | low | insufficient (too little clear water to score); None before 2026-10."""
     scene_capture_date: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -106,6 +108,22 @@ class CitizenSummaryRead(BaseModel):
     activities: list[CitizenActivityRead] = Field(default_factory=list)
 
 
+class ConfidenceRead(BaseModel):
+    """How well the satellite saw the water (app.services.confidence); never part of the score."""
+
+    level: Literal["high", "medium", "low", "insufficient"]
+    reasons: list[str] = Field(default_factory=list)
+    water_pixels: int = 0
+    scored_pixels: int = 0
+    water_fraction: float = 0.0
+    cloud_fraction: float | None = None
+    swir_water_p50: float | None = None
+    hazard_ci: list[float] | None = None
+    """90 % interval of the satellite hazard (0-1), before field evidence."""
+    chla_ug_l: float | None = None
+    """Experimental chlorophyll-a estimate (Mishra & Mishra 2012), µg/L."""
+
+
 class SessionDetailRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -124,6 +142,7 @@ class SessionDetailRead(BaseModel):
     scene_metadata: dict[str, Any] | None
     water_fraction: float | None = None
     aoi_type: AOIType | None = None
+    quality: ConfidenceRead | None = None
     indices: list[SpectralIndexRead] = Field(default_factory=list)
     evidence: list[EvidenceRead] = Field(default_factory=list)
     risk: RiskAssessmentRead | None = None

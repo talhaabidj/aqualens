@@ -30,6 +30,7 @@ from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
 from app.schemas.session import (
     CitizenSummaryRead,
+    ConfidenceRead,
     SessionCreate,
     SessionDetailRead,
     SessionListItem,
@@ -143,6 +144,7 @@ def list_sessions(
     items: list[SessionListItem] = []
     for sess, wb, risk in rows:
         lat, lng = _centroid_lat_lng(wb.centroid)
+        risk = None if _unscored(sess) else risk
         items.append(
             SessionListItem(
                 id=sess.id,
@@ -155,6 +157,7 @@ def list_sessions(
                 status=sess.status,
                 risk_level=risk.level.value if risk else None,
                 risk_score=risk.score if risk else None,
+                confidence=(sess.quality or {}).get("level"),
                 scene_capture_date=sess.scene_capture_date,
                 created_at=sess.created_at,
                 updated_at=sess.updated_at,
@@ -263,6 +266,11 @@ def get_field_brief(session_id: UUID, db: Session = Depends(get_session)) -> Fie
         raise HTTPException(status_code=404, detail="No field brief for this session") from None
 
 
+def _unscored(sess: MonitoringSession) -> bool:
+    """True when the satellite saw too little clear water to score (confidence ``insufficient``)."""
+    return (sess.quality or {}).get("level") == "insufficient"
+
+
 def _build_detail(
     db: Session,
     sess: MonitoringSession,
@@ -272,13 +280,18 @@ def _build_detail(
     risk: RiskAssessment | None,
     report: Report | None,
 ) -> SessionDetailRead:
-    risk_read = RiskAssessmentRead.model_validate(risk) if risk else None
+    risk_full = RiskAssessmentRead.model_validate(risk) if risk else None
+    # A look with too little clear water has no score: the API never publishes a level for it. The
+    # citizen summary still gets the stored risk, because it returns the "not enough clear water"
+    # summary before it reads any risk value.
+    risk_read = None if _unscored(sess) else risk_full
     summary = build_citizen_summary(
-        risk=risk_read,
+        risk=risk_full,
         aoi_type=sess.aoi_type,
         water_fraction=sess.water_fraction,
         evidence_count=len(evidence),
         reporter_payload=risk.field_brief if risk else None,
+        quality=sess.quality,
     )
     return SessionDetailRead(
         id=sess.id,
@@ -296,6 +309,7 @@ def _build_detail(
         scene_metadata=sess.scene_metadata,
         water_fraction=sess.water_fraction,
         aoi_type=sess.aoi_type,
+        quality=ConfidenceRead.model_validate(sess.quality) if sess.quality else None,
         indices=[SpectralIndexRead.model_validate(idx) for idx in indices],
         evidence=[EvidenceRead.model_validate(ev) for ev in evidence],
         risk=risk_read,

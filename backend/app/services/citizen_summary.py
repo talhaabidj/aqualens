@@ -76,6 +76,7 @@ def build_citizen_summary(
     water_fraction: float | None,
     evidence_count: int,
     reporter_payload: dict[str, Any] | None = None,
+    quality: dict[str, Any] | None = None,
 ) -> CitizenSummary | None:
     """Build a citizen summary for one session, or ``None`` if there's
     nothing meaningful to say yet (session still processing, no risk
@@ -91,6 +92,12 @@ def build_citizen_summary(
 
     if risk is None:
         return None
+
+    # Too little clear water to score (app.services.confidence): say so, never a verdict.
+    if quality and quality.get("level") == "insufficient":
+        summary = _insufficient_summary(quality)
+        summary.activities = activities_for(summary.tone)
+        return summary
 
     summary = _reporter_summary_or_none(reporter_payload=reporter_payload, risk=risk)
     if summary is None:
@@ -147,6 +154,28 @@ def _not_water_summary(
             f"{pct} We skipped the full multi-agent analysis to save compute, "
             "since running it over land wouldn't produce a meaningful reading."
         ),
+    )
+
+
+def _insufficient_summary(quality: dict[str, Any]) -> CitizenSummary:
+    reasons = "; ".join(quality.get("reasons") or []) or "too few clear water pixels"
+    cloud = quality.get("cloud_fraction")
+    cloud_note = (
+        f" About {cloud * 100:.0f}% of the area was under cloud."
+        if isinstance(cloud, int | float) and cloud > 0.05
+        else ""
+    )
+    return CitizenSummary(
+        tone="unknown",
+        headline="Not enough clear water to score",
+        bottom_line=(
+            "The satellite saw too little clear water here to judge its quality, so this "
+            "assessment gives no risk level. Try again after the next clear overpass, or "
+            "check locally."
+        ),
+        safety_for_humans="Unknown from space for this look; follow any local advisories.",
+        safety_for_pets_and_kids="Unknown from space for this look; keep the usual caution.",
+        what_we_could_not_check=f"Why: {reasons}.{cloud_note}",
     )
 
 

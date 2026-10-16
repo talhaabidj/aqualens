@@ -6,36 +6,57 @@ inputs but can never override the numeric output.
 
 ## Numeric scoring
 
-Implementation: [`backend/app/services/risk_model.py`](../backend/app/services/risk_model.py).
+Implementation: [`hazard.py`](../backend/app/services/hazard.py) (the satellite hazard),
+[`risk_model.py`](../backend/app/services/risk_model.py) (evidence, level, urgency) and
+[`confidence.py`](../backend/app/services/confidence.py) (how well the water was seen). Science
+version 1.1.0.
 
-### Step 1 — Normalise each contributing factor
+The score measures **water quality only**. How well the satellite saw the water is reported next
+to it as *confidence* and never moves it. (Until October 2026 two "weak water signal" penalties,
+25 % of the weight, were added to the score, so an uncertain view of clean water read as risk.)
 
-Each factor is mapped from its physical range into `[0, 1]` using
-`normalize(value, low, high)`:
+### Step 0 — Which pixels are scored
 
-| Factor | Source | Range mapped to `[0, 1]` |
-| --- | --- | --- |
-| NDCI (chlorophyll proxy) | masked-mean NDCI | `[-0.1, 0.5]` |
-| NDTI (turbidity) | masked-mean NDTI | `[-0.2, 0.6]` |
-| NDVI shoreline stress | masked-mean NDVI | `[0.0, 0.6]` |
-| MNDWI water-signal floor | `1 − normalize(MNDWI)` | `[0, 0.5]` |
-| NDWI water-signal floor | `1 − normalize(NDWI)` | `[0, 0.5]` |
+- **Water test:** NDWI > 0 and MNDWI > 0 ([spectral indices](spectral_indices.md)).
+- **Clear only:** SCL cloud, cloud shadow and thin cirrus are removed from every band.
+- **Away from the shore:** water pixels that touch a valid land pixel are dropped (the adjacency
+  effect mixes land into them). A narrow river or pond where every pixel touches land keeps all its
+  water pixels and lowers confidence.
+- **Enough of it:** fewer than 50 scored water pixels (0.5 ha) is *insufficient*: no level is
+  shown, no alert is sent, and the sampling planner ranks the water body first.
+- Each index is the **median** over the scored pixels, so a few glinting or mixed pixels cannot
+  move it.
 
-The “water-signal floor” terms reward a strong water mask; weak water
-signals penalise confidence in the other indices.
+### Step 1 — WHO chlorophyll
 
-### Step 2 — Weighted sum
+Chlorophyll-a is estimated from the median NDCI with Mishra & Mishra (2012):
+`Chl-a = 14.039 + 86.115·NDCI + 194.325·NDCI²` µg/L (NDCI held at the curve's minimum, about
+4.5 µg/L, below it). It is placed on the WHO (2021) recreational alert levels, linear between:
+
+| Chl-a (µg/L) | 4.5 (no signal) | 12 (alert level 1) | 24 (alert level 2) | 48 |
+| --- | --- | --- | --- | --- |
+| hazard | 0 | 0.33 (medium starts) | 0.66 (high starts) | 1.0 |
+
+### Step 2 — Weighted indices
 
 ```
-base_score =
-    0.40 * normalise(NDCI)
-  + 0.25 * normalise(NDTI)
-  + 0.10 * normalise(shore_NDVI)
-  + 0.10 * mndwi_floor_penalty
-  + 0.15 * ndwi_floor_penalty
+weighted =
+    8/15 * ramp(NDCI, -0.1, 0.5)      # chlorophyll
+  + 5/15 * ramp(NDTI, -0.2, 0.6)      # turbidity
+  + 2/15 * ramp(NDVI,  0.0, 0.6)      # floating biomass over the water
 ```
 
-The weights are module constants and sum to 1.0.
+The weights keep the original 40 : 25 : 10 proportions, rescaled to sum to 1.
+
+**Hazard = max(WHO chlorophyll, weighted).** Turbidity and biomass can raise the hazard; they
+never lower the chlorophyll view.
+
+**Why WHO-anchored:** it is the only part of the score a laboratory can check. On 213 NOAA GLERL /
+CIGLR western Lake Erie lab samples matched to clear overpasses, the level matches the lab's own
+WHO band 58 % of the time (33 % for the weighted indices alone), 122 of 143 samples at alert level 1
+or above are flagged (1 of 143 before), and all 3 samples above the EPA microcystin limit are
+flagged (1 of 3 before). The estimate reads low (median bias −5.7 µg/L), so these numbers are
+conservative.
 
 ### Step 3 — Evidence bonus
 
@@ -54,7 +75,7 @@ folded in as a bounded bonus (`max 0.5`):
 ### Step 4 — Clamp and bucket
 
 ```
-final = clamp(base_score + evidence_bonus, 0, 1)
+final = clamp(hazard + evidence_bonus, 0, 1)
 level = bucket(final, { <0.33 → low, <0.66 → medium, else → high })
 ```
 
@@ -68,6 +89,22 @@ level = bucket(final, { <0.33 → low, <0.66 → medium, else → high })
 | MEDIUM | `routine` |
 | LOW + severe field signal | `elevated` |
 | LOW | `routine` |
+
+## Confidence (never part of the score)
+
+| Problem | Lowers confidence when |
+| --- | --- |
+| Cloud | more than 30 % of the area was under SCL cloud, shadow or cirrus |
+| Glint or haze | median SWIR (B11) over the scored water above 0.03 |
+| Shoreline only | every water pixel touches land |
+| Patchy water | the score's 90 % bootstrap range is wider than 10 points |
+
+None is *high*, one *medium*, two or more *low*; too little clear water is *insufficient*. The
+90 % range comes from 200 bootstrap resamples of the scored pixels (fixed seed, deterministic).
+Neighbouring pixels are correlated, so it understates the truth, and the sampling planner never
+uses it to narrow its spread: σ comes from the water body's recent scored looks (the NOAA-measured
+24.2 points when there are fewer than three), plus 0.99 points per day since the look, and the
+bootstrap range can only widen it.
 
 ## LLM narrative
 

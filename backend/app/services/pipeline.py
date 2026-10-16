@@ -25,7 +25,7 @@ from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
-from app.services import explanation_cache, reasoning, watchlist
+from app.services import confidence, explanation_cache, reasoning, watchlist
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -96,10 +96,15 @@ def _classify_aoi(water_fraction: float) -> AOIType:
 
 
 def _store_aoi_classification(
-    db: DBSession, sess: MonitoringSession, water_fraction: float
+    db: DBSession,
+    sess: MonitoringSession,
+    water_fraction: float,
+    quality: confidence.Confidence | None = None,
 ) -> None:
     sess.water_fraction = float(water_fraction)
     sess.aoi_type = _classify_aoi(water_fraction)
+    if quality is not None:
+        sess.quality = quality.as_dict()
     db.add(sess)
     db.commit()
 
@@ -315,7 +320,9 @@ def score_and_explain(
     # Analyst would only end up saying "this isn't water" which is
     # information the deterministic citizen summary already conveys.
     # Burning Gemini tokens on it would be wasted.
-    aoi_is_water = sess.aoi_type is None or sess.aoi_type.value == "water"
+    # Too little clear water to score: nothing for the agents to explain either.
+    insufficient = (sess.quality or {}).get("level") == "insufficient"
+    aoi_is_water = (sess.aoi_type is None or sess.aoi_type.value == "water") and not insufficient
     use_agentic = (
         settings.aqualens_agentic_mode
         and not settings.aqualens_fake_gemini
@@ -604,7 +611,8 @@ def run_full(session_id: UUID) -> None:
             _set_status(db, sess, SessionStatus.PROCESSING, "Computing indices")
             index_bundle = compute_all(bundle.bands)
             indices = store_indices(db, sess, index_bundle.aggregates)
-            _store_aoi_classification(db, sess, index_bundle.water_fraction)
+            quality = confidence.assess(bundle.bands, index_bundle)
+            _store_aoi_classification(db, sess, index_bundle.water_fraction, quality)
             LOGGER.info(
                 "Indices computed for session %s · water_fraction=%.2f aoi=%s",
                 sess.id,

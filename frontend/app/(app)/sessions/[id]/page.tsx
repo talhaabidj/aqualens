@@ -13,6 +13,7 @@ import { DownloadReportButton } from "@/components/report/download-button";
 import { AOIBanner, AOITypeBadge } from "@/components/session/aoi-banner";
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
+import { ConfidenceCard } from "@/components/session/confidence-card";
 import { DriversCard } from "@/components/session/drivers-card";
 import { FootprintCard } from "@/components/session/footprint-card";
 import { IndexGrid } from "@/components/session/index-grid";
@@ -151,9 +152,14 @@ export default function SessionDetailPage() {
                   />
                 </FadeIn>
               ) : null}
-              {data.risk ? (
+              {data.risk && data.quality?.level !== "insufficient" ? (
                 <FadeIn>
                   <RiskCard risk={data.risk} />
+                </FadeIn>
+              ) : null}
+              {data.quality ? (
+                <FadeIn>
+                  <ConfidenceCard quality={data.quality} risk={data.risk} />
                 </FadeIn>
               ) : null}
               {aoiIsWater && data.scene_id ? (
@@ -213,7 +219,7 @@ export default function SessionDetailPage() {
               </CardContent>
             </Card>
           </FadeIn>
-          {!stillRunning && data.risk ? (
+          {!stillRunning && data.risk && data.quality?.level !== "insufficient" ? (
             <FadeIn>
               <Card>
                 <CardContent className="space-y-3 p-5">
@@ -246,7 +252,7 @@ export default function SessionDetailPage() {
               />
             </FadeIn>
           ) : null}
-          {data.status === "complete" && data.risk ? (
+          {data.status === "complete" ? (
             <FadeIn>
               <OpenDataCard sessionId={data.id} waterBodyId={data.water_body.id} />
             </FadeIn>
@@ -280,8 +286,8 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
           <AlertTriangle className="size-3.5" /> Pipeline failed
         </p>
         <p className="text-sm text-foreground/90">
-          This run stopped before it produced a score. The most common cause is no clear
-          Sentinel-2 scene in the date window: try a longer window or a higher cloud limit.
+          This run stopped before it produced a score. The most common cause is no clear Sentinel-2
+          scene in the date window: try a longer window or a higher cloud limit.
         </p>
         <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-foreground">
           {detail}

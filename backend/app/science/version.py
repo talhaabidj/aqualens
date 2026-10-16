@@ -9,16 +9,27 @@ changes). Past assessments made with an older version are restated by
 
 History:
     1.0.0  May 2026 release (lablab TechEx). Reflectance = DN / 10000.
-    1.1.0  Oct 2026: subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, !42).
-    1.2.0  Oct 2026: never score SCL cloud, cloud shadow or thin cirrus; refuse a scene with no
-           clear pixel over the AOI (issue #3, !53).
-    1.3.0  Oct 2026: align the 20 m bands (B05, B11, SCL) to the 10 m grid by the affine transforms,
-           not by array position (issue #5, !58).
+    1.1.0  Oct 2026 (ships with release v1.1.0), three governed fixes:
+           - subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, !42, !46);
+           - never score SCL cloud, cloud shadow or thin cirrus; refuse a scene with no clear
+             pixel over the AOI (issue #3, !53, !54);
+           - align the 20 m bands (B05, B11, SCL) to the 10 m grid by the affine transforms, not
+             by array position (issue #5, !58, !59).
+           - the hazard measures water quality only: chlorophyll on the WHO (2021) alert levels
+             (12 and 24 µg/L, Mishra & Mishra 2012), raised by turbidity and floating biomass;
+             the old "weak water signal" penalties are gone (confidence, not hazard);
+           - NDWI is McFeeters' green/NIR open-water index (issue #4); indices are medians over
+             water pixels that do not touch land; fewer than 50 clear water pixels is
+             "insufficient" rather than a score;
+           - confidence (cloud, glint, shoreline, a 90 % bootstrap interval) and an
+             experimental chlorophyll-a estimate are reported with every assessment.
+           During development the second and third fixes were numbered 1.2.0 and 1.3.0; they
+           were folded into 1.1.0 before release, and no 1.2.0 or 1.3.0 was ever published.
 """
 
 from __future__ import annotations
 
-SCIENCE_VERSION = "1.3.0"
+SCIENCE_VERSION = "1.1.0"
 
 
 def parse(version: str) -> tuple[int, int, int]:
