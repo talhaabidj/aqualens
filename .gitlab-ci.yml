@@ -280,7 +280,7 @@ earth-truth:
   extends: [.eco_ci, .py_job]
   stage: verify
   variables:
-    ECO_CI_LABEL: "earth-truth (14 reference scenes, physics invariants)"
+    ECO_CI_LABEL: "earth-truth (20 reference scenes, physics invariants, benchmark)"
     DATABASE_URL: sqlite:///./earth-truth.db
     GOOGLE_API_KEY: test-key
   rules:
@@ -296,6 +296,9 @@ earth-truth:
     # NOAA lab truth (report, not a gate): runs first because Earth Truth may exit 3 (known issues).
     - python -m app.science.noaa check --report-dir ../reports/noaa
     - python -m app.science.planner_calibration --report-dir ../reports/noaa
+    # Science benchmark (report, not a gate): ms per stage on the same frozen scenes, offline; the
+    # merge request widget shows the change against the target branch.
+    - python -m app.science.benchmark --report-dir ../reports/benchmark
     # Exit 3 = only the known, tracked violations in truth/known_violations.json remain. Exit 4 =
     # physics holds but approved values moved: expected on a science merge request until its
     # governed re-baseline lands (the science gate refuses to pass before then), a failure anywhere
@@ -314,10 +317,11 @@ earth-truth:
     when: always
     reports:
       junit: reports/earth-truth/junit.xml
-      metrics: [metrics.txt, reports/noaa/metrics.txt]
+      metrics: [metrics.txt, reports/noaa/metrics.txt, reports/benchmark/metrics.txt]
     paths:
       - reports/earth-truth/
       - reports/noaa/
+      - reports/benchmark/
       - eco/
 
 e2e:

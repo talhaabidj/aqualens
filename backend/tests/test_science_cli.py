@@ -122,3 +122,15 @@ def test_fetch_cut_reads_every_band_concurrently_into_a_scene_cut():
         f"https://cog/{b}.tif" for b in ALL_BANDS
     )
     assert cut.properties["datetime"].startswith("2025-08-01")
+
+
+def test_benchmark_times_every_stage_on_the_reference_scenes(tmp_path):
+    from app.science import benchmark
+
+    assert benchmark.main(["--repeats", "1", "--report-dir", str(tmp_path)]) == 0
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert report["scenes"] == len(load_sites()) and report["passes"] == report["scenes"]
+    assert set(report["stages"]) == {*benchmark.STAGES, "total"}
+    assert all(0 < s["p50_ms"] <= s["p95_ms"] <= s["max_ms"] for s in report["stages"].values())
+    metrics = (tmp_path / "metrics.txt").read_text()
+    assert "science_total_p50_ms " in metrics and "science_confidence_p95_ms " in metrics
