@@ -10,3 +10,6 @@ reason = "No licence field in package.json; a fork of jsonlint, which is MIT-lic
 
 [exception."npm:caniuse-lite"]
 reason = "Browser-support data (not code) under CC-BY-4.0, which is not an OSI licence. Transitive build-time dependency of Next.js via browserslist; attribution is given in NOTICE.md."
+
+[exception."python:numpy"]
+reason = "numpy is BSD-3-Clause. Since 2.5 its licence expression also lists CC0-1.0 (a public-domain dedication, not an OSI licence, and with no conditions) for two bundled files: the splitmix64 generator (numpy/random/src/splitmix64, dedicated to the public domain by Sebastiano Vigna) and hwy/contrib/random/random-inl.h in Google Highway. The other licences listed (0BSD, MIT, Zlib) are OSI-approved."
