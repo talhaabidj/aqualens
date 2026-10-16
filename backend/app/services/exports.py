@@ -182,34 +182,55 @@ CSV_FIELDS = [
 ]  # fmt: skip
 
 
+def flat_row(item: dict[str, Any]) -> dict[str, Any]:
+    """One assessment as flat fields (the CSV columns), from its STAC item."""
+    p, (w, s, e, n) = item["properties"], item["bbox"]
+    return {
+        "assessment_id": item["id"],
+        "water_body": p["aqualens:water_body"],
+        "longitude": round((w + e) / 2, 6),
+        "latitude": round((s + n) / 2, 6),
+        "scene_id": p["aqualens:scene_id"],
+        "scene_date": (p["datetime"] or "")[:10],
+        "cloud_cover": p["eo:cloud_cover"],
+        "score": p["aqualens:score"],
+        "level": p["aqualens:level"],
+        "urgency": p["aqualens:urgency"],
+        "confidence": p["aqualens:confidence"],
+        "chla_estimate_ug_l": p["aqualens:chla_estimate_ug_l"],
+        "science_version": p["aqualens:science_version"],
+        "water_fraction": p["aqualens:water_fraction"],
+        **{k: p["aqualens:indices"].get(k) for k in INDEX_ORDER},
+        "co2e_g": (p.get("aqualens:footprint") or {}).get("co2e_g"),
+    }
+
+
 def csv_text(items: list[dict[str, Any]]) -> str:
     """Flat CSV of STAC items (one row per assessment), for spreadsheets and SDG reporting."""
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=CSV_FIELDS)
     writer.writeheader()
     for item in items:
-        p, (w, s, e, n) = item["properties"], item["bbox"]
-        writer.writerow(
-            {
-                "assessment_id": item["id"],
-                "water_body": p["aqualens:water_body"],
-                "longitude": round((w + e) / 2, 6),
-                "latitude": round((s + n) / 2, 6),
-                "scene_id": p["aqualens:scene_id"],
-                "scene_date": (p["datetime"] or "")[:10],
-                "cloud_cover": p["eo:cloud_cover"],
-                "score": p["aqualens:score"],
-                "level": p["aqualens:level"],
-                "urgency": p["aqualens:urgency"],
-                "confidence": p["aqualens:confidence"],
-                "chla_estimate_ug_l": p["aqualens:chla_estimate_ug_l"],
-                "science_version": p["aqualens:science_version"],
-                "water_fraction": p["aqualens:water_fraction"],
-                **{k: p["aqualens:indices"].get(k) for k in INDEX_ORDER},
-                "co2e_g": (p.get("aqualens:footprint") or {}).get("co2e_g"),
-            }
-        )
+        writer.writerow(flat_row(item))
     return out.getvalue()
+
+
+def geojson(items: list[dict[str, Any]], *, latest: bool = False) -> dict[str, Any]:
+    """A GeoJSON FeatureCollection for GIS tools (QGIS, ArcGIS, geopandas): each water body's
+    outline with the CSV columns as flat properties. ``latest`` keeps the newest assessment of
+    each water body (items arrive newest first), which is a ready-made map layer."""
+    seen: set[str] = set()
+    features = []
+    for item in items:
+        water_body_id = item["properties"]["aqualens:water_body_id"]
+        if latest:
+            if water_body_id in seen:
+                continue
+            seen.add(water_body_id)
+        properties = {"water_body_id": water_body_id, **flat_row(item)}
+        features.append({"type": "Feature", "id": item["id"], "geometry": item["geometry"],
+                         "properties": properties})  # fmt: skip
+    return {"type": "FeatureCollection", "features": features}
 
 
 # GEMS/Water-style long format: one row per station, date and parameter.

@@ -161,6 +161,8 @@ export const api = {
   stacCatalogUrl: () => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac`,
   assessmentsCsvUrl: (waterBodyId: UUID) =>
     `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/assessments.csv?water_body_id=${waterBodyId}`,
+  assessmentsGeojsonUrl: (waterBodyId: UUID) =>
+    `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/assessments.geojson?water_body_id=${waterBodyId}`,
   gemsCsvUrl: (waterBodyId: UUID) =>
     `${env.NEXT_PUBLIC_API_URL}/api/v1/exports/gems.csv?water_body_id=${waterBodyId}`,
 };

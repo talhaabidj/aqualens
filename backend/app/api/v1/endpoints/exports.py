@@ -145,6 +145,25 @@ def assessments_csv(
     )
 
 
+@router.get("/exports/assessments.geojson")
+def assessments_geojson(
+    request: Request,
+    db: Session = Depends(get_session),
+    water_body_id: UUID | None = None,
+    latest: bool = False,
+) -> Response:
+    """Completed assessments as a GeoJSON FeatureCollection for GIS tools: water-body outlines
+    with flat properties. ``latest=true`` keeps the newest assessment of each water body."""
+    rows = db.exec(
+        _completed(db, water_body_id).order_by(MonitoringSession.created_at.desc())
+    ).all()
+    return Response(
+        content=_json(exports.geojson(_items(db, rows, request), latest=latest)),
+        media_type="application/geo+json",
+        headers={"Content-Disposition": 'attachment; filename="aqualens-assessments.geojson"'},
+    )
+
+
 @router.get("/exports/gems.csv")
 def gems_csv(
     request: Request, db: Session = Depends(get_session), water_body_id: UUID | None = None
