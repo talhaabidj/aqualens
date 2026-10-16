@@ -25,7 +25,8 @@ export function MapSearch({
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(0);
+  // The highlighted row belongs to one result list; a new list starts at the top.
+  const [active, setActive] = useState<{ list: unknown; idx: number }>({ list: null, idx: 0 });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const reduce = useReducedMotion();
@@ -33,10 +34,13 @@ export function MapSearch({
 
   const { results, coords, loading, error } = useGeocodeSearch(open ? query : "");
 
-  // Reset highlight whenever the result set changes.
-  useEffect(() => {
-    setActiveIdx(0);
-  }, [results, coords]);
+  const resultList = coords ? `${coords.lat},${coords.lng}` : results;
+  const activeIdx = active.list === resultList ? active.idx : 0;
+  const setActiveIdx = (next: number | ((current: number) => number)) =>
+    setActive({
+      list: resultList,
+      idx: typeof next === "function" ? next(activeIdx) : next,
+    });
 
   // Close the dropdown when clicking outside or pressing Escape.
   useEffect(() => {
@@ -182,11 +186,11 @@ export function MapSearch({
               results.map((result, idx) => {
                 const active = idx === activeIdx;
                 return (
-                    <button
-                      key={result.id}
-                      id={`${listboxId}-opt-${result.id}`}
-                      type="button"
-                      role="option"
+                  <button
+                    key={result.id}
+                    id={`${listboxId}-opt-${result.id}`}
+                    type="button"
+                    role="option"
                     aria-selected={active}
                     onMouseEnter={() => setActiveIdx(idx)}
                     onClick={() => pickResult(result)}
@@ -195,10 +199,7 @@ export function MapSearch({
                       active ? "bg-secondary" : "hover:bg-secondary/60",
                     )}
                   >
-                    <MapPin
-                      className="mt-0.5 size-4 shrink-0 text-aqua-500"
-                      aria-hidden
-                    />
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-aqua-500" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-foreground">
                         {result.shortName}

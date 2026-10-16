@@ -1,19 +1,11 @@
 /** @type {import("stylelint").Config} */
-export default {
+const config = {
   extends: ["stylelint-config-standard"],
   rules: {
     "at-rule-no-unknown": [
       true,
       {
-        ignoreAtRules: [
-          "tailwind",
-          "apply",
-          "layer",
-          "variants",
-          "responsive",
-          "screen",
-          "config",
-        ],
+        ignoreAtRules: ["tailwind", "apply", "layer", "variants", "responsive", "screen", "config"],
       },
     ],
     "no-descending-specificity": null,
@@ -40,3 +32,5 @@ export default {
     "test-results/**/*",
   ],
 };
+
+export default config;

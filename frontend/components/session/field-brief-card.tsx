@@ -139,12 +139,13 @@ function TaskCard({ task, index }: { task: FieldTask; index: number }) {
           </span>
         </div>
         <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
-          <Clock className="size-3" aria-hidden />
-          ~{task.estimated_minutes} min
+          <Clock className="size-3" aria-hidden />~{task.estimated_minutes} min
         </span>
       </div>
 
-      <p className="mt-2 text-sm font-medium text-foreground">{prettySampleType(task.sample_type)}</p>
+      <p className="mt-2 text-sm font-medium text-foreground">
+        {prettySampleType(task.sample_type)}
+      </p>
 
       <p className="mt-1.5 flex items-start gap-1.5 text-xs text-muted-foreground">
         <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden />

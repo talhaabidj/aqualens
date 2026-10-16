@@ -24,8 +24,8 @@ export function CTA() {
                 Point AquaLens at your reservoir and see what the satellite sees.
               </h2>
               <p className="mt-3 max-w-xl text-balance text-muted-foreground">
-                Tap a lake or reservoir on the map. The scene, risk score and a plain-language
-                brief usually arrive within a couple of minutes, with no account required.
+                Tap a lake or reservoir on the map. The scene, risk score and a plain-language brief
+                usually arrive within a couple of minutes, with no account required.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:justify-end">

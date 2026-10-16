@@ -83,8 +83,8 @@ export function IndicesShowcase() {
             Six band-math views of the same scene.
           </h2>
           <p className="mt-4 text-balance text-muted-foreground">
-            Each index isolates a different water-quality signal. AquaLens computes them
-            on the same Sentinel-2 acquisition and aggregates over the water mask.
+            Each index isolates a different water-quality signal. AquaLens computes them on the same
+            Sentinel-2 acquisition and aggregates over the water mask.
           </p>
         </header>
       </FadeIn>
@@ -167,7 +167,7 @@ function Heatmap({ drive, indexKey }: { drive: number; indexKey: string }) {
         const dx = (col - 5.5) / 6;
         const dy = (row - 3.5) / 4;
         const r = Math.sqrt(dx * dx + dy * dy);
-        const noise = ((Math.sin(i * 1.3) + Math.cos(i * 0.7)) + 2) / 4;
+        const noise = (Math.sin(i * 1.3) + Math.cos(i * 0.7) + 2) / 4;
         const t = Math.max(0, Math.min(1, drive * (1 - r) + 0.3 * noise));
         const hue = indexKey === "NDCI" ? 145 : indexKey === "NDTI" ? 40 : 200;
         return (

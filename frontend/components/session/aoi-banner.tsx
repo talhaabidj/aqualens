@@ -43,26 +43,21 @@ export function AOIBanner({
         <p className="text-foreground/85">
           {isLand ? (
             <>
-              Less than 20% of the polygon passes the open-water test
-              (NDWI &gt; 0 <em>and</em> MNDWI &gt; 0). Spectral water-quality
-              indices like NDCI and NDTI are <em>not</em> measuring water here —
-              they reflect vegetation, soil, or built-up surfaces. Move the AOI
-              over an actual water body and re-run before relying on the risk
-              score.
+              Less than 20% of the polygon passes the open-water test (NDWI &gt; 0 <em>and</em>{" "}
+              MNDWI &gt; 0). Spectral water-quality indices like NDCI and NDTI are <em>not</em>{" "}
+              measuring water here — they reflect vegetation, soil, or built-up surfaces. Move the
+              AOI over an actual water body and re-run before relying on the risk score.
             </>
           ) : (
             <>
-              Only part of the polygon passes the open-water test
-              (NDWI &gt; 0 <em>and</em> MNDWI &gt; 0). Water-quality indices over
-              the water portion still apply, but land pixels dilute the signal —
-              treat the score as approximate.
+              Only part of the polygon passes the open-water test (NDWI &gt; 0 <em>and</em> MNDWI
+              &gt; 0). Water-quality indices over the water portion still apply, but land pixels
+              dilute the signal — treat the score as approximate.
             </>
           )}
         </p>
         {fractionLabel ? (
-          <p className="font-mono text-2xs uppercase tracking-wider opacity-80">
-            {fractionLabel}
-          </p>
+          <p className="font-mono text-2xs uppercase tracking-wider opacity-80">{fractionLabel}</p>
         ) : null}
       </div>
     </div>

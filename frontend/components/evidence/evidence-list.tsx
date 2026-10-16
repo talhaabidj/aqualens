@@ -12,8 +12,7 @@ export function EvidenceList({ items }: { items: FieldEvidence[] }) {
       <CardContent>
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No field evidence yet. The mobile companion lets the team add observations on
-            the spot.
+            No field evidence yet. The mobile companion lets the team add observations on the spot.
           </p>
         ) : (
           <ol className="relative space-y-5 border-l border-border pl-6">

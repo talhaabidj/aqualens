@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Logo } from "@/components/chrome/logo";
@@ -66,13 +66,22 @@ export function NewSessionWizard({
   const [drinkingWater, setDrinkingWater] = useState(false);
   const createSession = useCreateSession();
 
-  // Mirror the polygon centroid into the coordinate field (unless the
-  // user has typed something we haven't applied yet).
-  useEffect(() => {
-    if (!polygon) return;
-    const [lng, lat] = polygonCentroid(polygon);
-    setCoordsInput(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-  }, [polygon]);
+  // When the polygon or the suggested place name changes: mirror the centroid into the
+  // coordinate field and pre-fill the AOI name with a stable location label (`Place name
+  // (lat · lng)`, or `lat · lng` without a name), unless the user has edited the name.
+  // Adjusted during render, not in an effect, so the form never shows a stale value.
+  const [seen, setSeen] = useState<{
+    polygon: typeof polygon;
+    suggestedName: typeof suggestedName;
+  } | null>(null); // null: nothing applied yet, so the first render fills the fields too
+  if (seen === null || seen.polygon !== polygon || seen.suggestedName !== suggestedName) {
+    setSeen({ polygon, suggestedName });
+    if (polygon) {
+      const [lng, lat] = polygonCentroid(polygon);
+      if (seen?.polygon !== polygon) setCoordsInput(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+      if (!nameEdited) setName(formatLocationLabel({ name: suggestedName, lng, lat, digits: 3 }));
+    }
+  }
 
   const applyCoords = () => {
     const parsed = parseCoords(coordsInput);
@@ -90,16 +99,6 @@ export function NewSessionWizard({
   };
 
   const area = useMemo(() => (polygon ? polygonAreaKm2(polygon) : 0), [polygon]);
-
-  // Pre-fill the AOI name with a stable location label:
-  // `Place name (lat · lng)` or `lat · lng` when no name is available.
-  // Stop auto-filling once the user edits manually.
-  useEffect(() => {
-    if (nameEdited) return;
-    if (!polygon) return;
-    const [lng, lat] = polygonCentroid(polygon);
-    setName(formatLocationLabel({ name: suggestedName, lng, lat, digits: 3 }));
-  }, [polygon, suggestedName, nameEdited]);
 
   const canAdvance =
     step === 1
@@ -230,8 +229,8 @@ export function NewSessionWizard({
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed border-border bg-surface-1 p-3 text-sm text-muted-foreground">
-                  Pick a target above. Tap a lake to use its outline, or anywhere else for a
-                  square around the pin.
+                  Pick a target above. Tap a lake to use its outline, or anywhere else for a square
+                  around the pin.
                 </p>
               )}
             </div>

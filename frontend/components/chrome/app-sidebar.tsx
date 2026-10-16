@@ -51,7 +51,8 @@ export function AppSidebar() {
       </nav>
       <div className="border-t border-border p-3 text-2xs uppercase tracking-wider text-muted-foreground">
         <p>
-          Press <kbd className="rounded border border-border px-1 py-0.5 font-mono">Ctrl K</kbd> to search
+          Press <kbd className="rounded border border-border px-1 py-0.5 font-mono">Ctrl K</kbd> to
+          search
         </p>
       </div>
     </aside>

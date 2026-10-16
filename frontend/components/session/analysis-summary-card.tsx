@@ -133,7 +133,10 @@ export function AnalysisSummaryCard({
       ) : null}
 
       {summary.activities && summary.activities.length > 0 ? (
-        <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="What it means for each activity">
+        <ul
+          className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2"
+          aria-label="What it means for each activity"
+        >
           {summary.activities.map((activity) => (
             <ActivityRow key={activity.key} activity={activity} />
           ))}

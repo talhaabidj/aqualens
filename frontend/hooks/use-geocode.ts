@@ -1,12 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import {
-  geocode,
-  parseCoords,
-  type GeocodeResult,
-} from "@/lib/geocode";
+import { geocode, parseCoords, type GeocodeResult } from "@/lib/geocode";
 
 type State = {
   results: GeocodeResult[];
@@ -25,35 +21,25 @@ const EMPTY: State = { results: [], coords: null, loading: false, error: null };
  * Nominatim. Aborts in-flight requests when the query changes.
  */
 export function useGeocodeSearch(query: string): State {
-  const [state, setState] = useState<State>(EMPTY);
+  const trimmed = query.trim();
+  const coords = useMemo(() => (trimmed ? parseCoords(trimmed) : null), [trimmed]);
+  // The last network answer, with the query it answers: anything else is derived below.
+  const [remote, setRemote] = useState<{
+    query: string;
+    results: GeocodeResult[];
+    error: string | null;
+  }>({ query: "", results: [], error: null });
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      setState(EMPTY);
-      return;
-    }
-
-    const coords = parseCoords(trimmed);
-    if (coords) {
-      setState({ results: [], coords, loading: false, error: null });
-      return;
-    }
-
+    if (!trimmed || coords) return;
     const controller = new AbortController();
-    setState((prev) => ({ ...prev, loading: true, error: null }));
     const timeout = setTimeout(async () => {
       try {
         const results = await geocode(trimmed, controller.signal);
-        setState({ results, coords: null, loading: false, error: null });
+        setRemote({ query: trimmed, results, error: null });
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
-        setState({
-          results: [],
-          coords: null,
-          loading: false,
-          error: (err as Error).message,
-        });
+        setRemote({ query: trimmed, results: [], error: (err as Error).message });
       }
     }, 350);
 
@@ -61,7 +47,16 @@ export function useGeocodeSearch(query: string): State {
       controller.abort();
       clearTimeout(timeout);
     };
-  }, [query]);
+  }, [trimmed, coords]);
 
-  return state;
+  if (!trimmed) return EMPTY;
+  if (coords) return { results: [], coords, loading: false, error: null };
+  const answered = remote.query === trimmed;
+  return {
+    // While a new query is on its way, keep showing the previous results (as before).
+    results: remote.results,
+    coords: null,
+    loading: !answered,
+    error: answered ? remote.error : null,
+  };
 }

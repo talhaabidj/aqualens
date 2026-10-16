@@ -16,7 +16,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-sm border border-input bg-card px-3 py-2 text-sm shadow-elev-1 ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-4 focus:ring-ring focus:border-aqua-500 disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between rounded-sm border border-input bg-card px-3 py-2 text-sm shadow-elev-1 ring-offset-background placeholder:text-muted-foreground focus:border-aqua-500 focus:outline-none focus:ring-4 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1",
       className,
     )}
     {...props}
@@ -95,7 +95,10 @@ const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={cn("px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground", className)}
+    className={cn(
+      "px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground",
+      className,
+    )}
     {...props}
   />
 ));

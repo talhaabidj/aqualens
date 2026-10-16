@@ -42,7 +42,7 @@ export function RiskCard({ risk }: { risk: RiskAssessment }) {
               </span>
             </div>
             <p className="text-sm font-medium leading-relaxed">{risk.recommendation}</p>
-            <p className="flex items-start gap-1.5 text-sm text-muted-foreground leading-relaxed">
+            <p className="flex items-start gap-1.5 text-sm leading-relaxed text-muted-foreground">
               <span className="flex-1">{risk.reasoning}</span>
               <TermInfo termKey="reasoning" />
             </p>

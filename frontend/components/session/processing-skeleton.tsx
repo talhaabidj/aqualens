@@ -124,9 +124,24 @@ type AgentWarmupRow = {
 const AGENT_WARMUP_ROWS: AgentWarmupRow[] = [
   { name: "Coordinator", action: "plans the workflow", icon: Network, tint: "text-aqua-300" },
   { name: "Scout", action: "picks the satellite scene", icon: Satellite, tint: "text-sky-300" },
-  { name: "Historian", action: "pulls trends and grounded context", icon: BookOpenText, tint: "text-amber-300" },
-  { name: "Analyst", action: "writes and self-critiques the brief", icon: Microscope, tint: "text-violet-300" },
-  { name: "Reporter", action: "writes the citizen summary", icon: Newspaper, tint: "text-emerald-300" },
+  {
+    name: "Historian",
+    action: "pulls trends and grounded context",
+    icon: BookOpenText,
+    tint: "text-amber-300",
+  },
+  {
+    name: "Analyst",
+    action: "writes and self-critiques the brief",
+    icon: Microscope,
+    tint: "text-violet-300",
+  },
+  {
+    name: "Reporter",
+    action: "writes the citizen summary",
+    icon: Newspaper,
+    tint: "text-emerald-300",
+  },
 ];
 
 function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
@@ -210,20 +225,17 @@ export function ProcessingSkeleton({
   const value = progressFor(stageIndex);
   const handoffReached = stageIndex >= 3;
   const shouldRunAgents = aoiType === null || aoiType === undefined || aoiType === "water";
-  const [showAgentLive, setShowAgentLive] = useState(false);
+  // The live agent view appears 650 ms after the hand-off, and only while agents run.
+  const agentsDue = shouldRunAgents && handoffReached;
+  const [revealed, setRevealed] = useState(false);
+  if (!agentsDue && revealed) setRevealed(false); // hide at once if the hand-off is undone
+  const showAgentLive = agentsDue && revealed;
 
   useEffect(() => {
-    if (!shouldRunAgents) {
-      setShowAgentLive(false);
-      return;
-    }
-    if (!handoffReached) {
-      setShowAgentLive(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setShowAgentLive(true), 650);
+    if (!agentsDue) return;
+    const timer = window.setTimeout(() => setRevealed(true), 650);
     return () => window.clearTimeout(timer);
-  }, [handoffReached, shouldRunAgents]);
+  }, [agentsDue]);
 
   return (
     <div className="space-y-6">
@@ -254,9 +266,19 @@ export function ProcessingSkeleton({
                   {done ? (
                     <CheckCircle2 className={cn("size-3.5", stage.tint)} aria-hidden />
                   ) : running ? (
-                    <span className="relative inline-flex size-3.5 items-center justify-center" aria-hidden>
-                      <span className={cn("absolute inline-flex size-3.5 animate-ping rounded-full", stage.pulse.ring)} />
-                      <span className={cn("relative inline-flex size-2 rounded-full", stage.pulse.dot)} />
+                    <span
+                      className="relative inline-flex size-3.5 items-center justify-center"
+                      aria-hidden
+                    >
+                      <span
+                        className={cn(
+                          "absolute inline-flex size-3.5 animate-ping rounded-full",
+                          stage.pulse.ring,
+                        )}
+                      />
+                      <span
+                        className={cn("relative inline-flex size-2 rounded-full", stage.pulse.dot)}
+                      />
                     </span>
                   ) : (
                     <Circle className="size-3.5 text-muted-foreground/60" aria-hidden />

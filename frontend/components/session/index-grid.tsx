@@ -132,11 +132,7 @@ function synthesise(index: SpectralIndex, min: number, max: number) {
 function toneFromInterpretation(interpretation: string | null): string {
   if (!interpretation) return "text-foreground";
   const lower = interpretation.toLowerCase();
-  if (
-    lower.includes("high") ||
-    lower.includes("bloom") ||
-    lower.includes("turbid")
-  )
+  if (lower.includes("high") || lower.includes("bloom") || lower.includes("turbid"))
     return "text-risk-high";
   if (lower.includes("elevated") || lower.includes("moderate") || lower.includes("sparse"))
     return "text-risk-medium-fg dark:text-risk-medium";

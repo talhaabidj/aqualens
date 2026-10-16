@@ -34,7 +34,7 @@ export function Logo({
   return (
     <div className={cn("group flex select-none items-center gap-2.5", className)}>
       <div
-        className={cn("relative", sizing.container, muted && "saturate-[0.42] brightness-[1.24]")}
+        className={cn("relative", sizing.container, muted && "brightness-[1.24] saturate-[0.42]")}
         style={glow ? { filter: "drop-shadow(var(--logo-glow))" } : undefined}
       >
         <svg
@@ -206,7 +206,6 @@ export function Logo({
               />
             </g>
           </g>
-
         </svg>
       </div>
 
