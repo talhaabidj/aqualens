@@ -45,7 +45,11 @@ from app.services import mailer, webpush
 LOGGER = get_logger(__name__)
 LEVEL_WORDS = {"low": "low", "medium": "medium", "high": "high"}
 EMAIL_RESEND_AFTER = timedelta(minutes=10)
-EMAIL_PATTERN = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s.]{2,63}$")
+# One plain address: no list separators or quoting (",", ";", "<", '"', ...), which smtplib would
+# read as extra recipients on the relay.
+EMAIL_PATTERN = re.compile(
+    r"^[^@\s,;:<>()\[\]\\\"]{1,64}@[^@\s,;:<>()\[\]\\\"]{1,189}\.[^@\s.,;:<>()\[\]\\\"]{2,63}$"
+)
 ADVISORY = (
     "AquaLens is satellite screening, not a laboratory result: it does not certify that water is "
     "safe or detect toxins. Use it to decide where to sample."
@@ -124,7 +128,23 @@ def _unsubscribe_url(row: EmailWatch) -> str:
             f"?watch={row.id}&sig={unsubscribe_signature(row)}")  # fmt: skip
 
 
-def request_email_watch(db: Session, water_body: WaterBody, address: str, api_base: str) -> str:
+def email_enabled() -> bool:
+    """Email alerts need an SMTP relay and the public API URL their links point to.
+
+    The links are never built from the sign-up request: its Host header is the client's to choose.
+    """
+    return mailer.configured() and bool(get_settings().aqualens_public_api_url)
+
+
+def public_api_base() -> str:
+    """The configured public API URL with the /api/v1 prefix, whichever form the setting uses."""
+    public = (get_settings().aqualens_public_api_url or "").rstrip("/").removesuffix("/api/v1")
+    if not public:
+        raise RuntimeError("AQUALENS_PUBLIC_API_URL is not set")
+    return f"{public}/api/v1"
+
+
+def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str:
     """Start (or repeat) an email sign-up. Returns "sent", "already_watching" or "recently_sent".
 
     A new token is issued for every confirmation email, so only the newest link works.
@@ -144,7 +164,7 @@ def request_email_watch(db: Session, water_body: WaterBody, address: str, api_ba
     if sent_at is not None and now - _aware(sent_at) < EMAIL_RESEND_AFTER:
         return "recently_sent"
     token = secrets.token_urlsafe(32)
-    base = get_settings().aqualens_public_api_url or api_base
+    base = public_api_base()
     if row is None:
         row = EmailWatch(water_body_id=water_body.id, email=email, token_hash="", api_base=base)
     row.token_hash, row.api_base, row.confirmation_sent_at = _token_hash(token), base, now

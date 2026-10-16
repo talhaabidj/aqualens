@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.guard import SlidingWindow, client_address
 from app.models.water_body import WaterBody
-from app.services import mailer, watchlist, webpush
+from app.services import watchlist, webpush
 
 EMAIL_SIGNUPS = SlidingWindow()
 
@@ -61,7 +61,7 @@ def watch_config() -> WatchConfig:
     return WatchConfig(
         enabled=key is not None,
         public_key=webpush.public_key_b64(key) if key else None,
-        email_enabled=mailer.configured(),
+        email_enabled=watchlist.email_enabled(),
     )
 
 
@@ -98,7 +98,7 @@ def watch_by_email(
 ) -> dict:
     """Start an email sign-up; the address gets one confirmation email. The answer is the same
     whether or not the address already watches, so this cannot reveal who watches what."""
-    if not mailer.configured():
+    if not watchlist.email_enabled():
         raise HTTPException(
             status_code=503, detail="Email alerts are not configured on this server"
         )
@@ -109,8 +109,7 @@ def watch_by_email(
     if EMAIL_SIGNUPS.hit(f"ip:{who}", settings.aqualens_email_watch_per_ip_per_hour):
         raise HTTPException(status_code=429, detail="Too many sign-ups from here; try again later")
     water_body = _water_body(db, water_body_id)
-    api_base = str(request.base_url).rstrip("/") + "/api/v1"
-    watchlist.request_email_watch(db, water_body, body.email, api_base)
+    watchlist.request_email_watch(db, water_body, body.email)
     return {"status": "check_your_inbox"}
 
 

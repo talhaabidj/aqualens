@@ -23,6 +23,7 @@ from tests.test_watchlist import _assess
 def smtp(monkeypatch) -> Iterator[list]:
     """SMTP configured, with every message captured instead of sent."""
     monkeypatch.setenv("AQUALENS_SMTP_HOST", "smtp.example.org")
+    monkeypatch.setenv("AQUALENS_PUBLIC_API_URL", "https://api.example.org")
     config_module.get_settings.cache_clear()
     watch_endpoints.EMAIL_SIGNUPS.clear()
     outbox: list = []
@@ -130,12 +131,12 @@ def test_an_old_confirmation_link_stops_working_after_a_new_one(smtp, db_engine,
 
     with Session(get_engine()) as db:
         wb = db.get(WaterBody, _lake(sample_polygon))
-        watchlist.request_email_watch(db, wb, "c@d.org", "https://api.example.org/api/v1")
+        watchlist.request_email_watch(db, wb, "c@d.org")
         row = db.exec(select(EmailWatch)).one()
         row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=1)
         db.add(row)
         db.commit()
-        watchlist.request_email_watch(db, wb, "c@d.org", "https://api.example.org/api/v1")
+        watchlist.request_email_watch(db, wb, "c@d.org")
         old, new = (parse_qs(urlparse(_link(m, "confirm")).query)["token"][0] for m in smtp)
         assert watchlist.confirm_email_watch(db, old) is None
         assert watchlist.confirm_email_watch(db, new) is not None
@@ -160,3 +161,38 @@ def test_mailer_builds_one_click_headers_and_reports_failure(monkeypatch):
         assert mailer.send(msg) is False
     finally:
         config_module.get_settings.cache_clear()
+
+
+def test_links_use_the_configured_url_never_the_request_host(
+    client, smtp, db_engine, sample_polygon, monkeypatch
+):
+    wb_id = _lake(sample_polygon)
+    client.post(
+        f"/api/v1/water-bodies/{wb_id}/watch-email",
+        json={"email": "ops@utility.org"},
+        headers={"Host": "attacker.example"},
+    )
+    link = _link(smtp[-1], "confirm")
+    assert link.startswith("https://api.example.org/api/v1/watch/email/confirm?")
+    # the setting may also carry the prefix already
+    monkeypatch.setenv("AQUALENS_PUBLIC_API_URL", "https://api.example.org/api/v1/")
+    config_module.get_settings.cache_clear()
+    assert watchlist.public_api_base() == "https://api.example.org/api/v1"
+
+
+def test_email_alerts_are_off_without_the_public_api_url(client, smtp, sample_polygon, monkeypatch):
+    monkeypatch.delenv("AQUALENS_PUBLIC_API_URL")
+    config_module.get_settings.cache_clear()
+    wb_id = _lake(sample_polygon)
+    response = client.post(
+        f"/api/v1/water-bodies/{wb_id}/watch-email", json={"email": "ops@utility.org"}
+    )
+    assert response.status_code == 503 and smtp == []
+    assert client.get("/api/v1/watch/config").json()["email_enabled"] is False
+
+
+@pytest.mark.parametrize(
+    "address", ["root,victim@example.org", "a;b@example.org", "<a@example.org>", '"a"@example.org']
+)
+def test_address_lists_and_quoting_are_refused(address):
+    assert watchlist.normalise_email(address) is None

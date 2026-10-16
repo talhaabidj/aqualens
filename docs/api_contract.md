@@ -44,7 +44,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `POST` | `/planner` | The same ranking with your own weights per water body. |
 | `GET` | `/watch/config` | Whether push and email alerts are available, and the public key browsers need. |
 | `POST` | `/water-bodies/{id}/watch` · `/unwatch` | Subscribe or unsubscribe a browser push endpoint. |
-| `POST` | `/water-bodies/{id}/watch-email` | Start an email sign-up (`{"email"}`); sends one confirmation email; 202 whatever the address's state. |
+| `POST` | `/water-bodies/{id}/watch-email` | Start an email sign-up (`{"email"}`, one plain address); sends one confirmation email; 202 whatever the address's state. 503 unless SMTP and `AQUALENS_PUBLIC_API_URL` are configured: links are never built from the request's host. |
 | `GET` · `POST` | `/watch/email/confirm?token=` | Confirmation page; the POST confirms (mail scanners only GET). |
 | `GET` · `POST` | `/watch/email/unsubscribe?watch=&sig=` | Unsubscribe page; the POST (also RFC 8058 one-click) deletes the address. |
 | `GET` | `/verified` | This build's Earth Truth result, NOAA lab truth, restatements, footprint digest, data sources. |

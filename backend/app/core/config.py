@@ -158,7 +158,8 @@ class Settings(BaseSettings):
         default=None,
         description=(
             "Public base URL of this API (for example https://api.example.org), used for the "
-            "confirm and unsubscribe links in emails. Unset: the URL the sign-up request came in on."
+            "confirm and unsubscribe links in emails. Required for email alerts: links are never "
+            "built from the sign-up request, whose Host header the client controls."
         ),
     )
     aqualens_email_watch_per_ip_per_hour: int = Field(
