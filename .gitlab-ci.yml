@@ -204,11 +204,11 @@ backend:
     - black --check .
     # Strict typing on the science core (files and options in pyproject.toml [tool.mypy]).
     - mypy
-    # Coverage gates: 85 % of the backend, 90 % of the science core (Earth Truth, hazard,
+    # Coverage gates: 85 % of the backend, 95 % of the science core (Earth Truth, hazard,
     # confidence, indices, risk model). Network-only code is marked "pragma: no cover".
     - python -m pytest -q -p no:cacheprovider --junitxml=../reports/backend-junit.xml
       --cov --cov-report=term --cov-report=xml:../reports/coverage.xml --cov-fail-under=85
-    - coverage report --fail-under=90
+    - coverage report --fail-under=95
       --include='app/science/*,app/services/hazard.py,app/services/confidence.py,app/services/indices.py,app/services/risk_model.py'
     # Licences of every installed Python package, for the licence gate (secure stage).
     - python ../ci/licences_python.py > ../reports/licences-python.json
