@@ -15,17 +15,40 @@ import science_gate as sg  # noqa: E402
 
 
 def test_release_version_needs_exactly_one_new_notes_file():
-    assert rv.release_from(["README.md", "release-notes/v1.2.0.md"]) == (
+    assert rv.release_from([("M", "README.md"), ("A", "release-notes/v1.2.0.md")], set()) == (
         "1.2.0",
         "release-notes/v1.2.0.md",
     )
-    assert rv.release_from(["release-notes/v2.0.0-rc.1.md"])[0] == "2.0.0-rc.1"
+    assert rv.release_from([("A", "release-notes/v2.0.0-rc.1.md")], set())[0] == "2.0.0-rc.1"
     with pytest.raises(ValueError):
-        rv.release_from(["README.md"])
+        rv.release_from([("M", "README.md")], set())
     with pytest.raises(ValueError):
-        rv.release_from(["release-notes/v1.0.0.md", "release-notes/v1.1.0.md"])
+        rv.release_from([("A", "release-notes/v1.0.0.md"), ("A", "release-notes/v1.1.0.md")], set())
     with pytest.raises(ValueError):
-        rv.release_from(["release-notes/latest.md"])
+        rv.release_from([("A", "release-notes/latest.md")], set())
+
+
+def test_finishing_notes_of_an_untagged_version_approves_it():
+    edit = [("M", "CHANGELOG.md"), ("M", "release-notes/v1.1.0.md")]
+    assert rv.release_from(edit, {"v1.0.0"}) == ("1.1.0", "release-notes/v1.1.0.md")
+    # new notes beat an edit to older, still untagged notes
+    both = [("M", "release-notes/v1.1.0.md"), ("A", "release-notes/v1.2.0.md")]
+    assert rv.release_from(both, set())[0] == "1.2.0"
+    with pytest.raises(ValueError, match="released notes are frozen: v1.1.0"):
+        rv.release_from(edit, {"v1.0.0", "v1.1.0"})
+    with pytest.raises(ValueError):
+        rv.release_from([("D", "release-notes/v1.1.0.md")], set())
+
+
+def test_changed_files_and_tags_come_from_git(tmp_path, monkeypatch):
+    outputs = {
+        "diff": "M\tCHANGELOG.md\nA\trelease-notes/v1.2.0.md\n",
+        "ls-remote": "aaa\trefs/tags/v1.0.0\nbbb\trefs/tags/catalog-3\n",
+    }
+    monkeypatch.setattr(rv, "_git", lambda *args: outputs[args[0]])
+    assert rv.changed_files("a", "b") == [("M", "CHANGELOG.md"), ("A", "release-notes/v1.2.0.md")]
+    assert rv.released_tags() == {"v1.0.0", "catalog-3"}
+    assert rv.main(["--before", "a", "--after", "b"]) == 0
 
 
 def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, monkeypatch):

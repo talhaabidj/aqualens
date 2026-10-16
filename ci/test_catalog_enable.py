@@ -120,3 +120,31 @@ def test_agents_are_enabled_without_triggers_and_pinned_when_present():
     sent = []
     ce.apply([create], "1", lambda q, v: sent.append(v) or {"aiCatalogItemConsumerCreate": {}}, {})
     assert "triggerTypes" not in sent[0]["i"]
+
+
+def test_in_ci_the_mapping_comes_from_the_default_branch():
+    """catalog-sync commits the new item ids after the tag, so the tag's copy is stale."""
+    import io
+
+    seen = {}
+
+    class Response(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def opener(request, timeout):
+        seen["url"], seen["token"] = request.full_url, request.get_header("Private-token")
+        return Response(b'{"flows": {"flows/a.yml": {"catalog_id": "gid://x/1"}}}')
+
+    env = {"CI_API_V4_URL": "https://g/api/v4", "CI_PROJECT_ID": "7", "CI_DEFAULT_BRANCH": "main",
+           "GITLAB_TOKEN": "t"}  # fmt: skip
+    mapping = ce.mapping_from_branch(env, opener=opener)
+    assert mapping == {"flows": {"flows/a.yml": {"catalog_id": "gid://x/1"}}}
+    assert seen == {
+        "url": "https://g/api/v4/projects/7/repository/files/.ai-catalog-mapping.json/raw?ref=main",
+        "token": "t",
+    }
+    assert ce.mapping_from_branch({"CI_PROJECT_ID": "7"}) is None  # outside CI: the local file
