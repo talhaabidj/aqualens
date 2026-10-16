@@ -183,7 +183,10 @@ def test_new_twelve_month_views_are_limited_but_cached_ones_are_free(
     )
     monkeypatch.setattr(trend, "month_look", lambda geometry, first, last: None)
     trend._CACHE.clear()
+    trend._CURRENT.clear()
     first, second = _water_body(client, sample_polygon), _water_body(client, sample_polygon)
     assert client.get(f"/api/v1/water-bodies/{first}/trend?months=2").status_code == 200
-    # every finished month of `first` is cached now; only the current month is read again
+    # a repeat view of `first` is fully cached, so it is free
+    assert client.get(f"/api/v1/water-bodies/{first}/trend?months=2").status_code == 200
+    # a new water body reads live imagery: past this client's limit of one
     assert client.get(f"/api/v1/water-bodies/{second}/trend?months=2").status_code == 429

@@ -60,7 +60,7 @@ def test_seasonal_slope_compares_the_same_month_across_years():
     assert trend.summarise(flat)["direction"] == "stable"
 
 
-def test_trend_reports_gaps_and_caches_only_finished_months():
+def test_trend_caches_finished_months_and_the_current_month_for_an_hour(monkeypatch):
     calls = []
 
     def fake(geometry, first, last):
@@ -70,13 +70,19 @@ def test_trend_reports_gaps_and_caches_only_finished_months():
         return _look(first.month, 25.0, 9.0) if first.month != 9 else None
 
     trend._CACHE.clear()
+    trend._CURRENT.clear()
     out = trend.trend("wb-1", {}, months=3, today=date(2026, 10, 5), look=fake)
     assert [m["look"] is None for m in out["months"]] == [True, True, False]
     assert out["summary"]["months_seen"] == 1
     trend.trend("wb-1", {}, months=3, today=date(2026, 10, 5), look=fake)
     assert calls.count(date(2026, 9, 1)) == 1  # September (finished, no clear view) is cached
-    assert calls.count(date(2026, 10, 1)) == 2  # the current month is fetched again
+    assert calls.count(date(2026, 10, 1)) == 1  # the current month is kept for an hour
     assert calls.count(date(2026, 8, 1)) == 2  # an unreachable month is retried, not cached
+    assert trend.uncached_months("wb-1", 3, today=date(2026, 10, 5)) == 1  # only August
+
+    monkeypatch.setattr(trend, "CURRENT_MONTH_TTL_S", 0.0)  # the hour has passed
+    trend.trend("wb-1", {}, months=3, today=date(2026, 10, 5), look=fake)
+    assert calls.count(date(2026, 10, 1)) == 2  # the current month is read again
 
 
 def test_trend_endpoint_404_and_shape(client, monkeypatch, sample_polygon):
@@ -119,6 +125,7 @@ def test_concurrent_requests_for_the_same_month_read_it_once():
         return None
 
     trend._CACHE.clear()
+    trend._CURRENT.clear()
     worker = threading.Thread(
         target=trend.trend,
         args=("wb-dup", {}, 1),
@@ -143,6 +150,7 @@ def test_a_transient_gap_marks_the_view_incomplete_and_uncacheable(
     config.get_settings.cache_clear()
     monkeypatch.setattr(trend, "month_look", flaky)
     trend._CACHE.clear()
+    trend._CURRENT.clear()
     wb = client.post(
         "/api/v1/water-bodies", json={"name": "Lake", "geometry": sample_polygon}
     ).json()

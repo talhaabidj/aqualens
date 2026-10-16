@@ -17,7 +17,8 @@ Summary, from the months that were seen:
   season is not mistaken for a trend. It needs looks of one month in at least two years (ask for
   13-24 months); "rising" or "falling" beyond ±5 points per year, else "stable".
 
-Past months never change, so their looks are cached in memory per process. Months are read
+Past months never change, so their looks are cached in memory per process; the current month is
+cached for an hour (new scenes arrive every few days). Months are read
 concurrently (I/O-bound). Cost: per month one STAC search and, for the chosen scene, one SCL read
 plus six band reads; O(M²) for the slope over M months (M ≤ 24).
 """
@@ -25,6 +26,7 @@ plus six band reads; O(M²) for the slope over M months (M ≤ 24).
 from __future__ import annotations
 
 import logging
+import time
 from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -47,6 +49,9 @@ TREND_POINTS_PER_YEAR = 5.0
 
 _CACHE: OrderedDict[tuple[str, date], MonthLook | None] = OrderedDict()
 _CACHE_MAX = 4096
+# The current month can still gain a scene, so its look is kept for an hour only.
+CURRENT_MONTH_TTL_S = 3600.0
+_CURRENT: dict[tuple[str, date], tuple[float, MonthLook | None]] = {}
 _LOCK = Lock()
 # Months being read right now: a second request for the same month waits for the first one.
 _IN_FLIGHT: dict[tuple[str, date], Future[tuple[MonthLook | None, bool]]] = {}
@@ -175,12 +180,23 @@ def _no_live_imagery(geometry: dict[str, Any], first: date, last: date) -> Month
     return None
 
 
+def _cached(key: str, first: date) -> tuple[bool, MonthLook | None]:
+    """(hit, look) from the caches; the caller holds ``_LOCK``."""
+    if (key, first) in _CACHE:
+        return True, _CACHE[(key, first)]
+    entry = _CURRENT.get((key, first))
+    if entry and time.monotonic() - entry[0] < CURRENT_MONTH_TTL_S:
+        return True, entry[1]
+    _CURRENT.pop((key, first), None)
+    return False, None
+
+
 def uncached_months(key: str, months: int = 12, today: date | None = None) -> int:
     """How many of the requested months are not cached yet, i.e. would read live imagery."""
     months = max(1, min(months, MAX_MONTHS))
     windows = month_windows(today or datetime.now(UTC).date(), months)
     with _LOCK:
-        return sum((key, first) not in _CACHE for first, _ in windows)
+        return sum(not _cached(key, first)[0] for first, _ in windows)
 
 
 def trend(
@@ -214,8 +230,9 @@ def trend(
     def one(window: tuple[date, date]) -> tuple[MonthLook | None, bool]:
         first, last = window
         with _LOCK:
-            if (key, first) in _CACHE:
-                return _CACHE[(key, first)], True
+            hit, cached = _cached(key, first)
+            if hit:
+                return cached, True
             running = _IN_FLIGHT.get((key, first))
             if running is None:
                 mine: Future[tuple[MonthLook | None, bool]] = Future()
@@ -226,11 +243,14 @@ def trend(
         final = False
         try:
             result, final = read(first, last)
-            if final and first != current:  # a finished month never changes
+            if final:
                 with _LOCK:
-                    _CACHE[(key, first)] = result
-                    while len(_CACHE) > _CACHE_MAX:
-                        _CACHE.popitem(last=False)
+                    if first == current:  # it may still gain a scene: keep it for an hour
+                        _CURRENT[(key, first)] = (time.monotonic(), result)
+                    else:  # a finished month never changes
+                        _CACHE[(key, first)] = result
+                        while len(_CACHE) > _CACHE_MAX:
+                            _CACHE.popitem(last=False)
             return result, final
         finally:
             with _LOCK:
