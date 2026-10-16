@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 from collections import OrderedDict
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 from statistics import median
@@ -48,6 +48,8 @@ TREND_POINTS_PER_YEAR = 5.0
 _CACHE: OrderedDict[tuple[str, date], MonthLook | None] = OrderedDict()
 _CACHE_MAX = 4096
 _LOCK = Lock()
+# Months being read right now: a second request for the same month waits for the first one.
+_IN_FLIGHT: dict[tuple[str, date], Future[tuple[MonthLook | None, bool]]] = {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,6 +175,14 @@ def _no_live_imagery(geometry: dict[str, Any], first: date, last: date) -> Month
     return None
 
 
+def uncached_months(key: str, months: int = 12, today: date | None = None) -> int:
+    """How many of the requested months are not cached yet, i.e. would read live imagery."""
+    months = max(1, min(months, MAX_MONTHS))
+    windows = month_windows(today or datetime.now(UTC).date(), months)
+    with _LOCK:
+        return sum((key, first) not in _CACHE for first, _ in windows)
+
+
 def trend(
     key: str,
     geometry: dict[str, Any],
@@ -193,26 +203,45 @@ def trend(
     windows = month_windows(today, months)
     current = windows[-1][0]
 
-    def one(window: tuple[date, date]) -> MonthLook | None:
+    def read(first: date, last: date) -> tuple[MonthLook | None, bool]:
+        """The month's look and whether it is final (False: a transient error left a gap)."""
+        try:
+            return look(geometry, first, last), True
+        except Exception as exc:  # one unreachable month is a gap, not a failure
+            LOGGER.warning("trend month %s for %s unavailable: %s", first, key, exc)
+            return None, False
+
+    def one(window: tuple[date, date]) -> tuple[MonthLook | None, bool]:
         first, last = window
         with _LOCK:
             if (key, first) in _CACHE:
-                return _CACHE[(key, first)]
+                return _CACHE[(key, first)], True
+            running = _IN_FLIGHT.get((key, first))
+            if running is None:
+                mine: Future[tuple[MonthLook | None, bool]] = Future()
+                _IN_FLIGHT[(key, first)] = mine
+        if running is not None:
+            return running.result()
+        result: MonthLook | None = None
+        final = False
         try:
-            result = look(geometry, first, last)
-        except Exception as exc:  # one unreachable month is a gap, not a failure
-            LOGGER.warning("trend month %s for %s unavailable: %s", first, key, exc)
-            return None
-        if first != current:  # a finished month never changes
+            result, final = read(first, last)
+            if final and first != current:  # a finished month never changes
+                with _LOCK:
+                    _CACHE[(key, first)] = result
+                    while len(_CACHE) > _CACHE_MAX:
+                        _CACHE.popitem(last=False)
+            return result, final
+        finally:
             with _LOCK:
-                _CACHE[(key, first)] = result
-                while len(_CACHE) > _CACHE_MAX:
-                    _CACHE.popitem(last=False)
-        return result
+                _IN_FLIGHT.pop((key, first), None)
+            mine.set_result((result, final))  # never leave a waiting request hanging
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        looks = list(pool.map(one, windows))
+        read_months = list(pool.map(one, windows))
+    looks = [lk for lk, _ in read_months]
     return {
+        "complete": all(final for _, final in read_months),
         "months": [
             {"month": w[0].isoformat(), "look": asdict(lk) if lk else None}
             for w, lk in zip(windows, looks, strict=True)

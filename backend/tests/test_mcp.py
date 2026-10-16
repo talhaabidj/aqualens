@@ -107,3 +107,12 @@ def test_no_server_stream_and_foreign_browser_origins_are_refused(client):
     assert client.get(URL).status_code == 405
     assert _rpc(client, "ping", **{"Origin": "https://evil.example"}).status_code == 403
     assert _rpc(client, "ping").json()["result"] == {}
+
+
+def test_malformed_params_and_oversized_batches_are_jsonrpc_errors(client):
+    assert _rpc(client, "tools/list", [1]).json()["error"]["code"] == -32602
+    assert _rpc(client, "tools/call", {"name": []}).json()["error"]["code"] == -32602
+    batch = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(21)]
+    assert client.post(URL, json=batch).json()["error"]["code"] == -32600
+    small = client.post(URL, json=batch[:3]).json()
+    assert [a["id"] for a in small] == [0, 1, 2]

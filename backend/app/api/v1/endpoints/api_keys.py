@@ -1,4 +1,5 @@
-"""Organisation API keys: issue, list, revoke. Operator only (``require_operator``)."""
+"""Organisation API keys: issue, list, revoke. Operator only, and off without an operator key
+(``require_configured_operator``): a key lifts the anonymous rate limits."""
 
 from __future__ import annotations
 
@@ -8,12 +9,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
 from app.core.database import get_session
-from app.core.guard import require_operator
+from app.core.guard import require_configured_operator
 from app.models.api_key import ApiKey
 from app.schemas.api_key import ApiKeyCreate, ApiKeyIssued, ApiKeyRead
 from app.services import api_keys
 
-router = APIRouter(prefix="/api-keys", tags=["api-keys"], dependencies=[Depends(require_operator)])
+router = APIRouter(
+    prefix="/api-keys", tags=["api-keys"], dependencies=[Depends(require_configured_operator)]
+)
 
 
 @router.post("", response_model=ApiKeyIssued, status_code=status.HTTP_201_CREATED)

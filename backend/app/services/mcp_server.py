@@ -273,6 +273,8 @@ def handle(message: Any, db: Session) -> dict[str, Any] | None:
     method, params, id_ = message["method"], message.get("params") or {}, message.get("id")
     if "id" not in message:  # a notification (e.g. notifications/initialized): acknowledge
         return None
+    if not isinstance(params, dict):
+        return _error(id_, INVALID_PARAMS, "params must be an object")
     if method == "initialize":
         asked = params.get("protocolVersion")
         version = asked if asked in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0]
@@ -284,7 +286,10 @@ def handle(message: Any, db: Session) -> dict[str, Any] | None:
     if method == "tools/list":
         return _result(id_, {"tools": [t.listing() for t in TOOLS.values()]})
     if method == "tools/call":
-        tool = TOOLS.get(params.get("name", ""))
+        name = params.get("name", "")
+        if not isinstance(name, str):
+            return _error(id_, INVALID_PARAMS, "name must be a string")
+        tool = TOOLS.get(name)
         if tool is None:
             return _error(id_, INVALID_PARAMS, f"unknown tool {params.get('name')!r}")
         args = params.get("arguments") or {}

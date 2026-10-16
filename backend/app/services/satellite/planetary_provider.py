@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
@@ -89,12 +90,14 @@ class PlanetaryComputerProvider:
         # people assessing it, repeats the same search; new scenes arrive every few days, so an
         # hour is safe. Items are signed afresh on every use (signed URLs expire).
         self._searches: dict[str, tuple[float, list[Any]]] = {}
+        self._searches_lock = threading.Lock()  # assessments call fetch from several threads
 
     def _search(
         self, geometry: dict[str, Any], date_range: str, max_cloud_cover: float
     ) -> list[Any]:
         key = json.dumps([geometry, date_range, max_cloud_cover], sort_keys=True)
-        hit = self._searches.get(key)
+        with self._searches_lock:
+            hit = self._searches.get(key)
         if hit and time.monotonic() - hit[0] < SEARCH_TTL_S:
             return hit[1]
         items = list(
@@ -109,9 +112,11 @@ class PlanetaryComputerProvider:
             )
             .items()
         )
-        if len(self._searches) >= SEARCH_CACHE_SIZE:
-            self._searches.pop(next(iter(self._searches)))
-        self._searches[key] = (time.monotonic(), items)
+        with self._searches_lock:
+            self._searches.pop(key, None)
+            while len(self._searches) >= SEARCH_CACHE_SIZE:
+                self._searches.pop(next(iter(self._searches)))
+            self._searches[key] = (time.monotonic(), items)
         return items
 
     def _client_lazy(self) -> Client:

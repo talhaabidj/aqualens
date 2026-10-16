@@ -103,3 +103,54 @@ def test_offline_deployments_report_every_month_as_a_gap_without_network(monkeyp
     finally:
         config.get_settings.cache_clear()
     assert out["summary"]["months_seen"] == 0 and all(m["look"] is None for m in out["months"])
+
+
+def test_concurrent_requests_for_the_same_month_read_it_once():
+    import threading
+    import time
+
+    calls = []
+    started = threading.Event()
+
+    def slow(geometry, first, last):
+        calls.append(first)
+        started.set()
+        time.sleep(0.2)
+        return None
+
+    trend._CACHE.clear()
+    worker = threading.Thread(
+        target=trend.trend,
+        args=("wb-dup", {}, 1),
+        kwargs={"today": date(2026, 10, 5), "look": slow},
+    )
+    worker.start()
+    started.wait(2)
+    trend.trend("wb-dup", {}, 1, today=date(2026, 10, 5), look=slow)
+    worker.join()
+    assert calls == [date(2026, 10, 1)]  # the second request waited for the first read
+
+
+def test_a_transient_gap_marks_the_view_incomplete_and_uncacheable(
+    client, monkeypatch, sample_polygon
+):
+    from app.core import config
+
+    def flaky(geometry, first, last):
+        raise TimeoutError("Planetary Computer did not answer")
+
+    monkeypatch.setenv("AQUALENS_USE_SAMPLE_PROVIDER", "0")  # a live deployment
+    config.get_settings.cache_clear()
+    monkeypatch.setattr(trend, "month_look", flaky)
+    trend._CACHE.clear()
+    wb = client.post(
+        "/api/v1/water-bodies", json={"name": "Lake", "geometry": sample_polygon}
+    ).json()
+    response = client.get(f"/api/v1/water-bodies/{wb['id']}/trend?months=2")
+    assert response.json()["complete"] is False
+    assert response.headers["cache-control"] == "no-store"
+    monkeypatch.setattr(trend, "month_look", lambda geometry, first, last: None)
+    response = client.get(f"/api/v1/water-bodies/{wb['id']}/trend?months=2")
+    config.get_settings.cache_clear()
+    assert response.json()["complete"] is True
+    assert response.headers["cache-control"] == "public, max-age=3600"

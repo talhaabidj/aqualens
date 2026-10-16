@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlmodel import Session, select
 
+from app.core.config import get_settings
 from app.core.database import get_session
-from app.core.guard import require_operator
+from app.core.guard import limit_live_reads, require_operator
 from app.models.water_body import WaterBody
 from app.schemas.water_body import (
     WaterBodyBulkDelete,
@@ -154,6 +155,7 @@ def bulk_delete_water_bodies(
 @router.get("/{water_body_id}/trend")
 def water_body_trend(
     water_body_id: UUID,
+    request: Request,
     response: Response,
     months: int = Query(12, ge=1, le=24),
     db: Session = Depends(get_session),
@@ -165,6 +167,13 @@ def water_body_trend(
     wb = db.get(WaterBody, water_body_id)
     if wb is None:
         raise HTTPException(status_code=404, detail="Water body not found")
+    # A month that is not cached reads live imagery: rate-limited like an assessment. Offline
+    # deployments (the sample provider) read nothing live.
+    if not get_settings().aqualens_use_sample_provider and trend.uncached_months(
+        str(wb.id), months
+    ):
+        limit_live_reads(request)
     result = trend.trend(str(wb.id), wb.geometry, months)
-    response.headers["Cache-Control"] = "public, max-age=3600"
+    # A gap from a transient error must not be pinned by caches; a complete view may be.
+    response.headers["Cache-Control"] = "public, max-age=3600" if result["complete"] else "no-store"
     return result

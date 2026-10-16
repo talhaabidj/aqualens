@@ -157,6 +157,16 @@ class Settings(BaseSettings):
         ge=0,
         description="New assessments the whole service may start per hour (0 = no limit); protects the model quota.",
     )
+    aqualens_live_reads_per_ip_per_hour: int = Field(
+        default=10,
+        ge=0,
+        description="New (uncached) 12-month views one client may start per hour (0 = no limit). Each reads a year of imagery.",
+    )
+    aqualens_live_reads_per_hour: int = Field(
+        default=60,
+        ge=0,
+        description="New (uncached) 12-month views the whole service may start per hour (0 = no limit).",
+    )
     aqualens_trusted_proxy_hops: int = Field(
         default=0,
         ge=0,

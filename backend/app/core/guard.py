@@ -3,6 +3,11 @@
 - ``require_operator``: deleting or editing shared records (water bodies, the drinking-water flag)
   needs ``Authorization: Bearer <AQUALENS_ADMIN_TOKEN>``. Without a configured key (local
   development) the check is off.
+- ``require_configured_operator``: issuing and revoking API keys fails closed: without a
+  configured operator key it answers 503, because a key lifts the anonymous rate limits.
+- ``limit_live_reads``: a 12-month view that is not cached reads a year of satellite imagery, so an
+  anonymous client may start ``AQUALENS_LIVE_READS_PER_IP_PER_HOUR`` such reads per hour and all
+  clients together ``AQUALENS_LIVE_READS_PER_HOUR``; cached views are free.
 - ``limit_assessments``: each new assessment costs satellite reads and model calls, so an anonymous
   client may start ``AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`` per hour and all anonymous clients
   together ``AQUALENS_ASSESSMENTS_PER_HOUR``. An organisation that sends its API key
@@ -60,6 +65,7 @@ class SlidingWindow:
 
 
 ASSESSMENTS = SlidingWindow()
+LIVE_READS = SlidingWindow()
 
 
 def client_address(request: Request, trusted_hops: int) -> str:
@@ -86,6 +92,28 @@ def require_operator(request: Request) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the operator of this deployment can delete or edit shared water bodies.",
         )
+
+
+def require_configured_operator(request: Request) -> None:
+    """Like ``require_operator``, but refuses when no operator key is configured."""
+    if not get_settings().aqualens_admin_token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="API keys are disabled: this deployment has no operator key (AQUALENS_ADMIN_TOKEN).",
+        )
+    require_operator(request)
+
+
+def limit_live_reads(request: Request) -> None:
+    """Rate-limit work that reads live imagery for a request (an uncached 12-month view)."""
+    settings = get_settings()
+    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    wait = LIVE_READS.hit(f"ip:{who}", settings.aqualens_live_reads_per_ip_per_hour)
+    if wait:
+        _too_many(wait, "You have asked for the maximum number of new 12-month views this hour.")
+    wait = LIVE_READS.hit("all", settings.aqualens_live_reads_per_hour)
+    if wait:
+        _too_many(wait, "This deployment has reached its hourly limit of new 12-month views.")
 
 
 def limit_assessments(request: Request, db: Session = Depends(get_session)) -> None:
