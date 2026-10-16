@@ -131,7 +131,7 @@ export function MapSearch({
           onKeyDown={onKeyDown}
           placeholder="Search a place or paste coordinates"
           aria-label="Search a place or paste coordinates"
-          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm font-medium text-foreground shadow-elev-1 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm font-medium text-foreground shadow-elev-1 placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring"
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"

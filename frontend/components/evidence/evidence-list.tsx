@@ -18,7 +18,7 @@ export function EvidenceList({ items }: { items: FieldEvidence[] }) {
           <ol className="relative space-y-5 border-l border-border pl-6">
             {items.map((ev) => (
               <li key={ev.id} className="relative">
-                <span className="absolute -left-[27px] mt-1 size-2.5 rounded-full bg-aqua-500 ring-4 ring-card" />
+                <span className="absolute left-[-27px] mt-1 size-2.5 rounded-full bg-aqua-500 ring-4 ring-card" />
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <p className="font-medium">
                     {ev.water_color} water · {ev.odor} odor

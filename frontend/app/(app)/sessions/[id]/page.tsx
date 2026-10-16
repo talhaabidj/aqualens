@@ -291,7 +291,7 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
           This run stopped before it produced a score. The most common cause is no clear Sentinel-2
           scene in the date window: try a longer window or a higher cloud limit.
         </p>
-        <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-foreground">
+        <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-foreground">
           {detail}
         </pre>
         <div className="flex flex-wrap gap-2">
@@ -385,7 +385,7 @@ function TintedMetric({
 
 function NoAgentLayerNotice() {
   return (
-    <Card className="border-amber-500/40 bg-amber-500/[0.04]">
+    <Card className="border-amber-500/40 bg-amber-500/4">
       <CardContent className="flex items-start gap-3 p-5">
         <Mountain className="mt-0.5 size-5 shrink-0 text-amber-300" aria-hidden />
         <div className="space-y-1.5">

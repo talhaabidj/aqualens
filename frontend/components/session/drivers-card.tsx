@@ -240,7 +240,7 @@ function TemperatureScale({ celsius }: { celsius: number }) {
     `${Math.min(100, Math.max(0, ((c - SCALE_MIN_C) / (SCALE_MAX_C - SCALE_MIN_C)) * 100))}%`;
   return (
     <div
-      className="relative mt-4 h-2 rounded-full bg-gradient-to-r from-sky-500/60 via-emerald-500/60 to-amber-500/70"
+      className="relative mt-4 h-2 rounded-full bg-linear-to-r from-sky-500/60 via-emerald-500/60 to-amber-500/70"
       aria-hidden
     >
       <div

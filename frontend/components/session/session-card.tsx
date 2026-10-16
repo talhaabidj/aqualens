@@ -27,7 +27,7 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
     <Link
       href={`/sessions/${session.id}`}
       className={cn(
-        "group block rounded-xl ring-1 ring-inset transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aqua-500",
+        "group block rounded-xl ring-1 ring-inset transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-aqua-500",
         tone,
       )}
     >

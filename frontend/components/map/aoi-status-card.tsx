@@ -163,7 +163,7 @@ function ModeButton({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         selected
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",

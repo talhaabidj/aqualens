@@ -49,7 +49,7 @@ export function LiveAssessment() {
   });
 
   if (sessions.isPending || (showcase && detail.isPending)) {
-    return <Skeleton className="h-[26rem] w-full rounded-xl" />;
+    return <Skeleton className="h-104 w-full rounded-xl" />;
   }
   if (!showcase || !detail.data?.risk) {
     return (

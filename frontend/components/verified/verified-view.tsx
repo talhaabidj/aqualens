@@ -67,7 +67,7 @@ export function VerifiedView() {
         <button
           type="button"
           onClick={() => query.refetch()}
-          className="mt-4 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-4 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           Retry
         </button>

@@ -200,7 +200,7 @@ export function Workflow() {
         <FadeIn delay={0.22}>
           <div
             aria-hidden
-            className="mx-auto my-5 h-7 w-px bg-gradient-to-b from-emerald-400/40 to-aqua-400/40"
+            className="mx-auto my-5 h-7 w-px bg-linear-to-b from-emerald-400/40 to-aqua-400/40"
           />
         </FadeIn>
 

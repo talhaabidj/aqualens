@@ -34,7 +34,7 @@ export function Hero() {
           className="max-w-4xl text-balance font-display text-[2.6rem] leading-[1.05] tracking-tight sm:text-6xl"
         >
           Know which water to{" "}
-          <span className="bg-gradient-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
+          <span className="bg-linear-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
             sample first
           </span>
           .

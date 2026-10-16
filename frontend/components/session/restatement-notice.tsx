@@ -25,7 +25,7 @@ export function RestatementNotice({ restatements }: { restatements: Restatement[
     <Card
       role="region"
       aria-labelledby="restatement-title"
-      className="border-sky-500/40 bg-sky-500/[0.05]"
+      className="border-sky-500/40 bg-sky-500/5"
     >
       <CardContent className="flex items-start gap-3 p-5">
         <History className="mt-0.5 size-5 shrink-0 text-sky-500" aria-hidden="true" />

@@ -5,8 +5,8 @@ type Size = "sm" | "md" | "lg" | "xl";
 const SIZES: Record<Size, { container: string; text: string; subtext: string }> = {
   sm: { container: "w-8 h-8", text: "text-base", subtext: "hidden" },
   md: { container: "w-10 h-10", text: "text-lg", subtext: "text-[10px]" },
-  lg: { container: "w-[3.25rem] h-[3.25rem]", text: "text-2xl", subtext: "text-xs" },
-  xl: { container: "w-[4.5rem] h-[4.5rem]", text: "text-3xl", subtext: "text-sm" },
+  lg: { container: "w-13 h-13", text: "text-2xl", subtext: "text-xs" },
+  xl: { container: "w-18 h-18", text: "text-3xl", subtext: "text-sm" },
 };
 
 // Orbit ring spins noticeably faster than the satellite — both have been

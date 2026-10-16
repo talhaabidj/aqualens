@@ -13,7 +13,7 @@ export function CTA() {
         <div className="relative isolate overflow-hidden rounded-2xl border border-border bg-card p-10 shadow-elev-3 sm:p-14">
           <div
             aria-hidden
-            className="pointer-events-none absolute -inset-1 -z-10 bg-gradient-to-br from-aqua-500/15 via-transparent to-aqua-700/20"
+            className="pointer-events-none absolute -inset-1 -z-10 bg-linear-to-br from-aqua-500/15 via-transparent to-aqua-700/20"
           />
           <div className="grid grid-cols-1 items-center gap-8 sm:grid-cols-[2fr_1fr]">
             <div>

@@ -5,7 +5,19 @@ const config = {
     "at-rule-no-unknown": [
       true,
       {
-        ignoreAtRules: ["tailwind", "apply", "layer", "variants", "responsive", "screen", "config"],
+        // Tailwind CSS 4 directives.
+        ignoreAtRules: [
+          "theme",
+          "utility",
+          "custom-variant",
+          "variant",
+          "plugin",
+          "source",
+          "apply",
+          "layer",
+          "config",
+          "reference",
+        ],
       },
     ],
     "no-descending-specificity": null,

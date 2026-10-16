@@ -47,13 +47,13 @@ type ToneMeta = {
 const TONES: Record<CitizenSummaryTone, ToneMeta> = {
   safe: {
     badge: "border-risk-low/60 bg-risk-low/10 text-risk-low",
-    tile: "border-risk-low/40 bg-risk-low/[0.06]",
+    tile: "border-risk-low/40 bg-risk-low/6",
     ring: "ring-risk-low/30",
     Icon: ShieldCheck,
   },
   caution: {
     badge: "border-risk-medium/60 bg-risk-medium/10 text-risk-medium",
-    tile: "border-risk-medium/40 bg-risk-medium/[0.06]",
+    tile: "border-risk-medium/40 bg-risk-medium/6",
     ring: "ring-risk-medium/30",
     Icon: ShieldAlert,
   },
@@ -65,7 +65,7 @@ const TONES: Record<CitizenSummaryTone, ToneMeta> = {
   },
   not_water: {
     badge: "border-amber-500/60 bg-amber-500/10 text-amber-300",
-    tile: "border-amber-500/40 bg-amber-500/[0.06]",
+    tile: "border-amber-500/40 bg-amber-500/6",
     ring: "ring-amber-500/30",
     Icon: Mountain,
   },

@@ -587,7 +587,7 @@ function JsonBlock({ value, className }: { value: unknown; className?: string })
   return (
     <pre
       className={cn(
-        "w-full min-w-0 overflow-x-auto whitespace-pre-wrap break-words rounded bg-background/60 p-2 font-mono text-2xs text-muted-foreground",
+        "w-full min-w-0 overflow-x-auto whitespace-pre-wrap wrap-break-word rounded bg-background/60 p-2 font-mono text-2xs text-muted-foreground",
         className,
       )}
     >

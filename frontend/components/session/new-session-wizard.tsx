@@ -295,7 +295,7 @@ export function NewSessionWizard({
         ) : null}
       </div>
 
-      <footer className="sticky bottom-16 z-20 space-y-3 border-t border-border bg-surface-1/95 px-5 py-4 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
+      <footer className="sticky bottom-16 z-20 space-y-3 border-t border-border bg-surface-1/95 px-5 py-4 backdrop-blur-sm lg:static lg:bg-transparent lg:backdrop-blur-none">
         {step < 3 ? (
           <div className="flex items-center justify-between gap-3">
             <Button
@@ -322,7 +322,7 @@ export function NewSessionWizard({
               type="button"
               disabled={createSession.isPending || !polygon}
               onClick={submit}
-              className="via-aqua-500/8 group relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-aqua-500/40 bg-gradient-to-r from-aqua-500/15 to-transparent px-3 py-2.5 text-left text-sm font-medium shadow-elev-2 transition-[transform,box-shadow,border-color] duration-200 ease-brand hover:-translate-y-0.5 hover:border-aqua-500/60 hover:shadow-elev-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-elev-2"
+              className="via-aqua-500/8 group relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-aqua-500/40 bg-linear-to-r from-aqua-500/15 to-transparent px-3 py-2.5 text-left text-sm font-medium shadow-elev-2 transition-[transform,box-shadow,border-color] duration-200 ease-brand hover:-translate-y-0.5 hover:border-aqua-500/60 hover:shadow-elev-3 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-elev-2"
             >
               <span className="flex size-9 shrink-0 items-center justify-center">
                 {createSession.isPending ? (

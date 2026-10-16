@@ -184,7 +184,7 @@ export default function WaterBodiesPage() {
                       <button
                         type="button"
                         onClick={() => toggleSelected(wb.id)}
-                        className="absolute top-3 right-3 z-20 rounded-sm bg-background/80 p-1 text-foreground shadow-sm ring-1 ring-border"
+                        className="absolute top-3 right-3 z-20 rounded-sm bg-background/80 p-1 text-foreground shadow-xs ring-1 ring-border"
                         aria-label={
                           selectedIds.has(wb.id)
                             ? `Unselect ${locationLabel}`
@@ -200,7 +200,7 @@ export default function WaterBodiesPage() {
                       <button
                         type="button"
                         onClick={() => toggleSelected(wb.id)}
-                        className="block w-full text-left focus-visible:outline-none"
+                        className="block w-full text-left focus-visible:outline-hidden"
                       >
                         <MiniMap polygon={wb.geometry} />
                         <CardContent className="space-y-2 p-5 pr-12">
@@ -219,7 +219,7 @@ export default function WaterBodiesPage() {
                     <>
                       <Link
                         href={`/water-bodies/${wb.id}`}
-                        className="block focus-visible:outline-none"
+                        className="block focus-visible:outline-hidden"
                       >
                         <MiniMap polygon={wb.geometry} />
                         <CardContent className="space-y-2 p-5 pr-12">
