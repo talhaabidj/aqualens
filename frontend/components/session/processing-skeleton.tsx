@@ -156,7 +156,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
           ? "Coordinator is initialising the live workflow…"
           : "Waiting for the deterministic pipeline to hand the run over…"}
       </p>
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {AGENT_WARMUP_ROWS.map((row, i) => {
           const Icon = row.icon;
           const starting = handoffReached && i === 0;
@@ -173,7 +173,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
                   <span className={row.tint}>{row.action}</span>
                 </span>
               </span>
-              <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+              <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 {starting ? "starting…" : "pending"}
               </span>
             </li>
@@ -240,7 +240,7 @@ export function ProcessingSkeleton({
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-border bg-card p-6">
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Deterministic pipeline
         </p>
         <p className="mt-2 font-display text-xl tracking-tight">{pipelineHeadline(message)}</p>
@@ -262,7 +262,7 @@ export function ProcessingSkeleton({
                       : "border-border/70 bg-background/20 text-muted-foreground",
                 )}
               >
-                <span className="inline-flex items-start gap-1.5 font-mono uppercase tracking-wider">
+                <span className="inline-flex items-start gap-1.5 font-mono tracking-wider uppercase">
                   {done ? (
                     <CheckCircle2 className={cn("size-3.5", stage.tint)} aria-hidden />
                   ) : running ? (
@@ -291,7 +291,7 @@ export function ProcessingSkeleton({
                   />
                   <span className="leading-4">{stage.label}</span>
                 </span>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
                   {running ? "running..." : done ? "done" : "pending"}
                 </p>
               </li>

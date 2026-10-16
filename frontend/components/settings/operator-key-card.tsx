@@ -61,7 +61,7 @@ export function OperatorKeyCard() {
               toast.success("Operator key saved in this browser");
             }}
           >
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="space-y-1.5 min-w-0 flex-1">
               <Label htmlFor="operator-key">Key</Label>
               <Input
                 id="operator-key"

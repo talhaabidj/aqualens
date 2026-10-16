@@ -98,7 +98,7 @@ export function FootprintDigestSection({ digest }: { digest: FootprintDigest }) 
                 <motion.div
                   key={`${p.at}-${i}`}
                   title={`${day(p.at)}: ${fmt(p.co2e_g, "g")} CO₂e, ${p.llm_calls} Gemini call${p.llm_calls === 1 ? "" : "s"}${p.llm_tokens !== null ? `, ${p.llm_tokens.toLocaleString()} tokens` : ""}`}
-                  className="min-w-[3px] max-w-6 flex-1 origin-bottom rounded-t-sm bg-emerald-500/70 hover:bg-emerald-500"
+                  className="max-w-6 min-w-[3px] flex-1 origin-bottom rounded-t-sm bg-emerald-500/70 hover:bg-emerald-500"
                   style={{ height: `${Math.max(4, (p.co2e_g / peak) * 100)}%` }}
                   initial={reduce ? false : { scaleY: 0 }}
                   whileInView={{ scaleY: 1 }}
@@ -157,7 +157,7 @@ function DigestStat({
         {icon}
         {label}
       </dt>
-      <dd className="mt-1 font-display text-3xl tabular-nums tracking-tight">
+      <dd className="mt-1 font-display text-3xl tracking-tight tabular-nums">
         <AnimatedNumber value={value} format={format} />
         <span className="ms-1 text-base text-muted-foreground">{unit}</span>
       </dd>

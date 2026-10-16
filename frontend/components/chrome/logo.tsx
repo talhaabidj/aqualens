@@ -32,7 +32,7 @@ export function Logo({
   const sizing = SIZES[size];
 
   return (
-    <div className={cn("group flex select-none items-center gap-2.5", className)}>
+    <div className={cn("group flex items-center gap-2.5 select-none", className)}>
       <div
         className={cn("relative", sizing.container, muted && "brightness-[1.24] saturate-[0.42]")}
         style={glow ? { filter: "drop-shadow(var(--logo-glow))" } : undefined}
@@ -226,7 +226,7 @@ export function Logo({
           {showSubtext && size !== "sm" && (
             <span
               className={cn(
-                "mt-1 font-mono uppercase tracking-[0.2em] text-muted-foreground",
+                "mt-1 font-mono tracking-[0.2em] text-muted-foreground uppercase",
                 sizing.subtext,
               )}
             >

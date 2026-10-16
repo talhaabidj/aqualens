@@ -30,16 +30,16 @@ export function WhoItsFor() {
       <div className="container py-16 sm:py-24">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
           <FadeIn>
-            <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
               Why it matters
             </p>
             <h2
               id="who-heading"
-              className="mt-2 text-balance font-display text-3xl tracking-tight sm:text-4xl"
+              className="mt-2 font-display text-3xl tracking-tight text-balance sm:text-4xl"
             >
               A bloom at the intake can shut off a city&rsquo;s tap water.
             </h2>
-            <div className="mt-5 space-y-4 text-muted-foreground">
+            <div className="space-y-4 mt-5 text-muted-foreground">
               <p>
                 On 2 August 2014 a cyanobacteria bloom surrounded the Lake Erie intake that supplies
                 Toledo, Ohio. The toxin microcystin got through treatment, and more than 400,000
@@ -56,7 +56,7 @@ export function WhoItsFor() {
                 half of UN member states.
               </p>
             </div>
-            <ul className="mt-5 space-y-1 text-2xs text-muted-foreground">
+            <ul className="space-y-1 mt-5 text-2xs text-muted-foreground">
               <li>
                 <a
                   href="https://circleofblue.org/2014/world/toledo-issues-emergency-warning-residents-drink-water"

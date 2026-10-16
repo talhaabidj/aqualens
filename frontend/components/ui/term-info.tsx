@@ -31,14 +31,14 @@ export function TermInfo({
           type="button"
           aria-label={`What is ${entry.term}?`}
           className={cn(
-            "inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
             className,
           )}
         >
           <Info className="size-3.5" />
         </button>
       </TooltipTrigger>
-      <TooltipContent side={side} className="max-w-xs space-y-1 rounded-md p-3 text-xs">
+      <TooltipContent side={side} className="space-y-1 max-w-xs rounded-md p-3 text-xs">
         <p className="font-medium text-foreground">{entry.term}</p>
         <p className="text-muted-foreground">{entry.short}</p>
         {"detail" in entry && entry.detail ? (

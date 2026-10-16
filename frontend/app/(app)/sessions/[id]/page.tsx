@@ -84,7 +84,7 @@ export default function SessionDetailPage() {
           <div>
             <Link
               href="/sessions"
-              className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
             >
               <ArrowLeft className="size-3" /> Sessions
             </Link>
@@ -119,7 +119,7 @@ export default function SessionDetailPage() {
       </FadeIn>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
-        <section className="min-w-0 space-y-6">
+        <section className="space-y-6 min-w-0">
           {stillRunning ? (
             <ProcessingSkeleton
               status={data.status}
@@ -208,7 +208,7 @@ export default function SessionDetailPage() {
             <Card>
               <CardContent className="space-y-3 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                  <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                     Area of interest
                   </p>
                   {!aoiIsWater ? (
@@ -225,7 +225,7 @@ export default function SessionDetailPage() {
             <FadeIn>
               <Card>
                 <CardContent className="space-y-3 p-5">
-                  <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                  <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                     Key metrics
                   </p>
                   <TintedMetric
@@ -284,14 +284,14 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
   return (
     <Card className="border-risk-high/35 bg-risk-high/10">
       <CardContent className="space-y-3 p-5">
-        <p className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-risk-high">
+        <p className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-risk-high uppercase">
           <AlertTriangle className="size-3.5" /> Pipeline failed
         </p>
         <p className="text-sm text-foreground/90">
           This run stopped before it produced a score. The most common cause is no clear Sentinel-2
           scene in the date window: try a longer window or a higher cloud limit.
         </p>
-        <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed text-foreground">
+        <pre className="max-h-72 overflow-auto rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed wrap-break-word whitespace-pre-wrap text-foreground">
           {detail}
         </pre>
         <div className="flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
 function Metric({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
       <span className={mono ? "font-mono text-sm" : "text-sm capitalize"}>{value}</span>
@@ -359,11 +359,11 @@ function TintedMetric({
   const tone = LEVEL_TONE[level];
   return (
     <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
       {subtle ? (
-        <span className="inline-flex items-center gap-1.5 text-sm capitalize text-foreground">
+        <span className="inline-flex items-center gap-1.5 text-sm text-foreground capitalize">
           <span className={cn("inline-block size-1.5 rounded-full", tone.dot)} aria-hidden />
           {value}
         </span>

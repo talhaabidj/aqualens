@@ -31,7 +31,7 @@ export function StatusPill({ status, className }: { status: SessionStatus; class
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-2xs font-medium uppercase tracking-wider",
+        "inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-2xs font-medium tracking-wider uppercase",
         TONE[status],
         className,
       )}

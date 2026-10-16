@@ -19,15 +19,15 @@ export default function GlobalError({
 
   return (
     <main className="grid min-h-screen place-items-center px-6">
-      <div className="max-w-md space-y-6 text-center">
+      <div className="space-y-6 max-w-md text-center">
         <Logo className="justify-center" />
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Error · client
         </p>
         <h1 className="font-display text-3xl tracking-tight">Something went sideways.</h1>
         <p className="text-muted-foreground">
-          We hit an unexpected error rendering this page. Reload to try again, or head back
-          to the dashboard.
+          We hit an unexpected error rendering this page. Reload to try again, or head back to the
+          dashboard.
         </p>
         {error.digest ? (
           <p className="font-mono text-2xs text-muted-foreground">ref · {error.digest}</p>

@@ -11,7 +11,9 @@ export function buildMetadata(args: {
   path?: string;
   ogImage?: string;
 }): Metadata {
-  const title = args.title ? `${args.title} · ${SITE_NAME}` : `${SITE_NAME} — water you can monitor`;
+  const title = args.title
+    ? `${args.title} · ${SITE_NAME}`
+    : `${SITE_NAME} — water you can monitor`;
   const description = args.description ?? DEFAULT_DESCRIPTION;
   const url = `${env.NEXT_PUBLIC_SITE_URL}${args.path ?? "/"}`;
   return {

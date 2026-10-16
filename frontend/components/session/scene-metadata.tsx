@@ -38,7 +38,7 @@ export function SceneMetadata({ session }: { session: MonitoringSessionDetail })
             <span className="block font-medium">{sceneId.compact}</span>
             {session.scene_id && sceneId.compact !== sceneId.full ? (
               <span className="mt-1 flex items-start gap-2">
-                <span className="block min-w-0 flex-1 break-all font-mono text-2xs text-muted-foreground">
+                <span className="block min-w-0 flex-1 font-mono text-2xs break-all text-muted-foreground">
                   {sceneId.full}
                 </span>
                 <CopyButton value={sceneId.full} label="scene ID" />
@@ -76,7 +76,7 @@ function Item({
 }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-border/60 pb-2 last:border-b-0">
-      <dt className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <dt className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         {label}
         {termKey ? <TermInfo termKey={termKey} /> : null}
       </dt>

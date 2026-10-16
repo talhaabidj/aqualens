@@ -114,7 +114,7 @@ export function AnalysisSummaryCard({
           <div>
             <p
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-2xs uppercase tracking-wider",
+                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-2xs tracking-wider uppercase",
                 meta.badge,
               )}
             >
@@ -153,7 +153,7 @@ export function AnalysisSummaryCard({
       </div>
 
       <div className="mt-3 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">
-        <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-foreground/80">
+        <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
           <HelpCircle className="size-3" aria-hidden />
           What we couldn't check
         </p>
@@ -162,7 +162,7 @@ export function AnalysisSummaryCard({
 
       {summary.citations.length > 0 ? (
         <div className="mt-3 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">
-          <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-foreground/80">
+          <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
             <ExternalLink className="size-3" aria-hidden />
             Sources
           </p>
@@ -213,7 +213,7 @@ function ActivityRow({ activity }: { activity: CitizenActivity }) {
       <div className="min-w-0">
         <p className="text-sm font-medium">
           {activity.label}
-          <span className={cn("ml-2 font-mono text-2xs uppercase tracking-wider", v.tone)}>
+          <span className={cn("ml-2 font-mono text-2xs tracking-wider uppercase", v.tone)}>
             {v.label}
           </span>
         </p>
@@ -234,7 +234,7 @@ function DetailTile({
 }) {
   return (
     <div className="rounded-md border border-border/60 bg-background/50 p-3">
-      <p className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-foreground/80">
+      <p className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
         <Icon className="size-3" aria-hidden />
         {title}
       </p>

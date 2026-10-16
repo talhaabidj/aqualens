@@ -29,7 +29,7 @@ export function AppSidebar() {
         </Link>
         <ThemeToggle />
       </div>
-      <nav className="flex-1 space-y-0.5 p-3">
+      <nav className="space-y-0.5 flex-1 p-3">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -49,7 +49,7 @@ export function AppSidebar() {
           );
         })}
       </nav>
-      <div className="border-t border-border p-3 text-2xs uppercase tracking-wider text-muted-foreground">
+      <div className="border-t border-border p-3 text-2xs tracking-wider text-muted-foreground uppercase">
         <p>
           Press <kbd className="rounded border border-border px-1 py-0.5 font-mono">Ctrl K</kbd> to
           search

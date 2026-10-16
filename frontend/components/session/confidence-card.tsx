@@ -68,7 +68,7 @@ export function ConfidenceCard({
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "rounded-full px-2.5 py-0.5 font-mono text-2xs uppercase tracking-wider",
+              "rounded-full px-2.5 py-0.5 font-mono text-2xs tracking-wider uppercase",
               LEVEL_STYLE[quality.level],
             )}
           >
@@ -104,7 +104,7 @@ export function ConfidenceCard({
           <dl className="grid gap-3 sm:grid-cols-2">
             {range ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
-                <dt className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                <dt className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   Likely range
                   <TermInfo termKey="scoreRange" />
                 </dt>
@@ -116,7 +116,7 @@ export function ConfidenceCard({
             ) : null}
             {quality.chla_ug_l !== null ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
-                <dt className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                <dt className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   <FlaskConical className="size-3" aria-hidden />
                   Chlorophyll-a, estimated
                   <TermInfo termKey="chla" />

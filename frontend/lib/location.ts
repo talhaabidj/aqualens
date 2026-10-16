@@ -3,8 +3,7 @@ import { formatLatLng } from "@/lib/point";
 
 const HEMISPHERE_COORDS_RE =
   /^\s*\d{1,3}(?:\.\d+)?°\s*[NS]\s*[·,]\s*\d{1,3}(?:\.\d+)?°\s*[EW]\s*$/i;
-const DECIMAL_COORDS_RE =
-  /^\s*-?\d{1,3}(?:\.\d+)?°?\s*,\s*-?\d{1,3}(?:\.\d+)?°?\s*$/;
+const DECIMAL_COORDS_RE = /^\s*-?\d{1,3}(?:\.\d+)?°?\s*,\s*-?\d{1,3}(?:\.\d+)?°?\s*$/;
 
 function looksLikeCoords(value: string): boolean {
   return HEMISPHERE_COORDS_RE.test(value) || DECIMAL_COORDS_RE.test(value);

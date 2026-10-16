@@ -6,9 +6,9 @@ import { Logo } from "@/components/chrome/logo";
 export default function NotFound() {
   return (
     <main className="grid min-h-screen place-items-center px-6">
-      <div className="max-w-md space-y-6 text-center">
+      <div className="space-y-6 max-w-md text-center">
         <Logo className="justify-center" />
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Error · 404
         </p>
         <h1 className="font-display text-3xl tracking-tight">Lost at sea.</h1>

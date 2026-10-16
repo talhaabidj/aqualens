@@ -18,16 +18,14 @@ export default function EvidencePage() {
       <FadeIn>
         <Link
           href={`/sessions/${id}`}
-          className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
         >
           <ArrowLeft className="size-3" /> Session
         </Link>
-        <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
-          Field evidence
-        </h1>
+        <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">Field evidence</h1>
         <p className="mt-2 text-muted-foreground">
-          Submit what the field team observed. The risk model re-runs immediately and
-          Gemini rewrites the brief on the next refresh.
+          Submit what the field team observed. The risk model re-runs immediately and Gemini
+          rewrites the brief on the next refresh.
         </p>
       </FadeIn>
 

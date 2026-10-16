@@ -60,7 +60,7 @@ function RiskLevelTruth({ lab }: { lab: LabTruth }) {
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col bg-card p-4">
             <dt className="text-xs text-muted-foreground">{s.label}</dt>
-            <dd className="order-first font-display text-2xl tabular-nums tracking-tight">
+            <dd className="order-first font-display text-2xl tracking-tight tabular-nums">
               {s.value}
             </dd>
           </div>
@@ -97,7 +97,7 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
               <FlaskConical className="size-4 text-emerald-500" aria-hidden />
               Chlorophyll signal vs lab chlorophyll-a
             </p>
-            <p className="mt-1 font-display text-4xl tabular-nums tracking-tight">
+            <p className="mt-1 font-display text-4xl tracking-tight tabular-nums">
               {lab.overall.spearman_rho?.toFixed(2) ?? "–"}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -110,12 +110,12 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
           <div className="overflow-x-auto bg-card p-5">
             <table className="w-full text-sm">
               <caption className="sr-only">Lab truth by Sentinel-2 processing baseline</caption>
-              <thead className="text-left text-2xs uppercase tracking-wider text-muted-foreground">
+              <thead className="text-left text-2xs tracking-wider text-muted-foreground uppercase">
                 <tr>
-                  <th className="pb-2 pe-3 font-medium">Sentinel-2 baseline</th>
-                  <th className="pb-2 pe-3 font-medium">Samples</th>
-                  <th className="pb-2 pe-3 font-medium">Rank correlation</th>
-                  <th className="pb-2 pe-3 font-medium">Chlorophyll estimate bias</th>
+                  <th className="pe-3 pb-2 font-medium">Sentinel-2 baseline</th>
+                  <th className="pe-3 pb-2 font-medium">Samples</th>
+                  <th className="pe-3 pb-2 font-medium">Rank correlation</th>
+                  <th className="pe-3 pb-2 font-medium">Chlorophyll estimate bias</th>
                   <th className="pb-2 font-medium">Same WHO band as the lab</th>
                 </tr>
               </thead>

@@ -41,7 +41,7 @@ export default function SettingsPage() {
     <div className="container max-w-3xl py-10">
       <FadeIn>
         <header>
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Preferences
           </p>
           <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Settings</h1>
@@ -53,7 +53,7 @@ export default function SettingsPage() {
         </header>
       </FadeIn>
 
-      <div className="mt-8 space-y-4">
+      <div className="space-y-4 mt-8">
         <FadeIn>
           <Card>
             <CardHeader>

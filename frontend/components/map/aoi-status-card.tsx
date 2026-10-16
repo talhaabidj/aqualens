@@ -82,7 +82,7 @@ export function AoiStatusCard({
       )}
 
       {usingLake && snap ? (
-        <ul className="mt-1 space-y-0.5 text-muted-foreground">
+        <ul className="space-y-0.5 mt-1 text-muted-foreground">
           {snap.distance_m > 0 ? (
             <li>Snapped to the nearest shore, {Math.round(snap.distance_m)} m away</li>
           ) : null}
@@ -132,7 +132,7 @@ export function AoiStatusCard({
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="pointer-events-none absolute left-4 top-4 max-w-xs rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground shadow-elev-2">
+    <div className="pointer-events-none absolute top-4 left-4 max-w-xs rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground shadow-elev-2">
       {children}
     </div>
   );
@@ -140,7 +140,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">{children}</p>
+    <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">{children}</p>
   );
 }
 
@@ -163,7 +163,7 @@ function ModeButton({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs transition-colors",
-        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         selected
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",

@@ -17,7 +17,7 @@ export function CTA() {
           />
           <div className="grid grid-cols-1 items-center gap-8 sm:grid-cols-[2fr_1fr]">
             <div>
-              <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+              <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 Ready when you are
               </p>
               <h2 className="mt-2 max-w-xl font-display text-3xl tracking-tight sm:text-4xl">

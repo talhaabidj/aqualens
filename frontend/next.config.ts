@@ -17,12 +17,7 @@ const nextConfig: NextConfig = {
   // no longer lints at all: `pnpm lint` (ESLint CLI) is the only lint step.
   typescript: { ignoreBuildErrors: process.env.NEXT_CHECKS_DONE === "1" },
   experimental: {
-    optimizePackageImports: [
-      "lucide-react",
-      "framer-motion",
-      "recharts",
-      "@tanstack/react-query",
-    ],
+    optimizePackageImports: ["lucide-react", "framer-motion", "recharts", "@tanstack/react-query"],
   },
   images: {
     remotePatterns: [

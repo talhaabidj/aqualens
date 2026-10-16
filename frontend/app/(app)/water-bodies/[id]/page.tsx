@@ -66,7 +66,7 @@ export default function WaterBodyDetail() {
       <FadeIn>
         <Link
           href="/water-bodies"
-          className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
         >
           <ArrowLeft className="size-3" /> Water bodies
         </Link>
@@ -95,7 +95,7 @@ export default function WaterBodyDetail() {
       </FadeIn>
 
       <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-[2fr_1fr]">
-        <section className="min-w-0 space-y-6">
+        <section className="space-y-6 min-w-0">
           <FadeIn>
             <Card>
               <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
@@ -109,7 +109,7 @@ export default function WaterBodyDetail() {
                   <p className="text-right">
                     <span
                       className={cn(
-                        "font-display text-3xl tabular-nums tracking-tight",
+                        "font-display text-3xl tracking-tight tabular-nums",
                         LEVEL_TEXT[latest.level],
                       )}
                     >
@@ -143,7 +143,7 @@ export default function WaterBodyDetail() {
                 {looks.length > 0 ? (
                   <a
                     href={api.assessmentsCsvUrl(wb.id)}
-                    className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
                   >
                     <Download className="size-3" aria-hidden /> CSV
                   </a>
@@ -226,7 +226,7 @@ export default function WaterBodyDetail() {
           <FadeIn>
             <Card>
               <CardContent className="space-y-3 p-5">
-                <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   Area of interest
                 </p>
                 <MiniMap polygon={wb.geometry} />

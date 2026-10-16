@@ -76,7 +76,7 @@ export function IndicesShowcase() {
     <section className="container py-24 sm:py-32">
       <FadeIn>
         <header className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Spectral indices
           </p>
           <h2 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
@@ -109,7 +109,7 @@ export function IndicesShowcase() {
                   aria-pressed={selected}
                   className="flex flex-1 items-start gap-3 px-4 py-3 text-left text-foreground"
                 >
-                  <span className="mt-0.5 inline-flex h-6 min-w-12 items-center justify-center rounded-xs border border-border bg-surface-2 px-1.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                  <span className="mt-0.5 inline-flex h-6 min-w-12 items-center justify-center rounded-xs border border-border bg-surface-2 px-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                     {idx.key}
                   </span>
                   <span className="flex-1">

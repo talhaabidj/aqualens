@@ -211,17 +211,17 @@ function Scaffold({
           Agentic workflow
         </h3>
         {trace ? (
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             {trace.gemini_model} · {trace.agent_runs.length}/{visibleAgents.length} agents complete
           </p>
         ) : (
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Live · the agents are warming up
           </p>
         )}
       </header>
 
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {visibleAgents.map((name) => {
           const completedRun = trace?.agent_runs.find((run) => run.agent === name);
           const state: ScaffoldState = completedRun
@@ -274,7 +274,7 @@ function ScaffoldRow({
         <span className="font-medium text-foreground">{meta.label}</span>
         <span className="truncate text-2xs text-muted-foreground">{meta.short}</span>
       </span>
-      <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         {state === "done" && completedRun
           ? `${completedRun.latency_ms} ms`
           : state === "running"
@@ -319,7 +319,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
           <Sparkles className="size-4 text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {data.gemini_model} · {data.total_latency_ms} ms ·{" "}
           {data.total_tokens_in + data.total_tokens_out} tokens
         </p>
@@ -332,7 +332,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
         </p>
       ) : null}
 
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {runs.map((run, i) => (
           <AgentRunRow key={`${run.agent}-${i}`} run={run} />
         ))}
@@ -439,7 +439,7 @@ function AgentRunRow({ run }: { run: AgentRun }) {
             {run.error ? <span className="text-xs text-destructive">{run.error}</span> : null}
           </span>
         </span>
-        <span className="mt-0.5 shrink-0 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <span className="mt-0.5 shrink-0 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {run.tool_calls.length > 0
             ? `${run.tool_calls.length} tool ${run.tool_calls.length === 1 ? "call" : "calls"} · `
             : ""}
@@ -569,7 +569,7 @@ function ToolCallRow({ call }: { call: AgentToolCall }) {
       {call.error ? <p className="mt-1 text-2xs text-destructive">{call.error}</p> : null}
       <details className="mt-1 text-2xs">
         <summary className="cursor-pointer text-muted-foreground">Args + result</summary>
-        <div className="mt-1 space-y-1">
+        <div className="space-y-1 mt-1">
           <JsonBlock value={call.arguments} className="max-h-40" />
           <JsonBlock value={call.result} className="max-h-48" />
         </div>
@@ -587,7 +587,7 @@ function JsonBlock({ value, className }: { value: unknown; className?: string })
   return (
     <pre
       className={cn(
-        "w-full min-w-0 overflow-x-auto whitespace-pre-wrap wrap-break-word rounded bg-background/60 p-2 font-mono text-2xs text-muted-foreground",
+        "w-full min-w-0 overflow-x-auto rounded bg-background/60 p-2 font-mono text-2xs wrap-break-word whitespace-pre-wrap text-muted-foreground",
         className,
       )}
     >

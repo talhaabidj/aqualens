@@ -64,7 +64,7 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
               <span className="text-base text-foreground">
                 {Math.round(p.p_other_band * 100)} %
               </span>
-              <span className="block text-2xs uppercase tracking-wider text-muted-foreground">
+              <span className="block text-2xs tracking-wider text-muted-foreground uppercase">
                 chance of another band
               </span>
             </p>

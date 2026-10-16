@@ -40,7 +40,7 @@ export default function ReportPage() {
         <header className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <Link
             href={`/sessions/${data.id}`}
-            className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
           >
             <ArrowLeft className="size-3" /> Session
           </Link>
@@ -49,8 +49,8 @@ export default function ReportPage() {
       </FadeIn>
 
       <FadeIn>
-        <div className="mt-6 space-y-2 border-b border-border pb-6">
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <div className="space-y-2 mt-6 border-b border-border pb-6">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Analysis report
           </p>
           <h1 className="font-display text-4xl tracking-tight">{locationLabel}</h1>
@@ -110,8 +110,8 @@ export default function ReportPage() {
                     className="rounded-sm border border-border bg-surface-1 p-3 text-sm"
                   >
                     <p>
-                      <span className="font-medium">{ev.water_color} water</span> ·{" "}
-                      {ev.odor} odor · algae {ev.algae_present ? "yes" : "no"}
+                      <span className="font-medium">{ev.water_color} water</span> · {ev.odor} odor ·
+                      algae {ev.algae_present ? "yes" : "no"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Dead fish: {ev.dead_fish_count} · Rainfall: {ev.rainfall_mm.toFixed(1)} mm ·
@@ -127,8 +127,8 @@ export default function ReportPage() {
       ) : null}
 
       <footer className="mt-12 border-t border-border pt-6 text-xs text-muted-foreground">
-        AquaLens · advisory only · Sentinel-2 imagery © European Union, contains modified
-        Copernicus Sentinel data accessed via the Microsoft Planetary Computer.
+        AquaLens · advisory only · Sentinel-2 imagery © European Union, contains modified Copernicus
+        Sentinel data accessed via the Microsoft Planetary Computer.
       </footer>
     </article>
   );

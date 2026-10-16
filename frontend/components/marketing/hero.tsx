@@ -10,18 +10,18 @@ import { Button } from "@/components/ui/button";
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden">
-      <div className="grid-bg absolute inset-0 -z-10 opacity-60" aria-hidden />
+      <div className="absolute inset-0 -z-10 grid-bg opacity-60" aria-hidden />
       <div
         className="absolute inset-x-0 -top-32 -z-10 mx-auto h-[600px] w-[700px] max-w-full rounded-full bg-aqua-500/20 blur-[120px]"
         aria-hidden
       />
 
-      <div className="container relative flex flex-col items-center pb-16 pt-16 text-center sm:pb-28 sm:pt-32">
+      <div className="relative container flex flex-col items-center pt-16 pb-16 text-center sm:pt-32 sm:pb-28">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-2xs font-medium uppercase tracking-wider text-muted-foreground shadow-elev-1"
+          className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-2xs font-medium tracking-wider text-muted-foreground uppercase shadow-elev-1"
         >
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" />
           For drinking-water utilities and reservoir managers
@@ -31,7 +31,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-          className="max-w-4xl text-balance font-display text-[2.6rem] leading-[1.05] tracking-tight sm:text-6xl"
+          className="max-w-4xl font-display text-[2.6rem] leading-[1.05] tracking-tight text-balance sm:text-6xl"
         >
           Know which water to{" "}
           <span className="bg-linear-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
@@ -44,7 +44,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.16 }}
-          className="mt-5 max-w-2xl text-balance text-base text-muted-foreground sm:text-lg"
+          className="mt-5 max-w-2xl text-base text-balance text-muted-foreground sm:text-lg"
         >
           AquaLens screens every lake and reservoir you manage from free Sentinel-2 imagery, ranks
           where a lab sample would most likely change the answer, and checks its own science against

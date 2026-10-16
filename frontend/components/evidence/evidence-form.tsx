@@ -206,11 +206,11 @@ export function EvidenceForm({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
-          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-xs file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:uppercase file:tracking-wider hover:file:bg-subtle"
+          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-xs file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:tracking-wider file:uppercase hover:file:bg-subtle"
           onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
         />
         {photo ? (
-          <p className="mt-2 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="mt-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             {photo.name} · {(photo.size / 1024).toFixed(0)} kB
           </p>
         ) : null}
@@ -241,7 +241,7 @@ export function EvidenceForm({
           {submit.isPending ? "Submitting…" : "Submit evidence"}
         </Button>
         {isSubmitSuccessful ? (
-          <span className="font-mono text-2xs uppercase tracking-wider text-risk-low-fg dark:text-risk-low">
+          <span className="font-mono text-2xs tracking-wider text-risk-low-fg uppercase dark:text-risk-low">
             Recorded
           </span>
         ) : null}

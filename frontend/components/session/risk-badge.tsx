@@ -68,7 +68,7 @@ export function RiskBadge({
         >
           {(clamped * 100).toFixed(0)}
         </span>
-        <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           /100
         </span>
       </div>

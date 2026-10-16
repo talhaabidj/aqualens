@@ -30,10 +30,7 @@ type NominatimItem = {
   importance: number;
 };
 
-export async function geocode(
-  query: string,
-  signal?: AbortSignal,
-): Promise<GeocodeResult[]> {
+export async function geocode(query: string, signal?: AbortSignal): Promise<GeocodeResult[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
@@ -69,8 +66,7 @@ export async function geocode(
 }
 
 /** Match `lat, lng` or `lat lng` decimal degrees. */
-const COORD_REGEX =
-  /^\s*(-?\d{1,3}(?:\.\d+)?)[\s,]+\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
+const COORD_REGEX = /^\s*(-?\d{1,3}(?:\.\d+)?)[\s,]+\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
 
 export function parseCoords(input: string): { lat: number; lng: number } | null {
   const match = COORD_REGEX.exec(input);

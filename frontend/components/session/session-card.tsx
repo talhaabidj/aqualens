@@ -27,7 +27,7 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
     <Link
       href={`/sessions/${session.id}`}
       className={cn(
-        "group block rounded-xl ring-1 ring-inset transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-aqua-500",
+        "group block rounded-xl ring-1 transition-[transform,box-shadow] duration-200 ring-inset hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-aqua-500 focus-visible:outline-hidden",
         tone,
       )}
     >
@@ -52,7 +52,7 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
             </div>
             {session.risk_score !== null && session.risk_level ? (
               <div className="text-right">
-                <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   Risk
                 </p>
                 <p
@@ -65,12 +65,12 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
                 >
                   {(session.risk_score * 100).toFixed(0)}
                 </p>
-                <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   / 100
                 </p>
               </div>
             ) : session.confidence === "insufficient" ? (
-              <p className="max-w-24 text-right font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+              <p className="max-w-24 text-right font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 No clear view
               </p>
             ) : null}

@@ -226,7 +226,7 @@ export default function MonitorPage() {
     <div className="flex flex-col lg:grid lg:h-screen lg:min-h-[640px] lg:grid-cols-[1fr_400px]">
       {/* Phones: a map at the top half of the screen and the form flowing under it, with the
           wizard's Continue bar pinned above the tab bar. Desktop: map and rail side by side. */}
-      <div className="relative h-[46svh] min-h-[300px] overflow-hidden border-b border-border lg:h-auto lg:min-h-0 lg:border-b-0 lg:border-r">
+      <div className="relative h-[46svh] min-h-[300px] overflow-hidden border-b border-border lg:h-auto lg:min-h-0 lg:border-r lg:border-b-0">
         <Map
           basemap={basemap}
           onReady={setMap}

@@ -57,7 +57,7 @@ export function AOIBanner({
           )}
         </p>
         {fractionLabel ? (
-          <p className="font-mono text-2xs uppercase tracking-wider opacity-80">{fractionLabel}</p>
+          <p className="font-mono text-2xs tracking-wider uppercase opacity-80">{fractionLabel}</p>
         ) : null}
       </div>
     </div>
@@ -83,7 +83,7 @@ export function AOITypeBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-medium uppercase tracking-wider",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-medium tracking-wider uppercase",
         tone,
         className,
       )}

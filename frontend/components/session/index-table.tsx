@@ -46,13 +46,13 @@ export function IndexTable({ indices }: { indices: SpectralIndex[] }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-2xs uppercase tracking-wider text-muted-foreground">
-                <th className="pb-2 pr-3">Index</th>
-                <th className="pb-2 pr-3 text-right">Value</th>
-                <th className="pb-2 pr-3 text-right">Min</th>
-                <th className="pb-2 pr-3 text-right">Max</th>
-                <th className="pb-2 pr-3 text-right">σ</th>
-                <th className="pb-2 pr-3 text-right">Samples</th>
+              <tr className="text-left text-2xs tracking-wider text-muted-foreground uppercase">
+                <th className="pr-3 pb-2">Index</th>
+                <th className="pr-3 pb-2 text-right">Value</th>
+                <th className="pr-3 pb-2 text-right">Min</th>
+                <th className="pr-3 pb-2 text-right">Max</th>
+                <th className="pr-3 pb-2 text-right">σ</th>
+                <th className="pr-3 pb-2 text-right">Samples</th>
                 <th className="pb-2 pl-3">Bands</th>
               </tr>
             </thead>

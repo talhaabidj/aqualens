@@ -49,14 +49,14 @@ export function FootprintCard({
     <Card>
       <CardContent className="space-y-4 p-5">
         <div className="flex items-center justify-between">
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             This assessment's footprint
           </p>
           <Leaf className="h-4 w-4 text-emerald-500" aria-hidden />
         </div>
 
         <div>
-          <p className="font-display text-3xl tabular-nums tracking-tight">
+          <p className="font-display text-3xl tracking-tight tabular-nums">
             {fmt(co2.median, "g")}
             <span className="ms-1 text-base text-muted-foreground">CO₂e</span>
           </p>
@@ -128,7 +128,7 @@ export function FootprintCard({
         <details className="text-2xs text-muted-foreground">
           <summary className="cursor-pointer select-none">How this is measured</summary>
           <p className="mt-1">{footprint.method}. Sources:</p>
-          <ul className="mt-1 list-disc space-y-0.5 ps-4">
+          <ul className="space-y-0.5 mt-1 list-disc ps-4">
             {footprint.sources.map((s) => (
               <li key={s}>{s}</li>
             ))}

@@ -45,7 +45,7 @@ function Figures({ report }: { report: VerifiedReport }) {
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
       {items.map((it) => (
         <div key={it.label} className="bg-card p-4 sm:p-5">
-          <dd className="font-display text-2xl tabular-nums tracking-tight sm:text-3xl">
+          <dd className="font-display text-2xl tracking-tight tabular-nums sm:text-3xl">
             {it.value}
           </dd>
           <dt className="mt-1 text-xs text-muted-foreground">{it.label}</dt>
@@ -67,13 +67,13 @@ export function SelfCheck() {
     <section aria-labelledby="self-check-heading" className="border-t border-border">
       <div className="container py-16 sm:py-24">
         <FadeIn>
-          <p className="inline-flex items-center gap-2 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="inline-flex items-center gap-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             <ShieldCheck className="size-3.5 text-aqua-500" aria-hidden />
             Science that checks itself
           </p>
           <h2
             id="self-check-heading"
-            className="mt-2 max-w-3xl text-balance font-display text-3xl tracking-tight sm:text-4xl"
+            className="mt-2 max-w-3xl font-display text-3xl tracking-tight text-balance sm:text-4xl"
           >
             Unit tests stayed green while the satellite data changed under them.
           </h2>

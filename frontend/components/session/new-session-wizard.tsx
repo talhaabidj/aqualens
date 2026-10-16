@@ -132,7 +132,7 @@ export function NewSessionWizard({
     <div className="flex flex-col lg:h-full">
       <header className="border-b border-border px-5 py-4">
         <div className="flex items-center justify-between">
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             New session
           </p>
           <Badge variant="muted">{STEPS[step].label}</Badge>
@@ -179,7 +179,7 @@ export function NewSessionWizard({
                 }}
               />
               <div className="flex items-start justify-between gap-3 pt-1">
-                <Label htmlFor="drinking-water" className="font-normal leading-snug">
+                <Label htmlFor="drinking-water" className="leading-snug font-normal">
                   Supplies drinking water
                   <span className="block text-2xs text-muted-foreground">
                     Ranked first for lab sampling; its alerts stay on screen.
@@ -322,7 +322,7 @@ export function NewSessionWizard({
               type="button"
               disabled={createSession.isPending || !polygon}
               onClick={submit}
-              className="via-aqua-500/8 group relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-aqua-500/40 bg-linear-to-r from-aqua-500/15 to-transparent px-3 py-2.5 text-left text-sm font-medium shadow-elev-2 transition-[transform,box-shadow,border-color] duration-200 ease-brand hover:-translate-y-0.5 hover:border-aqua-500/60 hover:shadow-elev-3 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-elev-2"
+              className="group relative flex w-full items-center gap-3 overflow-hidden rounded-full border border-aqua-500/40 bg-linear-to-r from-aqua-500/15 via-aqua-500/8 to-transparent px-3 py-2.5 text-left text-sm font-medium shadow-elev-2 transition-[transform,box-shadow,border-color] duration-200 ease-brand hover:-translate-y-0.5 hover:border-aqua-500/60 hover:shadow-elev-3 focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-elev-2"
             >
               <span className="flex size-9 shrink-0 items-center justify-center">
                 {createSession.isPending ? (
@@ -333,11 +333,11 @@ export function NewSessionWizard({
               </span>
               <span className="flex flex-1 flex-col leading-tight">
                 <span>{createSession.isPending ? "Launching session…" : "Launch session"}</span>
-                <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   Sentinel-2 → indices → risk
                 </span>
               </span>
-              <ArrowUpRight className="size-4 shrink-0 text-aqua-500 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <ArrowUpRight className="size-4 shrink-0 text-aqua-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
             <Button
               variant="outline"
@@ -359,7 +359,7 @@ export function NewSessionWizard({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <dt className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">{label}</dt>
+      <dt className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );

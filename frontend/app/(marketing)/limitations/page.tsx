@@ -41,19 +41,19 @@ export default function LimitationsPage() {
   return (
     <article className="container max-w-3xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Limitations
         </p>
         <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
           What AquaLens is not.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          We’d rather under-promise than over-claim. AquaLens is built to help field teams
-          decide where to sample first — not to replace the chemistry that comes after.
+          We’d rather under-promise than over-claim. AquaLens is built to help field teams decide
+          where to sample first — not to replace the chemistry that comes after.
         </p>
       </FadeIn>
 
-      <div className="mt-12 space-y-4">
+      <div className="space-y-4 mt-12">
         {ITEMS.map((item) => (
           <FadeIn key={item.title}>
             <section className="rounded-md border border-border bg-card p-6">

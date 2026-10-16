@@ -109,7 +109,7 @@ export function MapSearch({
     <div ref={containerRef} className={cn("relative w-full", className)}>
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input
@@ -131,7 +131,7 @@ export function MapSearch({
           onKeyDown={onKeyDown}
           placeholder="Search a place or paste coordinates"
           aria-label="Search a place or paste coordinates"
-          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm font-medium text-foreground shadow-elev-1 placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring"
+          className="h-10 w-full rounded-full border border-border bg-card pr-10 pl-10 text-sm font-medium text-foreground shadow-elev-1 placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-hidden"
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
@@ -144,7 +144,7 @@ export function MapSearch({
               setQuery("");
               inputRef.current?.focus();
             }}
-            className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
@@ -159,7 +159,7 @@ export function MapSearch({
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute left-0 right-0 z-30 mt-2 max-h-80 overflow-y-auto overflow-x-hidden rounded-md border border-border bg-card shadow-elev-3"
+            className="absolute right-0 left-0 z-30 mt-2 max-h-80 overflow-x-hidden overflow-y-auto rounded-md border border-border bg-card shadow-elev-3"
             id={listboxId}
             role="listbox"
           >
@@ -218,7 +218,7 @@ export function MapSearch({
             ) : query.trim().length > 0 ? (
               <p className="px-3 py-3 text-xs text-muted-foreground">No matches.</p>
             ) : null}
-            <p className="border-t border-border px-3 py-1.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="border-t border-border px-3 py-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
               Powered by OpenStreetMap Nominatim
             </p>
           </motion.div>

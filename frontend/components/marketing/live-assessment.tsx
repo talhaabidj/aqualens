@@ -75,25 +75,25 @@ export function LiveAssessment() {
   return (
     <div className="relative overflow-hidden rounded-xl border border-border bg-card text-left shadow-elev-4">
       <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-4 py-2">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-risk-low/15 px-2 py-0.5 font-mono text-2xs uppercase tracking-wider text-risk-low">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-risk-low/15 px-2 py-0.5 font-mono text-2xs tracking-wider text-risk-low uppercase">
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" aria-hidden />
           Live
         </span>
-        <span className="min-w-0 truncate font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <span className="min-w-0 truncate font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {s.water_body.name}
           {coords ? ` · ${coords}` : ""}
         </span>
       </div>
       <div className="grid grid-cols-1 gap-px bg-border md:grid-cols-[1.45fr_1fr]">
         <div className="min-w-0 bg-surface-1 p-4 sm:p-6">
-          <p className="mb-2 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Risk per satellite look
           </p>
           <RiskHistoryChart looks={showcase.looks} />
         </div>
-        <div className="min-w-0 space-y-4 bg-surface-0 p-4 sm:p-6">
+        <div className="space-y-4 min-w-0 bg-surface-0 p-4 sm:p-6">
           <div>
-            <p className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+            <p className="text-2xs font-medium tracking-wider text-muted-foreground uppercase">
               Latest look · scene of {formatDate(s.scene_capture_date)}
             </p>
             <p className={cn("font-display text-3xl capitalize", LEVEL_TEXT[risk.level])}>
@@ -109,7 +109,7 @@ export function LiveAssessment() {
                   key={name}
                   className="flex items-center justify-between gap-2 rounded-xs border border-border bg-card px-2.5 py-1.5"
                 >
-                  <dt className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                  <dt className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                     {name}
                   </dt>
                   <dd className="font-mono tabular-nums">
