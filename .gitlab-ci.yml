@@ -494,11 +494,22 @@ licence-gate:
 # release-notes/v<version>.md. That main pipeline packages the images, scans them, bundles the
 # evidence and publishes the release; other pushes to main skip all of it. A release whose pipeline
 # failed is re-run on main with the `release_from` input (a retry would reuse the failed config).
+# Release pipelines build and check candidates on their own; publishing anything waits for a person.
+# Images are pushed only as `:<commit sha>` candidates. The `release` job (tag + release page) and
+# `deploy-production` (the release tag in Artifact Registry, then Cloud Run) are manual go-aheads, and
+# ci/duo_policy.py fails if a releasing or deploying job ever loses `when: manual`.
 .on_release:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       changes: *release-notes
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.release_from ]]" != ""
+.on_release_manual:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
+      when: manual
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.release_from ]]" != ""
+      when: manual
 
 release-version:
   stage: package
@@ -533,9 +544,9 @@ package-api:
   variables:
     ECO_CI_LABEL: "package-api (production API image)"
   script:
-    - docker build --pull --build-arg VERSION="$RELEASE_VERSION" --build-arg REVISION="$CI_COMMIT_SHA" -t "$CI_REGISTRY_IMAGE/api:$RELEASE_TAG" -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA" backend
-    - docker push --all-tags "$CI_REGISTRY_IMAGE/api"
-    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/api:$RELEASE_TAG" > api-digest.txt
+    - docker build --pull --build-arg VERSION="$RELEASE_VERSION" --build-arg REVISION="$CI_COMMIT_SHA" -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA" backend
+    - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA"
+    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA" > api-digest.txt
   artifacts:
     paths: [api-digest.txt, eco/]
     reports:
@@ -554,9 +565,9 @@ package-web:
         PUBLIC_API_URL="https://aqualens-api-$n.$GCP_REGION.run.app"
         PUBLIC_SITE_URL="https://aqualens-web-$n.$GCP_REGION.run.app"
       fi
-    - docker build --pull --build-arg NEXT_PUBLIC_API_URL="${PUBLIC_API_URL:-http://localhost:8000}" --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://localhost:3000}" -t "$CI_REGISTRY_IMAGE/web:$RELEASE_TAG" -t "$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA" frontend
-    - docker push --all-tags "$CI_REGISTRY_IMAGE/web"
-    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/web:$RELEASE_TAG" > web-digest.txt
+    - docker build --pull --build-arg NEXT_PUBLIC_API_URL="${PUBLIC_API_URL:-http://localhost:8000}" --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://localhost:3000}" -t "$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA" frontend
+    - docker push "$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA"
+    - docker inspect --format '{{index .RepoDigests 0}}' "$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA" > web-digest.txt
   artifacts:
     paths: [web-digest.txt, eco/]
     reports:
@@ -570,7 +581,7 @@ container_scanning:
   rules: !reference [.on_release, rules]
 
 release-evidence:
-  stage: release
+  stage: package
   # Uploads the bundle with curl; the prebuilt CI image has it (python:3.13-slim does not).
   image: $CI_PY_IMAGE:$CI_PY_TAG
   extends: [.on_release]
@@ -589,11 +600,14 @@ release-evidence:
   artifacts:
     paths: [evidence/, evidence.tgz]
 
+# Go-ahead: running this job tags the release and publishes its page with the evidence bundle.
 release:
   stage: release
   image: registry.gitlab.com/gitlab-org/release-cli:v0.24.0
-  extends: [.on_release]
+  extends: [.on_release_manual]
   needs: [release-version, release-evidence]
+  allow_failure: false
+  interruptible: false
   script:
     - echo "Releasing $RELEASE_TAG"
   release:
@@ -610,7 +624,7 @@ release:
 # ---------------------------------------------------------------- Deploy
 # Production on Google Cloud Run (deploy/gcp/README.md). Present only on release pipelines once the
 # GCP variables exist. Starting deploy-production is the human production approval; it deploys the
-# exact images the release packaged and scanned.
+# exact candidate images the release packaged and scanned, under the release tag.
 .on_release_gcp:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $GCP_PROJECT_ID
@@ -674,11 +688,44 @@ science-gate:
   variables:
     EARTH_TRUTH_REPORT: reports/earth-truth/report.json
     # GitLab serves label history and diff versions only to signed-in callers, even on a public
-    # project. Read access only; masked and hidden. The gate is a check, not a hard boundary (merge
+    # project. The gate only reads with it; masked and hidden. The gate is a check, not a hard boundary (merge
     # request code controls its own CI): the boundary is that agents cannot merge, a person does.
     SCIENCE_GATE_TOKEN: $CATALOG_SYNC_TOKEN
   script:
     - python ci/science_gate.py
+
+# Go-ahead for a governed re-baseline (AGENTS.md rule 2): a science owner starts this job on a science
+# merge request after reading the Drift Explainer before/after. It regenerates the approved values with
+# the Earth Truth tool and commits only that file to the merge request's branch through the API with
+# CATALOG_SYNC_TOKEN (the project owner's token), authored as the person who started the job.
+# ci/commit_rebaseline.py refuses anyone who is not a science owner, and refuses when the merge request
+# changes .gitlab-ci.yml, ci/ or .gitlab/ (CODEOWNERS). A check, not a hard boundary (merge request code
+# controls its own pipeline): the person who starts the job reads its commit. Sign off after its push.
+earth-truth-rebaseline:
+  extends: [.py_job]
+  stage: govern
+  needs:
+    - { job: ci-image, optional: true }
+    - { job: earth-truth, artifacts: false }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *ci-image-files
+      when: manual
+      allow_failure: true
+      variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *governed-science
+      when: manual
+      allow_failure: true
+  interruptible: false
+  variables:
+    DATABASE_URL: sqlite:///./earth-truth.db
+    GOOGLE_API_KEY: test-key
+    GIT_DEPTH: "0"  # the check compares the merge request with its base
+    REBASELINE_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - cd backend && python -m app.science.earth_truth baseline && cd ..
+    - python ci/commit_rebaseline.py
 
 # ---------------------------------------------------------------- Duo Agent Platform
 validate-items:
@@ -699,9 +746,10 @@ ci-tooling-tests:
       when: never
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
     - changes: *ci-files
-    # The Duo policy (ci/duo_policy.py) also reads the flows, the agent, their sandbox and docs.
+    # The Duo policy (ci/duo_policy.py) also reads the flows, the agents, their sandbox, the go-ahead
+    # tables in the README and the docs, and the release and deploy jobs in this file.
     - changes: *catalog-files
-    - changes: [.gitlab/duo/**/*, docs/duo_platform.md]
+    - changes: [.gitlab/duo/**/*, docs/duo_platform.md, README.md, AGENTS.md]
   script:
     - pip install -q pytest pyyaml
     - pytest -q ci/ kit/tests adopters/ndvi-drought/tests --junitxml=reports/ci-junit.xml
@@ -712,11 +760,14 @@ ci-tooling-tests:
     reports:
       junit: reports/ci-junit.xml
 
+# Go-ahead: publishing flows and agents to the AI Catalog, then enabling them in this project.
 catalog-sync:
   stage: release
   interruptible: false
   rules:
     - if: $CI_COMMIT_TAG =~ /^catalog-/ && $CATALOG_SYNC_TOKEN
+      when: manual
+  allow_failure: false
 
 catalog-enable:
   stage: release
@@ -725,6 +776,8 @@ catalog-enable:
   needs: [catalog-sync]
   rules:
     - if: $CI_COMMIT_TAG =~ /^catalog-/ && $CATALOG_SYNC_TOKEN
+      when: manual
+  allow_failure: false
   variables:
     GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
   script:

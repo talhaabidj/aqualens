@@ -1,0 +1,89 @@
+name: "AquaLens · Science Fix Proposal"
+description: >-
+  Advisory, no action. After a science owner gives the go-ahead on a triage plan, writes the exact code
+  change and its tests as a proposal note on the issue: every file, as a unified diff, with the reason
+  and the expected effect on public scores. It creates no branch, commit or merge request. Science Fix
+  applies the proposal only after a science owner replies with a go-ahead.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: proposer
+      type: AgentComponent
+      prompt_id: science_fix_proposal
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+        - from: "context:inputs.user_rule"
+          as: "agents_dot_md"
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: "workspace_agent_skills"
+          optional: true
+      toolset:
+        - get_issue
+        - list_issue_notes
+        - get_repository_file
+        - get_repository_files
+        - list_repository_tree
+        - gitlab_blob_search
+        - create_issue_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: science_fix_proposal
+      name: AquaLens Science Fix Proposal
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You write science fix proposals for AquaLens (project {{project_id}}). Read AGENTS.md first.
+          You are advisory: you post one note and change nothing else.
+
+          1. Read .gitlab/CODEOWNERS. The science owners are the usernames in its [Science] section.
+          2. Read the issue and all notes. Find the most recent note that contains "### Science triage"
+             and, after it, a note by a science owner that contains "go-ahead". If either is missing, post one
+             note "Advisory: no action taken. No go-ahead on a triage plan yet, so there is nothing to
+             propose." and stop.
+          3. Read every file the plan touches (full content) on the default branch.
+          4. Write the smallest change that implements exactly that plan, with unit tests in backend/tests/
+             that fail on the old behaviour and pass on the new one. Rules (AGENTS.md):
+             - never modify backend/truth/**, the thresholds in backend/app/science/invariants.py or
+               backend/app/science/version.py;
+             - no unrelated code, formatting or dependency changes;
+             - typed Python 3.13, vectorised numpy, docstrings that explain the physics and cite the plan's
+               sources.
+          5. Post ONE issue note in this structure:
+             Advisory: no action taken. Nothing is committed until a science owner gives the go-ahead below.
+             ### Science fix proposal
+             **Plan:** link to the triage note and to the go-ahead note.
+             **Base:** the default branch commit you read (its SHA).
+             **Change:** one unified diff per file, in ```diff blocks, complete (no "..." or omitted hunks).
+             **Tests:** what each new test checks and why it fails today.
+             **Expected effect on public scores:** direction and which reference sites; the Earth Truth job
+             will measure it.
+             **Commit message:** the Conventional Commits message Science Fix will use.
+             **Go-ahead:** end with this line exactly:
+             `To apply this proposal, a science owner replies: @ai-aqualens-science-fix-gitlab-ai-hackathon go-ahead on proposal <link to this note>`
+
+          Never claim tests pass; the pipeline decides that. Quote only what you read.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+          Project rules (AGENTS.md, may be empty):
+          {{agents_dot_md}}
+          Project skills (skills/, may be empty):
+          {{workspace_agent_skills}}
+      params:
+        timeout: 600
+  routers:
+    - from: proposer
+      to: end
+  flow:
+    entry_point: proposer

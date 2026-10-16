@@ -3,7 +3,7 @@ description: >-
   After a science fix is merged, drafts the public restatement: one plain-language notice per changed
   risk level and one sentence for the /verified page, written for the people who read AquaLens (water
   managers, residents), from the numbers in the merge request's Drift Explainer note, its governed
-  re-baseline and the restatement summary. It posts the draft for the science owner to approve; it
+  re-baseline and the restatement summary. Advisory, no action: it posts the draft for the science owner to approve; it
   never publishes, edits or merges.
 public: true
 
@@ -19,6 +19,12 @@ definition:
           as: "goal"
         - from: "context:project_id"
           as: "project_id"
+        - from: "context:inputs.user_rule"
+          as: "agents_dot_md"
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: "workspace_agent_skills"
+          optional: true
       toolset:
         - get_merge_request
         - list_all_merge_request_notes
@@ -50,6 +56,7 @@ definition:
              reports/restatement/summary.md, via gitlab_api_get on the pipeline's jobs), read it and use
              its counts. If not, say the counts come from the reference scenes, not real assessments.
           3. Post ONE note where you were mentioned:
+             Advisory: no action taken. Nothing is published until the science owner approves this text.
              ### Restatement draft: science <version>
              - "What changed" — two sentences a resident understands (no jargon, no index names unless
                explained).
@@ -67,6 +74,10 @@ definition:
           Project id: {{project_id}}
           Trigger context:
           {{goal}}
+          Project rules (AGENTS.md, may be empty):
+          {{agents_dot_md}}
+          Project skills (skills/, may be empty):
+          {{workspace_agent_skills}}
       params:
         timeout: 300
   routers:

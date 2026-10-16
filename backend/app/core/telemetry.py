@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 
 from fastapi import FastAPI, Request, Response
 from opentelemetry import metrics, trace
@@ -41,6 +41,25 @@ ASSESSMENT_DURATION = meter.create_histogram(
 _configured = False
 
 
+def resource_attributes(env: Mapping[str, str]) -> dict[str, str]:
+    """Resource attributes GitLab Observability uses to link telemetry to the project and commit.
+
+    ``service.version`` is the deployed commit (``AQUALENS_REVISION``) when known, so a trace or error
+    points at the exact code; ``gitlab.project.id`` links it to the project for GitLab Duo.
+    """
+    attributes = {
+        "service.name": env.get("OTEL_SERVICE_NAME", "aqualens-api"),
+        "service.version": env.get("AQUALENS_REVISION") or __version__,
+        "aqualens.version": __version__,
+        "deployment.environment.name": env.get("AQUALENS_ENVIRONMENT", "development"),
+    }
+    if project_id := env.get("GITLAB_PROJECT_ID"):
+        attributes["gitlab.project.id"] = project_id
+    if project_name := env.get("GITLAB_PROJECT_NAME"):
+        attributes["gitlab.project.name"] = project_name
+    return attributes
+
+
 def configure(app: FastAPI) -> bool:
     """Install the OTLP exporters and the request middleware; True when telemetry is on."""
     global _configured
@@ -54,12 +73,7 @@ def configure(app: FastAPI) -> bool:
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-    resource = Resource.create(
-        {
-            "service.name": os.environ.get("OTEL_SERVICE_NAME", "aqualens-api"),
-            "service.version": __version__,
-        }
-    )
+    resource = Resource.create(resource_attributes(os.environ))
     provider = TracerProvider(resource=resource)
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)

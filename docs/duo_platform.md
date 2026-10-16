@@ -5,21 +5,48 @@ AquaLens's lifecycle after the code is written runs on the GitLab Duo Agent Plat
 release and the restatement), and a person starts and approves every step. No agent can merge,
 approve, or edit the governed truth files ([`AGENTS.md`](../AGENTS.md)).
 
-## The loop
+## A go-ahead at every stage
+
+Agents and flows propose, then stop. Each next step starts only when a person gives the go-ahead:
+a comment that mentions the next flow, a label, a merge or a manual job. Flows that only read and
+comment are **advisory** and their notes say so ("Advisory: no action taken."); nothing they post
+moves the loop forward. The two flows that change the repository come in pairs: a proposal flow
+posts exactly what will be committed, and the acting flow commits that, and only that, after a
+science owner (or, for releases, a maintainer) replies with a go-ahead posted after the proposal.
+
+| Stage | Agent or CI proposes | Your go-ahead | Evidence |
+|---|---|---|---|
+| **Plan** | Upstream Watch (a schedule you turn on, or a pipeline you run) checks live scenes and files an evidence issue. Upstream Analyst (advisory) classifies it when asked. | You read the issue, then comment `go-ahead on triage` to Science Triage, or close the issue. | [`upstream-watch`](../.gitlab-ci.yml), [Upstream Analyst](../flows/upstream-analyst.yml). Earlier: [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17179550433) → [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) |
+| **Create** | Science Triage (advisory) posts the diagnosis and plan. Science Fix Proposal (advisory) posts the exact diff and tests. | `go-ahead on triage <link>` asks for the proposal. `go-ahead on proposal <link>` lets Science Fix commit exactly that and open a draft MR. | [Science Fix Proposal](../flows/science-fix-proposal.yml), [Science Fix](../flows/science-fix.yml). Earlier, one-step design: [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1#note_4014649128) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) |
+| **Verify** | The MR pipeline runs the tests, Earth Truth (20 scenes, 87 checks), NOAA lab truth and the benchmark. Drift Explainer (advisory) explains the before/after when asked. | You read the pipeline and the Drift Explainer note before the next step. | [verify stage](../.gitlab-ci.yml), [Drift Explainer](../flows/drift-explainer.yml). Earlier: [before/after on !42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42#note_4014813119) |
+| **Secure** | SAST, secret detection, dependency and container scanning, pip-audit, licence and lockfile gates. Duo Code Review (advisory) when you add it as a reviewer. | You fix or dismiss each finding. A failing gate blocks the merge. | [secure stage](../.gitlab-ci.yml), [licence gate](../ci/licence_gate.py). Earlier: Duo Code Review [on !53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) found a misregistration, filed as [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) |
+| **Package** | After a release merge: candidate images tagged by commit SHA, scanned, with SBOMs and the evidence bundle. | You read the scans and the bundle. Nothing is tagged or deployed before the release and deploy go-aheads. | [package jobs](../.gitlab-ci.yml). Earlier: [pipeline 2948323373](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2948323373) |
+| **Release** | Release Scribe Proposal (advisory) posts the notes and changelog. Release Scribe opens the release MR after your go-ahead. | `go-ahead on proposal <link>`, then you merge the release MR, run the manual `release` job, and run the manual `deploy-production` job. | [Release Scribe Proposal](../flows/release-scribe-proposal.yml), [Release Scribe](../flows/release-scribe.yml), [`release` and `deploy-production`](../.gitlab-ci.yml). Earlier: [!51](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/51) |
+| **Configure** | Changes to CI, flow triggers, the flow sandbox or the deployment arrive as merge requests, checked by the Duo policy. | You approve and merge the MR. GitLab reads the sandbox config from the default branch only. | [agent-config.yml](../.gitlab/duo/agent-config.yml), [triggers.toml](../flows/triggers.toml), [deploy/gcp](../deploy/gcp/) |
+| **Monitor** | monitor-production checks health and the physics on the deployed build. Upstream Watch reports live-imagery failures as issues. Outcome Reporter (advisory) summarises when asked. | You decide the action: roll back, ask for triage, or close the issue. | [monitor-production](../.gitlab-ci.yml), [Outcome Reporter](../flows/outcome-reporter.yml). Earlier: [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) |
+| **Govern** | The Earth Truth tool re-baselines the approved values when a science owner starts it. The science gate checks for the owner's sign-off after the latest push and a settled Earth Truth result. Restatement Writer (advisory) drafts the public notice. | You run the manual `earth-truth-rebaseline` job, then add `science-signoff`, run the manual `science-gate` job and merge. You approve the restatement text. | [science gate](../ci/science_gate.py), [re-baseline](../ci/commit_rebaseline.py), [AGENTS.md](../AGENTS.md). Earlier: [science-gate on !58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17186031299) |
+
+Every go-ahead is a comment, a label, a merge or a manual job that a person makes. [`ci/duo_policy.py`](../ci/duo_policy.py) fails CI if a flow could change the repository before one, if a trigger is not a human action, or if a job that releases or deploys is not manual. The [reference run](assisted_loop.md) records each go-ahead of one full loop. Earlier runs (13 and 14 October) used a one-step design, in which the reply approving a triage plan also started the commit, and were run from the owner's account during development.
 
 ```
-Upstream Watch (daily schedule) ── evidence issue
-   └─ Upstream Analyst ── provider change / science defect / real water change?
-        └─ Science Triage ── ranked diagnosis + smallest fix plan        (a person approves)
-             └─ Science Fix ── draft merge request, never merged
-                  └─ Drift Explainer (on "ready") ── before/after on 20 reference scenes
-                  └─ Duo Code Review (assign as reviewer)
-                  └─ governed re-baseline merge request                   (a person directs)
-                  └─ science-gate (manual job) ── owner sign-off after the latest push
-        merge ── Restatement Writer ── public restatement text            (a person approves)
-             └─ Release Scribe ── release notes + science changelog       (merge = release)
-                  └─ deploy-production (manual) → monitor-production
-                       └─ Outcome Reporter ── closing summary on the issue
+Upstream Watch ── evidence issue                                    (you decide: triage or close)
+  └─ Upstream Analyst, advisory ── provider change / science defect / water change
+  └─ Science Triage, advisory ── diagnosis + plan                   (you: go-ahead on triage)
+       └─ Science Fix Proposal, advisory ── exact diff + tests       (you: go-ahead on proposal)
+            └─ Science Fix ── commits the proposal, opens a draft MR
+                 └─ MR pipeline: tests, Earth Truth, NOAA, scans     (you read the results)
+                 └─ Drift Explainer, advisory ── before/after        (you ask for it)
+                 └─ Duo Code Review, advisory                        (you add it as a reviewer)
+                 └─ earth-truth-rebaseline (manual job), tool output   (you run it)
+                 └─ science-signoff + manual science-gate            (you label, you run the job)
+       merge                                                         (you merge)
+  └─ Restatement Writer, advisory ── public notice                   (you approve the text)
+  └─ Release Scribe Proposal, advisory ── notes                      (you: go-ahead on proposal)
+       └─ Release Scribe ── release MR                               (you merge)
+            └─ candidate images, scans, evidence bundle
+            └─ release (manual job)                                  (you run it)
+            └─ deploy-production (manual job) → monitor-production   (you run it)
+  └─ Outcome Reporter, advisory ── closing summary                   (you decide to close)
 ```
 
 ## Flows, triggers and tool governance
@@ -31,20 +58,27 @@ is generated from the flow files by `python ci/duo_policy.py table`, and CI fail
 
 | Flow | Started by | Reads | Writes |
 |---|---|---|---|
-| Drift Explainer | merge_request_ready, mention | `get_merge_request`, `list_merge_request_diffs`, `list_all_merge_request_notes`, `get_repository_file`, `gitlab_api_get` | `create_merge_request_note` |
+| Drift Explainer | mention | `get_merge_request`, `list_merge_request_diffs`, `list_all_merge_request_notes`, `get_repository_file`, `gitlab_api_get` | `create_merge_request_note` |
 | Outcome Reporter | mention | `gitlab_api_get`, `get_issue`, `list_issue_notes`, `get_merge_request`, `list_all_merge_request_notes`, `get_job_logs` | `create_issue_note` |
 | Release Scribe | mention | `get_issue`, `list_issue_notes`, `gitlab_api_get`, `get_merge_request`, `list_all_merge_request_notes`, `get_repository_file`, `list_repository_tree` | `create_branch`, `create_commit`, `create_merge_request`, `create_issue_note` |
+| Release Scribe Proposal | mention | `get_issue`, `list_issue_notes`, `gitlab_api_get`, `get_merge_request`, `list_all_merge_request_notes`, `get_repository_file`, `list_repository_tree` | `create_issue_note` |
 | Restatement Writer | mention | `get_merge_request`, `list_all_merge_request_notes`, `get_issue`, `list_issue_notes`, `get_repository_file`, `gitlab_api_get` | `create_merge_request_note`, `create_issue_note` |
 | Science Fix | mention | `get_issue`, `list_issue_notes`, `get_repository_file`, `get_repository_files`, `list_repository_tree`, `gitlab_blob_search` | `create_branch`, `create_commit`, `create_merge_request`, `create_issue_note` |
+| Science Fix Proposal | mention | `get_issue`, `list_issue_notes`, `get_repository_file`, `get_repository_files`, `list_repository_tree`, `gitlab_blob_search` | `create_issue_note` |
 | Science Triage | mention, assign | `get_issue`, `list_issue_notes`, `get_repository_file`, `list_repository_tree`, `gitlab_blob_search`, `gitlab_api_get`, `list_commits` | `create_issue_note` |
 | Upstream Analyst | mention | `get_issue`, `list_issue_notes`, `get_repository_file`, `list_repository_tree`, `gitlab_api_get`, `get_job_logs` | `create_issue_note` |
 
 Nothing in any toolset can merge, approve, change labels, delete, push to the default branch, or
 run commands; [`ci/duo_policy.py`](../ci/duo_policy.py) checks this on every change to a flow, the
 agent or their triggers, along with "every trigger is a human action".
-Science Fix and Release Scribe can create a branch, commit to it and open a merge request; their
-commits are authored by the flow's service account, so the science gate always demands an explicit
-owner sign-off for them.
+Science Fix and Release Scribe can create a branch, commit to it and open a merge request, and
+only after a go-ahead: each is started only by a mention, begins with a GO-AHEAD CHECK (find the
+latest proposal, find a science owner's or maintainer's go-ahead posted after it, otherwise stop
+with "No go-ahead: nothing changed"), and applies the proposal unchanged. Their commits are
+authored by the flow's service account, so the science gate always demands an explicit owner
+sign-off for them. The policy also accepts a `HumanInputComponent` approval step inside a flow, if
+its answer goes back to a component that already ran (gitlab-org/gitlab#602355); AquaLens does not
+use one yet, because it can only be tested once a flow is on the default branch.
 
 ## Where flows run
 
@@ -72,10 +106,41 @@ default branch only.
 - **Duo Code Review**: an AI Catalog trigger on "assign reviewer" starts the foundational Code
   Review flow on a science merge request (it found the band-misregistration bug, #5).
 
+## Skills and project rules
+
+Every flow agent receives [`AGENTS.md`](../AGENTS.md) and the project skills in [`skills/`](../skills/)
+through the optional `context:inputs.user_rule` and `context:inputs.workspace_agent_skills` inputs
+(GitLab passes them to custom flows only when a flow asks; the policy check fails if one does not).
+Each skill is a `SKILL.md` with a name and a description, loaded when a task matches it, and also
+available as a slash command in the Duo CLI and the IDE extensions:
+
+| Skill | Used for |
+|---|---|
+| [`earth-truth`](../skills/earth-truth/SKILL.md) | reading Earth Truth reports, exit codes, what "moved" means, what never to edit |
+| [`governed-science-change`](../skills/governed-science-change/SKILL.md) | the path from evidence to sign-off, and when a go-ahead is valid |
+| [`sentinel2-water-science`](../skills/sentinel2-water-science/SKILL.md) | Sentinel-2 L2A facts and the AquaLens indices, levels and confidence |
+| [`public-restatement`](../skills/public-restatement/SKILL.md) | writing restatements residents can rely on |
+| [`sci-footprint`](../skills/sci-footprint/SKILL.md) | measuring and reporting SCI and pipeline energy honestly |
+
+Duo Code Review and Duo Chat in the GitLab UI do not load project skills (GitLab's limitation); the
+agents there read the same rules from `AGENTS.md`.
+
+## Observability
+
+The API exports OpenTelemetry traces and metrics when `OTEL_EXPORTER_OTLP_ENDPOINT` is set
+([`app/core/telemetry.py`](../backend/app/core/telemetry.py)). Each resource carries the attributes
+GitLab Observability uses to link telemetry to code: `gitlab.project.id`, `gitlab.project.name`,
+`service.version` (the deployed commit) and `deployment.environment.name`; `deploy-production`
+sets them on Cloud Run and passes the endpoint when the CI variable exists. To use it, enable
+Observability on the group (Observe → Setup, Developer role), set `OTEL_EXPORTER_OTLP_ENDPOINT` to
+the group's OTLP endpoint, and optionally `GITLAB_OBSERVABILITY_EXPORT=traces,metrics,logs` so GitLab
+also exports this project's pipelines as traces.
+
 ## Not configured from this repository
 
 These are project or group settings, or need a deployment, and are set in GitLab itself:
 
+- group Observability and its CI/CD variables (above);
 - the project's tool-governance policy for the flow service accounts (the toolsets above already
   limit each flow; the policy adds "always ask" for write tools on top);
 - the foundational Security Review and Fix CI/CD Pipeline flows (started from the GitLab UI on a

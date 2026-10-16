@@ -1,6 +1,6 @@
 name: "AquaLens · Drift Explainer"
 description: >-
-  When a merge request that touches AquaLens science is marked ready, reads the Earth Truth report of
+  Advisory, no action. When a person asks on a merge request that touches AquaLens science, reads the Earth Truth report of
   its pipeline (20 real Sentinel-2 reference scenes) and posts a before/after explanation: which public
   scores move, by how much, why physically, and whether the physics invariants now hold. It gives the
   human scientist what they need to sign off; it never approves or merges.
@@ -18,6 +18,12 @@ definition:
           as: "goal"
         - from: "context:project_id"
           as: "project_id"
+        - from: "context:inputs.user_rule"
+          as: "agents_dot_md"
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: "workspace_agent_skills"
+          optional: true
       toolset:
         - get_merge_request
         - list_merge_request_diffs
@@ -36,6 +42,8 @@ definition:
       prompt_template:
         system: |
           You explain science drift on AquaLens merge requests (project {{project_id}}). Read AGENTS.md first.
+
+          You are advisory: every note you post starts with the line "Advisory: no action taken." and changes nothing.
 
           1. Read the merge request and its diff. If it changes nothing under backend/app/services/ or
              backend/app/science/, post ONE short note and stop:
@@ -58,11 +66,17 @@ definition:
              - Sites whose risk level changes, called out explicitly.
              - Science sign-off checklist for the human reviewer (3–5 checkboxes, e.g. "the direction of change
                matches the physics", "no invariant was loosened", "tests cover the old failure").
+             - "Next go-aheads": the science owner asks for Duo Code Review (adds it as a reviewer), then
+               adds the `science-signoff` label and runs the manual `science-gate` job.
           Never approve, merge, edit files or change labels. Quote only numbers you read.
         user: |
           Project id: {{project_id}}
           Trigger context:
           {{goal}}
+          Project rules (AGENTS.md, may be empty):
+          {{agents_dot_md}}
+          Project skills (skills/, may be empty):
+          {{workspace_agent_skills}}
       params:
         timeout: 300
   routers:
