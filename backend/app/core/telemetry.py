@@ -55,8 +55,10 @@ def configure(app: FastAPI) -> bool:
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
     resource = Resource.create(
-        {"service.name": os.environ.get("OTEL_SERVICE_NAME", "aqualens-api"),
-         "service.version": __version__}  # fmt: skip
+        {
+            "service.name": os.environ.get("OTEL_SERVICE_NAME", "aqualens-api"),
+            "service.version": __version__,
+        }
     )
     provider = TracerProvider(resource=resource)
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
@@ -85,8 +87,11 @@ def instrument(app: FastAPI) -> None:
             span.set_attribute("http.response.status_code", response.status_code)
             REQUEST_DURATION.record(
                 time.perf_counter() - start,
-                {"http.route": route, "http.request.method": request.method,
-                 "http.response.status_code": response.status_code},  # fmt: skip
+                {
+                    "http.route": route,
+                    "http.request.method": request.method,
+                    "http.response.status_code": response.status_code,
+                },
             )
             return response
 

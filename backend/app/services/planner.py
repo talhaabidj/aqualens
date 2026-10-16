@@ -187,9 +187,20 @@ def plan(
             else reason(score, days, wb.drinking_water_source)
         )
         out.append(
-            Priority(str(wb_id), wb.name, wb.drinking_water_source, str(sess.id), score,
-                     "insufficient" if no_answer else risk.level.value, days, round(sigma, 1),
-                     round(p, 3), weight, round(p * weight, 3), why)  # fmt: skip
+            Priority(
+                str(wb_id),
+                wb.name,
+                wb.drinking_water_source,
+                str(sess.id),
+                score,
+                "insufficient" if no_answer else risk.level.value,
+                days,
+                round(sigma, 1),
+                round(p, 3),
+                weight,
+                round(p * weight, 3),
+                why,
+            )
         )
     out.sort(key=lambda p: (-p.priority, -(p.score if p.score is not None else 0.0)))
     return {

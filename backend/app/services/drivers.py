@@ -31,12 +31,12 @@ import planetary_computer
 from pyproj import Transformer
 from pystac_client import Client
 from rasterio.features import geometry_mask
-from shapely import ops
 from shapely.geometry import shape
 
 from app.core.config import get_settings
 from app.science.fetch import _read_window, geometry_bounds
 from app.services.surface_water import erode
+from app.utils.geo import reproject
 
 LOGGER = logging.getLogger(__name__)
 
@@ -297,7 +297,7 @@ def water_temperature_near(
         qa, _ = _read_window(signed.assets["qa_pixel"].href, bounds)
         to_scene = Transformer.from_crs("EPSG:4326", grid.crs, always_xy=True)
         inside = geometry_mask(
-            [ops.transform(to_scene.transform, aoi)],
+            [reproject(to_scene, aoi)],
             out_shape=st.shape,
             transform=grid.transform,
             invert=True,
@@ -326,8 +326,8 @@ def land_use_around(geometry: dict[str, Any], lon: float, lat: float) -> LandUse
 
     to_metric = _local_metric(lon, lat)
     to_lonlat = Transformer.from_crs(to_metric.target_crs, "EPSG:4326", always_xy=True)
-    water_m = ops.transform(to_metric.transform, shape(geometry))
-    ring = ops.transform(to_lonlat.transform, water_m.buffer(RING_M).difference(water_m))
+    water_m = reproject(to_metric, shape(geometry))
+    ring = reproject(to_lonlat, water_m.buffer(RING_M).difference(water_m))
     client = Client.open(get_settings().pc_stac_url)
     items = sorted(
         client.search(collections=[WORLDCOVER], intersects=ring.__geo_interface__).items(),

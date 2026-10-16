@@ -40,9 +40,8 @@ def save_photo(session_id: str, upload: UploadFile) -> str:
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / filename
 
-    # Re-save without EXIF.
-    stripped = Image.new(image.mode, image.size)
-    stripped.putdata(list(image.getdata()))
+    # Re-save without EXIF (GPS, device): copy only the pixel bytes into a fresh image.
+    stripped = Image.frombytes(image.mode, image.size, image.tobytes())
     fmt = {".jpg": "JPEG", ".png": "PNG", ".webp": "WEBP"}[suffix]
     stripped.save(target, format=fmt, quality=85)
 

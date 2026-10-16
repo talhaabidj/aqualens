@@ -60,7 +60,7 @@ def _items(db: Session, rows, request: Request) -> list[dict]:
             footprints.get(sess.id),
             api_base=api_base,
             site_base=site_base,
-        )  # fmt: skip
+        )
         for sess, wb, risk in rows
     ]
 

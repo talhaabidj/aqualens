@@ -13,8 +13,9 @@ from collections.abc import Iterable
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy.orm import Session as DBSession
-from sqlmodel import Session
+from sqlalchemy import delete, func
+from sqlmodel import Session, select
+from sqlmodel import Session as DBSession
 
 from app.core import telemetry
 from app.core.database import get_engine
@@ -126,7 +127,7 @@ def store_indices(
     db: DBSession, sess: MonitoringSession, aggregates: Iterable[IndexAggregate]
 ) -> list[SpectralIndex]:
     """Step 3 — replace any existing indices for this session and persist."""
-    db.query(SpectralIndex).filter(SpectralIndex.session_id == sess.id).delete()
+    db.exec(delete(SpectralIndex).where(SpectralIndex.session_id == sess.id))
     db.commit()
 
     rows: list[SpectralIndex] = []
@@ -151,11 +152,12 @@ def store_indices(
 
 
 def _existing_evidence(db: DBSession, sess: MonitoringSession) -> list[FieldEvidence]:
-    return (
-        db.query(FieldEvidence)
-        .filter(FieldEvidence.session_id == sess.id)
-        .order_by(FieldEvidence.created_at.desc())
-        .all()
+    return list(
+        db.exec(
+            select(FieldEvidence)
+            .where(FieldEvidence.session_id == sess.id)
+            .order_by(FieldEvidence.created_at.desc())
+        ).all()
     )
 
 
@@ -174,7 +176,9 @@ def upsert_risk_assessment(
     explanation_key: str | None = None,
     explanation_from: UUID | None = None,
 ) -> RiskAssessment:
-    existing = db.query(RiskAssessment).filter(RiskAssessment.session_id == sess.id).one_or_none()
+    existing = db.exec(
+        select(RiskAssessment).where(RiskAssessment.session_id == sess.id)
+    ).one_or_none()
     if existing is None:
         existing = RiskAssessment(
             session_id=sess.id,
@@ -473,13 +477,15 @@ def _run_agent_layer(
         for ev in evidence
     ]
 
-    prior_session_count = (
-        db.query(MonitoringSession)
-        .filter(MonitoringSession.water_body_id == water_body.id)
-        .filter(MonitoringSession.status == SessionStatus.COMPLETE)
-        .filter(MonitoringSession.id != sess.id)
-        .count()
-    )
+    prior_session_count = db.exec(
+        select(func.count())
+        .select_from(MonitoringSession)
+        .where(
+            MonitoringSession.water_body_id == water_body.id,
+            MonitoringSession.status == SessionStatus.COMPLETE,
+            MonitoringSession.id != sess.id,
+        )
+    ).one()
 
     # Each agent emits a progress event when it starts and when it
     # finishes. We translate the structured event into both a
@@ -570,7 +576,7 @@ def _upsert_agent_trace_row(
     payload_runs = trace_payload.get("agent_runs") or []
     payload_plan = trace_payload.get("coordinator_plan") or {}
     if existing is None:
-        existing = db.query(AgentTrace).filter(AgentTrace.session_id == sess.id).one_or_none()
+        existing = db.exec(select(AgentTrace).where(AgentTrace.session_id == sess.id)).one_or_none()
 
     if existing is None:
         existing = AgentTrace(
@@ -657,7 +663,9 @@ def rescore_with_new_evidence(session_id: UUID) -> None:
     """Re-run scoring, narrative, and report after new evidence arrives."""
     with _open_session() as db:
         sess, water_body = _load_session_and_water_body(db, session_id)
-        indices = db.query(SpectralIndex).filter(SpectralIndex.session_id == sess.id).all()
+        indices = list(
+            db.exec(select(SpectralIndex).where(SpectralIndex.session_id == sess.id)).all()
+        )
         if not indices:
             # No imagery yet — kick off the full pipeline instead.
             run_full(session_id)

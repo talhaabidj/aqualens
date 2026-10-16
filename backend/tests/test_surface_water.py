@@ -97,7 +97,7 @@ def test_intersects_tile_parses_all_hemispheres():
 
 def test_window_bounds_cover_square_and_search_distance():
     p = sw.SnapParams(max_side_km=6, max_distance_m=1000)
-    minx, miny, maxx, maxy = sw.window_bounds(73.125, 33.7, p)
+    _minx, miny, _maxx, maxy = sw.window_bounds(73.125, 33.7, p)
     assert (maxy - miny) * 110_574 == pytest.approx(8_000, rel=1e-6)
 
 

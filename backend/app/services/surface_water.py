@@ -44,6 +44,7 @@ from shapely.geometry import MultiPolygon, Point, Polygon, box, mapping, shape
 
 from app.core.config import get_settings
 from app.science.fetch import GDAL_CLOUD_ENV
+from app.utils.geo import reproject
 
 COLLECTION = "jrc-gsw"
 ASSET = "occurrence"
@@ -130,7 +131,7 @@ def _nearest_region(
     best: tuple[Polygon, float] | None = None
     tap_m = Point(0.0, 0.0)
     for region in candidates:
-        d = ops.transform(to_metric.transform, region).distance(tap_m)
+        d = reproject(to_metric, region).distance(tap_m)
         if d <= max_distance_m and (best is None or d < best[1]):
             best = (region, d)
     return best

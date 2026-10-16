@@ -80,8 +80,13 @@ def test_clear_water_rule():
 
 @pytest.mark.parametrize(
     ("baseline", "era"),
-    [("02.12", "before 04.00"), ("03.00", "before 04.00"), ("04.00", "04.00 onwards (offset)"),
-     ("05.11", "04.00 onwards (offset)"), (None, "unknown")],  # fmt: skip
+    [
+        ("02.12", "before 04.00"),
+        ("03.00", "before 04.00"),
+        ("04.00", "04.00 onwards (offset)"),
+        ("05.11", "04.00 onwards (offset)"),
+        (None, "unknown"),
+    ],
 )
 def test_baseline_era(baseline, era):
     assert noaa.baseline_era(baseline) == era

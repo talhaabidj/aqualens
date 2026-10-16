@@ -9,7 +9,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from jinja2 import Environment, StrictUndefined
-from sqlalchemy.orm import Session
+from sqlmodel import Session, select
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
@@ -317,7 +317,7 @@ def persist_report(
     target: Path = settings.report_dir / f"{session.id}.pdf"
     target.write_bytes(pdf_bytes)
 
-    existing = db.query(Report).filter(Report.session_id == session.id).one_or_none()
+    existing = db.exec(select(Report).where(Report.session_id == session.id)).one_or_none()
     if existing is None:
         existing = Report(
             session_id=session.id,

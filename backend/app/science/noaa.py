@@ -182,7 +182,7 @@ def load_samples(path: Path = SAMPLES_FILE) -> list[Sample]:
 # ------------------------------------------------------------------------------ statistics
 def ranks(x: np.ndarray) -> np.ndarray:
     """1-based ranks with ties sharing their average rank."""
-    values, inverse, counts = np.unique(x, return_inverse=True, return_counts=True)
+    _values, inverse, counts = np.unique(x, return_inverse=True, return_counts=True)
     ends = np.cumsum(counts)
     return np.asarray(((ends - counts + 1 + ends) / 2.0)[inverse])
 
@@ -220,7 +220,7 @@ def estimate_chla(ndci: np.ndarray) -> np.ndarray:
 
 def who_band(chla: np.ndarray) -> np.ndarray:
     """0: below 12 µg/L, 1: 12-24 µg/L, 2: 24 µg/L or more (WHO 2021 alert levels)."""
-    return np.digitize(np.asarray(chla, float), WHO_CHLA_BANDS_UG_L)
+    return np.asarray(np.digitize(np.asarray(chla, float), WHO_CHLA_BANDS_UG_L))
 
 
 # ------------------------------------------------------------------------------ match-ups
@@ -356,8 +356,17 @@ def evaluate(cuts_dir: Path | None = None) -> list[MatchUp]:
         risk = score_risk(bundle.aggregates)
         baseline = cut.properties.get("s2:processing_baseline")
         out.append(
-            MatchUp(npz.stem, cut.item_id, baseline, baseline_era(baseline), float(sample["chla"]),
-                    sample.get("microcystin"), float(values["NDCI"]), risk.score * 100.0, risk.level.value)  # fmt: skip
+            MatchUp(
+                npz.stem,
+                cut.item_id,
+                baseline,
+                baseline_era(baseline),
+                float(sample["chla"]),
+                sample.get("microcystin"),
+                float(values["NDCI"]),
+                risk.score * 100.0,
+                risk.level.value,
+            )
         )
     return out
 
