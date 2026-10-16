@@ -9,6 +9,8 @@ import pytest
 from affine import Affine
 from rasterio.crs import CRS
 from rasterio.warp import transform_geom
+from sqlalchemy import update
+from sqlmodel import select
 
 from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
@@ -90,13 +92,13 @@ def newer_science(monkeypatch):
 
 def test_restates_changed_scores_and_records_old_values(db_session, newer_science):
     sess = _seed(db_session, score=0.90, level=RiskLevel.HIGH)
-    outcomes, summary = restatement.run(db_session, load_cut=_cut, reason="BOA offset applied")
+    _outcomes, summary = restatement.run(db_session, load_cut=_cut, reason="BOA offset applied")
     assert summary["restated"] == 1 and summary["level_changes"]
-    row = db_session.query(Restatement).one()
+    row = db_session.exec(select(Restatement)).one()
     assert row.session_id == sess.id and row.old_score == pytest.approx(0.90)
     assert row.old_level == "high" and row.new_level != "high"
     assert row.from_version == "1.0.0" and row.to_version == "1.1.0"
-    risk = db_session.query(RiskAssessment).one()
+    risk = db_session.exec(select(RiskAssessment)).one()
     assert risk.science_version == "1.1.0"
     assert "0.9" not in risk.reasoning, "restated narrative must not quote the superseded score"
     assert "restated on science 1.1.0" in risk.limitations
@@ -106,8 +108,8 @@ def test_dry_run_writes_nothing(db_session, newer_science):
     _seed(db_session, score=0.90, level=RiskLevel.HIGH)
     _, summary = restatement.run(db_session, load_cut=_cut, reason="x", dry_run=True)
     assert summary["restated"] == 1 and summary["dry_run"]
-    assert db_session.query(Restatement).count() == 0
-    assert db_session.query(RiskAssessment).one().science_version == "1.0.0"
+    assert len(db_session.exec(select(Restatement)).all()) == 0
+    assert db_session.exec(select(RiskAssessment)).one().science_version == "1.0.0"
 
 
 def test_unchanged_scores_are_upgraded_without_a_restatement(db_session, newer_science):
@@ -117,13 +119,13 @@ def test_unchanged_scores_are_upgraded_without_a_restatement(db_session, newer_s
             restatement.bandstack_from_cut(_cut("S2_TEST", _geometry()))
         ).aggregates
     )
-    db_session.query(RiskAssessment).filter(RiskAssessment.session_id == sess.id).update(
-        {"score": new.score}
+    db_session.exec(
+        update(RiskAssessment).where(RiskAssessment.session_id == sess.id).values(score=new.score)
     )
     db_session.commit()
     _, summary = restatement.run(db_session, load_cut=_cut, reason="x")
     assert summary["unchanged"] == 1 and summary["restated"] == 0
-    assert db_session.query(RiskAssessment).one().science_version == "1.1.0"
+    assert db_session.exec(select(RiskAssessment)).one().science_version == "1.1.0"
 
 
 def test_current_version_and_missing_scene_are_skipped(db_session, newer_science):

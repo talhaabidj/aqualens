@@ -5,8 +5,8 @@ type Size = "sm" | "md" | "lg" | "xl";
 const SIZES: Record<Size, { container: string; text: string; subtext: string }> = {
   sm: { container: "w-8 h-8", text: "text-base", subtext: "hidden" },
   md: { container: "w-10 h-10", text: "text-lg", subtext: "text-[10px]" },
-  lg: { container: "w-[3.25rem] h-[3.25rem]", text: "text-2xl", subtext: "text-xs" },
-  xl: { container: "w-[4.5rem] h-[4.5rem]", text: "text-3xl", subtext: "text-sm" },
+  lg: { container: "w-13 h-13", text: "text-2xl", subtext: "text-xs" },
+  xl: { container: "w-18 h-18", text: "text-3xl", subtext: "text-sm" },
 };
 
 // Orbit ring spins noticeably faster than the satellite — both have been
@@ -32,9 +32,9 @@ export function Logo({
   const sizing = SIZES[size];
 
   return (
-    <div className={cn("group flex select-none items-center gap-2.5", className)}>
+    <div className={cn("group flex items-center gap-2.5 select-none", className)}>
       <div
-        className={cn("relative", sizing.container, muted && "saturate-[0.42] brightness-[1.24]")}
+        className={cn("relative", sizing.container, muted && "brightness-[1.24] saturate-[0.42]")}
         style={glow ? { filter: "drop-shadow(var(--logo-glow))" } : undefined}
       >
         <svg
@@ -206,7 +206,6 @@ export function Logo({
               />
             </g>
           </g>
-
         </svg>
       </div>
 
@@ -227,7 +226,7 @@ export function Logo({
           {showSubtext && size !== "sm" && (
             <span
               className={cn(
-                "mt-1 font-mono uppercase tracking-[0.2em] text-muted-foreground",
+                "mt-1 font-mono tracking-[0.2em] text-muted-foreground uppercase",
                 sizing.subtext,
               )}
             >

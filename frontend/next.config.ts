@@ -12,17 +12,12 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   reactStrictMode: true,
   poweredByHeader: false,
-  // CI runs `pnpm typecheck` and `pnpm lint` as their own steps just before `next build`;
-  // NEXT_CHECKS_DONE=1 stops the build repeating them. Every other build (Vercel, Docker) keeps them.
-  eslint: { ignoreDuringBuilds: process.env.NEXT_CHECKS_DONE === "1" },
+  // CI runs `pnpm typecheck` as its own step just before `next build`; NEXT_CHECKS_DONE=1 stops
+  // the build repeating it. Every other build (Vercel, Docker) keeps it. Since Next.js 16 the build
+  // no longer lints at all: `pnpm lint` (ESLint CLI) is the only lint step.
   typescript: { ignoreBuildErrors: process.env.NEXT_CHECKS_DONE === "1" },
   experimental: {
-    optimizePackageImports: [
-      "lucide-react",
-      "framer-motion",
-      "recharts",
-      "@tanstack/react-query",
-    ],
+    optimizePackageImports: ["lucide-react", "framer-motion", "recharts", "@tanstack/react-query"],
   },
   images: {
     remotePatterns: [

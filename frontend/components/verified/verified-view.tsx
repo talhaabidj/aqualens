@@ -67,7 +67,7 @@ export function VerifiedView() {
         <button
           type="button"
           onClick={() => query.refetch()}
-          className="mt-4 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-4 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         >
           Retry
         </button>
@@ -124,10 +124,10 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
         {run.cross_baseline.length > 0 ? (
           <FadeIn>
             <div className="mt-4 rounded-md border border-border bg-card p-5">
-              <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+              <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 Continuity check
               </p>
-              <ul className="mt-2 space-y-2">
+              <ul className="space-y-2 mt-2">
                 {run.cross_baseline.map((check) => (
                   <CheckRow key={check.name} check={check} />
                 ))}
@@ -272,10 +272,10 @@ function StatusBanner({
           <p className="mt-1 max-w-2xl text-foreground/85">{s.lead}</p>
           {status !== "pass" && reasons.length > 0 ? (
             <div className="mt-4">
-              <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+              <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 What we found
               </p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-foreground/85">
+              <ul className="space-y-1 mt-1 list-disc pl-5 text-sm text-foreground/85">
                 {reasons.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
@@ -298,7 +298,7 @@ function Stat({ label, value, suffix }: { label: string; value: number; suffix?:
   return (
     <div className="bg-card p-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-display text-3xl tabular-nums tracking-tight">
+      <dd className="mt-1 font-display text-3xl tracking-tight tabular-nums">
         <AnimatedNumber value={value} format={(n) => Math.round(n).toString()} />
         {suffix ? <span className="text-lg text-muted-foreground">{suffix}</span> : null}
       </dd>
@@ -317,7 +317,7 @@ function SiteCard({ site }: { site: ReferenceSite }) {
     <article className="h-full rounded-md border border-border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-medium leading-snug">{site.name}</h3>
+          <h3 className="leading-snug font-medium">{site.name}</h3>
           <p className="mt-0.5 font-mono text-2xs text-muted-foreground">
             {site.lat.toFixed(3)}°, {site.lon.toFixed(3)}° · ESA baseline{" "}
             {site.processing_baseline ?? "n/a"}
@@ -338,7 +338,7 @@ function SiteCard({ site }: { site: ReferenceSite }) {
           <Badge variant="muted">water {Math.round(site.water_fraction * 100)}%</Badge>
         ) : null}
       </div>
-      <ul className="mt-4 space-y-2">
+      <ul className="space-y-2 mt-4">
         {site.invariants.map((check) => (
           <CheckRow key={check.name} check={check} />
         ))}

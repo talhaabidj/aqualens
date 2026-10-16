@@ -1,8 +1,281 @@
-@import "maplibre-gl/dist/maplibre-gl.css";
+@import "maplibre-gl/dist/maplibre-gl.css" layer(base);
+@import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Enter/exit animations for Radix overlays (animate-in, fade-in-0, zoom-in-95, …). */
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The v3 container as it rendered: centred, 1.25rem gutters, 1280px max. (Its config also named
+   a 2rem md padding, which v3 ignored because the container defined only a 2xl screen.) */
+@utility container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 1280px) {
+    max-width: 1280px;
+  }
+}
+
+/* Tailwind 3's space-x/space-y: margin on every child but the first. Tailwind 4 puts it on every
+   child but the last instead, which inline children (labels) ignore, so stacks lost their gaps. */
+@utility space-y-* {
+  & > :not(:last-child) {
+    margin-block-end: 0;
+  }
+
+  & > :not(:first-child) {
+    margin-block-start: calc(var(--spacing) * --value(number));
+  }
+}
+
+@utility space-x-* {
+  & > :not(:last-child) {
+    margin-inline-end: 0;
+  }
+
+  & > :not(:first-child) {
+    margin-inline-start: calc(var(--spacing) * --value(number));
+  }
+}
+
+@theme {
+  --color-ink: oklch(from var(--ink) l c h);
+  --color-paper: oklch(from var(--paper) l c h);
+  --color-border: oklch(from var(--border) l c h);
+  --color-input: oklch(from var(--input) l c h);
+  --color-ring: oklch(from var(--ring) l c h);
+  --color-background: oklch(from var(--background) l c h);
+  --color-foreground: oklch(from var(--foreground) l c h);
+
+  --color-muted: oklch(from var(--muted) l c h);
+  --color-muted-foreground: oklch(from var(--muted-foreground) l c h);
+
+  --color-subtle: oklch(from var(--subtle) l c h);
+  --color-subtle-foreground: oklch(from var(--subtle-foreground) l c h);
+
+  --color-card: oklch(from var(--card) l c h);
+  --color-card-foreground: oklch(from var(--card-foreground) l c h);
+
+  --color-popover: oklch(from var(--popover) l c h);
+  --color-popover-foreground: oklch(from var(--popover-foreground) l c h);
+
+  --color-primary: oklch(from var(--primary) l c h);
+  --color-primary-foreground: oklch(from var(--primary-foreground) l c h);
+
+  --color-secondary: oklch(from var(--secondary) l c h);
+  --color-secondary-foreground: oklch(from var(--secondary-foreground) l c h);
+
+  --color-accent: oklch(from var(--accent) l c h);
+  --color-accent-foreground: oklch(from var(--accent-foreground) l c h);
+
+  --color-destructive: oklch(from var(--destructive) l c h);
+  --color-destructive-foreground: oklch(from var(--destructive-foreground) l c h);
+
+  --color-aqua-50: oklch(from var(--aqua-50) l c h);
+  --color-aqua-100: oklch(from var(--aqua-100) l c h);
+  --color-aqua-200: oklch(from var(--aqua-200) l c h);
+  --color-aqua-300: oklch(from var(--aqua-300) l c h);
+  --color-aqua-400: oklch(from var(--aqua-400) l c h);
+  --color-aqua-500: oklch(from var(--aqua-500) l c h);
+  --color-aqua-600: oklch(from var(--aqua-600) l c h);
+  --color-aqua-700: oklch(from var(--aqua-700) l c h);
+  --color-aqua-800: oklch(from var(--aqua-800) l c h);
+  --color-aqua-900: oklch(from var(--aqua-900) l c h);
+  --color-aqua-950: oklch(from var(--aqua-950) l c h);
+
+  --color-risk-low: oklch(from var(--risk-low) l c h);
+  --color-risk-low-fg: oklch(from var(--risk-low-fg) l c h);
+  --color-risk-medium: oklch(from var(--risk-medium) l c h);
+  --color-risk-medium-fg: oklch(from var(--risk-medium-fg) l c h);
+  --color-risk-high: oklch(from var(--risk-high) l c h);
+  --color-risk-high-fg: oklch(from var(--risk-high-fg) l c h);
+
+  --color-surface-0: oklch(from var(--surface-0) l c h);
+  --color-surface-1: oklch(from var(--surface-1) l c h);
+  --color-surface-2: oklch(from var(--surface-2) l c h);
+  --color-surface-3: oklch(from var(--surface-3) l c h);
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
+
+  /* The fonts: one definition here (next/font sets --font-geist-* on <html>). */
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
+  --font-display:
+    var(--font-instrument-serif), "Instrument Serif", Georgia, "Times New Roman", serif;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-2xs--letter-spacing: 0.01em;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.1rem;
+  --text-xs--letter-spacing: 0.01em;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.2rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.55rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.65rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-xl--letter-spacing: -0.005em;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.4rem;
+  --text-3xl--letter-spacing: -0.015em;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 3.3rem;
+  --text-4xl--letter-spacing: -0.02em;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 4.2rem;
+  --text-5xl--letter-spacing: -0.025em;
+  --text-6xl: 5rem;
+  --text-6xl--line-height: 5.2rem;
+  --text-6xl--letter-spacing: -0.03em;
+
+  --shadow-elev-1: 0 1px 2px 0 oklch(0 0 0 / 0.04), 0 1px 1px -0.5px oklch(0 0 0 / 0.06);
+  --shadow-elev-2: 0 4px 12px -2px oklch(0 0 0 / 0.08), 0 2px 4px -1px oklch(0 0 0 / 0.04);
+  --shadow-elev-3: 0 12px 28px -8px oklch(0 0 0 / 0.16), 0 6px 12px -4px oklch(0 0 0 / 0.08);
+  --shadow-elev-4: 0 24px 56px -12px oklch(0 0 0 / 0.22), 0 12px 24px -8px oklch(0 0 0 / 0.12);
+  --shadow-focus: 0 0 0 4px var(--ring);
+
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+
+  --animate-fade-in: fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-ring-pulse: ring-pulse 1.6s ease-in-out infinite;
+  --animate-marquee: marquee-x 32s linear infinite;
+
+  --background-image-grid-fade:
+    radial-gradient(circle at 50% 0%, transparent 0%, var(--background) 70%),
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  @keyframes ring-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    50% {
+      transform: scale(1.06);
+      opacity: 0.7;
+    }
+  }
+
+  @keyframes marquee-x {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility glass {
+  background: color-mix(in oklch, var(--background) 70%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+}
+
+@utility grid-bg {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklch, var(--border) 50%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--border) 50%, transparent) 1px,
+      transparent 1px
+    );
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 80%);
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+@utility shimmer {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklch, var(--muted) 80%, transparent) 0%,
+    color-mix(in oklch, var(--subtle) 60%, transparent) 50%,
+    color-mix(in oklch, var(--muted) 80%, transparent) 100%
+  );
+  background-size: 200% 100%;
+}
+
+@utility mask-fade-b {
+  mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+}
+
+@utility mask-fade-r {
+  mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
 
 @layer base {
   :root {
@@ -11,7 +284,7 @@
     --aqua-50: oklch(0.97 0.025 200);
     --aqua-100: oklch(0.94 0.045 200);
     --aqua-200: oklch(0.88 0.075 200);
-    --aqua-300: oklch(0.80 0.105 200);
+    --aqua-300: oklch(0.8 0.105 200);
     --aqua-400: oklch(0.71 0.125 200);
     --aqua-500: oklch(0.62 0.13 200);
     --aqua-600: oklch(0.52 0.125 200);
@@ -20,11 +293,11 @@
     --aqua-900: oklch(0.24 0.06 200);
     --aqua-950: oklch(0.16 0.04 200);
 
-    --risk-low: oklch(0.78 0.10 160);
+    --risk-low: oklch(0.78 0.1 160);
     --risk-low-fg: oklch(0.18 0.04 160);
     --risk-medium: oklch(0.78 0.14 75);
-    --risk-medium-fg: oklch(0.20 0.05 75);
-    --risk-high: oklch(0.62 0.20 30);
+    --risk-medium-fg: oklch(0.2 0.05 75);
+    --risk-high: oklch(0.62 0.2 30);
 
     /* Light mode: high-risk text must stay legible on pale red surfaces. */
     --risk-high-fg: oklch(0.38 0.17 30);
@@ -63,18 +336,11 @@
     --logo-mid: #0e7490;
     --logo-to: #0f766e;
     --logo-dot: #0891b2;
-    --logo-glow: 0 2px 10px rgba(15, 118, 110, 0.25);
-
-    --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-      "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-    --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
-      Consolas, "Liberation Mono", monospace;
-    --font-display: var(--font-instrument-serif), "Instrument Serif", Georgia,
-      "Times New Roman", serif;
+    --logo-glow: 0 2px 10px rgb(15, 118, 110, 0.25);
   }
 
   .dark {
-    --paper: oklch(0.10 0.012 240);
+    --paper: oklch(0.1 0.012 240);
     --ink: oklch(0.97 0.008 240);
     --background: var(--paper);
     --foreground: var(--ink);
@@ -83,8 +349,8 @@
     --popover: oklch(0.14 0.012 240);
     --popover-foreground: var(--ink);
     --primary: var(--aqua-400);
-    --primary-foreground: oklch(0.10 0.02 200);
-    --secondary: oklch(0.20 0.012 240);
+    --primary-foreground: oklch(0.1 0.02 200);
+    --secondary: oklch(0.2 0.012 240);
     --secondary-foreground: var(--ink);
     --muted: oklch(0.18 0.012 240);
     --muted-foreground: oklch(0.66 0.012 240);
@@ -110,7 +376,7 @@
     --logo-mid: #22d3ee;
     --logo-to: #5eead4;
     --logo-dot: #22d3ee;
-    --logo-glow: 0 0 18px rgba(34, 211, 238, 0.35);
+    --logo-glow: 0 0 18px rgb(34, 211, 238, 0.35);
   }
 
   * {
@@ -145,51 +411,6 @@
   }
 }
 
-@layer components {
-  .glass {
-    background: color-mix(in oklch, var(--background) 70%, transparent);
-    backdrop-filter: saturate(180%) blur(12px);
-    -webkit-backdrop-filter: saturate(180%) blur(12px);
-  }
-
-  .grid-bg {
-    background-size: 32px 32px;
-    background-image:
-      linear-gradient(to right, color-mix(in oklch, var(--border) 50%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklch, var(--border) 50%, transparent) 1px, transparent 1px);
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 80%);
-  }
-
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-  }
-}
-
-@layer utilities {
-  .shimmer {
-    background: linear-gradient(
-      90deg,
-      color-mix(in oklch, var(--muted) 80%, transparent) 0%,
-      color-mix(in oklch, var(--subtle) 60%, transparent) 50%,
-      color-mix(in oklch, var(--muted) 80%, transparent) 100%
-    );
-    background-size: 200% 100%;
-  }
-
-  .mask-fade-b {
-    mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
-  }
-
-  .mask-fade-r {
-    mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
-  }
-}
-
 /* AquaLens dropped-pin marker (used by the click-to-analyze flow).
  *
  * MapLibre sets `transform: translate3d(...)` on the marker root each
@@ -203,7 +424,7 @@
   height: 38px;
   cursor: pointer;
   pointer-events: auto;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.32));
+  filter: drop-shadow(0 4px 6px rgb(0, 0, 0, 0.32));
 }
 
 .aqualens-pin__inner {
@@ -225,13 +446,28 @@
 }
 
 @keyframes aqualens-pin-drop {
-  from { transform: translateY(-18px) scale(0.85); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  from {
+    transform: translateY(-18px) scale(0.85);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes aqualens-pin-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.25); opacity: 0.8; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.25);
+    opacity: 0.8;
+  }
 }
 
 /* MapLibre controls use their built-in white background + dark icons so

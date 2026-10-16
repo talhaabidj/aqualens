@@ -88,7 +88,9 @@ class SceneCut:
     # --------------------------------------------------------------- io
     def save(self, base: Path) -> Path:
         base.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(base.with_suffix(".npz"), **self.dn)
+        # numpy's stubs type the keyword arrays like its allow_pickle flag; the call is correct.
+        savez: Any = np.savez_compressed
+        savez(base.with_suffix(".npz"), **self.dn)
         sidecar = {
             "format_version": FORMAT_VERSION,
             "item_id": self.item_id,

@@ -8,7 +8,10 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("link", { name: /start monitoring/i }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /methodology/i }).first()).toBeVisible();
 
-    await page.getByRole("link", { name: /start monitoring/i }).first().click();
+    await page
+      .getByRole("link", { name: /start monitoring/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/monitor/);
   });
 });

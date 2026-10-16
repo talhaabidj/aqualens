@@ -9,8 +9,8 @@
 # NEXT_PUBLIC_API_URL / NEXT_PUBLIC_SITE_URL are compiled into the client bundle, so build one
 # image per environment:  docker build --build-arg NEXT_PUBLIC_API_URL=https://api.example .
 
-ARG NODE_IMAGE=node:24-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1
-ARG PNPM_VERSION=9.15.1
+ARG NODE_IMAGE=node:24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
+ARG PNPM_VERSION=12.11.2
 
 FROM ${NODE_IMAGE} AS base
 ARG PNPM_VERSION
@@ -24,9 +24,11 @@ WORKDIR /app
 
 # ---------------------------------------------------------------------------------------------
 FROM base AS deps
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml carries the supply-chain policy (release age, trust) for this install.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prefer-offline
+    pnpm install --frozen-lockfile --prefer-offline --config.trust-lockfile=true
+# ^ trusts the lockfile the CI job lockfile-policy verified (release age and publishing trust).
 
 # ---------------------------------------------------------------------------------------------
 FROM base AS builder

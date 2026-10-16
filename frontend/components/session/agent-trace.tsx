@@ -99,13 +99,7 @@ const AGENTS: Record<string, AgentMeta> = {
   },
 };
 
-const EXPECTED_ORDER: AgentName[] = [
-  "coordinator",
-  "scout",
-  "historian",
-  "analyst",
-  "reporter",
-];
+const EXPECTED_ORDER: AgentName[] = ["coordinator", "scout", "historian", "analyst", "reporter"];
 
 function agentMeta(name: string): AgentMeta {
   return (
@@ -160,9 +154,7 @@ export function AgentTraceCard({
   // 3. Trace exists but session still processing → show the scaffold
   //    with done agents filled in and the next one pulsing.
   if (processing && data.agent_runs.length < EXPECTED_ORDER.length) {
-    return (
-      <Scaffold completedAgents={completedAgents} processing trace={data} />
-    );
+    return <Scaffold completedAgents={completedAgents} processing trace={data} />;
   }
 
   // 4. Complete trace → full detail view.
@@ -185,9 +177,7 @@ function Scaffold({
   // Mark the first *planned* agent in EXPECTED_ORDER that hasn't
   // completed yet as "running" while we're still processing.
   const plan = trace?.coordinator_plan?.plan ?? [];
-  const plannedAgents = new Set(
-    plan.length > 0 ? plan.map((step) => step.agent) : EXPECTED_ORDER,
-  );
+  const plannedAgents = new Set(plan.length > 0 ? plan.map((step) => step.agent) : EXPECTED_ORDER);
 
   // Coordinator always counts as planned once the run started.
   plannedAgents.add("coordinator");
@@ -206,9 +196,7 @@ function Scaffold({
   );
 
   const firstPending = processing
-    ? visibleAgents.find(
-        (name) => plannedAgents.has(name) && !completedAgents.includes(name),
-      )
+    ? visibleAgents.find((name) => plannedAgents.has(name) && !completedAgents.includes(name))
     : undefined;
 
   return (
@@ -223,41 +211,31 @@ function Scaffold({
           Agentic workflow
         </h3>
         {trace ? (
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-            {trace.gemini_model} ·{" "}
-            {trace.agent_runs.length}/{visibleAgents.length} agents complete
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+            {trace.gemini_model} · {trace.agent_runs.length}/{visibleAgents.length} agents complete
           </p>
         ) : (
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Live · the agents are warming up
           </p>
         )}
       </header>
 
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {visibleAgents.map((name) => {
-          const completedRun = trace?.agent_runs.find(
-            (run) => run.agent === name,
-          );
+          const completedRun = trace?.agent_runs.find((run) => run.agent === name);
           const state: ScaffoldState = completedRun
             ? "done"
             : name === firstPending
               ? "running"
               : "pending";
-          return (
-            <ScaffoldRow
-              key={name}
-              name={name}
-              state={state}
-              completedRun={completedRun}
-            />
-          );
+          return <ScaffoldRow key={name} name={name} state={state} completedRun={completedRun} />;
         })}
       </ol>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Each agent is a focused Gemini call. As soon as one finishes the next
-        one starts — the trace below fills in live.
+        Each agent is a focused Gemini call. As soon as one finishes the next one starts — the trace
+        below fills in live.
       </p>
     </section>
   );
@@ -294,11 +272,9 @@ function ScaffoldRow({
       <Icon className={cn("size-4 shrink-0", meta.tint)} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <span className="font-medium text-foreground">{meta.label}</span>
-        <span className="truncate text-2xs text-muted-foreground">
-          {meta.short}
-        </span>
+        <span className="truncate text-2xs text-muted-foreground">{meta.short}</span>
       </span>
-      <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         {state === "done" && completedRun
           ? `${completedRun.latency_ms} ms`
           : state === "running"
@@ -311,12 +287,7 @@ function ScaffoldRow({
 
 function StateIndicator({ state }: { state: ScaffoldState }) {
   if (state === "done") {
-    return (
-      <CheckCircle2
-        className="size-4 shrink-0 text-emerald-300"
-        aria-label="completed"
-      />
-    );
+    return <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-label="completed" />;
   }
   if (state === "running") {
     return (
@@ -329,12 +300,7 @@ function StateIndicator({ state }: { state: ScaffoldState }) {
       </span>
     );
   }
-  return (
-    <Circle
-      className="size-4 shrink-0 text-muted-foreground/50"
-      aria-label="pending"
-    />
-  );
+  return <Circle className="size-4 shrink-0 text-muted-foreground/50" aria-label="pending" />;
 }
 
 // ----------------------------------------------------------------------
@@ -353,7 +319,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
           <Sparkles className="size-4 text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {data.gemini_model} · {data.total_latency_ms} ms ·{" "}
           {data.total_tokens_in + data.total_tokens_out} tokens
         </p>
@@ -366,7 +332,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
         </p>
       ) : null}
 
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {runs.map((run, i) => (
           <AgentRunRow key={`${run.agent}-${i}`} run={run} />
         ))}
@@ -383,9 +349,7 @@ function withSyntheticSkips(data: AgentTrace): AgentRun[] {
     }
   }
 
-  const planned = new Set<string>(
-    (data.coordinator_plan?.plan ?? []).map((step) => step.agent),
-  );
+  const planned = new Set<string>((data.coordinator_plan?.plan ?? []).map((step) => step.agent));
 
   const ordered: AgentRun[] = [];
   for (const agent of EXPECTED_ORDER) {
@@ -395,11 +359,12 @@ function withSyntheticSkips(data: AgentTrace): AgentRun[] {
       continue;
     }
 
-    const skipReason = agent === "historian"
-      ? "Skipped by Coordinator: no prior session history was available for this water body."
-      : planned.has(agent)
-        ? "Skipped: this step was planned but did not execute due to an upstream fallback."
-        : "Skipped by Coordinator: this step was not required for this run.";
+    const skipReason =
+      agent === "historian"
+        ? "Skipped by Coordinator: no prior session history was available for this water body."
+        : planned.has(agent)
+          ? "Skipped: this step was planned but did not execute due to an upstream fallback."
+          : "Skipped by Coordinator: this step was not required for this run.";
 
     ordered.push({
       schema_version: 1,
@@ -470,15 +435,11 @@ function AgentRunRow({ run }: { run: AgentRun }) {
               <span className="font-medium text-foreground">{meta.label}</span>
               <span className="text-2xs text-muted-foreground">{meta.short}</span>
             </span>
-            {headline ? (
-              <span className="text-xs text-foreground/85">{headline}</span>
-            ) : null}
-            {run.error ? (
-              <span className="text-xs text-destructive">{run.error}</span>
-            ) : null}
+            {headline ? <span className="text-xs text-foreground/85">{headline}</span> : null}
+            {run.error ? <span className="text-xs text-destructive">{run.error}</span> : null}
           </span>
         </span>
-        <span className="mt-0.5 shrink-0 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <span className="mt-0.5 shrink-0 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {run.tool_calls.length > 0
             ? `${run.tool_calls.length} tool ${run.tool_calls.length === 1 ? "call" : "calls"} · `
             : ""}
@@ -525,7 +486,9 @@ function plainEnglishStep(run: AgentRun): string {
   }
   switch (run.agent) {
     case "coordinator": {
-      const plan = Array.isArray(outputs.plan) ? (outputs.plan as Array<Record<string, unknown>>) : [];
+      const plan = Array.isArray(outputs.plan)
+        ? (outputs.plan as Array<Record<string, unknown>>)
+        : [];
       if (plan.length > 0) {
         const names = plan
           .map((step) => {
@@ -538,11 +501,10 @@ function plainEnglishStep(run: AgentRun): string {
       return "Read the chosen area and history, then decided which agents to run.";
     }
     case "scout": {
-      const scene = typeof outputs.selected_scene_id === "string" ? outputs.selected_scene_id : null;
+      const scene =
+        typeof outputs.selected_scene_id === "string" ? outputs.selected_scene_id : null;
       const cloud =
-        typeof outputs.selected_cloud_cover === "number"
-          ? outputs.selected_cloud_cover
-          : null;
+        typeof outputs.selected_cloud_cover === "number" ? outputs.selected_cloud_cover : null;
       const when =
         typeof outputs.selected_capture_date === "string"
           ? outputs.selected_capture_date.slice(0, 10)
@@ -586,7 +548,9 @@ function plainEnglishStep(run: AgentRun): string {
       const headline = typeof outputs.headline === "string" ? outputs.headline.trim() : "";
       const bottom = typeof outputs.bottom_line === "string" ? outputs.bottom_line.trim() : "";
       if (headline) {
-        return bottom ? `Published summary: ${headline}. ${bottom}` : `Published summary: ${headline}.`;
+        return bottom
+          ? `Published summary: ${headline}. ${bottom}`
+          : `Published summary: ${headline}.`;
       }
       return "Wrote the citizen-facing summary card.";
     }
@@ -600,14 +564,12 @@ function ToolCallRow({ call }: { call: AgentToolCall }) {
     <li className="rounded border border-border/60 bg-background/30 px-2 py-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <code className="font-mono text-2xs text-aqua-300">{call.name}</code>
-        <span className="font-mono text-2xs text-muted-foreground">
-          {call.latency_ms} ms
-        </span>
+        <span className="font-mono text-2xs text-muted-foreground">{call.latency_ms} ms</span>
       </div>
       {call.error ? <p className="mt-1 text-2xs text-destructive">{call.error}</p> : null}
       <details className="mt-1 text-2xs">
         <summary className="cursor-pointer text-muted-foreground">Args + result</summary>
-        <div className="mt-1 space-y-1">
+        <div className="space-y-1 mt-1">
           <JsonBlock value={call.arguments} className="max-h-40" />
           <JsonBlock value={call.result} className="max-h-48" />
         </div>
@@ -621,17 +583,11 @@ function ToolCallRow({ call }: { call: AgentToolCall }) {
  * Long string values wrap; whole-document fallback to horizontal scroll
  * when wrapping would break the structure.
  */
-function JsonBlock({
-  value,
-  className,
-}: {
-  value: unknown;
-  className?: string;
-}) {
+function JsonBlock({ value, className }: { value: unknown; className?: string }) {
   return (
     <pre
       className={cn(
-        "w-full min-w-0 overflow-x-auto whitespace-pre-wrap break-words rounded bg-background/60 p-2 font-mono text-2xs text-muted-foreground",
+        "w-full min-w-0 overflow-x-auto rounded bg-background/60 p-2 font-mono text-2xs wrap-break-word whitespace-pre-wrap text-muted-foreground",
         className,
       )}
     >

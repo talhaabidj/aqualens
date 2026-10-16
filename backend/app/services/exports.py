@@ -169,8 +169,12 @@ def collection(
             {"rel": "self", "href": f"{api_base}/stac", "type": "application/json"},
             {"rel": "root", "href": f"{api_base}/stac", "type": "application/json"},
             {"rel": "items", "href": f"{api_base}/stac/items", "type": "application/geo+json"},
-            {"rel": "license", "href": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/NOTICE.md",
-             "type": "text/markdown", "title": "Data sources and their terms"},  # fmt: skip
+            {
+                "rel": "license",
+                "href": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/NOTICE.md",
+                "type": "text/markdown",
+                "title": "Data sources and their terms",
+            },
         ],
     }
 

@@ -145,9 +145,7 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
                 Cancel
               </Button>
               <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : null}
+                {updateMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 Save
               </Button>
             </DialogFooter>
@@ -161,8 +159,8 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
             <DialogTitle>Delete this water body?</DialogTitle>
             <DialogDescription>
               <strong>“{locationLabel}”</strong> will be removed along with{" "}
-              <strong>all of its monitoring sessions and reports</strong>. This can&rsquo;t
-              be undone.
+              <strong>all of its monitoring sessions and reports</strong>. This can&rsquo;t be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

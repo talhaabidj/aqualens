@@ -2,10 +2,30 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypeVar
 
-from pyproj import Geod
+import numpy as np
+import shapely
+from pyproj import Geod, Transformer
 from shapely.geometry import Polygon, mapping, shape
+from shapely.geometry.base import BaseGeometry
+
+G = TypeVar("G", bound=BaseGeometry)
+
+
+def reproject(transformer: Transformer, geom: G) -> G:
+    """``geom`` with every coordinate passed through ``transformer`` (pyproj, always_xy).
+
+    Replaces the deprecated ``shapely.ops.transform(transformer.transform, geom)``: same pyproj
+    call, vectorised over the coordinate array.
+    """
+
+    def project(xy: np.ndarray) -> np.ndarray:
+        x, y = transformer.transform(xy[:, 0], xy[:, 1])
+        return np.column_stack([x, y])
+
+    out: G = shapely.transform(geom, project)
+    return out
 
 
 def polygon_from_geojson(geometry: dict[str, Any]) -> Polygon:

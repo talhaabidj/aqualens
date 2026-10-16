@@ -109,7 +109,7 @@ export function FieldBriefView({ brief }: { brief: FieldBrief }) {
         </p>
       ) : null}
 
-      <ol className="mt-4 space-y-3">
+      <ol className="space-y-3 mt-4">
         {brief.tasks.map((task, i) => (
           <TaskCard key={`task-${i}`} task={task} index={i + 1} />
         ))}
@@ -134,17 +134,18 @@ function TaskCard({ task, index }: { task: FieldTask; index: number }) {
             <Icon className="size-3.5" aria-hidden />
             {meta.label}
           </span>
-          <span className="text-2xs uppercase tracking-wider text-muted-foreground">
+          <span className="text-2xs tracking-wider text-muted-foreground uppercase">
             Step {index}
           </span>
         </div>
         <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
-          <Clock className="size-3" aria-hidden />
-          ~{task.estimated_minutes} min
+          <Clock className="size-3" aria-hidden />~{task.estimated_minutes} min
         </span>
       </div>
 
-      <p className="mt-2 text-sm font-medium text-foreground">{prettySampleType(task.sample_type)}</p>
+      <p className="mt-2 text-sm font-medium text-foreground">
+        {prettySampleType(task.sample_type)}
+      </p>
 
       <p className="mt-1.5 flex items-start gap-1.5 text-xs text-muted-foreground">
         <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden />
@@ -181,7 +182,7 @@ function TaskCard({ task, index }: { task: FieldTask; index: number }) {
         </div>
       ) : null}
 
-      <p className="mt-2 text-2xs italic text-muted-foreground" title={meta.description}>
+      <p className="mt-2 text-2xs text-muted-foreground italic" title={meta.description}>
         {meta.description}
       </p>
     </li>

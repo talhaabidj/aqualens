@@ -1,21 +1,23 @@
 "use client";
 
 import { KeyRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { getOperatorKey, setOperatorKey } from "@/lib/operator-key";
 
 /** Lets the person who runs a deployment delete or edit shared water bodies from this browser. */
 export function OperatorKeyCard() {
-  const [saved, setSaved] = useState(false);
+  const hydrated = useHydrated();
+  // Saved in this browser: read from storage after hydration, then whatever the card last did.
+  const [savedNow, setSaved] = useState<boolean | null>(null);
+  const saved = savedNow ?? (hydrated && Boolean(getOperatorKey()));
   const [draft, setDraft] = useState("");
-
-  useEffect(() => setSaved(Boolean(getOperatorKey())), []);
 
   return (
     <Card>
@@ -59,7 +61,7 @@ export function OperatorKeyCard() {
               toast.success("Operator key saved in this browser");
             }}
           >
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="space-y-1.5 min-w-0 flex-1">
               <Label htmlFor="operator-key">Key</Label>
               <Input
                 id="operator-key"

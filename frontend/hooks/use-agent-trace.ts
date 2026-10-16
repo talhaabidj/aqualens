@@ -17,10 +17,7 @@ import { queryKeys } from "@/lib/query-keys";
 const POLL_INTERVAL_MS = 2_000;
 
 /** Polls until the trace appears (and the session is no longer running). */
-export function useAgentTrace(
-  sessionId: UUID | undefined,
-  sessionStatus?: SessionStatus,
-) {
+export function useAgentTrace(sessionId: UUID | undefined, sessionStatus?: SessionStatus) {
   return useQuery({
     queryKey: sessionId ? queryKeys.agentTrace(sessionId) : ["agent-trace", "noop"],
     queryFn: () => api.getAgentTrace(sessionId as UUID),

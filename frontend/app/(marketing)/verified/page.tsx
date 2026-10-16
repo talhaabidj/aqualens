@@ -15,7 +15,7 @@ export default function VerifiedPage() {
   return (
     <article className="container max-w-5xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Earth Truth
         </p>
         <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">

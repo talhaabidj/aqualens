@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -23,26 +23,8 @@ import { useSubmitEvidence } from "@/hooks/use-evidence";
 import type { Odor, UUID, WaterColor } from "@/lib/api-types";
 
 const SCHEMA = z.object({
-  water_color: z.enum([
-    "clear",
-    "blue",
-    "green",
-    "brown",
-    "yellow",
-    "red",
-    "black",
-    "other",
-  ]),
-  odor: z.enum([
-    "none",
-    "earthy",
-    "musty",
-    "fishy",
-    "rotten",
-    "chemical",
-    "sewage",
-    "other",
-  ]),
+  water_color: z.enum(["clear", "blue", "green", "brown", "yellow", "red", "black", "other"]),
+  odor: z.enum(["none", "earthy", "musty", "fishy", "rotten", "chemical", "sewage", "other"]),
   algae_present: z.boolean(),
   dead_fish_count: z.coerce.number().int().min(0),
   rainfall_mm: z.coerce.number().min(0),
@@ -51,7 +33,9 @@ const SCHEMA = z.object({
   reporter_name: z.string().max(120).optional(),
 });
 
-type FormValues = z.infer<typeof SCHEMA>;
+// What the inputs hold (numbers arrive as text and are coerced) and what the schema returns.
+type FormInput = z.input<typeof SCHEMA>;
+type FormValues = z.output<typeof SCHEMA>;
 
 const COLOR_OPTIONS: WaterColor[] = [
   "clear",
@@ -89,10 +73,10 @@ export function EvidenceForm({
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors, isSubmitSuccessful },
     reset,
-  } = useForm<FormValues>({
+  } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(SCHEMA),
     defaultValues: {
       water_color: "clear",
@@ -104,6 +88,11 @@ export function EvidenceForm({
       notes: "",
       reporter_name: "",
     },
+  });
+  // useWatch subscribes only these fields (and keeps the form compatible with React Compiler).
+  const [waterColor, odor, algaePresent] = useWatch({
+    control,
+    name: ["water_color", "odor", "algae_present"],
   });
 
   const onLocate = () => {
@@ -146,7 +135,7 @@ export function EvidenceForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Water color" error={errors.water_color?.message}>
           <Select
-            value={watch("water_color")}
+            value={waterColor}
             onValueChange={(v) => setValue("water_color", v as WaterColor)}
           >
             <SelectTrigger>
@@ -162,10 +151,7 @@ export function EvidenceForm({
           </Select>
         </Field>
         <Field label="Odor" error={errors.odor?.message}>
-          <Select
-            value={watch("odor")}
-            onValueChange={(v) => setValue("odor", v as Odor)}
-          >
+          <Select value={odor} onValueChange={(v) => setValue("odor", v as Odor)}>
             <SelectTrigger>
               <SelectValue placeholder="Pick an odor" />
             </SelectTrigger>
@@ -183,13 +169,11 @@ export function EvidenceForm({
       <Field label="Algae visible">
         <div className="flex items-center gap-3">
           <Switch
-            checked={watch("algae_present")}
+            checked={algaePresent}
             onCheckedChange={(v) => setValue("algae_present", v)}
             aria-label="Algae present"
           />
-          <span className="text-sm text-muted-foreground">
-            {watch("algae_present") ? "Yes" : "No"}
-          </span>
+          <span className="text-sm text-muted-foreground">{algaePresent ? "Yes" : "No"}</span>
         </div>
       </Field>
 
@@ -222,11 +206,11 @@ export function EvidenceForm({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
-          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-xs file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:uppercase file:tracking-wider hover:file:bg-subtle"
+          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-xs file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:tracking-wider file:uppercase hover:file:bg-subtle"
           onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
         />
         {photo ? (
-          <p className="mt-2 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="mt-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             {photo.name} · {(photo.size / 1024).toFixed(0)} kB
           </p>
         ) : null}
@@ -249,11 +233,15 @@ export function EvidenceForm({
 
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={submit.isPending}>
-          {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+          {submit.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Check className="size-4" />
+          )}
           {submit.isPending ? "Submitting…" : "Submit evidence"}
         </Button>
         {isSubmitSuccessful ? (
-          <span className="font-mono text-2xs uppercase tracking-wider text-risk-low-fg dark:text-risk-low">
+          <span className="font-mono text-2xs tracking-wider text-risk-low-fg uppercase dark:text-risk-low">
             Recorded
           </span>
         ) : null}

@@ -92,24 +92,10 @@ export type SpectralIndex = {
 };
 
 export type WaterColor =
-  | "clear"
-  | "blue"
-  | "green"
-  | "brown"
-  | "yellow"
-  | "red"
-  | "black"
-  | "other";
+  "clear" | "blue" | "green" | "brown" | "yellow" | "red" | "black" | "other";
 
 export type Odor =
-  | "none"
-  | "earthy"
-  | "musty"
-  | "fishy"
-  | "rotten"
-  | "chemical"
-  | "sewage"
-  | "other";
+  "none" | "earthy" | "musty" | "fishy" | "rotten" | "chemical" | "sewage" | "other";
 
 export type FieldEvidence = {
   id: UUID;
@@ -173,12 +159,7 @@ export type RiskAssessment = {
 // ---------------------------------------------------------------------
 
 export type AgentName =
-  | "coordinator"
-  | "scout"
-  | "historian"
-  | "analyst"
-  | "reporter"
-  | "field_liaison";
+  "coordinator" | "scout" | "historian" | "analyst" | "reporter" | "field_liaison";
 
 export type AgentToolCall = {
   name: string;

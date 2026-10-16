@@ -45,14 +45,14 @@ export function Footer() {
               AquaLens is an autonomous freshwater monitoring agent. It produces advisory risk
               indicators, not certified water-safety results.
             </p>
-            <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
               © {new Date().getFullYear()} Talha Abid · MIT License
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {COLUMNS.map((col) => (
               <div key={col.title} className="space-y-3">
-                <h4 className="text-2xs font-medium uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-2xs font-medium tracking-wider text-muted-foreground uppercase">
                   {col.title}
                 </h4>
                 <ul className="space-y-2 text-sm">

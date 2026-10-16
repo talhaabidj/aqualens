@@ -174,8 +174,13 @@ def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
         "indices": {i.name: round(i.value, 4) for i in d.indices},
         "summary": d.citizen_summary.headline if d.citizen_summary else None,
         "restatements": [
-            {"from": r.from_version, "to": r.to_version, "old_level": r.old_level,
-             "new_level": r.new_level, "reason": r.reason}  # fmt: skip
+            {
+                "from": r.from_version,
+                "to": r.to_version,
+                "old_level": r.old_level,
+                "new_level": r.new_level,
+                "reason": r.reason,
+            }
             for r in d.restatements
         ],
         "advisory": "Screening from satellite imagery, not a laboratory result.",
@@ -233,27 +238,51 @@ LIMIT = {"type": "integer", "minimum": 1, "description": "How many to return."}
 TOOLS: dict[str, Tool] = {
     t.name: t
     for t in (
-        Tool("list_water_bodies", "Water bodies",
-             "Every water body AquaLens watches, with its latest level, score, confidence and date.",
-             _schema({"drinking_water_only": {"type": "boolean"}, "limit": LIMIT}), list_water_bodies),
-        Tool("latest_assessment", "Latest assessment of a water body",
-             "The newest completed assessment of a water body (by name or id): level, score, "
-             "confidence with reasons, estimated chlorophyll-a, indices and restatements.",
-             _schema({"water_body": {"type": "string"}}, ["water_body"]), latest_assessment),
-        Tool("get_assessment", "One assessment", "One assessment by its id, in full.",
-             _schema({"assessment_id": {"type": "string", "format": "uuid"}}, ["assessment_id"]),
-             assessment),
-        Tool("list_restatements", "Restatements",
-             "Past assessments re-scored after a science correction, newest first, with why.",
-             _schema({"limit": LIMIT}), restatements),
-        Tool("sampling_plan", "Where to sample first",
-             "Water bodies ranked by the value of a field sample (chance the lab would disagree with "
-             "the satellite, weighted for drinking-water sources), with the reason for each.",
-             _schema({"limit": LIMIT}), sampling_plan),
-        Tool("verified", "Is the running science verified?",
-             "This build's Earth Truth result on the real reference scenes, and the science version.",
-             _schema(), verified),
-    )  # fmt: skip
+        Tool(
+            "list_water_bodies",
+            "Water bodies",
+            "Every water body AquaLens watches, with its latest level, score, confidence and date.",
+            _schema({"drinking_water_only": {"type": "boolean"}, "limit": LIMIT}),
+            list_water_bodies,
+        ),
+        Tool(
+            "latest_assessment",
+            "Latest assessment of a water body",
+            "The newest completed assessment of a water body (by name or id): level, score, "
+            "confidence with reasons, estimated chlorophyll-a, indices and restatements.",
+            _schema({"water_body": {"type": "string"}}, ["water_body"]),
+            latest_assessment,
+        ),
+        Tool(
+            "get_assessment",
+            "One assessment",
+            "One assessment by its id, in full.",
+            _schema({"assessment_id": {"type": "string", "format": "uuid"}}, ["assessment_id"]),
+            assessment,
+        ),
+        Tool(
+            "list_restatements",
+            "Restatements",
+            "Past assessments re-scored after a science correction, newest first, with why.",
+            _schema({"limit": LIMIT}),
+            restatements,
+        ),
+        Tool(
+            "sampling_plan",
+            "Where to sample first",
+            "Water bodies ranked by the value of a field sample (chance the lab would disagree with "
+            "the satellite, weighted for drinking-water sources), with the reason for each.",
+            _schema({"limit": LIMIT}),
+            sampling_plan,
+        ),
+        Tool(
+            "verified",
+            "Is the running science verified?",
+            "This build's Earth Truth result on the real reference scenes, and the science version.",
+            _schema(),
+            verified,
+        ),
+    )
 }
 
 

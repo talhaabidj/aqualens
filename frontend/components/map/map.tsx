@@ -1,6 +1,7 @@
 "use client";
 
-import maplibregl, {
+import {
+  Map as MapLibreMapClass,
   AttributionControl,
   type LngLatLike,
   type Map as MapLibreMap,
@@ -8,8 +9,9 @@ import maplibregl, {
   NavigationControl,
   type StyleSpecification,
 } from "maplibre-gl";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 
+import { configureMaplibre } from "@/lib/maplibre";
 import { cn } from "@/lib/utils";
 
 export type Basemap = "street" | "satellite" | "terrain";
@@ -47,12 +49,17 @@ export function Map({
 }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const clickHandlerRef = useRef<typeof onMapClick>(onMapClick);
-  clickHandlerRef.current = onMapClick;
+  // Effect Events (React 19.2) always see the latest props, so the map, created once, calls the
+  // current handlers without being torn down and rebuilt when they change.
+  const onClick = useEffectEvent((event: MapMouseEvent) => {
+    onMapClick?.({ lng: event.lngLat.lng, lat: event.lngLat.lat });
+  });
+  const ready = useEffectEvent((map: MapLibreMap | null) => onReady?.(map));
 
   useEffect(() => {
     if (!ref.current || mapRef.current) return;
-    const map = new maplibregl.Map({
+    configureMaplibre();
+    const map = new MapLibreMapClass({
       container: ref.current,
       style: STYLE_URL[basemap] as unknown as StyleSpecification,
       center: initialCenter as LngLatLike,
@@ -72,12 +79,10 @@ export function Map({
       // mounts inside a grid/flex layout. Forcing a resize after load and
       // observing the container guarantees a non-zero canvas.
       map.resize();
-      onReady?.(map);
+      ready(map);
     });
 
-    const handleClick = (event: MapMouseEvent) => {
-      clickHandlerRef.current?.({ lng: event.lngLat.lng, lat: event.lngLat.lat });
-    };
+    const handleClick = (event: MapMouseEvent) => onClick(event);
     map.on("click", handleClick);
 
     const observer = new ResizeObserver(() => map.resize());
@@ -86,7 +91,7 @@ export function Map({
     return () => {
       observer.disconnect();
       map.off("click", handleClick);
-      onReady?.(null);
+      ready(null);
       map.remove();
       mapRef.current = null;
     };

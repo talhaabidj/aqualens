@@ -7,19 +7,49 @@
     <!-- Served by the service worker for a page never opened on this device. Self-contained (no
          scripts, inline styles) so it works with no connection at all. -->
     <style>
-      :root { color-scheme: light dark; --bg: #ffffff; --fg: #0b0e14; --muted: #5b6474; }
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #0b0e14;
+        --muted: #5b6474;
+      }
       @media (prefers-color-scheme: dark) {
-        :root { --bg: #0b0e14; --fg: #e8ecf2; --muted: #9aa4b2; }
+        :root {
+          --bg: #0b0e14;
+          --fg: #e8ecf2;
+          --muted: #9aa4b2;
+        }
       }
       body {
-        margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem;
-        background: var(--bg); color: var(--fg);
-        font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
       }
-      main { max-width: 34rem; text-align: center; }
-      h1 { font-size: 1.75rem; margin: 0 0 0.75rem; letter-spacing: -0.01em; }
-      p { color: var(--muted); margin: 0 0 1rem; }
-      a { color: inherit; }
+      main {
+        max-width: 34rem;
+        text-align: center;
+      }
+      h1 {
+        font-size: 1.75rem;
+        margin: 0 0 0.75rem;
+        letter-spacing: -0.01em;
+      }
+      p {
+        color: var(--muted);
+        margin: 0 0 1rem;
+      }
+      a {
+        color: inherit;
+      }
     </style>
   </head>
   <body>

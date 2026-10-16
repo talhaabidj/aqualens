@@ -34,7 +34,7 @@ export function RiskBadge({
       className="relative inline-flex items-center justify-center"
       style={{ width: size, height: size }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="rotate-[-90deg]">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -68,7 +68,7 @@ export function RiskBadge({
         >
           {(clamped * 100).toFixed(0)}
         </span>
-        <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           /100
         </span>
       </div>

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Bell, BellOff, BellRing } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { api } from "@/lib/api-client";
 import type { UUID } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { registerServiceWorker } from "@/lib/service-worker";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 const STORE = "aqualens-watched";
 type State = "checking" | "off" | "on" | "busy" | "denied" | "unsupported";
@@ -59,13 +60,20 @@ export function WatchButton({ waterBodyId }: { waterBodyId: UUID }) {
     queryFn: api.getWatchConfig,
     staleTime: Infinity,
   });
-  const [state, setState] = useState<State>("checking");
-
-  useEffect(() => {
-    if (!pushSupported()) return setState("unsupported");
-    if (Notification.permission === "denied") return setState("denied");
-    setState(watched().includes(waterBodyId) ? "on" : "off");
-  }, [waterBodyId]);
+  const hydrated = useHydrated();
+  // What the browser says (after hydration), until this button changes it for this water body.
+  const [changed, setChanged] = useState<{ id: UUID; state: State } | null>(null);
+  const browserState: State = !hydrated
+    ? "checking"
+    : !pushSupported()
+      ? "unsupported"
+      : Notification.permission === "denied"
+        ? "denied"
+        : watched().includes(waterBodyId)
+          ? "on"
+          : "off";
+  const state = changed?.id === waterBodyId ? changed.state : browserState;
+  const setState = (next: State) => setChanged({ id: waterBodyId, state: next });
 
   if (
     !config.data?.enabled ||

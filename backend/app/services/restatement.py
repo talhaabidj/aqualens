@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlmodel import Session as DBSession
+from sqlmodel import select
 
 from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment
@@ -75,7 +76,7 @@ def restate_session(
     release_url: str | None = None,
     dry_run: bool = False,
 ) -> Outcome:
-    risk = db.query(RiskAssessment).filter(RiskAssessment.session_id == sess.id).one_or_none()
+    risk = db.exec(select(RiskAssessment).where(RiskAssessment.session_id == sess.id)).one_or_none()
     sid = str(sess.id)
     if risk is None or not sess.scene_id:
         return Outcome(sid, sess.scene_id, "skipped", detail="no assessment or no scene id")
@@ -148,12 +149,11 @@ def run(
     release_url: str | None = None,
     dry_run: bool = False,
 ) -> tuple[list[Outcome], dict[str, Any]]:
-    sessions = (
-        db.query(MonitoringSession)
-        .filter(MonitoringSession.status == SessionStatus.COMPLETE)
+    sessions = db.exec(
+        select(MonitoringSession)
+        .where(MonitoringSession.status == SessionStatus.COMPLETE)
         .order_by(MonitoringSession.created_at)
-        .all()
-    )
+    ).all()
     outcomes = []
     for sess in sessions:
         try:

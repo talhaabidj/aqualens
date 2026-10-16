@@ -76,15 +76,15 @@ export function IndicesShowcase() {
     <section className="container py-24 sm:py-32">
       <FadeIn>
         <header className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Spectral indices
           </p>
           <h2 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
             Six band-math views of the same scene.
           </h2>
           <p className="mt-4 text-balance text-muted-foreground">
-            Each index isolates a different water-quality signal. AquaLens computes them
-            on the same Sentinel-2 acquisition and aggregates over the water mask.
+            Each index isolates a different water-quality signal. AquaLens computes them on the same
+            Sentinel-2 acquisition and aggregates over the water mask.
           </p>
         </header>
       </FadeIn>
@@ -109,7 +109,7 @@ export function IndicesShowcase() {
                   aria-pressed={selected}
                   className="flex flex-1 items-start gap-3 px-4 py-3 text-left text-foreground"
                 >
-                  <span className="mt-0.5 inline-flex h-6 min-w-12 items-center justify-center rounded-xs border border-border bg-surface-2 px-1.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                  <span className="mt-0.5 inline-flex h-6 min-w-12 items-center justify-center rounded-xs border border-border bg-surface-2 px-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                     {idx.key}
                   </span>
                   <span className="flex-1">
@@ -167,7 +167,7 @@ function Heatmap({ drive, indexKey }: { drive: number; indexKey: string }) {
         const dx = (col - 5.5) / 6;
         const dy = (row - 3.5) / 4;
         const r = Math.sqrt(dx * dx + dy * dy);
-        const noise = ((Math.sin(i * 1.3) + Math.cos(i * 0.7)) + 2) / 4;
+        const noise = (Math.sin(i * 1.3) + Math.cos(i * 0.7) + 2) / 4;
         const t = Math.max(0, Math.min(1, drive * (1 - r) + 0.3 * noise));
         const hue = indexKey === "NDCI" ? 145 : indexKey === "NDTI" ? 40 : 200;
         return (

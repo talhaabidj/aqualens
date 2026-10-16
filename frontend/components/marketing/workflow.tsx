@@ -156,7 +156,7 @@ export function Workflow() {
       <div className="container">
         <FadeIn>
           <header className="mx-auto max-w-3xl text-center">
-            <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
               How it works
             </p>
             <h2 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
@@ -200,7 +200,7 @@ export function Workflow() {
         <FadeIn delay={0.22}>
           <div
             aria-hidden
-            className="mx-auto my-5 h-7 w-px bg-gradient-to-b from-emerald-400/40 to-aqua-400/40"
+            className="mx-auto my-5 h-7 w-px bg-linear-to-b from-emerald-400/40 to-aqua-400/40"
           />
         </FadeIn>
 
@@ -243,7 +243,7 @@ function DeterministicCard({ step }: { step: DeterministicStep }) {
   const Icon = step.icon;
   return (
     <div className="h-full rounded-xl border border-border bg-surface-0 p-5">
-      <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         Step {step.n}
       </p>
       <div className="mt-3 flex items-start gap-3">
@@ -269,7 +269,7 @@ function AgentCard({ agent }: { agent: AgentStep }) {
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Agent {agent.n}
         </p>
         <span

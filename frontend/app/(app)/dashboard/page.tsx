@@ -67,7 +67,7 @@ export default function DashboardPage() {
       <FadeIn>
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
               Overview
             </p>
             <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Dashboard</h1>
@@ -118,7 +118,7 @@ export default function DashboardPage() {
               <CardTitle>Water bodies</CardTitle>
               <Link
                 href="/water-bodies"
-                className="font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                className="font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
               >
                 Manage
               </Link>
@@ -171,7 +171,7 @@ export default function DashboardPage() {
                               </span>
                             </span>
                           ) : latest?.confidence === "insufficient" ? (
-                            <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                            <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                               No clear view
                             </span>
                           ) : null}
@@ -194,7 +194,7 @@ export default function DashboardPage() {
               <CardTitle>Recent assessments</CardTitle>
               <Link
                 href="/sessions"
-                className="font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                className="font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
               >
                 View all
               </Link>
@@ -232,7 +232,7 @@ export default function DashboardPage() {
                             {Math.round(s.risk_score * 100)}
                           </span>
                         ) : (
-                          <span className="font-mono text-2xs uppercase text-muted-foreground">
+                          <span className="font-mono text-2xs text-muted-foreground uppercase">
                             {s.confidence === "insufficient" ? "no clear view" : s.status}
                           </span>
                         )}
@@ -267,7 +267,7 @@ function Stat({
   return (
     <Card>
       <CardContent className="space-y-1 p-3 sm:p-5">
-        <p className="font-mono text-[0.625rem] uppercase leading-tight tracking-wider text-muted-foreground sm:text-2xs">
+        <p className="font-mono text-[0.625rem] leading-tight tracking-wider text-muted-foreground uppercase sm:text-2xs">
           {label}
         </p>
         {value === null ? (

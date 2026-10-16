@@ -73,7 +73,7 @@ function IndexCard({ index }: { index: SpectralIndex }) {
             {formatNumber(index.value)}
           </span>
         </div>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {index.bands.join(" · ")}
         </p>
       </CardHeader>
@@ -99,7 +99,7 @@ function IndexCard({ index }: { index: SpectralIndex }) {
                   fontSize: 11,
                 }}
                 labelFormatter={() => ""}
-                formatter={(v: number) => [formatNumber(v), index.name]}
+                formatter={(v) => [typeof v === "number" ? formatNumber(v) : "–", index.name]}
               />
               <ReferenceLine y={index.value} stroke="var(--aqua-500)" strokeDasharray="3 3" />
               <Area
@@ -132,11 +132,7 @@ function synthesise(index: SpectralIndex, min: number, max: number) {
 function toneFromInterpretation(interpretation: string | null): string {
   if (!interpretation) return "text-foreground";
   const lower = interpretation.toLowerCase();
-  if (
-    lower.includes("high") ||
-    lower.includes("bloom") ||
-    lower.includes("turbid")
-  )
+  if (lower.includes("high") || lower.includes("bloom") || lower.includes("turbid"))
     return "text-risk-high";
   if (lower.includes("elevated") || lower.includes("moderate") || lower.includes("sparse"))
     return "text-risk-medium-fg dark:text-risk-medium";

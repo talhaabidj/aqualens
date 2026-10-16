@@ -75,7 +75,7 @@ def test_csv_has_one_row_per_assessment(client, sample_polygon):
 
 
 def test_geojson_has_flat_properties_and_a_latest_layer(client, sample_polygon):
-    wb_id, ids = _assessments(sample_polygon, n=2)
+    wb_id, _ids = _assessments(sample_polygon, n=2)
     response = client.get(f"/api/v1/exports/assessments.geojson?water_body_id={wb_id}")
     assert response.headers["content-type"].startswith("application/geo+json")
     body = response.json()

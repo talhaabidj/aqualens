@@ -39,7 +39,7 @@ export function TopNav() {
     <header
       className={cn(
         "sticky top-0 z-40 w-full border-b border-transparent transition-[background,backdrop-filter,border-color] duration-300",
-        scrolled && "glass border-border",
+        scrolled && "border-border glass",
       )}
     >
       <div className="container flex h-14 items-center justify-between gap-3 sm:gap-6">

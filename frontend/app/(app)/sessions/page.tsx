@@ -46,12 +46,10 @@ function SessionsPageContent() {
     <div className="container max-w-7xl py-10">
       <FadeIn>
         <header>
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
             Library
           </p>
-          <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">
-            Sessions
-          </h1>
+          <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Sessions</h1>
         </header>
       </FadeIn>
 
@@ -77,9 +75,7 @@ function SessionsPageContent() {
           ))
         ) : filtered.length === 0 ? (
           <div className="col-span-full rounded-md border border-dashed border-border bg-surface-1 p-10 text-center">
-            <p className="font-display text-lg tracking-tight">
-              Nothing matches that filter.
-            </p>
+            <p className="font-display text-lg tracking-tight">Nothing matches that filter.</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Try clearing the chips above or start a new session.
             </p>
@@ -100,9 +96,7 @@ function SessionsPageSkeleton() {
   return (
     <div className="container max-w-7xl py-10">
       <header>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-          Library
-        </p>
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">Library</p>
         <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Sessions</h1>
       </header>
       <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -127,7 +121,7 @@ function FilterGroup<T extends string>({
 }) {
   return (
     <div className="inline-flex items-center gap-2">
-      <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
       <div className="inline-flex rounded-md border border-border bg-card p-1">
@@ -140,7 +134,9 @@ function FilterGroup<T extends string>({
               onClick={() => onChange(option.value)}
               className={cn(
                 "rounded-xs px-2.5 py-1 text-xs transition-colors",
-                active ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                active
+                  ? "bg-secondary text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {option.label}

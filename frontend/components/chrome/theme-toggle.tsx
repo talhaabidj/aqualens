@@ -2,14 +2,13 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export function ThemeToggle() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const { resolvedTheme, setTheme } = useTheme();
-  useEffect(() => setMounted(true), []);
 
   // The resolved theme is only known after `next-themes` mounts on the
   // client. Until then we render a stable, theme-agnostic label and icon

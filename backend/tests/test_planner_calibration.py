@@ -40,7 +40,7 @@ def test_inverse_mishra_round_trips_on_the_physical_branch():
     chla = np.array([5.0, 12.0, 24.0, 80.0])
     assert noaa.estimate_chla(pc.ndci_for_chla(chla)) == pytest.approx(chla, rel=1e-6)
     below_minimum = pc.ndci_for_chla(np.array([1.0]))
-    a, b, c = hazard.MISHRA_2012
+    _a, b, c = hazard.MISHRA_2012
     assert below_minimum[0] == pytest.approx(-b / (2 * c))
 
 

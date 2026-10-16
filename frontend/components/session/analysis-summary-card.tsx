@@ -47,13 +47,13 @@ type ToneMeta = {
 const TONES: Record<CitizenSummaryTone, ToneMeta> = {
   safe: {
     badge: "border-risk-low/60 bg-risk-low/10 text-risk-low",
-    tile: "border-risk-low/40 bg-risk-low/[0.06]",
+    tile: "border-risk-low/40 bg-risk-low/6",
     ring: "ring-risk-low/30",
     Icon: ShieldCheck,
   },
   caution: {
     badge: "border-risk-medium/60 bg-risk-medium/10 text-risk-medium",
-    tile: "border-risk-medium/40 bg-risk-medium/[0.06]",
+    tile: "border-risk-medium/40 bg-risk-medium/6",
     ring: "ring-risk-medium/30",
     Icon: ShieldAlert,
   },
@@ -65,7 +65,7 @@ const TONES: Record<CitizenSummaryTone, ToneMeta> = {
   },
   not_water: {
     badge: "border-amber-500/60 bg-amber-500/10 text-amber-300",
-    tile: "border-amber-500/40 bg-amber-500/[0.06]",
+    tile: "border-amber-500/40 bg-amber-500/6",
     ring: "ring-amber-500/30",
     Icon: Mountain,
   },
@@ -114,7 +114,7 @@ export function AnalysisSummaryCard({
           <div>
             <p
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-2xs uppercase tracking-wider",
+                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-2xs tracking-wider uppercase",
                 meta.badge,
               )}
             >
@@ -133,7 +133,10 @@ export function AnalysisSummaryCard({
       ) : null}
 
       {summary.activities && summary.activities.length > 0 ? (
-        <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="What it means for each activity">
+        <ul
+          className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2"
+          aria-label="What it means for each activity"
+        >
           {summary.activities.map((activity) => (
             <ActivityRow key={activity.key} activity={activity} />
           ))}
@@ -150,7 +153,7 @@ export function AnalysisSummaryCard({
       </div>
 
       <div className="mt-3 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">
-        <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-foreground/80">
+        <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
           <HelpCircle className="size-3" aria-hidden />
           What we couldn't check
         </p>
@@ -159,7 +162,7 @@ export function AnalysisSummaryCard({
 
       {summary.citations.length > 0 ? (
         <div className="mt-3 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">
-          <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-foreground/80">
+          <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
             <ExternalLink className="size-3" aria-hidden />
             Sources
           </p>
@@ -210,7 +213,7 @@ function ActivityRow({ activity }: { activity: CitizenActivity }) {
       <div className="min-w-0">
         <p className="text-sm font-medium">
           {activity.label}
-          <span className={cn("ml-2 font-mono text-2xs uppercase tracking-wider", v.tone)}>
+          <span className={cn("ml-2 font-mono text-2xs tracking-wider uppercase", v.tone)}>
             {v.label}
           </span>
         </p>
@@ -231,7 +234,7 @@ function DetailTile({
 }) {
   return (
     <div className="rounded-md border border-border/60 bg-background/50 p-3">
-      <p className="inline-flex items-center gap-1.5 font-mono text-2xs uppercase tracking-wider text-foreground/80">
+      <p className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
         <Icon className="size-3" aria-hidden />
         {title}
       </p>

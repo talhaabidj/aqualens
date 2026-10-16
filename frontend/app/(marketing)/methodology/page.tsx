@@ -69,32 +69,34 @@ export default function MethodologyPage() {
   return (
     <article className="container max-w-3xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Methodology
         </p>
         <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
           How AquaLens reads water from space.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          AquaLens runs two linked pipelines. The deterministic numeric core
-          pulls a fresh Sentinel-2 scene, computes six band-math indices over
-          the water mask, and produces a 0–100 risk score that is unit-tested
-          and never moved by the LLM. The Gemini agent layer wraps that core
-          with five specialist agents that choose inputs, gather grounded
-          context, write the brief, and publish a citizen-facing summary.
-          Every step is reproducible and recorded.
+          AquaLens runs two linked pipelines. The deterministic numeric core pulls a fresh
+          Sentinel-2 scene, computes six band-math indices over the water mask, and produces a 0–100
+          risk score that is unit-tested and never moved by the LLM. The Gemini agent layer wraps
+          that core with five specialist agents that choose inputs, gather grounded context, write
+          the brief, and publish a citizen-facing summary. Every step is reproducible and recorded.
         </p>
       </FadeIn>
 
       <FadeIn>
-        <section className="mt-14 space-y-6">
+        <section className="space-y-6 mt-14">
           <h2 className="font-display text-2xl tracking-tight">Imagery acquisition</h2>
           <p className="text-muted-foreground">
             We query the Microsoft Planetary Computer STAC API for the
-            <code className="mx-1 rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">sentinel-2-l2a</code>
+            <code className="mx-1 rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">
+              sentinel-2-l2a
+            </code>
             collection, intersected with the polygon and filtered by
-            <code className="mx-1 rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">eo:cloud_cover &lt; threshold</code>.
-            The most recent matching scene is selected, the asset URLs are signed, and the
+            <code className="mx-1 rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">
+              eo:cloud_cover &lt; threshold
+            </code>
+            . The most recent matching scene is selected, the asset URLs are signed, and the
             relevant bands (B02 · B03 · B04 · B05 · B08 · B11) are streamed as Cloud-Optimized
             GeoTIFFs and clipped to the AOI.
           </p>
@@ -102,11 +104,11 @@ export default function MethodologyPage() {
       </FadeIn>
 
       <FadeIn>
-        <section className="mt-14 space-y-6">
+        <section className="space-y-6 mt-14">
           <h2 className="font-display text-2xl tracking-tight">Spectral indices</h2>
           <p className="text-muted-foreground">
-            Each index is a pure numpy function over the band stack. We mask non-water
-            pixels using NDWI &gt; 0, then aggregate to a masked-mean per index.
+            Each index is a pure numpy function over the band stack. We mask non-water pixels using
+            NDWI &gt; 0, then aggregate to a masked-mean per index.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {INDICES.map((idx) => (
@@ -116,15 +118,11 @@ export default function MethodologyPage() {
                     <CardTitle className="text-base">{idx.name}</CardTitle>
                     <Badge variant="aqua">{idx.key}</Badge>
                   </div>
-                  <p className="font-mono text-xs text-muted-foreground">
-                    bands · {idx.bands}
-                  </p>
+                  <p className="font-mono text-xs text-muted-foreground">bands · {idx.bands}</p>
                 </CardHeader>
                 <CardContent>
                   <p className="font-mono text-sm">{idx.formula}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {idx.interpretation}
-                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">{idx.interpretation}</p>
                 </CardContent>
               </Card>
             ))}
@@ -133,18 +131,18 @@ export default function MethodologyPage() {
       </FadeIn>
 
       <FadeIn>
-        <section className="mt-14 space-y-6">
+        <section className="space-y-6 mt-14">
           <h2 className="font-display text-2xl tracking-tight">Risk model</h2>
           <p className="text-muted-foreground">
-            The numeric score is deterministic and audit-friendly. Each contributing
-            factor is normalized into{" "}
-            <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">[0, 1]</code>{" "}
-            and multiplied by its weight. Field-evidence flags then add a bonus up to{" "}
-            <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">0.5</code>,
-            and the result is clamped.
+            The numeric score is deterministic and audit-friendly. Each contributing factor is
+            normalized into{" "}
+            <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">[0, 1]</code> and
+            multiplied by its weight. Field-evidence flags then add a bonus up to{" "}
+            <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">0.5</code>, and
+            the result is clamped.
           </p>
           <div className="rounded-md border border-border bg-card p-5">
-            <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
               Weights
             </p>
             <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -164,50 +162,44 @@ export default function MethodologyPage() {
             <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">&lt; 0.33</code>{" "}
             (low) and{" "}
             <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">&lt; 0.66</code>{" "}
-            (medium); the rest is high. Urgency is a function of the level plus severity of
-            the latest evidence (algae presence, dead-fish count, complaints).
+            (medium); the rest is high. Urgency is a function of the level plus severity of the
+            latest evidence (algae presence, dead-fish count, complaints).
           </p>
         </section>
       </FadeIn>
 
       <FadeIn>
-        <section className="mt-14 space-y-6">
+        <section className="space-y-6 mt-14">
           <h2 className="font-display text-2xl tracking-tight">Agentic hand-over</h2>
           <p className="text-muted-foreground">
-            Once deterministic scoring is complete, the runtime hands the
-            session bundle to the agent layer. Agents can pick inputs,
-            gather context, and write prose, but they cannot override the
-            deterministic level or urgency. Each agent is a focused Gemini
-            call constrained by a domain-specific system prompt and a
-            structured-output contract that forbids overclaiming.
+            Once deterministic scoring is complete, the runtime hands the session bundle to the
+            agent layer. Agents can pick inputs, gather context, and write prose, but they cannot
+            override the deterministic level or urgency. Each agent is a focused Gemini call
+            constrained by a domain-specific system prompt and a structured-output contract that
+            forbids overclaiming.
           </p>
         </section>
       </FadeIn>
 
       <FadeIn>
-        <section className="mt-14 space-y-6">
+        <section className="space-y-6 mt-14">
           <h2 className="font-display text-2xl tracking-tight">Multi-agent workflow</h2>
           <p className="text-muted-foreground">
-            When a session runs, a small graph of specialised Gemini agents
-            plans the work, gathers context, drafts the brief, and turns it
-            into a citizen-facing summary. Agent colour and action-label
-            wording match the in-app Agentic workflow card so the marketing
-            surface and the live trace describe exactly the same thing.
+            When a session runs, a small graph of specialised Gemini agents plans the work, gathers
+            context, drafts the brief, and turns it into a citizen-facing summary. Agent colour and
+            action-label wording match the in-app Agentic workflow card so the marketing surface and
+            the live trace describe exactly the same thing.
           </p>
 
           <ol className="space-y-3">
             {AGENT_STEPS.map((step) => (
-              <li
-                key={step.name}
-                className="rounded-md border border-border bg-card p-5"
-              >
+              <li key={step.name} className="rounded-md border border-border bg-card p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-display text-lg tracking-tight">
-                    {step.name}{" "}
-                    <span className="text-muted-foreground">·</span>{" "}
+                    {step.name} <span className="text-muted-foreground">·</span>{" "}
                     <span className={step.tint}>{step.action}</span>
                   </h3>
-                  <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+                  <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                     {step.label}
                   </span>
                 </div>
@@ -218,12 +210,10 @@ export default function MethodologyPage() {
           </ol>
 
           <p className="text-muted-foreground">
-            Every step is captured in a per-session trace (the Agent
-            decisions card on the session page). Failed agents leave the
-            failure in the trace and the pipeline falls back to a
-            deterministic path — Reporter falls back to a deterministic
-            citizen summary, Analyst falls back to a deterministic
-            narrator — so every session produces a usable brief.
+            Every step is captured in a per-session trace (the Agent decisions card on the session
+            page). Failed agents leave the failure in the trace and the pipeline falls back to a
+            deterministic path — Reporter falls back to a deterministic citizen summary, Analyst
+            falls back to a deterministic narrator — so every session produces a usable brief.
           </p>
         </section>
       </FadeIn>

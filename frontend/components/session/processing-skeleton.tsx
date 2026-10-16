@@ -124,9 +124,24 @@ type AgentWarmupRow = {
 const AGENT_WARMUP_ROWS: AgentWarmupRow[] = [
   { name: "Coordinator", action: "plans the workflow", icon: Network, tint: "text-aqua-300" },
   { name: "Scout", action: "picks the satellite scene", icon: Satellite, tint: "text-sky-300" },
-  { name: "Historian", action: "pulls trends and grounded context", icon: BookOpenText, tint: "text-amber-300" },
-  { name: "Analyst", action: "writes and self-critiques the brief", icon: Microscope, tint: "text-violet-300" },
-  { name: "Reporter", action: "writes the citizen summary", icon: Newspaper, tint: "text-emerald-300" },
+  {
+    name: "Historian",
+    action: "pulls trends and grounded context",
+    icon: BookOpenText,
+    tint: "text-amber-300",
+  },
+  {
+    name: "Analyst",
+    action: "writes and self-critiques the brief",
+    icon: Microscope,
+    tint: "text-violet-300",
+  },
+  {
+    name: "Reporter",
+    action: "writes the citizen summary",
+    icon: Newspaper,
+    tint: "text-emerald-300",
+  },
 ];
 
 function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
@@ -141,7 +156,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
           ? "Coordinator is initialising the live workflow…"
           : "Waiting for the deterministic pipeline to hand the run over…"}
       </p>
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {AGENT_WARMUP_ROWS.map((row, i) => {
           const Icon = row.icon;
           const starting = handoffReached && i === 0;
@@ -158,7 +173,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
                   <span className={row.tint}>{row.action}</span>
                 </span>
               </span>
-              <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+              <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 {starting ? "starting…" : "pending"}
               </span>
             </li>
@@ -210,25 +225,22 @@ export function ProcessingSkeleton({
   const value = progressFor(stageIndex);
   const handoffReached = stageIndex >= 3;
   const shouldRunAgents = aoiType === null || aoiType === undefined || aoiType === "water";
-  const [showAgentLive, setShowAgentLive] = useState(false);
+  // The live agent view appears 650 ms after the hand-off, and only while agents run.
+  const agentsDue = shouldRunAgents && handoffReached;
+  const [revealed, setRevealed] = useState(false);
+  if (!agentsDue && revealed) setRevealed(false); // hide at once if the hand-off is undone
+  const showAgentLive = agentsDue && revealed;
 
   useEffect(() => {
-    if (!shouldRunAgents) {
-      setShowAgentLive(false);
-      return;
-    }
-    if (!handoffReached) {
-      setShowAgentLive(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setShowAgentLive(true), 650);
+    if (!agentsDue) return;
+    const timer = window.setTimeout(() => setRevealed(true), 650);
     return () => window.clearTimeout(timer);
-  }, [handoffReached, shouldRunAgents]);
+  }, [agentsDue]);
 
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-border bg-card p-6">
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           Deterministic pipeline
         </p>
         <p className="mt-2 font-display text-xl tracking-tight">{pipelineHeadline(message)}</p>
@@ -250,13 +262,23 @@ export function ProcessingSkeleton({
                       : "border-border/70 bg-background/20 text-muted-foreground",
                 )}
               >
-                <span className="inline-flex items-start gap-1.5 font-mono uppercase tracking-wider">
+                <span className="inline-flex items-start gap-1.5 font-mono tracking-wider uppercase">
                   {done ? (
                     <CheckCircle2 className={cn("size-3.5", stage.tint)} aria-hidden />
                   ) : running ? (
-                    <span className="relative inline-flex size-3.5 items-center justify-center" aria-hidden>
-                      <span className={cn("absolute inline-flex size-3.5 animate-ping rounded-full", stage.pulse.ring)} />
-                      <span className={cn("relative inline-flex size-2 rounded-full", stage.pulse.dot)} />
+                    <span
+                      className="relative inline-flex size-3.5 items-center justify-center"
+                      aria-hidden
+                    >
+                      <span
+                        className={cn(
+                          "absolute inline-flex size-3.5 animate-ping rounded-full",
+                          stage.pulse.ring,
+                        )}
+                      />
+                      <span
+                        className={cn("relative inline-flex size-2 rounded-full", stage.pulse.dot)}
+                      />
                     </span>
                   ) : (
                     <Circle className="size-3.5 text-muted-foreground/60" aria-hidden />
@@ -269,7 +291,7 @@ export function ProcessingSkeleton({
                   />
                   <span className="leading-4">{stage.label}</span>
                 </span>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
                   {running ? "running..." : done ? "done" : "pending"}
                 </p>
               </li>

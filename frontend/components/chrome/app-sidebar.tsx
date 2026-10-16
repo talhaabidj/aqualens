@@ -21,7 +21,7 @@ export function AppSidebar() {
   return (
     <aside
       aria-label="Primary navigation"
-      className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface-1/60 backdrop-blur lg:flex"
+      className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface-1/60 backdrop-blur-sm lg:flex"
     >
       <div className="flex h-14 items-center justify-between border-b border-border px-4">
         <Link href="/" aria-label="AquaLens home">
@@ -29,7 +29,7 @@ export function AppSidebar() {
         </Link>
         <ThemeToggle />
       </div>
-      <nav className="flex-1 space-y-0.5 p-3">
+      <nav className="space-y-0.5 flex-1 p-3">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -49,9 +49,10 @@ export function AppSidebar() {
           );
         })}
       </nav>
-      <div className="border-t border-border p-3 text-2xs uppercase tracking-wider text-muted-foreground">
+      <div className="border-t border-border p-3 text-2xs tracking-wider text-muted-foreground uppercase">
         <p>
-          Press <kbd className="rounded border border-border px-1 py-0.5 font-mono">Ctrl K</kbd> to search
+          Press <kbd className="rounded border border-border px-1 py-0.5 font-mono">Ctrl K</kbd> to
+          search
         </p>
       </div>
     </aside>
@@ -63,7 +64,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface-1/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface-1/95 backdrop-blur-sm lg:hidden"
     >
       {ITEMS.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);

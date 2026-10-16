@@ -85,15 +85,13 @@ export default function WaterBodiesPage() {
       <FadeIn>
         <header className="flex items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
               Library
             </p>
-            <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">
-              Water bodies
-            </h1>
+            <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Water bodies</h1>
             <p className="mt-2 max-w-xl text-muted-foreground">
-              Every AOI you’ve saved. Open one to see its full session history and
-              compare indices over time.
+              Every AOI you’ve saved. Open one to see its full session history and compare indices
+              over time.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -184,7 +182,7 @@ export default function WaterBodiesPage() {
                       <button
                         type="button"
                         onClick={() => toggleSelected(wb.id)}
-                        className="absolute top-3 right-3 z-20 rounded-sm bg-background/80 p-1 text-foreground shadow-sm ring-1 ring-border"
+                        className="absolute top-3 right-3 z-20 rounded-sm bg-background/80 p-1 text-foreground shadow-xs ring-1 ring-border"
                         aria-label={
                           selectedIds.has(wb.id)
                             ? `Unselect ${locationLabel}`
@@ -200,7 +198,7 @@ export default function WaterBodiesPage() {
                       <button
                         type="button"
                         onClick={() => toggleSelected(wb.id)}
-                        className="block w-full text-left focus-visible:outline-none"
+                        className="block w-full text-left focus-visible:outline-hidden"
                       >
                         <MiniMap polygon={wb.geometry} />
                         <CardContent className="space-y-2 p-5 pr-12">
@@ -219,7 +217,7 @@ export default function WaterBodiesPage() {
                     <>
                       <Link
                         href={`/water-bodies/${wb.id}`}
-                        className="block focus-visible:outline-none"
+                        className="block focus-visible:outline-hidden"
                       >
                         <MiniMap polygon={wb.geometry} />
                         <CardContent className="space-y-2 p-5 pr-12">
@@ -247,9 +245,8 @@ export default function WaterBodiesPage() {
             <CardContent className="py-10 text-center">
               <p className="font-display text-lg tracking-tight">No water bodies yet.</p>
               <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                Pick an area on the monitor page — search a place, paste coordinates,
-                or tap the map. AquaLens saves the AOI automatically so you can re-run
-                sessions later.
+                Pick an area on the monitor page — search a place, paste coordinates, or tap the
+                map. AquaLens saves the AOI automatically so you can re-run sessions later.
               </p>
               <Button asChild className="mt-4">
                 <Link href="/monitor">Open monitor</Link>
@@ -265,8 +262,8 @@ export default function WaterBodiesPage() {
             <DialogTitle>Delete selected water bodies?</DialogTitle>
             <DialogDescription>
               You selected <strong>{selectedCount}</strong>{" "}
-              {selectedCount === 1 ? "water body" : "water bodies"}. This permanently removes
-              each selection and all related sessions, reports, indices, and evidence.
+              {selectedCount === 1 ? "water body" : "water bodies"}. This permanently removes each
+              selection and all related sessions, reports, indices, and evidence.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
