@@ -14,10 +14,13 @@ function subscribe(listener: () => void) {
 }
 
 function read(key: string): string | null {
+  // A value kept in memory is newer than storage: it exists only because a write to storage failed.
+  const kept = memory.get(key);
+  if (kept !== undefined) return kept;
   try {
-    return window.localStorage.getItem(key) ?? memory.get(key) ?? null;
+    return window.localStorage.getItem(key);
   } catch {
-    return memory.get(key) ?? null; // storage blocked
+    return null; // storage blocked
   }
 }
 
@@ -47,6 +50,7 @@ export function useStoredState<T>(
       const json = JSON.stringify(next);
       try {
         window.localStorage.setItem(key, json);
+        memory.delete(key); // storage works again: it holds the newest value
       } catch {
         memory.set(key, json); // storage blocked: the change lasts for this page view only
       }
