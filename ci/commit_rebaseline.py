@@ -4,7 +4,7 @@ Runs in the manual ``earth-truth-rebaseline`` job, after ``python -m app.science
 has regenerated ``backend/truth/expectations.json``. Starting that job is the science owner's
 go-ahead for the re-baseline (AGENTS.md rule 2), so this refuses unless the person who started it is
 a science owner in ``.gitlab/CODEOWNERS``, and refuses when the merge request changes
-``.gitlab-ci.yml`` or ``ci/`` (so the job definition and this script are the reviewed ones). It commits
+``.gitlab-ci.yml``, ``ci/`` or ``.gitlab/`` (so the job, this script and CODEOWNERS are the reviewed ones). It commits
 that one file, unchanged from the tool's output, authored as the person who started the job, and only
 if the branch has not moved since the pipeline's commit. Exit 0 also when nothing moved (no commit).
 """
@@ -25,8 +25,11 @@ from science_gate import CODEOWNERS, science_owners
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTATIONS = "backend/truth/expectations.json"
-# A merge request that changes these could change what this job does, so it may not run it.
-PROTECTED = (".gitlab-ci.yml", "ci/")
+# A merge request that changes these could change what this job does or who counts as a science
+# owner (.gitlab/CODEOWNERS), so it may not run it. Like the science gate, this is a check, not a hard
+# boundary: merge request code controls its own pipeline. The boundary is that a person starts this
+# job, reads its commit, and merges.
+PROTECTED = (".gitlab-ci.yml", "ci/", ".gitlab/")
 
 
 def _request(method: str, url: str, token: str, body: dict[str, Any] | None = None) -> Any:

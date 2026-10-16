@@ -91,4 +91,6 @@ def test_a_merge_request_that_changes_ci_cannot_run_the_rebaseline(tool_output):
         return ["backend/app/services/indices.py", "ci/commit_rebaseline.py"]
 
     assert cr.main(ENV, call=call, read_head=lambda p: "{}\n", changes=touched) == 1
+    owners = lambda base: [".gitlab/CODEOWNERS"]  # noqa: E731 (an MR that adds a science owner)
+    assert cr.main(ENV, call=call, read_head=lambda p: "{}\n", changes=owners) == 1
     assert cr.main({**ENV, "CI_MERGE_REQUEST_DIFF_BASE_SHA": ""}, call=call) == 1

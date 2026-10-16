@@ -699,7 +699,8 @@ science-gate:
 # the Earth Truth tool and commits only that file to the merge request's branch through the API with
 # CATALOG_SYNC_TOKEN (the project owner's token), authored as the person who started the job.
 # ci/commit_rebaseline.py refuses anyone who is not a science owner, and refuses when the merge request
-# changes .gitlab-ci.yml or ci/, so the job and its script are the reviewed ones. Sign off after its push.
+# changes .gitlab-ci.yml, ci/ or .gitlab/ (CODEOWNERS). A check, not a hard boundary (merge request code
+# controls its own pipeline): the person who starts the job reads its commit. Sign off after its push.
 earth-truth-rebaseline:
   extends: [.py_job]
   stage: govern
