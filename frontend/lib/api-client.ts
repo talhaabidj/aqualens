@@ -155,6 +155,11 @@ export const api = {
       method: "POST",
       json: subscription,
     }),
+  watchByEmail: (id: UUID, email: string) =>
+    request<{ status: string }>(`/api/v1/water-bodies/${id}/watch-email`, {
+      method: "POST",
+      json: { email },
+    }),
   unwatchWaterBody: (id: UUID, endpoint: string) =>
     request<void>(`/api/v1/water-bodies/${id}/unwatch`, { method: "POST", json: { endpoint } }),
   stacItemUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/stac/items/${id}`,

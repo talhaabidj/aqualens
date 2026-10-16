@@ -18,6 +18,7 @@ import { DriversCard } from "@/components/session/drivers-card";
 import { FootprintCard } from "@/components/session/footprint-card";
 import { IndexGrid } from "@/components/session/index-grid";
 import { OpenDataCard } from "@/components/session/open-data-card";
+import { EmailWatch } from "@/components/water-body/email-watch";
 import { WatchButton } from "@/components/water-body/watch-button";
 import { IndexTable } from "@/components/session/index-table";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
@@ -99,6 +100,7 @@ export default function SessionDetailPage() {
             <StatusPill status={data.status} />
             <AOITypeBadge aoiType={data.aoi_type} />
             <WatchButton waterBodyId={data.water_body.id} />
+            <EmailWatch waterBodyId={data.water_body.id} />
             <Button asChild variant="outline" size="sm">
               <Link href={`/sessions/${data.id}/evidence`}>
                 <Plus className="size-3.5" /> Add evidence

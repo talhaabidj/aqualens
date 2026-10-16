@@ -129,8 +129,9 @@ sources the Historian cited.
 Visit `/water-bodies/{id}` for one water body over time: the risk score per satellite scene
 over the low / medium / high bands, and the list of satellite looks (repeat assessments of the
 same scene collapse into one row, with their score range). From here you can watch the water
-body for alerts, mark it as a drinking-water source (it then ranks first for sampling and its
-alerts stay on screen until dismissed), and download every assessment as CSV.
+body for alerts (browser notifications, or email: confirm from your inbox, stop with one click in
+any alert), mark it as a drinking-water source (it then ranks first for sampling and its alerts
+stay on screen until dismissed), and download every assessment as CSV or GeoJSON.
 
 ## What you should NOT use AquaLens for
 

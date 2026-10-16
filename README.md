@@ -132,8 +132,11 @@ project history shows.
 - **Know where to sample first.** The planner ranks water bodies by the chance that a lab sample
   would land in a different risk band than the satellite did; drinking-water sources weigh double.
   Its uncertainty (24.2 points at the look, 0.99 more per day) is measured against NOAA lab samples.
-- **Watch a water body.** A browser alert when its risk level changes or a science fix restates it.
-- **Use the data.** Every assessment is a STAC item and a CSV row, linked to its source scene and
+- **Watch a water body.** A browser alert or an email (double opt-in, one-click unsubscribe) when
+  its risk level changes or a science fix restates it.
+- **Take it to the field.** AquaLens installs to a phone or desktop. Pages opened before keep their
+  last data without a connection, and say so; a page never opened shows an offline page.
+- **Use the data.** Every assessment is a STAC item, a CSV row and a GeoJSON feature, linked to its source scene and
   the science version that produced it, plus GEMS/Water-style rows of Earth-observation indicators
   for SDG 6.3.2 Level 2 reporting. Organisations get their own API key and quota; assistants can
   query AquaLens over [MCP](docs/mcp.md).
@@ -199,6 +202,8 @@ then `cd frontend && pnpm install && pnpm dev`.
 | `AQUALENS_ADMIN_TOKEN` | none | Operator key for deleting or editing shared water bodies. Unset leaves them open; a public deployment must set it. |
 | `AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR` · `AQUALENS_ASSESSMENTS_PER_HOUR` | `6` · `60` | Rate limits for new assessments and evidence. |
 | `AQUALENS_VAPID_PRIVATE_KEY` | none | Signs browser alerts for watched water bodies; unset disables them. |
+| `AQUALENS_SMTP_HOST` (+ `_PORT`, `_USER`, `_PASSWORD`, `_STARTTLS`, `AQUALENS_MAIL_FROM`) | none | Email alerts for watched water bodies, double opt-in with one-click unsubscribe; unset disables them. |
+| `AQUALENS_PUBLIC_API_URL` | none | Public API base for the links in emails (unset: the URL the sign-up came in on). |
 | `AQUALENS_LLM_CACHE_TTL_HOURS` | `168` | How long an identical model request reuses its stored answer. |
 | `GEMINI_MODEL` · `GEMINI_MODEL_LITE` | `gemini-2.5-flash` · `gemini-3.5-flash-lite` | Models for reasoning agents and light agents. |
 

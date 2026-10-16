@@ -139,6 +139,33 @@ class Settings(BaseSettings):
         default="mailto:aqualens@users.noreply.gitlab.com",
         description="VAPID contact (mailto: or https:) that push services may use to reach the operator.",
     )
+    aqualens_smtp_host: str | None = Field(
+        default=None,
+        description=(
+            "SMTP server for email alerts on watched water bodies (app.services.mailer). Unset "
+            "disables email alerts; browser push works independently."
+        ),
+    )
+    aqualens_smtp_port: int = Field(default=587, description="SMTP port (587 with STARTTLS).")
+    aqualens_smtp_user: str | None = Field(default=None, description="SMTP user, if required.")
+    aqualens_smtp_password: str | None = Field(default=None, description="SMTP password.")
+    aqualens_smtp_starttls: bool = Field(default=True, description="Upgrade with STARTTLS.")
+    aqualens_mail_from: str = Field(
+        default="AquaLens <alerts@aqualens.invalid>",
+        description="From address of alert and confirmation emails.",
+    )
+    aqualens_public_api_url: str | None = Field(
+        default=None,
+        description=(
+            "Public base URL of this API (for example https://api.example.org), used for the "
+            "confirm and unsubscribe links in emails. Required for email alerts: links are never "
+            "built from the sign-up request, whose Host header the client controls."
+        ),
+    )
+    aqualens_email_watch_per_ip_per_hour: int = Field(
+        default=10,
+        description="Email-alert sign-ups each client may start per hour (each sends one email).",
+    )
     aqualens_admin_token: str | None = Field(
         default=None,
         description=(
