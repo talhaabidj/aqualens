@@ -199,6 +199,8 @@ then `cd frontend && pnpm install && pnpm dev`.
 | `AQUALENS_ADMIN_TOKEN` | none | Operator key for deleting or editing shared water bodies. Unset leaves them open; a public deployment must set it. |
 | `AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR` · `AQUALENS_ASSESSMENTS_PER_HOUR` | `6` · `60` | Rate limits for new assessments and evidence. |
 | `AQUALENS_VAPID_PRIVATE_KEY` | none | Signs browser alerts for watched water bodies; unset disables them. |
+| `AQUALENS_SMTP_HOST` (+ `_PORT`, `_USER`, `_PASSWORD`, `_STARTTLS`, `AQUALENS_MAIL_FROM`) | none | Email alerts for watched water bodies, double opt-in with one-click unsubscribe; unset disables them. |
+| `AQUALENS_PUBLIC_API_URL` | none | Public API base for the links in emails (unset: the URL the sign-up came in on). |
 | `AQUALENS_LLM_CACHE_TTL_HOURS` | `168` | How long an identical model request reuses its stored answer. |
 | `GEMINI_MODEL` · `GEMINI_MODEL_LITE` | `gemini-2.5-flash` · `gemini-3.5-flash-lite` | Models for reasoning agents and light agents. |
 

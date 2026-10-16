@@ -12,6 +12,7 @@ import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge
 import { DrinkingWaterToggle } from "@/components/water-body/drinking-water-toggle";
 import { looksFrom, RiskHistoryChart } from "@/components/water-body/risk-history-chart";
 import { SatelliteTrendCard } from "@/components/water-body/satellite-trend";
+import { EmailWatch } from "@/components/water-body/email-watch";
 import { WatchButton } from "@/components/water-body/watch-button";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { api } from "@/lib/api-client";
@@ -86,6 +87,7 @@ export default function WaterBodyDetail() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <WatchButton waterBodyId={wb.id} />
+            <EmailWatch waterBodyId={wb.id} />
             <DrinkingWaterToggle waterBody={wb} />
             <WaterBodyActions waterBody={wb} />
           </div>

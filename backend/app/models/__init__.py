@@ -3,6 +3,7 @@
 from app.models.agent_memory import AgentMemory, MemoryKind
 from app.models.agent_trace import TRACE_SCHEMA_VERSION, AgentTrace
 from app.models.api_key import ApiKey
+from app.models.email_watch import EmailWatch
 from app.models.evidence import FieldEvidence
 from app.models.footprint import AssessmentFootprint
 from app.models.llm_cache import LlmResponseCache
@@ -21,6 +22,7 @@ __all__ = [
     "AgentTrace",
     "ApiKey",
     "AssessmentFootprint",
+    "EmailWatch",
     "FieldEvidence",
     "IndexName",
     "LlmResponseCache",

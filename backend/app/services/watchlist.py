@@ -1,18 +1,32 @@
-"""Watch a water body: a browser alert when its risk level changes (product plan §5.11).
+"""Watch a water body: an alert when its risk level changes (product plan §5.11).
 
-An alert goes to each subscription whose last announced level differs from the new one, when
+Two channels: a browser push alert, and email for people who cannot or will not use push (a
+utility's locked-down desktop, a shared inbox). An alert goes to each watcher whose last announced
+level differs from the new one, when
 
 - an assessment of the water body completes, or
 - a science fix restates the water body's latest assessment to a different level.
 
-Alerts never fail an assessment: errors are logged. Subscriptions the push service reports as gone
-(404/410) are deleted. Without a VAPID key (``AQUALENS_VAPID_PRIVATE_KEY``) nothing is sent.
+Alerts never fail an assessment: errors are logged. Push subscriptions the push service reports as
+gone (404/410) are deleted. Push needs a VAPID key (``AQUALENS_VAPID_PRIVATE_KEY``); email needs
+SMTP (``AQUALENS_SMTP_HOST``). Each channel works without the other.
 
-Time complexity O(S) HTTPS requests for S subscriptions of the water body.
+Email is double opt-in: signing up sends one confirmation email, and nothing else is sent until
+its link is followed. Only the token's SHA-256 is stored, with the address and nothing else. Every
+email carries a one-click unsubscribe link (RFC 8058) signed with that hash, so it stays valid for
+as long as the address is watching and cannot be made from public information. A repeated sign-up within
+``EMAIL_RESEND_AFTER`` sends nothing, so the form cannot be used to flood an inbox.
+
+Time complexity O(S) sends for S watchers of the water body.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -21,14 +35,21 @@ from sqlmodel import Session, select
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.models.email_watch import EmailWatch
 from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.watch import WatchSubscription
 from app.models.water_body import WaterBody
-from app.services import webpush
+from app.services import mailer, webpush
 
 LOGGER = get_logger(__name__)
 LEVEL_WORDS = {"low": "low", "medium": "medium", "high": "high"}
+EMAIL_RESEND_AFTER = timedelta(minutes=10)
+EMAIL_PATTERN = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[^@\s.]{2,63}$")
+ADVISORY = (
+    "AquaLens is satellite screening, not a laboratory result: it does not certify that water is "
+    "safe or detect toxins. Use it to decide where to sample."
+)
 
 
 def _title(water_body: WaterBody, text: str) -> str:
@@ -36,11 +57,15 @@ def _title(water_body: WaterBody, text: str) -> str:
     return f"{prefix}{water_body.name}: {text}"
 
 
-def _message(water_body: WaterBody, title: str, body: str, session_id: UUID) -> dict[str, Any]:
-    """A drinking-water source's alert stays on screen until someone dismisses it."""
+def _message(
+    water_body: WaterBody, title: str, body: str, session_id: UUID, action: str
+) -> dict[str, Any]:
+    """A drinking-water source's alert stays on screen until someone dismisses it. ``action``
+    ends the push text ("Tap for details."); emails carry the link instead."""
     return {
         "title": _title(water_body, title),
-        "body": body,
+        "body": f"{body} {action}",
+        "email_body": body,
         "url": f"{_site_url()}/sessions/{session_id}",
         "tag": f"aqualens-{water_body.id}",
         "requireInteraction": bool(water_body.drinking_water_source),
@@ -76,6 +101,106 @@ def unsubscribe(db: Session, water_body_id: UUID, endpoint: str) -> bool:
     return True
 
 
+def normalise_email(address: str) -> str | None:
+    """The address lower-cased and trimmed, or None when it is not a plausible email address."""
+    email = address.strip().lower()
+    return email if len(email) <= 254 and EMAIL_PATTERN.match(email) else None
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def unsubscribe_signature(row: EmailWatch) -> str:
+    return hashlib.sha256(f"unsubscribe:{row.id}:{row.token_hash}".encode()).hexdigest()
+
+
+def _confirm_url(row: EmailWatch, token: str) -> str:
+    return f"{row.api_base.rstrip('/')}/watch/email/confirm?token={token}"
+
+
+def _unsubscribe_url(row: EmailWatch) -> str:
+    return (f"{row.api_base.rstrip('/')}/watch/email/unsubscribe"
+            f"?watch={row.id}&sig={unsubscribe_signature(row)}")  # fmt: skip
+
+
+def request_email_watch(db: Session, water_body: WaterBody, address: str, api_base: str) -> str:
+    """Start (or repeat) an email sign-up. Returns "sent", "already_watching" or "recently_sent".
+
+    A new token is issued for every confirmation email, so only the newest link works.
+    """
+    email = normalise_email(address)
+    if email is None:
+        raise ValueError("not an email address")
+    row = db.exec(
+        select(EmailWatch).where(
+            EmailWatch.water_body_id == water_body.id, EmailWatch.email == email
+        )
+    ).first()
+    now = datetime.now(UTC)
+    if row is not None and row.confirmed_at is not None:
+        return "already_watching"
+    sent_at = row.confirmation_sent_at if row else None
+    if sent_at is not None and now - _aware(sent_at) < EMAIL_RESEND_AFTER:
+        return "recently_sent"
+    token = secrets.token_urlsafe(32)
+    base = get_settings().aqualens_public_api_url or api_base
+    if row is None:
+        row = EmailWatch(water_body_id=water_body.id, email=email, token_hash="", api_base=base)
+    row.token_hash, row.api_base, row.confirmation_sent_at = _token_hash(token), base, now
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    confirm, unsubscribe = _confirm_url(row, token), _unsubscribe_url(row)
+    msg = mailer.build(
+        email,
+        f"Confirm alerts for {water_body.name}",
+        f"Someone (hopefully you) asked AquaLens to email this address when the satellite risk "
+        f"level of {water_body.name} changes.\n\nConfirm: {confirm}\n\nIf it was not you, "
+        f"ignore this email: nothing else will be sent.\n\n{ADVISORY}\n",
+        unsubscribe,
+    )
+    mailer.send(msg)
+    return "sent"
+
+
+def _aware(when: datetime) -> datetime:
+    return when if when.tzinfo else when.replace(tzinfo=UTC)
+
+
+def _by_token(db: Session, token: str) -> EmailWatch | None:
+    if not token or len(token) > 100:
+        return None
+    return db.exec(select(EmailWatch).where(EmailWatch.token_hash == _token_hash(token))).first()
+
+
+def _by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | None:
+    row = db.get(EmailWatch, watch_id)
+    if row is None or not hmac.compare_digest(unsubscribe_signature(row), signature or ""):
+        return None
+    return row
+
+
+def confirm_email_watch(db: Session, token: str) -> EmailWatch | None:
+    """Follow the confirmation link; the address starts receiving alerts. None if unknown."""
+    row = _by_token(db, token)
+    if row is not None and row.confirmed_at is None:
+        row.confirmed_at = datetime.now(UTC)
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+    return row
+
+
+def unsubscribe_email_watch(db: Session, watch_id: UUID, signature: str) -> EmailWatch | None:
+    """One-click unsubscribe: the address and its token are deleted. None if the link is wrong."""
+    row = _by_signature(db, watch_id, signature)
+    if row is not None:
+        db.delete(row)
+        db.commit()
+    return row
+
+
 def _site_url() -> str:
     origins = get_settings().cors_origins_list
     return origins[0] if origins else ""
@@ -88,7 +213,49 @@ def _announce(
     message: dict[str, Any],
     client: httpx.Client | None,
 ) -> int:
-    """Send ``message`` to subscriptions of the water body not yet told about ``level``."""
+    """Send ``message`` to the water body's watchers not yet told about ``level``, on every
+    configured channel. Returns how many were reached."""
+    return _announce_push(db, water_body, level, message, client) + _announce_email(
+        db, water_body, level, message
+    )
+
+
+def _announce_email(db: Session, water_body: WaterBody, level: str, message: dict[str, Any]) -> int:
+    """Email confirmed watchers. Each email carries a fresh one-click unsubscribe link."""
+    if not mailer.configured():
+        return 0
+    rows = db.exec(
+        select(EmailWatch).where(
+            EmailWatch.water_body_id == water_body.id, EmailWatch.confirmed_at.is_not(None)  # type: ignore[union-attr]
+        )
+    ).all()
+    sent = 0
+    for row in rows:
+        if row.last_level == level:
+            continue
+        unsubscribe = _unsubscribe_url(row)
+        msg = mailer.build(
+            row.email,
+            message["title"],
+            f"{message['email_body']}\n\nDetails: {message['url']}\n\n{ADVISORY}\n\n"
+            f"Stop these emails: {unsubscribe}\n",
+            unsubscribe,
+        )
+        if mailer.send(msg):
+            row.last_level = level
+            sent += 1
+        db.add(row)
+    db.commit()
+    return sent
+
+
+def _announce_push(
+    db: Session,
+    water_body: WaterBody,
+    level: str,
+    message: dict[str, Any],
+    client: httpx.Client | None,
+) -> int:
     if webpush.server_key() is None:
         return 0
     subs = db.exec(
@@ -142,8 +309,9 @@ def notify_assessment(
         message = _message(
             water_body,
             f"{LEVEL_WORDS[level]} risk",
-            f"New satellite assessment: score {risk.score * 100:.0f}/100. Advisory only; tap for details.",
+            f"New satellite assessment: score {risk.score * 100:.0f}/100. Advisory only.",
             sess.id,
+            "Tap for details.",
         )
         return _announce(db, water_body, level, message, client)
     except Exception as exc:  # an alert must never fail an assessment
@@ -176,8 +344,9 @@ def notify_restatement(
         message = _message(
             water_body,
             f"restated to {LEVEL_WORDS[new_level]} risk",
-            f"A science fix changed the latest assessment from {old_level} to {new_level}. Tap for why.",
+            f"A science fix changed the latest assessment from {old_level} to {new_level}.",
             sess.id,
+            "Tap for why.",
         )
         return _announce(db, water_body, new_level, message, client)
     except Exception as exc:  # an alert must never fail a restatement

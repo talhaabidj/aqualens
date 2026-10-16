@@ -1,0 +1,162 @@
+"""Email alerts: double opt-in, signed one-click unsubscribe, alerts only to confirmed addresses,
+no inbox flooding, nothing leaked about who watches what. A fake SMTP sender records messages."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+from sqlmodel import Session, select
+
+from app.api.v1.endpoints import watch as watch_endpoints
+from app.core import config as config_module
+from app.core.database import get_engine
+from app.models.email_watch import EmailWatch
+from app.services import mailer, watchlist
+from tests.test_pipeline import _seed_water_body
+from tests.test_watchlist import _assess
+
+
+@pytest.fixture()
+def smtp(monkeypatch) -> Iterator[list]:
+    """SMTP configured, with every message captured instead of sent."""
+    monkeypatch.setenv("AQUALENS_SMTP_HOST", "smtp.example.org")
+    config_module.get_settings.cache_clear()
+    watch_endpoints.EMAIL_SIGNUPS.clear()
+    outbox: list = []
+    monkeypatch.setattr(mailer, "send", lambda msg: outbox.append(msg) or True)
+    yield outbox
+    config_module.get_settings.cache_clear()
+
+
+def _lake(sample_polygon):
+    with Session(get_engine()) as db:
+        return _seed_water_body(db, sample_polygon).id
+
+
+def _link(msg, kind: str) -> str:
+    return next(u for u in re.findall(r"https?://\S+", msg.get_content()) if f"/{kind}?" in u)
+
+
+def _path(url: str) -> str:
+    u = urlparse(url)
+    return f"{u.path}?{u.query}"
+
+
+def test_sign_up_sends_one_confirmation_and_nothing_until_confirmed(
+    client, smtp, db_engine, sample_polygon
+):
+    wb_id = _lake(sample_polygon)
+    r = client.post(
+        f"/api/v1/water-bodies/{wb_id}/watch-email", json={"email": " Ops@Utility.ORG "}
+    )
+    assert r.status_code == 202 and r.json() == {"status": "check_your_inbox"}
+    assert len(smtp) == 1 and smtp[0]["To"] == "ops@utility.org"
+    assert "Confirm" in smtp[0]["Subject"] and smtp[0]["List-Unsubscribe-Post"]
+
+    _assess(wb_id)  # unconfirmed: no alert
+    assert len(smtp) == 1
+
+    confirm = _path(_link(smtp[0], "confirm"))
+    page = client.get(confirm)  # a mail scanner fetching the link changes nothing
+    assert page.status_code == 200 and '<form method="post"' in page.text
+    with Session(get_engine()) as db:
+        assert db.exec(select(EmailWatch)).one().confirmed_at is None
+    assert "Watching" in client.post(confirm).text
+
+    _assess(wb_id)
+    alert = smtp[-1]
+    assert len(smtp) == 2 and "risk" in alert["Subject"]
+    assert "not a laboratory result" in alert.get_content()
+    assert "Tap for" not in alert.get_content()  # push wording stays out of email
+    _assess(wb_id)  # same level again: nothing new to say
+    assert len(smtp) == 2
+
+
+def test_one_click_unsubscribe_from_any_email_and_forged_links_fail(
+    client, smtp, db_engine, sample_polygon
+):
+    wb_id = _lake(sample_polygon)
+    client.post(f"/api/v1/water-bodies/{wb_id}/watch-email", json={"email": "a@b.org"})
+    client.post(_path(_link(smtp[0], "confirm")))
+    _assess(wb_id)
+    unsubscribe = smtp[-1]["List-Unsubscribe"].strip("<>")
+    assert unsubscribe == smtp[0]["List-Unsubscribe"].strip("<>")  # same link in every email
+    assert unsubscribe in smtp[-1].get_content()  # and written out in the alert
+
+    query = parse_qs(urlparse(unsubscribe).query)
+    forged = f"/api/v1/watch/email/unsubscribe?watch={query['watch'][0]}&sig={'0' * 64}"
+    assert "Already stopped" in client.post(forged).text
+    assert "Alerts stopped" in client.post(_path(unsubscribe)).text  # RFC 8058 one-click POST
+    with Session(get_engine()) as db:
+        assert db.exec(select(EmailWatch)).all() == []
+
+
+def test_repeated_sign_ups_do_not_flood_an_inbox_or_reveal_watchers(
+    client, smtp, db_engine, sample_polygon
+):
+    wb_id = _lake(sample_polygon)
+    url = f"/api/v1/water-bodies/{wb_id}/watch-email"
+    first, again = (client.post(url, json={"email": "x@y.org"}) for _ in range(2))
+    assert first.json() == again.json() and len(smtp) == 1  # resend blocked for 10 minutes
+    client.post(_path(_link(smtp[0], "confirm")))
+    assert client.post(url, json={"email": "x@y.org"}).json() == first.json()  # same answer
+    assert len(smtp) == 1
+
+
+def test_bad_input_disabled_server_and_rate_limit(
+    client, smtp, db_engine, sample_polygon, monkeypatch
+):
+    wb_id = _lake(sample_polygon)
+    url = f"/api/v1/water-bodies/{wb_id}/watch-email"
+    assert client.post(url, json={"email": "not-an-address"}).status_code == 422
+    monkeypatch.setenv("AQUALENS_EMAIL_WATCH_PER_IP_PER_HOUR", "1")
+    config_module.get_settings.cache_clear()
+    assert client.post(url, json={"email": "one@b.org"}).status_code == 202
+    assert client.post(url, json={"email": "two@b.org"}).status_code == 429
+    assert client.get("/api/v1/watch/config").json()["email_enabled"] is True
+    monkeypatch.delenv("AQUALENS_SMTP_HOST")
+    config_module.get_settings.cache_clear()
+    assert client.post(url, json={"email": "three@b.org"}).status_code == 503
+    assert client.get("/api/v1/watch/config").json()["email_enabled"] is False
+
+
+def test_an_old_confirmation_link_stops_working_after_a_new_one(smtp, db_engine, sample_polygon):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.water_body import WaterBody
+
+    with Session(get_engine()) as db:
+        wb = db.get(WaterBody, _lake(sample_polygon))
+        watchlist.request_email_watch(db, wb, "c@d.org", "https://api.example.org/api/v1")
+        row = db.exec(select(EmailWatch)).one()
+        row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=1)
+        db.add(row)
+        db.commit()
+        watchlist.request_email_watch(db, wb, "c@d.org", "https://api.example.org/api/v1")
+        old, new = (parse_qs(urlparse(_link(m, "confirm")).query)["token"][0] for m in smtp)
+        assert watchlist.confirm_email_watch(db, old) is None
+        assert watchlist.confirm_email_watch(db, new) is not None
+
+
+def test_mailer_builds_one_click_headers_and_reports_failure(monkeypatch):
+    long_url = (
+        "https://api.example.org/api/v1/watch/email/unsubscribe?watch="
+        + "a" * 36
+        + "&sig="
+        + "f" * 64
+    )
+    msg = mailer.build("a@b.org", "s", "t", long_url)
+    raw = msg.as_bytes()
+    # A plain <URL> on one line: an encoded word (=?utf-8?q?...) would break one-click unsubscribe.
+    assert f"List-Unsubscribe: <{long_url}>\r\n".encode() in raw and b"=?utf-8?" not in raw
+    assert msg["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    monkeypatch.setenv("AQUALENS_SMTP_HOST", "127.0.0.1")
+    monkeypatch.setenv("AQUALENS_SMTP_PORT", "9")  # nothing listens: the send fails, quietly
+    config_module.get_settings.cache_clear()
+    try:
+        assert mailer.send(msg) is False
+    finally:
+        config_module.get_settings.cache_clear()

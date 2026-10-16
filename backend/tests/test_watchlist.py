@@ -209,7 +209,11 @@ def test_endpoints(client, vapid, sample_polygon):
 def test_watch_is_unavailable_without_a_key(client, sample_polygon, monkeypatch):
     monkeypatch.delenv("AQUALENS_VAPID_PRIVATE_KEY", raising=False)
     config_module.get_settings.cache_clear()
-    assert client.get("/api/v1/watch/config").json() == {"enabled": False, "public_key": None}
+    assert client.get("/api/v1/watch/config").json() == {
+        "enabled": False,
+        "public_key": None,
+        "email_enabled": False,
+    }
     with Session(get_engine()) as db:
         wb_id = _seed_water_body(db, sample_polygon).id
     _, _, sub = _browser()

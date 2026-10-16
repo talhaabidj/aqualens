@@ -520,7 +520,11 @@ export type FootprintDigest = {
 };
 
 /** Whether watch alerts are available, and the server key browsers subscribe with. */
-export type WatchConfig = { enabled: boolean; public_key: string | null };
+export type WatchConfig = {
+  enabled: boolean;
+  public_key: string | null;
+  email_enabled?: boolean;
+};
 
 /** Sampling-priority planner: where a lab sample is most likely to change the risk band. */
 export type SamplingPriority = {
