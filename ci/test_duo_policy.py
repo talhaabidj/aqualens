@@ -64,8 +64,13 @@ def test_a_trigger_for_a_missing_flow_is_caught(repo):
 
 @pytest.mark.parametrize("agent", ["science-reviewer.yml", "water-analyst.yml"])
 def test_every_agent_must_stay_read_only(repo, agent):
-    _edit(repo / "agents" / agent, "  - gitlab_api_get", "  - gitlab_api_get\n  - create_issue_note")
-    assert any(f"agents/{agent}: not read-only ['create_issue_note']" in p for p in dp.problems())
+    _edit(
+        repo / "agents" / agent, "  - gitlab_api_get", "  - gitlab_api_get\n  - create_issue_note"
+    )
+    assert any(
+        f"agents/{agent}: not read-only or unreviewed ['create_issue_note']" in p
+        for p in dp.problems()
+    )
 
 
 @pytest.mark.parametrize(
@@ -74,7 +79,10 @@ def test_every_agent_must_stay_read_only(repo, agent):
         ("setup_script:\n  - pip install x\n", "keys not allowed here ['setup_script']"),
         ("image: python:3.13-slim\n", "keys not allowed here ['image']"),
         ("network_policy:\n  allowed_domains: [pypi.org]\n", "only GitLab and the Duo service"),
-        ("network_policy:\n  include_recommended_allowed: true\n", "only GitLab and the Duo service"),
+        (
+            "network_policy:\n  include_recommended_allowed: true\n",
+            "only GitLab and the Duo service",
+        ),
         ("network_policy:\n  allow_all_unix_sockets: true\n", "Unix sockets must stay closed"),
     ],
 )
@@ -99,3 +107,25 @@ def test_the_check_command_fails_with_each_problem_listed(repo, capsys):
     assert dp.main(["check"]) == 1
     captured = capsys.readouterr()
     assert "1 problem(s)" in captured.out and "✗ agent-config.yml" in captured.err
+
+
+def test_tools_nobody_reviewed_are_caught_for_agents_and_flows(repo):
+    agent = repo / "agents" / "water-analyst.yml"
+    _edit(agent, "  - gitlab_api_get\n", "  - gitlab_api_get\n  - gitlab_api_post\n")
+    _edit(repo / "flows" / "drift-explainer.yml", "        - gitlab_api_get\n",
+          "        - gitlab_api_get\n        - set_work_item_status\n")  # fmt: skip
+    found = dp.problems()
+    assert any(
+        "water-analyst.yml: not read-only or unreviewed ['gitlab_api_post']" in p for p in found
+    )
+    assert any("drift-explainer.yml: unreviewed tools ['set_work_item_status']" in p for p in found)
+
+
+def test_a_broken_trigger_entry_or_sandbox_is_reported_not_a_crash(repo):
+    _edit(
+        repo / "flows" / "triggers.toml",
+        'triggers = ["mention", "assign"]',
+        'trigers = ["mention"]',
+    )
+    (repo / "duo" / dp.AGENT_CONFIG.name).write_text("network_policy:\n")
+    assert any("entry has no triggers list" in p for p in dp.problems())

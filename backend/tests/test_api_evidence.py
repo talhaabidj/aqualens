@@ -82,6 +82,15 @@ def test_an_unchanged_report_is_served_from_cache_and_revalidates(
         f"/api/v1/sessions/{sid}/report", headers={"If-None-Match": first.headers["etag"]}
     )
     assert unchanged.status_code == 304 and unchanged.content == b""
+    # Weak validators, lists and "*" revalidate too; another version does not.
+    etag = first.headers["etag"]
+    for header in (f"W/{etag}", f'"other", {etag}', "*"):
+        revalidated = client.get(
+            f"/api/v1/sessions/{sid}/report", headers={"If-None-Match": header}
+        )
+        assert revalidated.status_code == 304, header
+    other = client.get(f"/api/v1/sessions/{sid}/report", headers={"If-None-Match": '"other"'})
+    assert other.status_code == 200
 
 
 def test_new_evidence_renders_a_new_report(client: TestClient, sample_polygon):

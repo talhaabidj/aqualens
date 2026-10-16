@@ -119,7 +119,10 @@ def get_report(session_id: UUID, request: Request, db: Session = Depends(get_ses
     )
     etag = f'"{key}"'
     headers = {"Cache-Control": "no-cache", "ETag": etag}
-    if request.headers.get("if-none-match") == etag:
+    # If-None-Match may list several validators, weak ones (W/"...") or "*".
+    supplied = request.headers.get("if-none-match", "")
+    candidates = {t.strip().removeprefix("W/") for t in supplied.split(",")}
+    if etag in candidates or "*" in candidates:
         return Response(status_code=304, headers=headers)
 
     report = db.exec(select(Report).where(Report.session_id == sess.id)).one_or_none()

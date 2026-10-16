@@ -58,6 +58,8 @@ describe("LabTruthSection", () => {
       of_those_flagged_medium_or_high: 122,
       below_alert_level_1: 70,
       of_those_flagged_medium_or_high_anyway: 20,
+      alert_precision: 0.859,
+      alert_recall: 0.853,
     };
     render(<LabTruthSection lab={{ ...LAB, overall: { ...LAB.overall, risk_level } }} />);
     expect(screen.getByRole("heading", { name: "What the risk level flags" })).toBeInTheDocument();
@@ -65,6 +67,9 @@ describe("LabTruthSection", () => {
     expect(screen.getByText("20 of 70")).toBeInTheDocument();
     expect(screen.getByText(/the false alarms/)).toBeInTheDocument();
     expect(screen.getByText("60 %")).toBeInTheDocument();
+    expect(screen.getByText("86 %")).toBeInTheDocument();
+    expect(screen.getByText(/precision/)).toBeInTheDocument();
+    expect(screen.getByText("85 %")).toBeInTheDocument();
   });
 
   it("leaves the block out when the API has no risk-level figures", () => {

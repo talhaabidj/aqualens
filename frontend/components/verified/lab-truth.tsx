@@ -36,11 +36,27 @@ function RiskLevelTruth({ lab }: { lab: LabTruth }) {
       value: `${Math.round(r.who_band_agreement * 100)} %`,
       label: "of risk levels in the lab's own WHO band",
     },
+    ...(r.alert_precision != null
+      ? [
+          {
+            value: `${Math.round(r.alert_precision * 100)} %`,
+            label: "of flags were at the alert level (precision)",
+          },
+        ]
+      : []),
+    ...(r.alert_recall != null
+      ? [
+          {
+            value: `${Math.round(r.alert_recall * 100)} %`,
+            label: "of alert-level samples flagged (recall)",
+          },
+        ]
+      : []),
   ];
   return (
     <div className="mt-4">
       <h3 className="text-sm font-medium">What the risk level flags</h3>
-      <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+      <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col bg-card p-4">
             <dt className="text-xs text-muted-foreground">{s.label}</dt>

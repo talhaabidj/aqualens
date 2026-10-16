@@ -1,7 +1,8 @@
 """What the Duo Agent Platform is allowed to do in AquaLens, checked from the repository.
 
 - No flow or agent can merge, approve, label, delete, push to the default branch or run commands;
-  every agent in ``agents/`` is read-only.
+  every agent in ``agents/`` is read-only. Tools are allowlisted: an agent may use only the reviewed
+  read tools, a flow only those and the reviewed write tools; any other tool fails until reviewed.
 - Every flow is enabled in ``flows/triggers.toml`` and every trigger is a human action.
 - ``.gitlab/duo/agent-config.yml`` keeps the flow sandbox closed: GitLab's default image (with the
   sandbox runtime), no setup script, no extra network domains, no Unix sockets.
@@ -32,6 +33,17 @@ DOC = ROOT / "docs" / "duo_platform.md"
 FORBIDDEN_PARTS = ("merge_merge_request", "approve", "label", "delete", "run_command",
                    "run_git_command", "update_merge_request", "push")  # fmt: skip
 WRITE_PREFIXES = ("create_", "update_", "edit_")
+# Reviewed tools. Anything not listed fails the check until someone reviews it and adds it here.
+READ_TOOLS = {
+    "get_repository_file", "get_repository_files", "list_repository_tree", "gitlab_blob_search",
+    "get_issue", "list_issue_notes", "get_merge_request", "list_merge_request_diffs",
+    "list_all_merge_request_notes", "list_commits", "get_commit_diff", "gitlab_api_get",
+    "get_job_logs",
+}  # fmt: skip
+WRITE_TOOLS = {
+    "create_issue_note", "create_merge_request_note", "create_branch", "create_commit",
+    "create_merge_request",
+}  # fmt: skip
 HUMAN_TRIGGERS = {"mention", "assign", "assign_reviewer", "merge_request_ready"}
 AGENT_CONFIG_KEYS = {"network_policy", "cache"}
 
@@ -81,24 +93,32 @@ def problems() -> list[str]:
     for file, doc in flows.items():
         if bad := forbidden(flow_tools(doc)):
             out.append(f"{file}: forbidden tools {bad}")
+        if unreviewed := [t for t in flow_tools(doc) if t not in READ_TOOLS | WRITE_TOOLS]:
+            out.append(f"{file}: unreviewed tools {unreviewed}")
         entry = triggers["flows"].get(file)
+        started = entry.get("triggers") if isinstance(entry, dict) else None
         if entry is None:
             out.append(f"{file}: not enabled in flows/triggers.toml")
-        elif not set(entry["triggers"]) <= HUMAN_TRIGGERS:
-            out.append(f"{file}: non-human triggers {sorted(set(entry['triggers']) - HUMAN_TRIGGERS)}")
+        elif not isinstance(started, list) or not started:
+            out.append(f"{file}: flows/triggers.toml entry has no triggers list")
+        elif not set(started) <= HUMAN_TRIGGERS:
+            out.append(f"{file}: non-human triggers {sorted(set(started) - HUMAN_TRIGGERS)}")
     for file in triggers["flows"]:
         if file not in flows:
             out.append(f"flows/triggers.toml: {file} has no flow file")
 
     for agent in sorted(AGENTS.glob("*.yml")):
-        agent_tools = yaml.safe_load(agent.read_text()).get("tools", [])
-        if writes := [t for t in agent_tools if is_write(t) or forbidden([t])]:
-            out.append(f"agents/{agent.name}: not read-only {writes}")
+        agent_tools = (yaml.safe_load(agent.read_text()) or {}).get("tools") or []
+        if writes := [t for t in agent_tools if t not in READ_TOOLS]:
+            out.append(f"agents/{agent.name}: not read-only or unreviewed {writes}")
 
     config = yaml.safe_load(AGENT_CONFIG.read_text()) or {}
+    if not isinstance(config, dict):
+        config = {}
+        out.append("agent-config.yml: must be a mapping")
     if extra := set(config) - AGENT_CONFIG_KEYS:
         out.append(f"agent-config.yml: keys not allowed here {sorted(extra)}")
-    network = config.get("network_policy", {})
+    network = config.get("network_policy") or {}
     if network.get("allowed_domains") or network.get("include_recommended_allowed"):
         out.append("agent-config.yml: flows must reach only GitLab and the Duo service")
     if network.get("allow_all_unix_sockets"):

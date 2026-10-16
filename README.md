@@ -222,7 +222,7 @@ Every layer has a deterministic safety net so a session always produces a usable
 | AOI classified as land or mixed | The agent chain is skipped; one short narrative call explains the result. UI shows a *Not water* badge and the citizen summary explains why. |
 | Cloud over the water | Cloud, shadow and cirrus are never scored; the newest scene with a clear view of the water is used instead. If none in the window has one, the assessment says so instead of scoring cloud. |
 | Too little clear water (< 0.5 ha) | No score and no level: the assessment says "not enough clear water to score", sends no alert, and ranks first for a field sample. |
-| WeasyPrint render error | API returns 500 with the original message; cached PDFs are never served stale because regeneration happens on every download. |
+| WeasyPrint render error | API returns 500 with the original message. A cached PDF is never stale: its key covers the renderer and every row it shows, so any change renders a new one. |
 
 All failures are recorded in the per-session trace — degraded behaviour is never silent.
 
