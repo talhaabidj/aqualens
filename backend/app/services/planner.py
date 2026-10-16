@@ -64,7 +64,7 @@ class Priority:
     water_body: str
     drinking_water_source: bool
     session_id: str
-    score: float
+    score: float | None  # None when the satellite saw too little clear water to score
     level: str
     days_since_look: int
     sigma: float
@@ -72,6 +72,10 @@ class Priority:
     weight: float
     priority: float
     reason: str
+
+
+def _unscored(sess: MonitoringSession) -> bool:
+    return (sess.quality or {}).get("level") == "insufficient"
 
 
 def _phi(z: float) -> float:
@@ -166,20 +170,20 @@ def plan(
     out: list[Priority] = []
     for wb_id, history in by_body.items():
         sess, risk, wb = history[0]
-        score = round(risk.score * 100.0, 1)
         seen = sess.scene_capture_date or sess.created_at
         seen = seen if seen.tzinfo else seen.replace(tzinfo=UTC)
         days = max(0, (now - seen).days)
-        no_answer = (sess.quality or {}).get("level") == "insufficient"
-        sigma = sigma_for(
-            [r.score * 100.0 for _, r, _ in history[:HISTORY]], days, _ci_points(sess, risk)
-        )
-        p = P_NO_ANSWER if no_answer else p_other_band(score, sigma)
+        no_answer = _unscored(sess)
+        score = None if no_answer else round(risk.score * 100.0, 1)
+        # The spread comes from scored looks only; an unscored look has no score to compare.
+        scored = [r.score * 100.0 for s, r, _ in history[:HISTORY] if not _unscored(s)]
+        sigma = sigma_for(scored, days, None if no_answer else _ci_points(sess, risk))
+        p = P_NO_ANSWER if no_answer or score is None else p_other_band(score, sigma)
         default = DRINKING_WATER_WEIGHT if wb.drinking_water_source else 1.0
         weight = float(weights.get(wb_id, default))
         why = (
             no_answer_reason(days, wb.drinking_water_source)
-            if no_answer
+            if score is None
             else reason(score, days, wb.drinking_water_source)
         )
         out.append(
@@ -187,7 +191,7 @@ def plan(
                      "insufficient" if no_answer else risk.level.value, days, round(sigma, 1),
                      round(p, 3), weight, round(p * weight, 3), why)  # fmt: skip
         )
-    out.sort(key=lambda p: (-p.priority, -p.score))
+    out.sort(key=lambda p: (-p.priority, -(p.score if p.score is not None else 0.0)))
     return {
         "priorities": [asdict(p) for p in out[:limit]],
         "water_bodies_considered": len(out),

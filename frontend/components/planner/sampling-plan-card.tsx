@@ -12,7 +12,12 @@ import type { SamplingPlan } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
-const LEVEL = { low: "text-risk-low", medium: "text-risk-medium", high: "text-risk-high" } as const;
+const LEVEL = {
+  low: "text-risk-low",
+  medium: "text-risk-medium",
+  high: "text-risk-high",
+  insufficient: "text-muted-foreground",
+} as const;
 
 /** Data-only view, so it can be rendered and tested without a query client. */
 export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
@@ -43,8 +48,16 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
                 {p.drinking_water_source ? <DrinkingWaterBadge /> : null}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                <span className={cn("font-medium capitalize", LEVEL[p.level])}>{p.level}</span> ·{" "}
-                {p.reason}
+                <span
+                  className={cn(
+                    "font-medium",
+                    p.level !== "insufficient" && "capitalize",
+                    LEVEL[p.level],
+                  )}
+                >
+                  {p.level === "insufficient" ? "No clear view" : p.level}
+                </span>{" "}
+                · {p.reason}
               </p>
             </div>
             <p className="col-start-2 mt-2 font-mono text-xs tabular-nums sm:col-start-3 sm:mt-0 sm:text-right">

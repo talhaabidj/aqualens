@@ -516,8 +516,9 @@ export type SamplingPriority = {
   water_body: string;
   drinking_water_source: boolean;
   session_id: UUID;
-  score: number;
-  level: RiskLevel;
+  /** null when the satellite saw too little clear water to score. */
+  score: number | null;
+  level: RiskLevel | "insufficient";
   days_since_look: number;
   sigma: number;
   p_other_band: number;

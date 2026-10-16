@@ -219,7 +219,7 @@ export default function SessionDetailPage() {
               </CardContent>
             </Card>
           </FadeIn>
-          {!stillRunning && data.risk ? (
+          {!stillRunning && data.risk && data.quality?.level !== "insufficient" ? (
             <FadeIn>
               <Card>
                 <CardContent className="space-y-3 p-5">
@@ -252,7 +252,7 @@ export default function SessionDetailPage() {
               />
             </FadeIn>
           ) : null}
-          {data.status === "complete" && data.risk ? (
+          {data.status === "complete" ? (
             <FadeIn>
               <OpenDataCard sessionId={data.id} waterBodyId={data.water_body.id} />
             </FadeIn>

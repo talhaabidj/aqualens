@@ -18,8 +18,8 @@ Each problem lowers the level one step: none is *high*, one *medium*, two or mor
 The bootstrap resamples scored pixels with replacement (:data:`RESAMPLES` times, a fixed seed so
 the same scene always gives the same interval), takes each resample's median NDCI, NDTI and
 NDVI, and scores them with the production hazard. Neighbouring pixels are correlated, so a pixel
-bootstrap understates the true uncertainty; the sampling planner therefore never uses a spread
-smaller than the one measured against NOAA lab samples. Cost: O(B·n) with n capped at
+bootstrap understates the true uncertainty; the sampling planner therefore uses it only to widen
+its spread, never to narrow it (app.services.planner.sigma_for). Cost: O(B·n) with n capped at
 :data:`MAX_PIXELS`, about 10 ms.
 
 Chlorophyll-a is estimated from the median NDCI with Mishra & Mishra (2012), labelled

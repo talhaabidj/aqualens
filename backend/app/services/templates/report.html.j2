@@ -424,6 +424,16 @@
 
   <section>
     <h3>Risk assessment</h3>
+    {% if (session.quality or {}).get("level") == "insufficient" %}
+    <div class="risk-card">
+      <p style="margin: 0;"><strong>Not enough clear water to score.</strong> The satellite saw too
+        little clear water in this scene, so AquaLens gives no score and no risk level. A water
+        sample is the only way to know.</p>
+      {% if session.quality.get("reasons") %}
+      <p style="margin-top: 6pt;">{{ session.quality.get("reasons") | join("; ") }}</p>
+      {% endif %}
+    </div>
+    {% else %}
     <div class="risk-card">
       <table class="risk-grid" role="presentation" aria-hidden="true">
         <tr>
@@ -447,6 +457,7 @@
       <p style="margin-top: 10pt;"><strong>Recommendation.</strong> {{ risk.recommendation }}</p>
       <p><strong>Reasoning.</strong> {{ risk.reasoning }}</p>
     </div>
+    {% endif %}
 
     {% if citizen_summary %}
     <div class="summary-card {{ citizen_summary.tone }}">

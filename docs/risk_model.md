@@ -101,8 +101,10 @@ level = bucket(final, { <0.33 → low, <0.66 → medium, else → high })
 
 None is *high*, one *medium*, two or more *low*; too little clear water is *insufficient*. The
 90 % range comes from 200 bootstrap resamples of the scored pixels (fixed seed, deterministic).
-Neighbouring pixels are correlated, so it understates the truth: the sampling planner uses the
-NOAA-measured spread (24.2 points at the look, 0.99 per day) as a floor.
+Neighbouring pixels are correlated, so it understates the truth, and the sampling planner never
+uses it to narrow its spread: σ comes from the water body's recent scored looks (the NOAA-measured
+24.2 points when there are fewer than three), plus 0.99 points per day since the look, and the
+bootstrap range can only widen it.
 
 ## LLM narrative
 

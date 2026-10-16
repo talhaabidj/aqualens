@@ -144,6 +144,7 @@ def list_sessions(
     items: list[SessionListItem] = []
     for sess, wb, risk in rows:
         lat, lng = _centroid_lat_lng(wb.centroid)
+        risk = None if _unscored(sess) else risk
         items.append(
             SessionListItem(
                 id=sess.id,
@@ -265,6 +266,11 @@ def get_field_brief(session_id: UUID, db: Session = Depends(get_session)) -> Fie
         raise HTTPException(status_code=404, detail="No field brief for this session") from None
 
 
+def _unscored(sess: MonitoringSession) -> bool:
+    """True when the satellite saw too little clear water to score (confidence ``insufficient``)."""
+    return (sess.quality or {}).get("level") == "insufficient"
+
+
 def _build_detail(
     db: Session,
     sess: MonitoringSession,
@@ -274,7 +280,8 @@ def _build_detail(
     risk: RiskAssessment | None,
     report: Report | None,
 ) -> SessionDetailRead:
-    risk_read = RiskAssessmentRead.model_validate(risk) if risk else None
+    # A look with too little clear water has no score: the API never publishes a level for it.
+    risk_read = RiskAssessmentRead.model_validate(risk) if risk and not _unscored(sess) else None
     summary = build_citizen_summary(
         risk=risk_read,
         aoi_type=sess.aoi_type,
