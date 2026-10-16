@@ -336,7 +336,7 @@
     --logo-mid: #0e7490;
     --logo-to: #0f766e;
     --logo-dot: #0891b2;
-    --logo-glow: 0 2px 10px rgba(15, 118, 110, 0.25);
+    --logo-glow: 0 2px 10px rgb(15, 118, 110, 0.25);
   }
 
   .dark {
@@ -376,7 +376,7 @@
     --logo-mid: #22d3ee;
     --logo-to: #5eead4;
     --logo-dot: #22d3ee;
-    --logo-glow: 0 0 18px rgba(34, 211, 238, 0.35);
+    --logo-glow: 0 0 18px rgb(34, 211, 238, 0.35);
   }
 
   * {
@@ -424,7 +424,7 @@
   height: 38px;
   cursor: pointer;
   pointer-events: auto;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.32));
+  filter: drop-shadow(0 4px 6px rgb(0, 0, 0, 0.32));
 }
 
 .aqualens-pin__inner {

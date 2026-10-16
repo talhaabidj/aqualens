@@ -1,0 +1,20 @@
+# pnpm settings (pnpm 11+ reads them here, not from .npmrc).
+#
+# Supply chain:
+# - install nothing published less than a day ago (pnpm's default, stated so it is reviewed):
+#   time for a malicious or broken release to be pulled before it reaches this project;
+# - fail if a package's publishing trust drops below what its earlier releases had (for example
+#   a release that is no longer published through trusted publishing): a common sign of a
+#   hijacked maintainer account.
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Checked 2026-10-16: published 2023-07-10 by the npm CLI team (the 6.x backport of the
+  # CVE-2022-25883 ReDoS fix), three days after 7.5.4, from the old branch without the
+  # provenance their 7.x releases carry. Not a takeover. Needed by eslint-plugin-import.
+  - semver@6.3.1
+
+# Install scripts run only where listed (pnpm blocks the rest by default). unrs-resolver's
+# postinstall only re-checks its native binary, which arrives as an optional platform package.
+allowBuilds:
+  unrs-resolver: false
