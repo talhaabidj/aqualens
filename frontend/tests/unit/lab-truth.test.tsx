@@ -50,4 +50,25 @@ describe("LabTruthSection", () => {
       screen.getByText(/Only 3 matched samples reached the US EPA microcystin/),
     ).toBeInTheDocument();
   });
+
+  it("states what the risk level catches and its false alarms", () => {
+    const risk_level = {
+      who_band_agreement: 0.6,
+      alert_level_1_or_above: 143,
+      of_those_flagged_medium_or_high: 122,
+      below_alert_level_1: 70,
+      of_those_flagged_medium_or_high_anyway: 20,
+    };
+    render(<LabTruthSection lab={{ ...LAB, overall: { ...LAB.overall, risk_level } }} />);
+    expect(screen.getByRole("heading", { name: "What the risk level flags" })).toBeInTheDocument();
+    expect(screen.getByText("122 of 143")).toBeInTheDocument();
+    expect(screen.getByText("20 of 70")).toBeInTheDocument();
+    expect(screen.getByText(/the false alarms/)).toBeInTheDocument();
+    expect(screen.getByText("60 %")).toBeInTheDocument();
+  });
+
+  it("leaves the block out when the API has no risk-level figures", () => {
+    render(<LabTruthSection lab={LAB} />);
+    expect(screen.queryByText("What the risk level flags")).not.toBeInTheDocument();
+  });
 });

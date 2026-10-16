@@ -62,8 +62,8 @@ This repository is what keeps a satellite model correct after the code is writte
   now follows the WHO alert levels for chlorophyll, and against those lab samples it lands in the
   lab's own WHO band 58 % of the time (33 % before), flags 122 of the 143 samples at alert level 1
   or above (1 before), and flags all 3 samples above the EPA microcystin limit (1 before). The
-  chlorophyll estimate still reads low (median −5.7 µg/L); it is labelled experimental wherever it
-  is shown ([`app/science/noaa.py`](backend/app/science/noaa.py), [risk model](docs/risk_model.md)).
+  cost: 20 of the 70 samples below alert level 1 are flagged too (0 before). The chlorophyll
+  estimate still reads low (median −5.4 µg/L); it is labelled experimental wherever it is shown ([`app/science/noaa.py`](backend/app/science/noaa.py), [risk model](docs/risk_model.md)).
 - **Governance** ([`AGENTS.md`](AGENTS.md)): agents investigate, explain and write fixes; they
   never decide a score. A change that moves the science waits at a manual `science-gate` job until a
   science owner (`CODEOWNERS`) signs it off after the latest push, and the gate refuses until the

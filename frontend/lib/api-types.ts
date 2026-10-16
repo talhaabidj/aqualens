@@ -562,6 +562,14 @@ export type LabTruthBlock = {
     median_bias_ug_l: number;
     who_band_agreement: number;
   } | null;
+  /** The public risk level against the lab's WHO band: alerts caught and false alarms. */
+  risk_level?: {
+    who_band_agreement: number;
+    alert_level_1_or_above: number;
+    of_those_flagged_medium_or_high: number;
+    below_alert_level_1: number;
+    of_those_flagged_medium_or_high_anyway: number;
+  } | null;
   microcystin_at_or_above_epa: number;
   of_those_flagged_medium_or_high: number;
 };
