@@ -53,18 +53,19 @@ for page in $pages; do
     fi
     rm -f "$OUT/$name.json"
     code=$(grep -oE '\(([A-Z_]+)\)' "$OUT/$name.err" | tail -1 | tr -d '()')
+    code=${code:-UNKNOWN}  # a failure without a code is still a failure
     case "$code" in
       NO_FCP|NO_LCP|ERRORED_DOCUMENT_REQUEST|FAILED_DOCUMENT_REQUEST|NOT_HTML|PAGE_HUNG|CHROME_INTERSTITIAL_ERROR|INVALID_URL|DNS_FAILURE)
         break ;;
     esac
-    echo "Lighthouse error on $path (${code:-unknown}), attempt $attempt"
+    echo "Lighthouse error on $path ($code), attempt $attempt"
   done
   rm -f "$OUT/$name.err"
   case "$code" in
     "") ;;
     NO_FCP|NO_LCP|ERRORED_DOCUMENT_REQUEST|FAILED_DOCUMENT_REQUEST|NOT_HTML|PAGE_HUNG|CHROME_INTERSTITIAL_ERROR|INVALID_URL|DNS_FAILURE)
       failed="$failed $path ($code)" ;;
-    *) unmeasured="$unmeasured $path (${code:-unknown})" ;;
+    *) unmeasured="$unmeasured $path ($code)" ;;
   esac
 done
 python3 ci/lighthouse_check.py "$OUT"
