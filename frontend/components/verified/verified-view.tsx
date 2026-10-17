@@ -466,7 +466,7 @@ function RestatementLog({ total, rows }: { total: number; rows: Restatement[] })
 
 function VerifiedSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Running the checks">
+    <div className="space-y-6" role="status" aria-busy="true" aria-label="Running the checks">
       <Skeleton className="h-36 w-full" />
       <Skeleton className="h-24 w-full" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
