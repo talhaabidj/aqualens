@@ -465,3 +465,5 @@ def test_the_glab_transport_reads_the_status_not_digits_in_the_path():
         al.glab_get(run("glab: 404 Not found (HTTP 404)"))(note)
     with pytest.raises(al.Refused):
         al.glab_get(run("glab: 401 Unauthorized (HTTP 401)"))(note)
+    with pytest.raises(al.Gone):  # a long error body before the status
+        al.glab_get(run("glab: 404 " + "x" * 500 + " (HTTP 404)"))(note)

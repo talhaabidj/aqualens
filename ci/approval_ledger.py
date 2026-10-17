@@ -135,7 +135,7 @@ def glab_get(run: Callable[..., Any] = subprocess.run) -> Get:
         if out.returncode != 0:
             where, err = path.split("?")[0], out.stderr.strip()[:300]
             # glab ends an HTTP error with "(HTTP 404)"; the path itself may contain those digits.
-            status = re.search(r"\(HTTP (\d{3})\)", err)
+            status = re.search(r"\(HTTP (\d{3})\)", out.stderr)  # the full text: it comes last
             code = int(status.group(1)) if status else 0
             if code == 404:
                 raise Gone(where)
