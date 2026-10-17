@@ -13,6 +13,11 @@
   out. Rank correlation 0.66 (95 % CI 0.60–0.72; NOAA 0.81); 222 of 255 alert-level samples flagged,
   169 of 304 below it flagged too. Clear lakes are the weak spot (Europe 0.21, Oceania 0.27, median
   lab chlorophyll 2–4 µg/L). NOAA results are now also shown year by year (0.69–0.94).
+- **Quality:** an end-to-end test that sets up, launches and reads an assessment with the keyboard
+  alone and checks every control shows focus; Lighthouse budgets in CI (largest contentful paint
+  ≤ 2.5 s, layout shift ≤ 0.1 on the landing page, dashboard, `/verified` and an assessment).
+- **Monitor:** a daily production health check on the schedule (health, web, Earth Truth on the
+  deployed build), recorded per run.
 - **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (!73).
 
 ## v1.1.0 (science version 1.1.0)

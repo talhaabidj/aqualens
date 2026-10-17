@@ -65,7 +65,7 @@ export const GLOSSARY = {
   riskScore: {
     term: "Risk score",
     short:
-      "A 0–100 number for water quality: chlorophyll, turbidity, floating plants, field reports.",
+      "A 0–100 screening score from chlorophyll, turbidity, floating plants and field reports: where to sample first, never a verdict that the water is safe.",
     detail:
       "Calculated by a deterministic formula. Chlorophyll is placed on the WHO alert levels: 12 µg/L starts Medium (33), 24 µg/L starts High (66). How well the satellite saw the water is shown separately as confidence and never changes the score.",
     link: "/methodology",

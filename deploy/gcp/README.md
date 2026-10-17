@@ -39,7 +39,11 @@ Merging a release merge request (Release Scribe) runs the release pipeline: imag
 scanned and published with their evidence bundle. The pipeline then waits at **deploy-production**,
 a manual job: starting it is the production approval. It copies the release images to Artifact
 Registry, migrates the database (Cloud Run job), deploys the API and the web app, and
-**monitor-production** checks the live service, including Earth Truth on the deployed build.
+**monitor-production** checks the live service, including Earth Truth on the deployed build, and
+**production-health** repeats the same check every day on the scheduled pipeline (from the moment the
+Google Cloud variables exist). Each run keeps `reports/production-health/health.json` (timings,
+build, science version, Earth Truth) and a `production_up` metric, so the job history is the uptime
+record until the judging ends.
 
 URLs are deterministic: `https://aqualens-web-<project number>.us-west1.run.app` and
 `https://aqualens-api-<project number>.us-west1.run.app` (the web image is built with the API URL).
