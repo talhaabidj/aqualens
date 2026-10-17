@@ -98,6 +98,7 @@ from the upstream projects.
 | JRC Global Surface Water v1.3 | Copernicus programme, free of charge without restriction. Pekel, J.-F., Cottam, A., Gorelick, N., Belward, A. S. (2016) *Nature* 540, 418–422. Used for tap-to-snap lake outlines. |
 | Landsat 8/9 Collection 2 Level-2 | Courtesy of the U.S. Geological Survey; public domain. Used for water surface temperature. |
 | NASA POWER | Data obtained from the NASA Langley Research Center (LaRC) POWER Project funded through the NASA Earth Science/Applied Science Program. Used for daily rainfall. |
+| GLORIA | Lehmann, M. K., Gurlin, D., Pahlevan, N. et al. (2023). GLORIA – A globally representative hyperspectral in situ dataset for optical sensing of water quality. *Scientific Data* 10, 100. Data: PANGAEA, [doi:10.1594/PANGAEA.948492](https://doi.org/10.1594/PANGAEA.948492), CC BY 4.0. `backend/truth/gloria/samples.csv` is a selection (lakes and rivers since June 2016, lab chlorophyll-a, Lake Erie left out) with its columns renamed; the match-up cuts pair it with Sentinel-2 pixels. |
 | Microsoft Planetary Computer | Distribution of the above (except NASA POWER) under the [Planetary Computer Terms of Use](https://planetarycomputer.microsoft.com/terms) and each dataset's licence. |
 | Sentinel-2 cloudless 2016 by EOX IT Services GmbH | CC BY 4.0 (contains modified Copernicus Sentinel data 2016). Satellite base map. |
 | OpenFreeMap base tiles | © OpenStreetMap contributors, ODbL 1.0; OpenMapTiles schema. |

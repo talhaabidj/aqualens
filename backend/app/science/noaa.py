@@ -419,9 +419,12 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
         return result
 
     eras = sorted({m.era for m in matchups})
+    years = sorted({m.name[:4] for m in matchups})  # match-up names start with the sample date
     return {
         "overall": block(matchups),
         "by_era": {era: block([m for m in matchups if m.era == era]) for era in eras},
+        # Year by year, so a reader can see whether the agreement holds over time.
+        "by_year": {y: block([m for m in matchups if m.name.startswith(y)]) for y in years},
         "epa_microcystin_ug_l": EPA_MICROCYSTIN_UG_L,
         "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED},
     }
