@@ -23,6 +23,14 @@ frozen at `4f20005`). Everything in the GitLab lifecycle below (Earth Truth, NOA
 flows and agents, the science gate, restatements, the CI/CD stages) was built on or after
 5 October 2026.
 
+**Start here:**
+[the development run](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/assisted_loop.md#development-run) (one live issue taken from
+satellite evidence to a release, every step linked) ·
+[release v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its evidence bundle ·
+[the go-ahead table](#a-go-ahead-at-every-stage) ·
+[pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main) ·
+[lab truth and its false alarms](docs/risk_model.md).
+
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 
 | | Before (May 2026, GitHub) | After (GitLab, v1.1.0) |
