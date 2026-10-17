@@ -30,6 +30,7 @@ import re
 import sys
 import urllib.request
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -156,9 +157,64 @@ def fetch_previous() -> dict[str, Any] | None:
         return None
 
 
+# Google Cloud 2025 location-based intensity for us-east1 (GitLab hosted runners), as in .gitlab-ci.yml.
+GRID_G_PER_KWH = 579.0
+IF_PIPELINE = ["energy-kwh", "operational-carbon", "total-carbon", "sci"]
+IF_PLUGINS = {
+    "energy-kwh": {"method": "Divide", "path": "builtin",
+                   "config": {"numerator": "energy-joules", "denominator": 3600000, "output": "energy"}},
+    "operational-carbon": {"method": "Multiply", "path": "builtin",
+                           "config": {"input-parameters": ["energy", "grid/carbon-intensity"],
+                                      "output-parameter": "carbon-operational"}},
+    "total-carbon": {"method": "Sum", "path": "builtin",
+                     "config": {"input-parameters": ["carbon-operational", "carbon-embodied"],
+                                "output-parameter": "carbon"}},
+    "sci": {"method": "Sci", "path": "builtin", "config": {"functional-unit": "pipelines"}},
+}  # fmt: skip
+
+
+def impact_manifest(summary: dict[str, Any], timestamp: str) -> dict[str, Any]:
+    """The same pipeline SCI as a Green Software Foundation Impact Framework manifest.
+
+    One component per measured job, with the measured energy, the grid intensity and the embodied
+    carbon; Impact Framework's own builtins compute SCI = (E * I + M) per pipeline run, so anyone can
+    recompute this pipeline's number with ``if-run`` instead of trusting this script.
+    """
+    children = {
+        str(j["job"]): {
+            "pipeline": {"compute": IF_PIPELINE},
+            "inputs": [
+                {
+                    "timestamp": timestamp,
+                    "duration": max(1, round(float(j["seconds"]))),
+                    "energy-joules": j["joules"],
+                    "grid/carbon-intensity": j["grid_g_per_kwh"] or GRID_G_PER_KWH,
+                    "carbon-embodied": j["co2_embodied_g"],
+                    "pipelines": 1,
+                }
+            ],
+        }
+        for j in summary["jobs"]
+    }
+    return {
+        "name": "aqualens-pipeline-sci",
+        "description": "SCI (ISO/IEC 21031:2024) of one AquaLens CI pipeline from Eco CI measurements",
+        "initialize": {"plugins": IF_PLUGINS},
+        "aggregation": {"metrics": ["carbon", "sci"], "type": "both"},
+        "tree": {"children": children},
+    }
+
+
 def write(summary: dict[str, object], out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if summary["jobs"]:
+        # JSON is valid YAML, which Impact Framework reads.
+        stamp = os.environ.get("CI_PIPELINE_CREATED_AT") or datetime.now(UTC).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
+        manifest = impact_manifest(summary, stamp)
+        (out / "impact.yml").write_text(json.dumps(manifest, indent=2) + "\n")
     (out / "metrics.txt").write_text(
         f"pipeline_energy_joules {summary['energy_joules']}\n"
         f"pipeline_sci_gco2e {summary['sci_g_per_pipeline']}\n"
@@ -221,7 +277,10 @@ def main(argv: list[str] | None = None) -> int:
     print((args.out / "summary.md").read_text())
     regressed = [r["job"] for r in summary["comparison"] if r["regressed"]]  # type: ignore[union-attr]
     if regressed:
-        print(f"energy grew more than {args.warn_pct:.0f} % in: {', '.join(regressed)}", file=sys.stderr)
+        print(
+            f"energy grew more than {args.warn_pct:.0f} % in: {', '.join(regressed)}",
+            file=sys.stderr,
+        )
         return EXIT_REGRESSED
     return 0
 

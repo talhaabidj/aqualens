@@ -848,3 +848,32 @@ green-report:
     paths:
       - reports/green/
     expire_in: 1 year
+
+# The same pipeline SCI recomputed by the Green Software Foundation's Impact Framework from the
+# manifest green-report writes (one component per measured job). If the two disagree by more than
+# 0.5 % the job exits 3, shown as a warning. npm resolves Impact Framework and its dependencies as
+# they were on the date below, so the tool cannot change under us between runs.
+impact-framework:
+  stage: report
+  image: $NODE_IMAGE
+  when: always
+  needs: [{ job: green-report, artifacts: true }]
+  variables:
+    IF_VERSION: "1.1.1"
+    IF_RESOLVED_BEFORE: "2026-10-01"
+  script:
+    - if [ ! -f reports/green/impact.yml ]; then echo "nothing measured in this pipeline"; exit 0; fi
+    # Impact Framework records the environment with lsb_release.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends lsb-release >/dev/null
+    - npm install --global --no-fund --no-audit --before "$IF_RESOLVED_BEFORE" "@grnsft/if@$IF_VERSION"
+    - if-run --manifest reports/green/impact.yml --output reports/green/impact-out
+    - node ci/impact_check.cjs reports/green/report.json reports/green/impact-out.yaml
+  allow_failure:
+    exit_codes: [3]
+  artifacts:
+    when: always
+    paths:
+      - reports/green/impact.yml
+      - reports/green/impact-out.yaml
+      - reports/green/impact.md
+    expire_in: 1 year
