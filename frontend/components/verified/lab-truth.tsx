@@ -71,15 +71,21 @@ function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
 }
 
 /** Rank correlation year by year: whether the agreement holds over time, n beside each. */
-export function YearByYear({ years }: { years?: Record<string, LabTruthBlock> }) {
+export function YearByYear({
+  years,
+  note,
+}: {
+  years?: Record<string, LabTruthBlock>;
+  note?: string;
+}) {
   const rows = Object.entries(years ?? {}).sort(([a], [b]) => a.localeCompare(b));
   if (rows.length < 2) return null;
   return (
     <div className="mt-4">
       <h3 className="text-sm font-medium">Year by year</h3>
-      <dl className="mt-2 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-7">
+      <dl className="mt-2 flex flex-wrap gap-px overflow-hidden rounded-md border border-border bg-border">
         {rows.map(([year, b]) => (
-          <div key={year} className="flex flex-col bg-card p-3">
+          <div key={year} className="flex min-w-24 flex-1 flex-col bg-card p-3">
             <dt className="text-2xs text-muted-foreground">
               {year} · {b.n} samples
             </dt>
@@ -93,6 +99,7 @@ export function YearByYear({ years }: { years?: Record<string, LabTruthBlock> })
       </dl>
       <p className="mt-1 text-2xs text-muted-foreground">
         Spearman rank correlation per year; a dash where a year has fewer than 5 samples.
+        {note ? ` ${note}` : ""}
       </p>
     </div>
   );
@@ -295,7 +302,10 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
 
       <FadeIn>
         <RiskLevelTruth block={lab.overall} />
-        <YearByYear years={lab.by_year} />
+        <YearByYear
+          years={lab.by_year}
+          note="The years differ in which lakes were sampled: a year made up mostly of clear lakes reads like the clear lakes in the table above."
+        />
       </FadeIn>
 
       <FadeIn>
