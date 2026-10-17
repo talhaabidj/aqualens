@@ -6,6 +6,8 @@ The bundle (uploaded to the project's generic package registry and linked from t
   a verification section generated here from this pipeline's results (never written by a model);
 - the Earth Truth report (``summary.md``, ``report.json``), the licence-gate report, the container
   scan and every CycloneDX SBOM the analyzers produced, and the image digests;
+- the approval ledger (``approval-ledger.json``, ci/approval_ledger.py): every decision a person made
+  and every step an agent took for this release, each chained to GitLab objects by SHA-256;
 - ``manifest.json``: SHA-256 of every file, so the bundle can be checked after download.
 
 Missing inputs are reported as missing in the notes, never invented. Time complexity O(total bytes).
@@ -29,6 +31,7 @@ ARTIFACTS = {
     "container-scanning.json": "gl-container-scanning-report.json",
     "api-image-digest.txt": "api-digest.txt",
     "web-image-digest.txt": "web-digest.txt",
+    "approval-ledger.json": "reports/approval-ledger.json",
 }
 
 
@@ -68,6 +71,19 @@ def _earth_truth(path: Path) -> str:
     )
 
 
+def _ledger(path: Path) -> str:
+    if not path.exists():
+        return "approval ledger missing"
+    doc = json.loads(path.read_text())
+    c = doc["counts"]
+    statuses = Counter(r["status"] for r in doc["rules"])
+    rules = ", ".join(f"{n} {s}" for s, n in sorted(statuses.items()))
+    return (
+        f"{c['merge_requests']} merge requests, {c['person_entries']} entries by people and "
+        f"{c['agent_entries']} by agents; rules: {rules}; head `{doc['head'][:16]}`"
+    )
+
+
 def verification(root: Path, version: str) -> str:
     pipeline = os.environ.get("CI_PIPELINE_URL", "(local run)")
     sha = os.environ.get("CI_COMMIT_SHA", "(unknown)")
@@ -81,6 +97,7 @@ def verification(root: Path, version: str) -> str:
             f"- Version {version}, commit `{sha[:12]}`, pipeline {pipeline}",
             f"- Earth Truth: {_earth_truth(root / 'reports/earth-truth/report.json')}",
             f"- Licences: {licence_line}",
+            f"- Approval ledger: {_ledger(root / 'reports/approval-ledger.json')}",
             f"- API image: `{_first_line(root / 'api-digest.txt')}`",
             f"- Web image: `{_first_line(root / 'web-digest.txt')}`",
             f"- Container scan (API image): {_vulnerabilities(root / 'gl-container-scanning-report.json')}",
