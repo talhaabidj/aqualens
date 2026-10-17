@@ -77,8 +77,13 @@ latest proposal, find a science owner's or maintainer's go-ahead posted after it
 with "No go-ahead: nothing changed"), and applies the proposal unchanged. Their commits are
 authored by the flow's service account, so the science gate always demands an explicit owner
 sign-off for them. The policy also accepts a `HumanInputComponent` approval step inside a flow, if
-its answer goes back to a component that already ran (gitlab-org/gitlab#602355); AquaLens does not
-use one yet, because it can only be tested once a flow is on the default branch.
+its answer goes back to a component that already ran (gitlab-org/gitlab#602355). AquaLens does not
+use one, nor `require_tool_approval` on the acting agents (checked 18 October 2026): a flow that
+pauses for an approval must be resumed, and resuming a flow that runs remotely, as these mention-
+started ones do, is still an open merge request in GitLab
+([gitlab-org/gitlab!229494](https://gitlab.com/gitlab-org/gitlab/-/merge_requests/229494)). A paused
+Science Fix could not finish. The go-ahead protocol gives the same guarantee with comments, and
+every step of it is recorded in the approval ledger.
 
 ## Where flows run
 
