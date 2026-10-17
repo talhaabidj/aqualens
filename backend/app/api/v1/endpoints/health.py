@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Response
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.services import science_health
+from app.services import model_health, science_health
 
 router = APIRouter()
 
@@ -37,4 +37,21 @@ def science(response: Response, db: Session = Depends(get_session)) -> dict[str,
             return cached[1]
         result = science_health.summary(db)
         _CACHE["science"] = (time.monotonic() + CACHE_S, result)
+        return result
+
+
+MODELS_CACHE_S = 3600.0
+
+
+@router.get("/health/models", tags=["system"])
+def models(response: Response) -> dict[str, Any]:
+    """Whether the Gemini models AquaLens is configured with are still served (``retired`` when one
+    is gone). Asked at most once an hour; the daily production check fails on ``retired``."""
+    response.headers["Cache-Control"] = "no-store"
+    with _CACHE_LOCK:
+        cached = _CACHE.get("models")
+        if cached and cached[0] > time.monotonic():
+            return cached[1]
+        result = model_health.check()
+        _CACHE["models"] = (time.monotonic() + MODELS_CACHE_S, result)
         return result
