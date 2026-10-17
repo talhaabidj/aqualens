@@ -453,6 +453,7 @@ export type VerifiedReport = {
   restatements: { total: number; latest: Restatement[] };
   footprint: FootprintDigest | null;
   lab_truth: LabTruth | null;
+  lab_truth_out_of_sample?: OutOfSampleLabTruth | null;
   /** The approval ledger of each release, newest first (ci/approval_ledger.py). */
   approvals: LedgerSummary[];
   sources: { name: string; role: string; licence: string; url: string }[];
@@ -617,6 +618,8 @@ export type SamplingPlan = {
 /** NOAA lab truth on /verified: AquaLens vs water samples analysed in a lab (app.science.noaa). */
 export type LabTruthBlock = {
   n: number;
+  /** Median lab chlorophyll-a of the block's samples (GLORIA regions). */
+  median_lab_chla_ug_l?: number | null;
   spearman_rho: number | null;
   ci95: [number, number] | null;
   chla_estimate: {
@@ -650,9 +653,27 @@ export type PlannerCalibration = {
   limits: string;
 };
 
+/** Lab chlorophyll-a from lakes and rivers that no AquaLens choice was made on (GLORIA). */
+export type OutOfSampleLabTruth = {
+  overall: LabTruthBlock;
+  by_era: Record<string, LabTruthBlock>;
+  by_year?: Record<string, LabTruthBlock>;
+  by_region: Record<string, LabTruthBlock>;
+  samples_considered: number;
+  countries: string[];
+  places: number;
+  first_sample: string;
+  last_sample: string;
+  source: string;
+  url: string;
+  licence: string;
+};
+
 export type LabTruth = {
   overall: LabTruthBlock;
   by_era: Record<string, LabTruthBlock>;
+  /** Year by year (the sample's year), to show whether the agreement holds over time. */
+  by_year?: Record<string, LabTruthBlock>;
   epa_microcystin_ug_l: number;
   first_sample: string;
   last_sample: string;

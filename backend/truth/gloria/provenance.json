@@ -1,0 +1,19 @@
+{
+  "dataset": "GLORIA (Lehmann et al. 2023, Scientific Data 10, 100)",
+  "doi": "10.1594/PANGAEA.948492",
+  "file": {
+    "GLORIA_meta_and_lab.csv": "c95c95229f91c638e2526e7e3a55b13a38b8359bee4716dba3bb5bf5600cb804"
+  },
+  "licence": "CC BY 4.0",
+  "samples": 1161,
+  "selection": {
+    "chlorophyll": "Chla (corrected for phaeopigments); Chla_plus_phaeo is not used",
+    "left_out": "Lake Erie, where the NOAA samples AquaLens was checked against come from",
+    "since": "2016-06-01",
+    "water_body_types": [
+      "lake",
+      "river"
+    ]
+  },
+  "url": "https://doi.org/10.1594/PANGAEA.948492"
+}

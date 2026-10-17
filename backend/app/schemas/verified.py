@@ -100,6 +100,7 @@ class LabTruthBlock(BaseModel):
     risk_level: RiskLevelTruth | None = None
     microcystin_at_or_above_epa: int
     of_those_flagged_medium_or_high: int
+    median_lab_chla_ug_l: float | None = None
 
 
 class PlannerCalibration(BaseModel):
@@ -118,10 +119,29 @@ class LabTruth(BaseModel):
 
     overall: LabTruthBlock
     by_era: dict[str, LabTruthBlock]
+    by_year: dict[str, LabTruthBlock] = {}
     epa_microcystin_ug_l: float
     first_sample: str
     last_sample: str
     planner_calibration: PlannerCalibration | None = None
+
+
+class OutOfSampleLabTruth(BaseModel):
+    """AquaLens vs lab chlorophyll-a from lakes and rivers no AquaLens choice was made on
+    (app.science.gloria)."""
+
+    overall: LabTruthBlock
+    by_era: dict[str, LabTruthBlock]
+    by_year: dict[str, LabTruthBlock] = {}
+    by_region: dict[str, LabTruthBlock]
+    samples_considered: int
+    countries: list[str]
+    places: int
+    first_sample: str
+    last_sample: str
+    source: str
+    url: str
+    licence: str
 
 
 class LedgerRule(BaseModel):
@@ -210,5 +230,6 @@ class VerifiedRead(BaseModel):
     restatements: RestatementDigest
     footprint: FootprintDigest | None = None
     lab_truth: LabTruth | None = None
+    lab_truth_out_of_sample: OutOfSampleLabTruth | None = None
     approvals: list[LedgerSummary] = []
     sources: list[DataSource]

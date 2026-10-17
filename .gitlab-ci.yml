@@ -282,7 +282,7 @@ earth-truth:
   extends: [.eco_ci, .py_job]
   stage: verify
   variables:
-    ECO_CI_LABEL: "earth-truth (20 reference scenes, physics invariants, benchmark)"
+    ECO_CI_LABEL: "earth-truth (20 reference scenes, physics invariants, lab truth, benchmark)"
     DATABASE_URL: sqlite:///./earth-truth.db
     GOOGLE_API_KEY: test-key
   rules:
@@ -298,6 +298,8 @@ earth-truth:
     # NOAA lab truth (report, not a gate): runs first because Earth Truth may exit 3 (known issues).
     - python -m app.science.noaa check --report-dir ../reports/noaa
     - python -m app.science.planner_calibration --report-dir ../reports/noaa
+    # GLORIA lab truth (report, not a gate): lakes and rivers worldwide, out of sample.
+    - python -m app.science.gloria check --report-dir ../reports/gloria
     # Science benchmark (report, not a gate): ms per stage on the same frozen scenes, offline; the
     # merge request widget shows the change against the target branch.
     - python -m app.science.benchmark --report-dir ../reports/benchmark
@@ -319,10 +321,11 @@ earth-truth:
     when: always
     reports:
       junit: reports/earth-truth/junit.xml
-      metrics: [metrics.txt, reports/noaa/metrics.txt, reports/benchmark/metrics.txt]
+      metrics: [metrics.txt, reports/noaa/metrics.txt, reports/gloria/metrics.txt, reports/benchmark/metrics.txt]
     paths:
       - reports/earth-truth/
       - reports/noaa/
+      - reports/gloria/
       - reports/benchmark/
       - eco/
 

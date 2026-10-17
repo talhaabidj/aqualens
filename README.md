@@ -35,7 +35,7 @@ satellite evidence to a release, every step linked) ·
 
 | | Before (May 2026, GitHub) | After (GitLab, v1.1.0) |
 |---|---|---|
-| Is the science right? | synthetic unit tests, green while every post-2022 score was inflated | **Earth Truth**: production science on 20 real scenes, 87 physics checks in CI; **NOAA lab truth** on 213 samples |
+| Is the science right? | synthetic unit tests, green while every post-2022 score was inflated | **Earth Truth**: production science on 20 real scenes, 87 physics checks in CI; **NOAA lab truth** on 213 samples; **GLORIA lab truth** out of sample on 559 samples from 11 countries |
 | Does the score mean anything? | level in the lab's WHO band 33 %; 1 of 143 alert-level samples flagged | **58 %; 122 of 143 flagged**; false alarms stated (20 of 70) |
 | A data provider changes its format | invisible | **Upstream Watch** files evidence; **Science Triage → Science Fix → Drift Explainer** propose; the owner approves each step |
 | A science fix lands | scores change silently | governed re-baseline, **science-gate**, **public restatement** of every past result |
@@ -100,13 +100,19 @@ This repository is what keeps a satellite model correct after the code is writte
   confidence. Known failures are listed, with their reason, in `backend/truth/known_violations.json`;
   the list can only shrink without a person.
 - **NOAA lab truth** checks the science against water samples analysed in a lab: 213 western Lake
-  Erie samples from NOAA GLERL / CIGLR (2016–2022) matched to a clear Sentinel-2 overpass within a day.
+  Erie samples from NOAA GLERL / CIGLR (2016–2022) matched to a clear Sentinel-2 overpass on the sample day or the day before or after.
   AquaLens's NDCI ranks chlorophyll-a well (Spearman ρ = 0.81, 95 % CI 0.75–0.86). Its risk level
   now follows the WHO alert levels for chlorophyll, and against those lab samples it lands in the
   lab's own WHO band 58 % of the time (33 % before), flags 122 of the 143 samples at alert level 1
   or above (1 before), and flags all 3 samples above the EPA microcystin limit (1 before). The
   cost: 20 of the 70 samples below alert level 1 are flagged too (0 before). The chlorophyll
   estimate still reads low (median −5.4 µg/L); it is labelled experimental wherever it is shown ([`app/science/noaa.py`](backend/app/science/noaa.py), [risk model](docs/risk_model.md)).
+- **GLORIA lab truth** repeats the check out of sample: 559 lab chlorophyll-a samples from lakes and
+  rivers in 11 countries (GLORIA, CC BY 4.0; Lake Erie left out), none of which any AquaLens choice
+  was made on. The ranking holds but is weaker (ρ = 0.66, 95 % CI 0.60–0.72); 222 of 255 alert-level
+  samples are flagged and 169 of 304 below it are flagged too. Clear lakes are the weak spot (Europe
+  ρ = 0.21, Oceania 0.27, median lab chlorophyll 2–4 µg/L), published as it came out
+  ([`app/science/gloria.py`](backend/app/science/gloria.py)).
 - **Governance** ([`AGENTS.md`](AGENTS.md)): agents investigate, explain and write fixes; they
   never decide a score. A change that moves the science waits at a manual `science-gate` job until a
   science owner (`CODEOWNERS`) signs it off after the latest push, and the gate refuses until the

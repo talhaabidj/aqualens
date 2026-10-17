@@ -12,7 +12,7 @@ Chain, every step published or production code:
     equivalent NDCI --production hazard, chlorophyll only (ndti, ndvi absent)--> score points
 
 - **σ at the look**: satellite chlorophyll term minus the lab's, over the frozen match-ups (lab
-  sample and clear Sentinel-2 overpass within a day) from before ESA baseline 04.00. The offset era
+  sample and clear Sentinel-2 overpass on the sample day or the day before or after) from before ESA baseline 04.00. The offset era
   is reported separately: it measures the bug, not the method.
 - **Drift per day**: pairs of lab samples at the same station 1 to 30 days apart. The squared
   difference of their chlorophyll terms is fitted as ``a + (k · days)²`` by least squares; ``k`` is

@@ -5,7 +5,8 @@ stations since 2012, archived at NCEI (collection doi:10.25921/11da-3x54; access
 ``truth/noaa/provenance.json``). We use surface samples: extracted chlorophyll-a (µg/L) and
 particulate microcystin (µg/L).
 
-Match-up rule: a Sentinel-2 L2A scene within ±1 day of the sample whose footprint contains the
+Match-up rule: a Sentinel-2 L2A scene from the day before, the day of or the day after the sample
+(calendar days, so up to about two days apart) whose footprint contains the
 station, and whose scene classification marks the 150 m square around the station as clear water
 (≥ 60 % water class, no cloud, shadow or cirrus). Each match-up is frozen once as a SceneCut
 (``truth/noaa/cuts/``), exactly like the Earth Truth reference scenes, so validation runs offline.
@@ -274,7 +275,8 @@ def _fetch_with_retry(
 def fetch(
     samples: Iterable[Sample], since: date = date(2016, 6, 1)
 ) -> int:  # pragma: no cover - network
-    """Freeze one clear-water SceneCut per (date, station) sample with a ±1 day overpass."""
+    """Freeze one clear-water SceneCut per (date, station) sample with an overpass on the sample
+    day or the day before or after."""
     import planetary_computer
     from pystac_client import Client
     from shapely.geometry import Point, shape
@@ -371,57 +373,59 @@ def evaluate(cuts_dir: Path | None = None) -> list[MatchUp]:
     return out
 
 
-def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
-    def block(rows: list[MatchUp]) -> dict[str, Any]:
-        n = len(rows)
-        result: dict[str, Any] = {"n": n}
-        if n >= 5:
-            ndci, chla = np.array([m.ndci for m in rows]), np.array([m.chla for m in rows])
-            rho = spearman(ndci, chla)
-            if np.isfinite(rho):
-                lo, hi = spearman_ci(ndci, chla)
-                result |= {"spearman_rho": round(rho, 3), "ci95": [round(lo, 3), round(hi, 3)]}
-            else:
-                result["spearman_rho_undefined"] = "no variation in NDCI or chlorophyll-a"
-        if n:
-            lab = np.array([m.chla for m in rows])
-            est = estimate_chla(np.array([m.ndci for m in rows]))
-            result["chla_estimate"] = {
-                "median_abs_error_ug_l": round(float(np.median(np.abs(est - lab))), 2),
-                "median_bias_ug_l": round(float(np.median(est - lab)), 2),
-                "who_band_agreement": round(float(np.mean(who_band(est) == who_band(lab))), 3),
-            }
-            # The public risk level against the lab's WHO band: what a reader of a score sees,
-            # including the cost (samples below the alert level that are flagged anyway).
-            level = np.array([LEVEL_RANK[m.level] for m in rows])
-            band = who_band(lab)
-            alert, flagged = band >= 1, level >= 1
-            caught = int((flagged & alert).sum())
-            result["risk_level"] = {
-                "who_band_agreement": round(float(np.mean(level == band)), 3),
-                "alert_level_1_or_above": int(alert.sum()),
-                "of_those_flagged_medium_or_high": caught,
-                "below_alert_level_1": int((~alert).sum()),
-                "of_those_flagged_medium_or_high_anyway": int((flagged & ~alert).sum()),
-                # Bloom detection against WHO alert level 1 (12 µg/L chlorophyll-a in the lab):
-                # precision = flagged samples that were at the alert level; recall = alert-level
-                # samples that were flagged. None when there is nothing to divide by.
-                "alert_precision": round(caught / int(flagged.sum()), 3) if flagged.any() else None,
-                "alert_recall": round(caught / int(alert.sum()), 3) if alert.any() else None,
-            }
-        toxic = [
-            m for m in rows if m.microcystin is not None and m.microcystin >= EPA_MICROCYSTIN_UG_L
-        ]
-        result["microcystin_at_or_above_epa"] = len(toxic)
-        result["of_those_flagged_medium_or_high"] = sum(
-            m.level in {"medium", "high"} for m in toxic
-        )
-        return result
+def summarise_block(rows: list[MatchUp]) -> dict[str, Any]:
+    """Rank correlation, chlorophyll estimate, risk level and toxins for one group of match-ups."""
+    n = len(rows)
+    result: dict[str, Any] = {"n": n}
+    if n >= 5:
+        ndci, chla = np.array([m.ndci for m in rows]), np.array([m.chla for m in rows])
+        rho = spearman(ndci, chla)
+        if np.isfinite(rho):
+            lo, hi = spearman_ci(ndci, chla)
+            result |= {"spearman_rho": round(rho, 3), "ci95": [round(lo, 3), round(hi, 3)]}
+        else:
+            result["spearman_rho_undefined"] = "no variation in NDCI or chlorophyll-a"
+    if n:
+        lab = np.array([m.chla for m in rows])
+        est = estimate_chla(np.array([m.ndci for m in rows]))
+        result["chla_estimate"] = {
+            "median_abs_error_ug_l": round(float(np.median(np.abs(est - lab))), 2),
+            "median_bias_ug_l": round(float(np.median(est - lab)), 2),
+            "who_band_agreement": round(float(np.mean(who_band(est) == who_band(lab))), 3),
+        }
+        # The public risk level against the lab's WHO band: what a reader of a score sees,
+        # including the cost (samples below the alert level that are flagged anyway).
+        level = np.array([LEVEL_RANK[m.level] for m in rows])
+        band = who_band(lab)
+        alert, flagged = band >= 1, level >= 1
+        caught = int((flagged & alert).sum())
+        result["risk_level"] = {
+            "who_band_agreement": round(float(np.mean(level == band)), 3),
+            "alert_level_1_or_above": int(alert.sum()),
+            "of_those_flagged_medium_or_high": caught,
+            "below_alert_level_1": int((~alert).sum()),
+            "of_those_flagged_medium_or_high_anyway": int((flagged & ~alert).sum()),
+            # Bloom detection against WHO alert level 1 (12 µg/L chlorophyll-a in the lab):
+            # precision = flagged samples that were at the alert level; recall = alert-level
+            # samples that were flagged. None when there is nothing to divide by.
+            "alert_precision": round(caught / int(flagged.sum()), 3) if flagged.any() else None,
+            "alert_recall": round(caught / int(alert.sum()), 3) if alert.any() else None,
+        }
+    toxic = [m for m in rows if m.microcystin is not None and m.microcystin >= EPA_MICROCYSTIN_UG_L]
+    result["microcystin_at_or_above_epa"] = len(toxic)
+    result["of_those_flagged_medium_or_high"] = sum(m.level in {"medium", "high"} for m in toxic)
+    return result
 
+
+def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
+    block = summarise_block
     eras = sorted({m.era for m in matchups})
+    years = sorted({m.name[:4] for m in matchups})  # match-up names start with the sample date
     return {
         "overall": block(matchups),
         "by_era": {era: block([m for m in matchups if m.era == era]) for era in eras},
+        # Year by year, so a reader can see whether the agreement holds over time.
+        "by_year": {y: block([m for m in matchups if m.name.startswith(y)]) for y in years},
         "epa_microcystin_ug_l": EPA_MICROCYSTIN_UG_L,
         "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED},
     }
@@ -445,7 +449,8 @@ def markdown(summary: dict[str, Any]) -> str:
     lines = [
         "### NOAA lab truth (western Lake Erie)",
         "",
-        "AquaLens NDCI vs lab chlorophyll-a on the same day ±1, clear-water match-ups only.",
+        "AquaLens NDCI vs lab chlorophyll-a from a scene on the sample day or the day before or after, "
+        "clear-water match-ups only.",
         "",
         "| Sentinel-2 baseline | Match-ups | Spearman rho (95 % CI) | Toxic samples (microcystin ≥ 8 µg/L) flagged medium/high |",
         "|---|---|---|---|",

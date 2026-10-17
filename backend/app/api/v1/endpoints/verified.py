@@ -25,16 +25,18 @@ def verified(response: Response, db: Session = Depends(get_session)) -> Verified
     latest = db.exec(select(Restatement).order_by(Restatement.created_at.desc()).limit(5)).all()
     # Deterministic per build; a short shared cache keeps the restatement count fresh.
     response.headers["Cache-Control"] = "public, max-age=300"
+    earth_truth, lab_truth, out_of_sample = verification.snapshots()
     return VerifiedRead.model_validate(
         {
             "build": verification.build_info(),
-            "earth_truth": verification.earth_truth_snapshot(),
+            "earth_truth": earth_truth,
             "restatements": {
                 "total": total,
                 "latest": [RestatementRead.model_validate(r) for r in latest],
             },
             "footprint": footprint_digest(db),
-            "lab_truth": verification.lab_truth_snapshot(),
+            "lab_truth": lab_truth,
+            "lab_truth_out_of_sample": out_of_sample,
             "approvals": ledgers.summaries(),
             "sources": list(verification.DATA_SOURCES),
         }
