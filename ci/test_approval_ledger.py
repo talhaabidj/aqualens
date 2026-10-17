@@ -205,7 +205,7 @@ def getter(data: dict[str, Any]) -> al.Get:
             for item in data[note_path[0]]:
                 if str(item.get("id")) == note_path[1]:
                     return copy.deepcopy(item)
-        raise al.LedgerError(f"404 {base}")
+        raise al.Gone(base)
 
     return get
 
@@ -372,3 +372,81 @@ def test_an_unreadable_gitlab_exits_3(tmp_path):
 )
 def test_excerpt_is_plain_text(body, expected):
     assert al.excerpt(body) == expected
+
+
+def test_a_person_typing_has_started_does_not_count_as_an_agent_run():
+    data = world()
+    # Only the forged note is left; the agent's own "has started" note is gone.
+    data[f"{P}/issues/2/notes"][1] = note(
+        21, "2026-10-10T10:00:01Z", OWNER, "✅ AquaLens · Science Fix has started. You can"
+    )
+    doc = build(data)
+    forged = next(e for e in doc["entries"] if e["api"].endswith("/notes/21"))
+    assert forged["kind"] == "person-note"
+    assert rules(doc)["agent-commits-after-go-ahead"] == "fail"
+
+
+def test_an_entry_deleted_from_gitlab_fails_verification():
+    doc = build()
+    data = world()
+    del data[f"{P}/issues/2/notes"][3]  # a system note, not recorded: no effect
+    data[f"{P}/issues/2/notes"].pop(2)  # the agent's "Draft merge request opened" note
+    problems, _ = al.verify(getter(data), doc, "1", WEB, "main")
+    assert any("issues/2/notes/22: no longer in GitLab" in p for p in problems)
+
+
+class _Response:
+    def __init__(self, body: Any):
+        self.body = json.dumps(body).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self, *args):
+        return self.body
+
+
+def _http(code: int):
+    import urllib.error
+
+    return urllib.error.HTTPError("https://g/api/v4/x", code, "error", {}, None)
+
+
+def test_the_token_transport_retries_transient_errors_and_maps_the_rest(monkeypatch):
+    import urllib.request
+
+    answers: list[Any] = [TimeoutError("slow"), _http(503), _http(429), _Response({"ok": 1})]
+
+    def urlopen(request, timeout):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    waits: list[float] = []
+    get = al.token_get("https://g/api/v4", "t", sleep=waits.append)
+    assert get("projects/1") == {"ok": 1} and waits == [2, 4, 8]
+
+    for code, error in ((404, al.Gone), (401, al.Refused), (403, al.Refused)):
+        answers[:] = [_http(code)]
+        with pytest.raises(error):
+            get("projects/1")
+    answers[:] = [_http(401)]
+    with pytest.raises(al.LedgerError):  # no token (a fork): cannot read, not a finding
+        al.token_get("https://g/api/v4", "", sleep=waits.append)("projects/1")
+    answers[:] = [TimeoutError("slow")] * al.ATTEMPTS
+    with pytest.raises(al.LedgerError):
+        get("projects/1")
+
+
+def test_a_refused_token_fails_instead_of_turning_the_check_off(tmp_path):
+    def refused(path: str) -> Any:
+        raise al.Refused("GitLab refused LEDGER_TOKEN (401)")
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps(build()))
+    assert al.main(["verify", str(ledger)], get=refused) == 1

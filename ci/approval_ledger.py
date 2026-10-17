@@ -45,6 +45,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -77,19 +78,53 @@ DECISIONS = ("person-note", "ready", "review-request")
 
 
 class LedgerError(RuntimeError):
-    """GitLab could not be read; says nothing about the release."""
+    """GitLab could not be read (network, timeout, rate limit, server error, no token); says
+    nothing about the release."""
+
+
+class Gone(LookupError):
+    """GitLab answered 404: the object does not exist (for a recorded entry: it was deleted)."""
+
+
+class Refused(PermissionError):
+    """GitLab refused the token (401/403): the check is misconfigured, so it fails."""
+
+
+ATTEMPTS = 4  # transient errors are retried after 2, 4 and 8 seconds
 
 
 # ---------------------------------------------------------------- transport
-def token_get(api_v4: str, token: str) -> Get:  # pragma: no cover - network
+def token_get(api_v4: str, token: str, sleep: Callable[[float], None] = time.sleep) -> Get:
+    """REST reads with a token (or anonymously). 404 is ``Gone``; 401/403 is ``Refused`` with a
+    token and ``LedgerError`` without one (a fork's pipeline cannot read label history); timeouts,
+    network errors, 429 and 5xx are retried, then ``LedgerError``."""
+
     def get(path: str) -> Any:
+        where = path.split("?")[0]
         headers = {"PRIVATE-TOKEN": token} if token else {}
-        request = urllib.request.Request(f"{api_v4}/{path}", headers=headers)
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return json.load(response)
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise LedgerError(f"GitLab did not answer {path.split('?')[0]}: {exc}") from exc
+        last: Exception | None = None
+        for attempt in range(ATTEMPTS):
+            if attempt:
+                sleep(2**attempt)
+            request = urllib.request.Request(f"{api_v4}/{path}", headers=headers)
+            try:
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    return json.load(response)
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    raise Gone(where) from exc
+                if exc.code in (401, 403):
+                    if token:
+                        raise Refused(
+                            f"GitLab refused LEDGER_TOKEN for {where} ({exc.code})"
+                        ) from exc
+                    raise LedgerError(f"{where} needs a signed-in caller ({exc.code})") from exc
+                if exc.code != 429 and exc.code < 500:
+                    raise
+                last = exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                last = exc
+        raise LedgerError(f"GitLab did not answer {where} after {ATTEMPTS} tries: {last}")
 
     return get
 
@@ -98,7 +133,12 @@ def glab_get() -> Get:  # pragma: no cover - needs glab
     def get(path: str) -> Any:
         out = subprocess.run(["glab", "api", path], capture_output=True, text=True, check=False)
         if out.returncode != 0:
-            raise LedgerError(f"glab api {path.split('?')[0]}: {out.stderr.strip()[:300]}")
+            where, err = path.split("?")[0], out.stderr.strip()[:300]
+            if "404" in err:
+                raise Gone(where)
+            if "401" in err or "403" in err:
+                raise Refused(f"glab api {where}: {err}")
+            raise LedgerError(f"glab api {where}: {err}")
         return json.loads(out.stdout)
 
     return get
@@ -310,7 +350,8 @@ class Reader:
             "url": f"{self.web}/-/{page}/{iid}#note_{note['id']}",
             "body_sha256": hashlib.sha256(body.encode()).hexdigest(),
         }
-        if started := STARTED.match(body):
+        # Only an agent's own note counts as "<agent> has started"; a person typing it does not.
+        if (started := STARTED.match(body)) and entry["actor_type"] == "agent":
             return {
                 "kind": "agent-started",
                 **entry,
@@ -663,8 +704,18 @@ def verify(
     for api in paths:
         if api not in recorded_paths and _ts(reader.entry(api)["at"]) <= _ts(doc["built_at"]):
             problems.append(f"{api}: in GitLab but missing from the ledger")
-    current = read_all(lambda e: {**reader.entry(e["api"]), "api": e["api"]}, doc["entries"])
+
+    def reread(e: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            return {**reader.entry(e["api"]), "api": e["api"]}
+        except Gone:
+            return None
+
+    current = read_all(reread, doc["entries"])
     for e, now in zip(doc["entries"], current, strict=True):
+        if now is None:
+            problems.append(f"{e['api']}: no longer in GitLab (deleted after the ledger was built)")
+            continue
         recorded = {k: v for k, v in e.items() if k not in ("sha256", "chain")}
         if digest(now) != digest(recorded):
             changed = sorted(k for k in set(now) | set(recorded) if now.get(k) != recorded.get(k))
@@ -737,6 +788,15 @@ def main(argv: list[str] | None = None, get: Get | None = None) -> int:
     except LedgerError as exc:
         print(f"GitLab could not be read, nothing was decided: {exc}", file=sys.stderr)
         return 3
+    except Refused as exc:
+        print(f"{exc}: the ledger cannot be checked with this token", file=sys.stderr)
+        return 1
+    except Gone as exc:
+        print(
+            f"GitLab has no {exc}: a merge request or issue of this release is gone",
+            file=sys.stderr,
+        )
+        return 1
 
 
 if __name__ == "__main__":  # pragma: no cover
