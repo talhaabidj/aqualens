@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
  * The Content-Security-Policy is sent and nothing on the main pages breaks it: every map tile,
  * glyph, imagery and API request the pages make is on the allowed list in next.config.ts.
  */
-const PAGES = ["/", "/dashboard", "/monitor", "/sessions", "/verified"];
+const PAGES = ["/", "/dashboard", "/monitor", "/sessions", "/verified", "/verified/releases/1.1.0"];
 
 test("pages send the security headers", async ({ request }) => {
   const response = await request.get("/");

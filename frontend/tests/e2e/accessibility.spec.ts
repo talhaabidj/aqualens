@@ -11,6 +11,7 @@ const PAGES = [
   { path: "/dashboard", name: "dashboard" },
   { path: "/sessions", name: "assessments" },
   { path: "/verified", name: "verified" },
+  { path: "/verified/releases/1.1.0", name: "release approval ledger" },
 ];
 
 for (const { path, name } of PAGES) {

@@ -17,6 +17,7 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApprovalsSection } from "@/components/verified/approvals";
 import { FootprintDigestSection } from "@/components/verified/footprint-digest";
 import { LabTruthSection } from "@/components/verified/lab-truth";
 import { api } from "@/lib/api-client";
@@ -153,6 +154,8 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           <RestatementLog total={report.restatements.total} rows={report.restatements.latest} />
         </FadeIn>
       </section>
+
+      {report.approvals.length > 0 ? <ApprovalsSection ledgers={report.approvals} /> : null}
 
       {report.footprint ? <FootprintDigestSection digest={report.footprint} /> : null}
 
