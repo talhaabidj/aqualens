@@ -53,7 +53,9 @@ and lists, in time order:
   science gate never counts an agent's approval).
 
 Each entry names the API path it was read from and holds a SHA-256 of what was read, chained to
-the entry before it. Four rules are checked over the entries:
+the entry before it. The ledger shows what GitLab records: the scheduled Upstream Watch pipeline
+files its evidence issues with the project owner's token, so GitLab lists the owner as their
+author. Four rules are checked over the entries:
 
 | Rule | Holds when |
 |---|---|

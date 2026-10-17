@@ -29,6 +29,17 @@ const KIND: Record<LedgerEntryKind, string> = {
   published: "Published",
 };
 
+/** "ai-aqualens-science-fix-proposal-gitlab-ai-hackathon" -> "Science Fix Proposal": the agent's
+ * name; the account name stays in the tooltip. */
+export function agentName(account: string): string {
+  if (account === "GitLabDuo") return "GitLab Duo";
+  const slug = account.replace(/^ai-aqualens-/, "").replace(/-gitlab-ai-hackathon$/, "");
+  return slug
+    .split("-")
+    .map((w) => (w === "duo" ? "Duo" : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+}
+
 type Filter = "all" | "person" | "agent";
 
 const FILTERS: { id: Filter; label: string }[] = [
@@ -110,8 +121,9 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
             {ledger.science_owners.map((o) => `@${o}`).join(", ")}. {loops} issues and merge
             requests involved an agent; they are open below.
           </p>
-          <p className="mt-2 font-mono text-2xs break-all text-muted-foreground">
-            head {ledger.head} · read from GitLab {utc(ledger.built_at)}
+          <p className="mt-2 font-mono text-2xs text-muted-foreground">
+            <span className="break-all">head {ledger.head}</span>{" "}
+            <span className="whitespace-nowrap">· read from GitLab {utc(ledger.built_at)}</span>
           </p>
         </div>
       </FadeIn>
@@ -153,7 +165,9 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
           Each entry names the GitLab API path it was read from and holds a SHA-256 of what was
           read; each hash also covers the one before it, so changing or removing any entry breaks
           every hash after it. The verifier reads every object from GitLab again, compares it, and
-          reports anything from before the ledger was built that is missing from it.
+          reports anything from before the ledger was built that is missing from it. The ledger shows
+          what GitLab records: the daily Upstream Watch pipeline files its evidence issues with the
+          project owner&apos;s token, so GitLab lists the owner as their author.
         </p>
         <pre className="mt-4 overflow-x-auto rounded-md border border-border bg-surface-1 p-4 font-mono text-xs">
           <code>{`python ci/approval_ledger.py verify backend/ledgers/v${ledger.version}.json`}</code>
@@ -203,7 +217,11 @@ function EntryRow({ entry }: { entry: LedgerEntry }) {
         />
         <span className="truncate" title={entry.actor}>
           <span className="sr-only">{agent ? "Agent " : "Person "}</span>
-          {entry.kind === "agent-started" && entry.agent ? entry.agent : entry.actor}
+          {entry.kind === "agent-started" && entry.agent
+            ? entry.agent
+            : agent && entry.kind !== "commits"
+              ? agentName(entry.actor)
+              : entry.actor}
         </span>
       </span>
       <span className="min-w-0">
@@ -221,10 +239,7 @@ function EntryRow({ entry }: { entry: LedgerEntry }) {
           <ExternalLink className="h-3 w-3" aria-hidden />
           <span className="sr-only">(opens in a new tab)</span>
         </a>
-        <span
-          className="mt-0.5 block font-mono text-2xs text-muted-foreground/80"
-          title={entry.api}
-        >
+        <span className="mt-0.5 block font-mono text-2xs text-muted-foreground" title={entry.api}>
           sha256 {entry.sha256.slice(0, 12)} · chain {entry.chain.slice(0, 12)}
         </span>
       </span>

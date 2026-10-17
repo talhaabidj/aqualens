@@ -58,8 +58,9 @@ function LedgerCard({ ledger }: { ledger: LedgerSummary }) {
       </dl>
       <RuleList rules={ledger.rules} className="mt-4" />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono text-2xs break-all text-muted-foreground">
-          head {ledger.head.slice(0, 16)} · read from GitLab {utc(ledger.built_at)}
+        <p className="font-mono text-2xs text-muted-foreground">
+          <span className="whitespace-nowrap">head {ledger.head.slice(0, 16)}</span>{" "}
+          <span className="whitespace-nowrap">· read from GitLab {utc(ledger.built_at)}</span>
         </p>
         <Link
           href={`/verified/releases/${ledger.version}`}

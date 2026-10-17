@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
-import { groupEntries, LedgerDetail } from "@/components/verified/ledger-view";
+import { agentName, groupEntries, LedgerDetail } from "@/components/verified/ledger-view";
 import type { Ledger, LedgerEntry } from "@/lib/api-types";
 
 let n = 0;
@@ -93,6 +93,14 @@ const LEDGER: Ledger = {
 };
 
 describe("approval ledger", () => {
+  it("names agents by what they are, not by their service account", () => {
+    expect(agentName("ai-aqualens-science-fix-proposal-gitlab-ai-hackathon")).toBe(
+      "Science Fix Proposal",
+    );
+    expect(agentName("duo-code-review-gitlab-ai-hackathon")).toBe("Duo Code Review");
+    expect(agentName("GitLabDuo")).toBe("GitLab Duo");
+  });
+
   it("groups entries by issue and merge request, with the release job and release together", () => {
     const groups = groupEntries(ENTRIES);
     expect(groups.map((g) => g.subject)).toEqual(["#7", "!68", "!70", "release"]);

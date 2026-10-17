@@ -118,9 +118,7 @@ describe("VerifiedReportView", () => {
     expect(within(section).getByText("263")).toBeInTheDocument();
     expect(within(section).getByText(/\(63 checked\)/)).toBeInTheDocument();
     expect(within(section).getByText(/\(not yet run\)/)).toBeInTheDocument();
-    expect(
-      within(section).getByText(/head 5d78853f08919a90 · read from GitLab 2026-10-17 13:25 UTC/),
-    ).toBeInTheDocument();
+    expect(within(section).getByText("head 5d78853f08919a90")).toBeInTheDocument();
     expect(within(section).getByRole("link", { name: /every step of v1\.1\.0/i })).toHaveAttribute(
       "href",
       "/verified/releases/1.1.0",
