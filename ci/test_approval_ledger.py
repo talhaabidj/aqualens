@@ -450,3 +450,18 @@ def test_a_refused_token_fails_instead_of_turning_the_check_off(tmp_path):
     ledger = tmp_path / "ledger.json"
     ledger.write_text(json.dumps(build()))
     assert al.main(["verify", str(ledger)], get=refused) == 1
+
+
+def test_the_glab_transport_reads_the_status_not_digits_in_the_path():
+    from types import SimpleNamespace
+
+    def run(stderr: str):
+        return lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr=stderr)
+
+    note = "projects/1/issues/2/notes/4034040312"  # a real-looking id with 403 and 404 in it
+    with pytest.raises(al.LedgerError):
+        al.glab_get(run(f"glab: 502 Bad Gateway {note} (HTTP 502)"))(note)
+    with pytest.raises(al.Gone):
+        al.glab_get(run("glab: 404 Not found (HTTP 404)"))(note)
+    with pytest.raises(al.Refused):
+        al.glab_get(run("glab: 401 Unauthorized (HTTP 401)"))(note)

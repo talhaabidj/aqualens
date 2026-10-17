@@ -129,14 +129,17 @@ def token_get(api_v4: str, token: str, sleep: Callable[[float], None] = time.sle
     return get
 
 
-def glab_get() -> Get:  # pragma: no cover - needs glab
+def glab_get(run: Callable[..., Any] = subprocess.run) -> Get:
     def get(path: str) -> Any:
-        out = subprocess.run(["glab", "api", path], capture_output=True, text=True, check=False)
+        out = run(["glab", "api", path], capture_output=True, text=True, check=False)
         if out.returncode != 0:
             where, err = path.split("?")[0], out.stderr.strip()[:300]
-            if "404" in err:
+            # glab ends an HTTP error with "(HTTP 404)"; the path itself may contain those digits.
+            status = re.search(r"\(HTTP (\d{3})\)", err)
+            code = int(status.group(1)) if status else 0
+            if code == 404:
                 raise Gone(where)
-            if "401" in err or "403" in err:
+            if code in (401, 403):
                 raise Refused(f"glab api {where}: {err}")
             raise LedgerError(f"glab api {where}: {err}")
         return json.loads(out.stdout)
