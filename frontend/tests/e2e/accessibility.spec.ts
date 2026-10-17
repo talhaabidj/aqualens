@@ -5,6 +5,10 @@ import { expect, test } from "@playwright/test";
  * WCAG 2.1 AA on the pages people use most (product plan §5.9). Fails on any serious or critical
  * violation; minor and moderate ones are listed in the report but do not fail the build.
  */
+// Scan the settled page: with reduced motion nothing fades in, so axe never measures the contrast
+// of text that is still half transparent (the app honours the setting, see FadeIn).
+test.use({ reducedMotion: "reduce" });
+
 const PAGES = [
   { path: "/", name: "landing" },
   { path: "/monitor", name: "monitor" },

@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("AQUALENS_USE_SAMPLE_PROVIDER", "1")
 os.environ.setdefault("AQUALENS_FAKE_GEMINI", "1")
+os.environ.setdefault("AQUALENS_WARM_VERIFIED", "0")
 # Default the test suite to the deterministic single-call reasoning
 # path so the existing tests stay meaningful. Agent-specific tests opt
 # in to the multi-agent flow per-test.

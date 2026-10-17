@@ -114,6 +114,9 @@ class Settings(BaseSettings):
     # CI / test overrides.
     aqualens_use_sample_provider: bool = Field(default=False)
     aqualens_fake_gemini: bool = Field(default=False)
+    # Compute /verified's Earth Truth and lab checks in the background when the API starts, so the
+    # first visitor does not wait (off in the tests: a thread outliving its test reads patched state).
+    aqualens_warm_verified: bool = Field(default=True)
 
     # Multi-agent layer toggle. When True (the default in production),
     # session reasoning runs through the Coordinator → Scout / Historian /

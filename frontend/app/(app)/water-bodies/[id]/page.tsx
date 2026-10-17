@@ -1,11 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Download } from "lucide-react";
 
+import { LazyMiniMap } from "@/components/map/lazy-mini-map";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
@@ -21,10 +21,6 @@ import { formatArea, formatDate, formatRelative } from "@/lib/format";
 import { pointToLatLng } from "@/lib/location";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
-
-const MiniMap = dynamic(() => import("@/components/map/mini-map").then((m) => m.MiniMap), {
-  ssr: false,
-});
 
 const LEVEL_TEXT: Record<RiskLevel, string> = {
   low: "text-risk-low",
@@ -229,7 +225,7 @@ export default function WaterBodyDetail() {
                 <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                   Area of interest
                 </p>
-                <MiniMap polygon={wb.geometry} />
+                <LazyMiniMap polygon={wb.geometry} />
               </CardContent>
             </Card>
           </FadeIn>
