@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
-import { LabTruthSection } from "@/components/verified/lab-truth";
-import type { LabTruth } from "@/lib/api-types";
+import { LabTruthSection, OutOfSampleSection } from "@/components/verified/lab-truth";
+import type { LabTruth, OutOfSampleLabTruth } from "@/lib/api-types";
 
 const block = (n: number, rho: number | null, bias: number, band: number) => ({
   n,
@@ -75,5 +75,80 @@ describe("LabTruthSection", () => {
   it("leaves the block out when the API has no risk-level figures", () => {
     render(<LabTruthSection lab={LAB} />);
     expect(screen.queryByText("What the risk level flags")).not.toBeInTheDocument();
+  });
+});
+
+const RISK = {
+  who_band_agreement: 0.5,
+  alert_level_1_or_above: 40,
+  of_those_flagged_medium_or_high: 30,
+  below_alert_level_1: 60,
+  of_those_flagged_medium_or_high_anyway: 12,
+  alert_precision: 0.714,
+  alert_recall: 0.75,
+};
+
+const GLORIA: OutOfSampleLabTruth = {
+  overall: { ...block(100, 0.61, -2.1, 0.5), risk_level: RISK },
+  by_era: { "04.00 onwards (offset)": block(30, 0.5, -3, 0.4) },
+  by_region: {
+    Oceania: {
+      ...block(20, 0.4, -1, 0.5),
+      risk_level: { ...RISK, below_alert_level_1: 15, of_those_flagged_medium_or_high_anyway: 4 },
+    },
+    Europe: { ...block(80, 0.66, -2.5, 0.5), risk_level: RISK },
+  },
+  samples_considered: 1161,
+  countries: ["CH", "IT", "NZ"],
+  places: 14,
+  first_sample: "2016-06-05",
+  last_sample: "2022-05-18",
+  source: "GLORIA (Lehmann et al. 2023, Scientific Data)",
+  url: "https://doi.org/10.1594/PANGAEA.948492",
+  licence: "CC BY 4.0",
+};
+
+describe("OutOfSampleSection", () => {
+  it("says what makes it out of sample and how many samples it rests on", () => {
+    render(<OutOfSampleSection lab={GLORIA} />);
+    expect(screen.getByRole("heading", { name: "Checked out of sample" })).toBeInTheDocument();
+    expect(screen.getByText(/matched 100 of\s*1,161 lake and river samples/)).toBeInTheDocument();
+    expect(screen.getByText(/14 places in\s*3 countries, Lake Erie left out/)).toBeInTheDocument();
+    expect(screen.getByText("0.61")).toBeInTheDocument();
+    expect(screen.getByText(/no toxin measurements/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /PANGAEA\.948492/ })).toHaveAttribute(
+      "href",
+      "https://doi.org/10.1594/PANGAEA.948492",
+    );
+  });
+
+  it("lists regions by sample count with their false alarms", () => {
+    render(<OutOfSampleSection lab={GLORIA} />);
+    const table = screen.getByRole("table", { name: /by region/i });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent("Europe80");
+    expect(rows[0]).toHaveTextContent("12 of 60");
+    expect(rows[1]).toHaveTextContent("Oceania20");
+    expect(rows[1]).toHaveTextContent("4 of 15");
+  });
+});
+
+describe("YearByYear", () => {
+  it("shows each year's correlation and sample count, oldest first", () => {
+    render(
+      <LabTruthSection
+        lab={{
+          ...LAB,
+          by_year: {
+            "2017": block(30, 0.81, -4, 0.6),
+            "2016": block(4, null, -4, 0.6),
+          },
+        }}
+      />,
+    );
+    const years = screen.getByRole("heading", { name: "Year by year" }).parentElement!;
+    const cells = within(years).getAllByRole("definition");
+    expect(cells.map((c) => c.textContent)).toEqual(["–", "0.81"]);
+    expect(within(years).getByText("2016 · 4 samples")).toBeInTheDocument();
   });
 });

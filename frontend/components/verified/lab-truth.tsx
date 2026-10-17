@@ -1,7 +1,7 @@
 import { FlaskConical } from "lucide-react";
 
 import { FadeIn } from "@/components/motion/fade-in";
-import type { LabTruth, LabTruthBlock } from "@/lib/api-types";
+import type { LabTruth, LabTruthBlock, OutOfSampleLabTruth } from "@/lib/api-types";
 
 const NCEI = "https://doi.org/10.25921/11da-3x54";
 
@@ -20,8 +20,8 @@ function signed(value: number): string {
  * matched to a clear Sentinel-2 overpass within a day. A report, not a pass/fail check.
  */
 /** What the public risk level flags against the lab: alerts caught, false alarms, band agreement. */
-function RiskLevelTruth({ lab }: { lab: LabTruth }) {
-  const r = lab.overall.risk_level;
+function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
+  const r = block.risk_level;
   if (!r) return null;
   const stats = [
     {
@@ -66,6 +66,34 @@ function RiskLevelTruth({ lab }: { lab: LabTruth }) {
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+/** Rank correlation year by year: whether the agreement holds over time, n beside each. */
+export function YearByYear({ years }: { years?: Record<string, LabTruthBlock> }) {
+  const rows = Object.entries(years ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (rows.length < 2) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-medium">Year by year</h3>
+      <dl className="mt-2 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-7">
+        {rows.map(([year, b]) => (
+          <div key={year} className="flex flex-col bg-card p-3">
+            <dt className="text-2xs text-muted-foreground">
+              {year} · {b.n} samples
+            </dt>
+            <dd className="order-first font-display text-xl tracking-tight tabular-nums">
+              {b.spearman_rho === null || b.spearman_rho === undefined
+                ? "–"
+                : b.spearman_rho.toFixed(2)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-1 text-2xs text-muted-foreground">
+        Spearman rank correlation per year; a dash where a year has fewer than 5 samples.
+      </p>
     </div>
   );
 }
@@ -142,7 +170,8 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
       </FadeIn>
 
       <FadeIn>
-        <RiskLevelTruth lab={lab} />
+        <RiskLevelTruth block={lab.overall} />
+        <YearByYear years={lab.by_year} />
       </FadeIn>
 
       <FadeIn>
@@ -179,6 +208,116 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
           <a href={NCEI} target="_blank" rel="noreferrer" className="underline underline-offset-2">
             NCEI doi:10.25921/11da-3x54
           </a>
+        </p>
+      </FadeIn>
+    </section>
+  );
+}
+
+/**
+ * The same check on lab samples no AquaLens choice was made on: GLORIA's lakes and rivers
+ * worldwide, Lake Erie left out. Published as it comes out, including where it is weaker.
+ */
+export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
+  const regions = Object.entries(lab.by_region).sort(([, a], [, b]) => b.n - a.n);
+  return (
+    <section aria-labelledby="out-of-sample-heading">
+      <FadeIn>
+        <h2 id="out-of-sample-heading" className="font-display text-2xl tracking-tight">
+          Checked out of sample
+        </h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Every threshold in AquaLens was set before these samples were looked at. GLORIA collects
+          lab chlorophyll-a from lakes and rivers worldwide; we matched {lab.overall.n} of{" "}
+          {lab.samples_considered.toLocaleString("en")} lake and river samples (
+          {lab.first_sample.slice(0, 4)}–{lab.last_sample.slice(0, 4)}, {lab.places} places in{" "}
+          {lab.countries.length} countries, Lake Erie left out) to a clear Sentinel-2 overpass
+          within a day, with the same rule as above.
+        </p>
+      </FadeIn>
+
+      <FadeIn>
+        <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-[1fr_2fr]">
+          <div className="bg-card p-5">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <FlaskConical className="size-4 text-sky-500" aria-hidden />
+              Chlorophyll signal vs lab chlorophyll-a
+            </p>
+            <p className="mt-1 font-display text-4xl tracking-tight tabular-nums">
+              {lab.overall.spearman_rho?.toFixed(2) ?? "–"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Spearman rank correlation, 95 % interval{" "}
+              {lab.overall.ci95
+                ? `${lab.overall.ci95[0].toFixed(2)}–${lab.overall.ci95[1].toFixed(2)}`
+                : "–"}
+            </p>
+          </div>
+          <div className="overflow-x-auto bg-card p-5">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Out-of-sample lab truth by region</caption>
+              <thead className="text-left text-2xs tracking-wider text-muted-foreground uppercase">
+                <tr>
+                  <th className="pe-3 pb-2 font-medium">Region</th>
+                  <th className="pe-3 pb-2 font-medium">Samples</th>
+                  <th className="pe-3 pb-2 font-medium">Lab chlorophyll (median)</th>
+                  <th className="pe-3 pb-2 font-medium">Rank correlation</th>
+                  <th className="pe-3 pb-2 font-medium">Risk level in the lab&apos;s WHO band</th>
+                  <th className="pb-2 font-medium">False alarms</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {regions.map(([name, b]) => (
+                  <tr key={name} className="border-t border-border">
+                    <td className="py-2 pe-3">{name}</td>
+                    <td className="py-2 pe-3">{b.n}</td>
+                    <td className="py-2 pe-3">
+                      {b.median_lab_chla_ug_l == null ? "–" : `${b.median_lab_chla_ug_l} µg/L`}
+                    </td>
+                    <td className="py-2 pe-3">{rho(b)}</td>
+                    <td className="py-2 pe-3">
+                      {b.risk_level
+                        ? `${Math.round(b.risk_level.who_band_agreement * 100)} %`
+                        : "–"}
+                    </td>
+                    <td className="py-2">
+                      {b.risk_level
+                        ? `${b.risk_level.of_those_flagged_medium_or_high_anyway} of ${b.risk_level.below_alert_level_1}`
+                        : "–"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </FadeIn>
+
+      <FadeIn>
+        <RiskLevelTruth block={lab.overall} />
+        <YearByYear years={lab.by_year} />
+      </FadeIn>
+
+      <FadeIn>
+        <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
+          Clear lakes are the weak spot. Where the lab found little chlorophyll (a median of a few
+          µg/L, as in the European and Oceanian lakes here) the satellite signal is small: the
+          ranking is weaker, and about half of the samples below the alert level are still rated
+          medium. AquaLens was not changed after seeing this, so the check stays out of sample.
+          GLORIA has no toxin measurements, so it says nothing about microcystin. A region with few
+          samples gives a wide interval.
+        </p>
+        <p className="mt-2 font-mono text-2xs text-muted-foreground">
+          Source: {lab.source},{" "}
+          <a
+            href={lab.url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
+            doi:10.1594/PANGAEA.948492
+          </a>
+          , {lab.licence}
         </p>
       </FadeIn>
     </section>

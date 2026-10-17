@@ -165,9 +165,9 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
           Each entry names the GitLab API path it was read from and holds a SHA-256 of what was
           read; each hash also covers the one before it, so changing or removing any entry breaks
           every hash after it. The verifier reads every object from GitLab again, compares it, and
-          reports anything from before the ledger was built that is missing from it. The ledger shows
-          what GitLab records: the daily Upstream Watch pipeline files its evidence issues with the
-          project owner&apos;s token, so GitLab lists the owner as their author.
+          reports anything from before the ledger was built that is missing from it. The ledger
+          shows what GitLab records: the daily Upstream Watch pipeline files its evidence issues
+          with the project owner&apos;s token, so GitLab lists the owner as their author.
         </p>
         <pre className="mt-4 overflow-x-auto rounded-md border border-border bg-surface-1 p-4 font-mono text-xs">
           <code>{`python ci/approval_ledger.py verify backend/ledgers/v${ledger.version}.json`}</code>

@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApprovalsSection } from "@/components/verified/approvals";
 import { FootprintDigestSection } from "@/components/verified/footprint-digest";
-import { LabTruthSection } from "@/components/verified/lab-truth";
+import { LabTruthSection, OutOfSampleSection } from "@/components/verified/lab-truth";
 import { api } from "@/lib/api-client";
 import type {
   EarthTruthStatus,
@@ -139,6 +139,10 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
       </section>
 
       {report.lab_truth ? <LabTruthSection lab={report.lab_truth} /> : null}
+
+      {report.lab_truth_out_of_sample ? (
+        <OutOfSampleSection lab={report.lab_truth_out_of_sample} />
+      ) : null}
 
       <section aria-labelledby="restatements-heading">
         <FadeIn>

@@ -35,6 +35,7 @@ def verified(response: Response, db: Session = Depends(get_session)) -> Verified
             },
             "footprint": footprint_digest(db),
             "lab_truth": verification.lab_truth_snapshot(),
+            "lab_truth_out_of_sample": verification.out_of_sample_snapshot(),
             "approvals": ledgers.summaries(),
             "sources": list(verification.DATA_SOURCES),
         }

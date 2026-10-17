@@ -41,6 +41,12 @@ DATA_SOURCES: tuple[dict[str, str], ...] = (
         "url": "https://planetarycomputer.microsoft.com/",
     },
     {
+        "name": "GLORIA (Lehmann et al. 2023)",
+        "role": "Lab chlorophyll-a from lakes and rivers worldwide, for the out-of-sample check",
+        "licence": "CC BY 4.0",
+        "url": "https://doi.org/10.1594/PANGAEA.948492",
+    },
+    {
         "name": "OpenStreetMap via OpenFreeMap",
         "role": "Street base map and labels",
         "licence": "ODbL 1.0",
@@ -94,6 +100,35 @@ def lab_truth_snapshot() -> dict[str, Any] | None:
             "first_sample": dates[0],
             "last_sample": dates[-1],
             "planner_calibration": calibration,
+        }
+    )
+
+
+@lru_cache(maxsize=1)
+def out_of_sample_snapshot() -> dict[str, Any] | None:
+    """GLORIA lab truth (app.science.gloria): lakes and rivers worldwide that no AquaLens choice
+    was made on; cached for the process lifetime. None when no match-ups are bundled."""
+    from app.science import gloria
+
+    if not gloria.CUTS_DIR.exists():
+        return None
+    matchups = gloria.evaluate()
+    if not matchups:
+        return None
+    summary = gloria.summarise(matchups)
+    return _clean(
+        {
+            **{
+                k: summary[k]
+                for k in ("overall", "by_era", "by_year", "by_region", "samples_considered")
+            },
+            "countries": summary["countries"],
+            "places": summary["places"],
+            "first_sample": summary["first_sample"],
+            "last_sample": summary["last_sample"],
+            "source": "GLORIA (Lehmann et al. 2023, Scientific Data)",
+            "url": f"https://doi.org/{gloria.DOI}",
+            "licence": "CC BY 4.0",
         }
     )
 
