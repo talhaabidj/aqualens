@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -26,6 +27,11 @@ async def lifespan(_app: FastAPI):
         settings.aqualens_use_sample_provider,
         settings.aqualens_fake_gemini,
     )
+    # /verified re-runs the science on the bundled scenes and lab samples (about 10 s of CPU,
+    # once per process): start it now so the first visitor does not wait for it.
+    from app.services.verification import snapshots
+
+    threading.Thread(target=snapshots, name="verified-warm-up", daemon=True).start()
     yield
 
 

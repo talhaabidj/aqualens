@@ -371,53 +371,52 @@ def evaluate(cuts_dir: Path | None = None) -> list[MatchUp]:
     return out
 
 
-def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
-    def block(rows: list[MatchUp]) -> dict[str, Any]:
-        n = len(rows)
-        result: dict[str, Any] = {"n": n}
-        if n >= 5:
-            ndci, chla = np.array([m.ndci for m in rows]), np.array([m.chla for m in rows])
-            rho = spearman(ndci, chla)
-            if np.isfinite(rho):
-                lo, hi = spearman_ci(ndci, chla)
-                result |= {"spearman_rho": round(rho, 3), "ci95": [round(lo, 3), round(hi, 3)]}
-            else:
-                result["spearman_rho_undefined"] = "no variation in NDCI or chlorophyll-a"
-        if n:
-            lab = np.array([m.chla for m in rows])
-            est = estimate_chla(np.array([m.ndci for m in rows]))
-            result["chla_estimate"] = {
-                "median_abs_error_ug_l": round(float(np.median(np.abs(est - lab))), 2),
-                "median_bias_ug_l": round(float(np.median(est - lab)), 2),
-                "who_band_agreement": round(float(np.mean(who_band(est) == who_band(lab))), 3),
-            }
-            # The public risk level against the lab's WHO band: what a reader of a score sees,
-            # including the cost (samples below the alert level that are flagged anyway).
-            level = np.array([LEVEL_RANK[m.level] for m in rows])
-            band = who_band(lab)
-            alert, flagged = band >= 1, level >= 1
-            caught = int((flagged & alert).sum())
-            result["risk_level"] = {
-                "who_band_agreement": round(float(np.mean(level == band)), 3),
-                "alert_level_1_or_above": int(alert.sum()),
-                "of_those_flagged_medium_or_high": caught,
-                "below_alert_level_1": int((~alert).sum()),
-                "of_those_flagged_medium_or_high_anyway": int((flagged & ~alert).sum()),
-                # Bloom detection against WHO alert level 1 (12 µg/L chlorophyll-a in the lab):
-                # precision = flagged samples that were at the alert level; recall = alert-level
-                # samples that were flagged. None when there is nothing to divide by.
-                "alert_precision": round(caught / int(flagged.sum()), 3) if flagged.any() else None,
-                "alert_recall": round(caught / int(alert.sum()), 3) if alert.any() else None,
-            }
-        toxic = [
-            m for m in rows if m.microcystin is not None and m.microcystin >= EPA_MICROCYSTIN_UG_L
-        ]
-        result["microcystin_at_or_above_epa"] = len(toxic)
-        result["of_those_flagged_medium_or_high"] = sum(
-            m.level in {"medium", "high"} for m in toxic
-        )
-        return result
+def summarise_block(rows: list[MatchUp]) -> dict[str, Any]:
+    """Rank correlation, chlorophyll estimate, risk level and toxins for one group of match-ups."""
+    n = len(rows)
+    result: dict[str, Any] = {"n": n}
+    if n >= 5:
+        ndci, chla = np.array([m.ndci for m in rows]), np.array([m.chla for m in rows])
+        rho = spearman(ndci, chla)
+        if np.isfinite(rho):
+            lo, hi = spearman_ci(ndci, chla)
+            result |= {"spearman_rho": round(rho, 3), "ci95": [round(lo, 3), round(hi, 3)]}
+        else:
+            result["spearman_rho_undefined"] = "no variation in NDCI or chlorophyll-a"
+    if n:
+        lab = np.array([m.chla for m in rows])
+        est = estimate_chla(np.array([m.ndci for m in rows]))
+        result["chla_estimate"] = {
+            "median_abs_error_ug_l": round(float(np.median(np.abs(est - lab))), 2),
+            "median_bias_ug_l": round(float(np.median(est - lab)), 2),
+            "who_band_agreement": round(float(np.mean(who_band(est) == who_band(lab))), 3),
+        }
+        # The public risk level against the lab's WHO band: what a reader of a score sees,
+        # including the cost (samples below the alert level that are flagged anyway).
+        level = np.array([LEVEL_RANK[m.level] for m in rows])
+        band = who_band(lab)
+        alert, flagged = band >= 1, level >= 1
+        caught = int((flagged & alert).sum())
+        result["risk_level"] = {
+            "who_band_agreement": round(float(np.mean(level == band)), 3),
+            "alert_level_1_or_above": int(alert.sum()),
+            "of_those_flagged_medium_or_high": caught,
+            "below_alert_level_1": int((~alert).sum()),
+            "of_those_flagged_medium_or_high_anyway": int((flagged & ~alert).sum()),
+            # Bloom detection against WHO alert level 1 (12 µg/L chlorophyll-a in the lab):
+            # precision = flagged samples that were at the alert level; recall = alert-level
+            # samples that were flagged. None when there is nothing to divide by.
+            "alert_precision": round(caught / int(flagged.sum()), 3) if flagged.any() else None,
+            "alert_recall": round(caught / int(alert.sum()), 3) if alert.any() else None,
+        }
+    toxic = [m for m in rows if m.microcystin is not None and m.microcystin >= EPA_MICROCYSTIN_UG_L]
+    result["microcystin_at_or_above_epa"] = len(toxic)
+    result["of_those_flagged_medium_or_high"] = sum(m.level in {"medium", "high"} for m in toxic)
+    return result
 
+
+def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
+    block = summarise_block
     eras = sorted({m.era for m in matchups})
     years = sorted({m.name[:4] for m in matchups})  # match-up names start with the sample date
     return {

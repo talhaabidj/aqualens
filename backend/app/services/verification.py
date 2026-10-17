@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import os
+import threading
 import time
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -204,3 +205,16 @@ def build_info() -> dict[str, str | None]:
         "revision": None if revision in _UNSTAMPED else revision,
         "science_version": science_version.SCIENCE_VERSION,
     }
+
+
+_SNAPSHOTS = threading.Lock()
+
+
+def snapshots() -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
+    """Earth Truth, NOAA and GLORIA results, computed once per process (about 10 s of CPU).
+
+    One caller computes while the others wait, instead of every first request computing them at
+    the same time; the API also starts this in the background when it starts (app.main).
+    """
+    with _SNAPSHOTS:
+        return earth_truth_snapshot(), lab_truth_snapshot(), out_of_sample_snapshot()

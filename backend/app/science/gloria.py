@@ -287,7 +287,7 @@ def summarise(
         rows = [m for m, s in zip(matchups, used, strict=True) if region(s.country) == r]
         # How much chlorophyll the lab found there: clear lakes give the satellite little signal.
         summary["by_region"][r] = {
-            **noaa.summarise(rows)["overall"],
+            **noaa.summarise_block(rows),
             "median_lab_chla_ug_l": round(float(np.median([m.chla for m in rows])), 1),
         }
 
