@@ -15,7 +15,9 @@
   lab chlorophyll 2–4 µg/L). NOAA results are now also shown year by year (0.69–0.94).
 - **Quality:** an end-to-end test that sets up, launches and reads an assessment with the keyboard
   alone and checks every control shows focus; Lighthouse budgets in CI (largest contentful paint
-  ≤ 2.5 s, layout shift ≤ 0.1 on the landing page, dashboard, `/verified` and an assessment).
+  ≤ 2.5 s, layout shift ≤ 0.1 on the landing page, dashboard, `/verified` and an assessment). The
+  assessment page is lighter (3.85 MB to 1.17 MB, largest contentful paint 2.39 s to 1.64 s), and
+  fade-in animations respect the system's reduce-motion setting.
 - **Monitor:** a daily production health check on the schedule (health, web, Earth Truth on the
   deployed build), recorded per run.
 - **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (!73).
