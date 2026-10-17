@@ -124,10 +124,91 @@ class LabTruth(BaseModel):
     planner_calibration: PlannerCalibration | None = None
 
 
+class LedgerRule(BaseModel):
+    id: str
+    text: str
+    checked: int
+    status: Literal["pass", "fail", "pending"]
+    failures: list[str]
+
+
+class LedgerCounts(BaseModel):
+    merge_requests: int
+    person_entries: int
+    agent_entries: int
+    agents_started: int
+    agent_commits: int
+
+
+class LedgerSummary(BaseModel):
+    """One release's approval ledger in brief (ci/approval_ledger.py)."""
+
+    version: str
+    tag: str
+    built_at: str
+    head: str
+    ok: bool
+    counts: LedgerCounts
+    rules: list[LedgerRule]
+    commit: str
+    previous_tag: str | None
+    chain_intact: bool
+
+
+class LedgerCommit(BaseModel):
+    id: str
+    at: str
+    agent: str | None
+
+
+class LedgerEntry(BaseModel):
+    """One decision or agent step, with the GitLab API path it was read from and its hashes."""
+
+    kind: Literal[
+        "issue-opened",
+        "mr-opened",
+        "commits",
+        "person-note",
+        "agent-note",
+        "agent-started",
+        "ready",
+        "review-request",
+        "approval",
+        "label",
+        "job",
+        "merged",
+        "published",
+    ]
+    subject: str
+    at: str
+    actor: str
+    actor_type: Literal["person", "agent"]
+    summary: str
+    url: str
+    api: str
+    sha256: str
+    chain: str
+    agent: str | None = None
+    job: str | None = None
+    status: str | None = None
+    commit: str | None = None
+    head: str | None = None
+    finished_at: str | None = None
+    body_sha256: str | None = None
+    commits: list[LedgerCommit] | None = None
+
+
+class LedgerRead(LedgerSummary):
+    science_owners: list[str]
+    links: dict[str, list[str]]
+    entries: list[LedgerEntry]
+
+
 class VerifiedRead(BaseModel):
     build: BuildInfo
     earth_truth: EarthTruthRun
     restatements: RestatementDigest
     footprint: FootprintDigest | None = None
     lab_truth: LabTruth | None = None
+    approvals: list[LedgerSummary] = []
     sources: list[DataSource]

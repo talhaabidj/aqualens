@@ -1,9 +1,9 @@
 """Public evidence that the running science is correct: Earth Truth, restatements, footprint,
-sources."""
+the approval ledger of each release, sources."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func
 from sqlmodel import Session, select
 
@@ -11,8 +11,8 @@ from app.core.database import get_session
 from app.green.digest import footprint_digest
 from app.models.restatement import Restatement
 from app.schemas.restatement import RestatementRead
-from app.schemas.verified import VerifiedRead
-from app.services import verification
+from app.schemas.verified import LedgerRead, VerifiedRead
+from app.services import ledgers, verification
 
 router = APIRouter(prefix="/verified", tags=["verification"])
 
@@ -35,6 +35,34 @@ def verified(response: Response, db: Session = Depends(get_session)) -> Verified
             },
             "footprint": footprint_digest(db),
             "lab_truth": verification.lab_truth_snapshot(),
+            "approvals": ledgers.summaries(),
             "sources": list(verification.DATA_SOURCES),
+        }
+    )
+
+
+@router.get("/releases/{version}", response_model=LedgerRead)
+def release_ledger(version: str, request: Request, response: Response) -> LedgerRead | Response:
+    """Every decision a person made and every step an agent took for one release, each with the
+    GitLab object it was read from and a SHA-256 chained to the one before."""
+    doc = ledgers.ledger(version)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=f"No approval ledger for {version}")
+    etag = f'"{doc["head"][:32]}"'
+    # A ledger changes only with a new build; the head hash covers every entry.
+    headers = {"ETag": etag, "Cache-Control": "public, max-age=3600"}
+    # If-None-Match may list several validators, weak ones (W/"...") or "*".
+    supplied = request.headers.get("if-none-match", "")
+    candidates = {t.strip().removeprefix("W/") for t in supplied.split(",")}
+    if etag in candidates or "*" in candidates:
+        return Response(status_code=304, headers=headers)
+    response.headers.update(headers)
+    summary = next(s for s in ledgers.summaries() if s["version"] == version)
+    return LedgerRead.model_validate(
+        {
+            **summary,
+            "science_owners": doc["science_owners"],
+            "links": doc["links"],
+            "entries": doc["entries"],
         }
     )
