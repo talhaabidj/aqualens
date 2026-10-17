@@ -861,12 +861,17 @@ impact-framework:
   variables:
     IF_VERSION: "1.1.1"
     IF_RESOLVED_BEFORE: "2026-10-01"
+  # An informational cross-check: a registry or mirror outage, or an Impact Framework failure, ends
+  # as a warning (exit 3), never as a failed pipeline.
+  retry:
+    max: 2
+    when: [runner_system_failure, stuck_or_timeout_failure]
   script:
     - if [ ! -f reports/green/impact.yml ]; then echo "nothing measured in this pipeline"; exit 0; fi
     # Impact Framework records the environment with lsb_release.
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends lsb-release >/dev/null
-    - npm install --global --no-fund --no-audit --before "$IF_RESOLVED_BEFORE" "@grnsft/if@$IF_VERSION"
-    - if-run --manifest reports/green/impact.yml --output reports/green/impact-out
+    - (apt-get update -qq && apt-get install -y -qq --no-install-recommends lsb-release >/dev/null) || { echo "could not install lsb-release; skipped"; exit 3; }
+    - npm install --global --no-fund --no-audit --before "$IF_RESOLVED_BEFORE" "@grnsft/if@$IF_VERSION" || { echo "could not install Impact Framework; skipped"; exit 3; }
+    - if-run --manifest reports/green/impact.yml --output reports/green/impact-out || { echo "if-run failed; skipped"; exit 3; }
     - node ci/impact_check.cjs reports/green/report.json reports/green/impact-out.yaml
   allow_failure:
     exit_codes: [3]

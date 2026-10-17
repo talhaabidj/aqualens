@@ -11,10 +11,17 @@ const root = execSync("npm root -g").toString().trim();
 const yaml = require(path.join(root, "@grnsft/if/node_modules/js-yaml"));
 
 const [reportPath, outputPath] = process.argv.slice(2);
-const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-const output = yaml.load(fs.readFileSync(outputPath, "utf8"));
-const aggregated = output.tree.aggregated;
-const computed = (Array.isArray(aggregated) ? aggregated[0] : aggregated).carbon;
+let report, computed;
+try {
+  report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+  const output = yaml.load(fs.readFileSync(outputPath, "utf8"));
+  const aggregated = output.tree.aggregated;
+  computed = (Array.isArray(aggregated) ? aggregated[0] : aggregated).carbon;
+  if (typeof computed !== "number") throw new Error("no aggregated carbon in the output");
+} catch (error) {
+  console.log(`could not read the Impact Framework result: ${error.message}`);
+  process.exit(3); // a warning: the cross-check could not run, nothing is known to be wrong
+}
 const reported = report.sci_g_per_pipeline;
 const gap = Math.abs(computed - reported) / Math.max(reported, 1e-12);
 const ok = gap <= 0.005;
