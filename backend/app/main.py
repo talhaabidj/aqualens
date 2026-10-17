@@ -29,9 +29,10 @@ async def lifespan(_app: FastAPI):
     )
     # /verified re-runs the science on the bundled scenes and lab samples (about 10 s of CPU,
     # once per process): start it now so the first visitor does not wait for it.
-    from app.services.verification import snapshots
+    if settings.aqualens_warm_verified:
+        from app.services.verification import snapshots
 
-    threading.Thread(target=snapshots, name="verified-warm-up", daemon=True).start()
+        threading.Thread(target=snapshots, name="verified-warm-up", daemon=True).start()
     yield
 
 
