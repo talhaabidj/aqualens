@@ -60,6 +60,16 @@ flagged medium or high (0 before). As bloom detection at alert level 1 that is 8
 recall (before: 100 % precision, 1 % recall, from a single flag). The estimate reads low (median bias −5.4 µg/L), so the alert
 numbers are conservative. `python -m app.science.noaa check` reports all of these.
 
+**Out of sample.** The WHO bands and the weights above were checked against those NOAA samples, so
+the same report runs on samples nothing was chosen on: 559 GLORIA lab chlorophyll-a samples from
+lakes and rivers in 11 countries (2016–2022, Lake Erie left out), matched with the same rule. The
+ranking holds but is weaker (ρ = 0.66, 95 % CI 0.60–0.72); 222 of 255 samples at alert level 1 or
+above are flagged, and 169 of the 304 below it are flagged too (57 % precision, 87 % recall). Clear
+lakes are the weak spot: in the European and Oceanian lakes here (median lab chlorophyll 1.9 and
+3.9 µg/L) ρ is 0.21 and 0.27 and about half of the samples below the alert level are rated medium.
+Nothing was changed after seeing this, so the check stays out of sample.
+`python -m app.science.gloria check` reports it.
+
 ### Step 3 — Evidence bonus
 
 If at least one field-evidence record is present, the latest one is

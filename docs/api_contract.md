@@ -47,7 +47,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `POST` | `/water-bodies/{id}/watch-email` | Start an email sign-up (`{"email"}`, one plain address); sends one confirmation email; 202 whatever the address's state. 503 unless SMTP and `AQUALENS_PUBLIC_API_URL` are configured: links are never built from the request's host. |
 | `GET` · `POST` | `/watch/email/confirm?token=` | Confirmation page; the POST confirms (mail scanners only GET). |
 | `GET` · `POST` | `/watch/email/unsubscribe?watch=&sig=` | Unsubscribe page; the POST (also RFC 8058 one-click) deletes the address. |
-| `GET` | `/verified` | This build's Earth Truth result, NOAA lab truth, restatements, footprint digest, the approval ledger of each release in brief, data sources. |
+| `GET` | `/verified` | This build's Earth Truth result, NOAA lab truth (with a year-by-year breakdown), GLORIA out-of-sample lab truth by region, restatements, footprint digest, the approval ledger of each release in brief, data sources. |
 | `GET` | `/verified/releases/{version}` | One release's approval ledger: every decision a person made and every step an agent took, each with its GitLab API path and SHA-256 chain (`ETag`; 404 for an unknown release). |
 | `GET` | `/restatements` | Published restatements, newest first. |
 | `GET` | `/stac` · `/stac/items` · `/stac/items/{id}` | Completed assessments as a STAC 1.1 collection and items. |

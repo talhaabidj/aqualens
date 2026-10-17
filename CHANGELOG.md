@@ -8,6 +8,11 @@
   released). The release pipeline adds it to the evidence bundle and stops on a broken rule;
   `/verified` shows it, and CI checks published ledgers against GitLab. v1.1.0: 63 merge requests,
   53 agent runs, 9 agent commits, all four rules hold.
+- **Out-of-sample lab truth:** AquaLens against 559 lab chlorophyll-a samples from lakes and rivers
+  in 11 countries (GLORIA, CC BY 4.0), none of which any threshold was chosen on; Lake Erie is left
+  out. Rank correlation 0.66 (95 % CI 0.60–0.72; NOAA 0.81); 222 of 255 alert-level samples flagged,
+  169 of 304 below it flagged too. Clear lakes are the weak spot (Europe 0.21, Oceania 0.27, median
+  lab chlorophyll 2–4 µg/L). NOAA results are now also shown year by year (0.69–0.94).
 - **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (!73).
 
 ## v1.1.0 (science version 1.1.0)
