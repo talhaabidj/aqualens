@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Approval ledger:** every release lists each decision a person made and each step an agent took,
+  read from GitLab and chained with SHA-256, checked against four rules (a person merged everything,
+  every agent commit came after a science owner's go-ahead, the science gate passed, a person
+  released). The release pipeline adds it to the evidence bundle and stops on a broken rule;
+  `/verified` shows it, and CI checks published ledgers against GitLab. v1.1.0: 63 merge requests,
+  53 agent runs, 9 agent commits, all four rules hold.
+- **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (!73).
+
 ## v1.1.0 (science version 1.1.0)
 
 - **Science:** the 2022 Sentinel-2 offset is corrected, cloud is never scored, bands are aligned by geolocation, and the water test uses the standard green/near-infrared NDWI. The risk level follows the WHO chlorophyll alert levels: against 213 NOAA lab samples the level matches the lab's band 58 % of the time (33 % before) and catches all 3 toxic samples (122 of 143 alert-level samples; 20 of 70 below it flagged too). Confidence is reported beside every score, and too little clear water gives no score. Earth Truth: 20 reference scenes, 87 checks, 0 failures. Past assessments are restated on deploy.

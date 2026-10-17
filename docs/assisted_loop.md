@@ -38,6 +38,55 @@ Notes from advisory flows start with "Advisory: no action taken." and never star
 | 17 | Monitor | monitor-production checks health and live physics | Its job log | Decide: keep, roll back, or ask for triage |
 | 18 | Monitor | Outcome Reporter, advisory: closing summary | The timeline | `@ai-aqualens-outcome-reporter-gitlab-ai-hackathon`; you close the issue |
 
+## Approval ledger
+
+Every release has a ledger of the go-aheads behind it, built by
+[`ci/approval_ledger.py`](../ci/approval_ledger.py) from the GitLab API. It covers the merge
+requests merged since the previous version tag and the issues they close or that mention them,
+and lists, in time order:
+
+- what people did: opened an issue or merge request, commented, marked a merge request ready,
+  requested Duo Code Review, added `science-signoff`, started a manual job, merged, released;
+- what agents did: each agent run (the "has started" note right after the comment or review
+  request that started it, so the ledger shows who started every agent), each agent note, each
+  commit by an agent's service account, and Duo Code Review's approval when it finds nothing (the
+  science gate never counts an agent's approval).
+
+Each entry names the API path it was read from and holds a SHA-256 of what was read, chained to
+the entry before it. The ledger shows what GitLab records: the scheduled Upstream Watch pipeline
+files its evidence issues with the project owner's token, so GitLab lists the owner as their
+author. Four rules are checked over the entries:
+
+| Rule | Holds when |
+|---|---|
+| `merged-by-person` | A person merged every merge request. |
+| `agent-commits-after-go-ahead` | Every commit by an agent came after a science owner in `.gitlab/CODEOWNERS` started that agent on the merge request or a linked issue. |
+| `science-gate-passed` | Where the last pipeline of a merge request ran the science gate, it passed on that commit before the merge. |
+| `released-by-person` | A person started the `release` job (pending until it has run). |
+
+Where it runs:
+
+- **Release pipeline:** `release-evidence` builds the ledger of the release it packages and adds
+  it to the evidence bundle; a broken rule stops the release there.
+- **Published ledgers:** after a release, the full ledger (with the `release` job) is committed as
+  `backend/ledgers/v<version>.json`. The API re-checks its hash chain when it loads it and serves it
+  on `/verified` and `/verified/releases/<version>`. The `approval-ledger` job reads every entry
+  from GitLab again whenever a ledger or the script changes, and fails if any entry differs or if
+  anything from before the ledger was built is missing. Later comments, and issues that mention an
+  old merge request later, are not part of that release and are reported only as notes.
+
+Check one yourself (read access to the project; `glab` signed in, or `LEDGER_TOKEN` with `read_api`):
+
+```bash
+python ci/approval_ledger.py verify backend/ledgers/v1.1.0.json
+```
+
+**v1.1.0** ([ledger](../backend/ledgers/v1.1.0.json)): 63 merge requests since the project moved to
+GitLab, 468 entries, 53 agent runs and 9 agent commits (Science Fix in !42, !53, !58 and !68;
+Release Scribe in !51 and !69). All four rules hold: 63 merges by a person, 9 of 9 agent commits
+after a science owner's go-ahead, 12 of 12 science gates passed before the merge, and the release
+job started by a person. Every entry matched GitLab when it was verified on 17 October 2026.
+
 ## Reference run
 
 The reference run is one full loop in which the science owner makes every go-ahead above

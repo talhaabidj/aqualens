@@ -593,7 +593,13 @@ release-evidence:
     - { job: package-web, artifacts: true }
     - { job: container_scanning, artifacts: true }
     - { job: dependency-scanning, artifacts: true, optional: true }
+  variables:
+    # Reads the merge requests, notes, label history and jobs behind this release (read-only use).
+    LEDGER_TOKEN: $CATALOG_SYNC_TOKEN
   script:
+    # Every go-ahead behind this release; a broken rule (an agent merged, an agent commit without a
+    # go-ahead, a science gate that did not pass) stops the release here.
+    - python ci/approval_ledger.py build --version "$RELEASE_VERSION" --out reports/approval-ledger.json --summary reports/approval-ledger.md
     - python ci/release_evidence.py --version "$RELEASE_VERSION" --notes "$RELEASE_NOTES" --out evidence
     - cd evidence && tar czf ../evidence.tgz . && cd ..
     - 'curl -sSf --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file evidence.tgz "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/evidence/$RELEASE_VERSION/evidence-$RELEASE_TAG.tgz"'
@@ -693,6 +699,26 @@ science-gate:
     SCIENCE_GATE_TOKEN: $CATALOG_SYNC_TOKEN
   script:
     - python ci/science_gate.py
+
+# The approval ledgers of past releases (backend/ledgers/, shown on /verified) must still match
+# GitLab: every entry is read again and compared, and nothing from before a ledger was built may be
+# missing from it (ci/approval_ledger.py). Runs when a ledger or the script changes. GitLab not
+# answering ends as a warning (exit 3); a ledger that does not match fails.
+approval-ledger:
+  stage: govern
+  image: $PYTHON_IMAGE
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - changes: [backend/ledgers/**/*, ci/approval_ledger.py, ci/science_gate.py]
+  variables:
+    # Read-only use: label history is served to signed-in callers only.
+    LEDGER_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/approval_ledger.py verify backend/ledgers/v*.json
+  allow_failure:
+    exit_codes: [3]
 
 # Go-ahead for a governed re-baseline (AGENTS.md rule 2): a science owner starts this job on a science
 # merge request after reading the Drift Explainer before/after. It regenerates the approved values with

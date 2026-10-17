@@ -6,6 +6,7 @@
 !alembic/
 !app/
 !truth/
+!ledgers/
 # test stage only (never copied into the runtime image)
 !pyproject.toml
 !tests/

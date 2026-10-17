@@ -73,6 +73,12 @@ def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, mon
         )
     )
     (tmp_path / "gl-sbom-pypi-pip.cdx.json").write_text("{}")
+    ledger = {
+        "counts": {"merge_requests": 3, "person_entries": 20, "agent_entries": 9},
+        "rules": [{"status": "pass"}, {"status": "pass"}, {"status": "pending"}],
+        "head": "0123456789abcdef0123",
+    }
+    (tmp_path / "reports/approval-ledger.json").write_text(json.dumps(ledger))
     notes = tmp_path / "release-notes/v1.1.0.md"
     notes.parent.mkdir()
     notes.write_text("# AquaLens v1.1.0\n\nApproved notes.\n")
@@ -85,7 +91,11 @@ def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, mon
     assert "404 third-party components checked" in text
     assert "1 high, 2 low" in text
     assert "`registry/api@sha256:aaa`" in text and "Web image: `missing`" in text
-    assert "gl-sbom-pypi-pip.cdx.json" in manifest and "release-notes.md" in manifest
+    assert (
+        "Approval ledger: 3 merge requests, 20 entries by people and 9 by agents; "
+        "rules: 2 pass, 1 pending; head `0123456789abcdef`" in text
+    )
+    assert "gl-sbom-pypi-pip.cdx.json" in manifest and "approval-ledger.json" in manifest
     assert json.loads((out / "manifest.json").read_text()) == manifest
 
 
@@ -167,9 +177,19 @@ def test_signoff_label_counts_only_after_the_latest_push():
     push = "2026-10-14T19:00:00.000Z"
     assert sg.signed_off_by([_label("add", "alice", "2026-10-14T19:05:00Z")], push) == ["alice"]
     assert sg.signed_off_by([_label("add", "alice", "2026-10-14T18:55:00Z")], push) == []  # stale
-    removed = [_label("add", "alice", "2026-10-14T19:05:00Z"), _label("remove", "alice", "2026-10-14T19:06:00Z")]
+    removed = [
+        _label("add", "alice", "2026-10-14T19:05:00Z"),
+        _label("remove", "alice", "2026-10-14T19:06:00Z"),
+    ]
     assert sg.signed_off_by(removed, push) == []
-    other = [{"action": "add", "user": {"username": "alice"}, "label": {"name": "bug"}, "created_at": "2026-10-14T19:05:00Z"}]
+    other = [
+        {
+            "action": "add",
+            "user": {"username": "alice"},
+            "label": {"name": "bug"},
+            "created_at": "2026-10-14T19:05:00Z",
+        }
+    ]
     assert sg.signed_off_by(other, push) == []
 
 
@@ -181,7 +201,9 @@ def test_signoff_label_counts_only_after_the_latest_push():
         ("mallory", "2026-10-14T19:05:00Z", False),  # not a science owner
     ],
 )
-def test_agent_written_mr_passes_on_a_fresh_owner_signoff_label(label_by, label_at, ok, monkeypatch):
+def test_agent_written_mr_passes_on_a_fresh_owner_signoff_label(
+    label_by, label_at, ok, monkeypatch
+):
     env = {"CI_API_V4_URL": "https://g/api/v4", "CI_PROJECT_ID": "1", "CI_MERGE_REQUEST_IID": "42"}
 
     def fake_get(url, token):

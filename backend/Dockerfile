@@ -94,6 +94,8 @@ COPY alembic ./alembic
 COPY app ./app
 # Reference scenes (1.2 MB): the API re-runs Earth Truth on them for the public /verified page.
 COPY truth ./truth
+# Approval ledgers (ci/approval_ledger.py): every go-ahead behind each release, on /verified.
+COPY ledgers ./ledgers
 RUN python -m compileall -q -j 0 app alembic \
     && python -c "import matplotlib.font_manager" \
     && chmod -R a+rX "$MPLCONFIGDIR" \

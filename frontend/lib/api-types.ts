@@ -453,7 +453,84 @@ export type VerifiedReport = {
   restatements: { total: number; latest: Restatement[] };
   footprint: FootprintDigest | null;
   lab_truth: LabTruth | null;
+  /** The approval ledger of each release, newest first (ci/approval_ledger.py). */
+  approvals: LedgerSummary[];
   sources: { name: string; role: string; licence: string; url: string }[];
+};
+
+// --- Approval ledgers (/verified/releases/[version]) ----------------------------------------
+
+export type LedgerRule = {
+  id: string;
+  text: string;
+  checked: number;
+  status: "pass" | "fail" | "pending";
+  failures: string[];
+};
+
+export type LedgerSummary = {
+  version: string;
+  tag: string;
+  built_at: string;
+  /** SHA-256 at the end of the chain: it covers every entry. */
+  head: string;
+  ok: boolean;
+  counts: {
+    merge_requests: number;
+    person_entries: number;
+    agent_entries: number;
+    agents_started: number;
+    agent_commits: number;
+  };
+  rules: LedgerRule[];
+  commit: string;
+  previous_tag: string | null;
+  /** The API re-checked every entry's hash and the chain when it loaded the ledger. */
+  chain_intact: boolean;
+};
+
+export type LedgerEntryKind =
+  | "issue-opened"
+  | "mr-opened"
+  | "commits"
+  | "person-note"
+  | "agent-note"
+  | "agent-started"
+  | "ready"
+  | "review-request"
+  | "approval"
+  | "label"
+  | "job"
+  | "merged"
+  | "published";
+
+export type LedgerEntry = {
+  kind: LedgerEntryKind;
+  /** "!68" (merge request), "#7" (issue) or "release". */
+  subject: string;
+  at: string;
+  actor: string;
+  actor_type: "person" | "agent";
+  summary: string;
+  url: string;
+  /** The GitLab API path this entry was read from. */
+  api: string;
+  sha256: string;
+  chain: string;
+  agent?: string | null;
+  job?: string | null;
+  status?: string | null;
+  commit?: string | null;
+  head?: string | null;
+  finished_at?: string | null;
+  body_sha256?: string | null;
+  commits?: { id: string; at: string; agent: string | null }[] | null;
+};
+
+export type Ledger = LedgerSummary & {
+  science_owners: string[];
+  links: Record<string, string[]>;
+  entries: LedgerEntry[];
 };
 
 // --- Measured footprint of one assessment ---------------------------------------------------

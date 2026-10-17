@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+
+import { agentName, groupEntries, LedgerDetail } from "@/components/verified/ledger-view";
+import type { Ledger, LedgerEntry } from "@/lib/api-types";
+
+let n = 0;
+const entry = (over: Partial<LedgerEntry>): LedgerEntry => {
+  n += 1;
+  return {
+    kind: "person-note",
+    subject: "#7",
+    at: `2026-10-16T20:${String(n).padStart(2, "0")}:00Z`,
+    actor: "talhaabidj1",
+    actor_type: "person",
+    summary: "",
+    url: `https://gitlab.example/p/${n}`,
+    api: `projects/1/x/${n}`,
+    sha256: `${n}`.padEnd(64, "a"),
+    chain: `${n}`.padEnd(64, "c"),
+    ...over,
+  };
+};
+
+const OPENED = entry({ kind: "issue-opened", summary: "Earth Truth: upstream check failing" });
+const GO_AHEAD = entry({ summary: "@ai-aqualens-science-fix go-ahead on proposal" });
+const ENTRIES: LedgerEntry[] = [
+  OPENED,
+  GO_AHEAD,
+  entry({
+    kind: "agent-started",
+    actor: "ai-aqualens-science-fix",
+    actor_type: "agent",
+    agent: "Science Fix",
+    summary: "Science Fix started",
+  }),
+  entry({ kind: "mr-opened", subject: "!68", summary: "Record scene diagnostics" }),
+  entry({
+    kind: "commits",
+    subject: "!68",
+    actor: "Science Fix",
+    actor_type: "agent",
+    summary: "1 commit, 0 by people, 1 by Science Fix",
+  }),
+  entry({
+    kind: "job",
+    subject: "!68",
+    job: "science-gate",
+    status: "success",
+    summary: "science-gate: success",
+  }),
+  entry({ kind: "merged", subject: "!68", summary: "Record scene diagnostics" }),
+  entry({ kind: "mr-opened", subject: "!70", summary: "Docs" }),
+  entry({ kind: "merged", subject: "!70", summary: "Docs" }),
+  entry({
+    kind: "job",
+    subject: "release",
+    job: "release",
+    status: "success",
+    summary: "release: success",
+  }),
+  entry({ kind: "published", subject: "v1.1.0", summary: "published AquaLens v1.1.0" }),
+];
+
+const LEDGER: Ledger = {
+  version: "1.1.0",
+  tag: "v1.1.0",
+  built_at: "2026-10-17T13:25:34Z",
+  head: "5d78853f08919a90".padEnd(64, "0"),
+  ok: true,
+  counts: {
+    merge_requests: 2,
+    person_entries: 8,
+    agent_entries: 2,
+    agents_started: 1,
+    agent_commits: 1,
+  },
+  rules: [
+    {
+      id: "agent-commits-after-go-ahead",
+      text: "Every commit by an agent came after a science owner started that agent.",
+      checked: 1,
+      status: "pass",
+      failures: [],
+    },
+  ],
+  commit: "6939b2c0d090dfb8",
+  previous_tag: null,
+  chain_intact: true,
+  science_owners: ["talhaabidj1"],
+  links: { "!68": ["#7"] },
+  entries: ENTRIES,
+};
+
+describe("approval ledger", () => {
+  it("names agents by what they are, not by their service account", () => {
+    expect(agentName("ai-aqualens-science-fix-proposal-gitlab-ai-hackathon")).toBe(
+      "Science Fix Proposal",
+    );
+    expect(agentName("duo-code-review-gitlab-ai-hackathon")).toBe("Duo Code Review");
+    expect(agentName("GitLabDuo")).toBe("GitLab Duo");
+  });
+
+  it("groups entries by issue and merge request, with the release job and release together", () => {
+    const groups = groupEntries(ENTRIES);
+    expect(groups.map((g) => g.subject)).toEqual(["#7", "!68", "!70", "release"]);
+    expect(groups.map((g) => g.loop)).toEqual([true, true, false, false]);
+    expect(groups[0]?.title).toBe("Earth Truth: upstream check failing");
+    expect(groups[3]?.title).toBe("Release pipeline");
+    expect(groups[3]?.entries).toHaveLength(2);
+  });
+
+  it("opens the agent loop, keeps the rest closed and shows each entry's hashes", () => {
+    const { container } = render(<LedgerDetail ledger={LEDGER} />);
+    const details = [...container.querySelectorAll("details")];
+    expect(details.map((d) => d.open)).toEqual([true, true, false, false]);
+    expect(screen.getByText(/2 issues and merge requests involved an agent/)).toBeInTheDocument();
+    expect(screen.getByText("science-gate")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `sha256 ${GO_AHEAD.sha256.slice(0, 12)} · chain ${GO_AHEAD.chain.slice(0, 12)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/python ci\/approval_ledger\.py verify backend\/ledgers\/v1\.1\.0\.json/),
+    ).toBeInTheDocument();
+  });
+
+  it("filters to agents only", () => {
+    render(<LedgerDetail ledger={LEDGER} />);
+    const filter = screen.getByRole("group", { name: /show entries by/i });
+    fireEvent.click(within(filter).getByRole("button", { name: "Agents" }));
+    expect(within(filter).getByRole("button", { name: "Agents" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByText(/go-ahead on proposal/)).toBeNull();
+    expect(screen.getAllByText("Science Fix").length).toBeGreaterThan(0);
+    // Groups without agent entries disappear rather than show empty.
+    expect(screen.queryByText("Docs")).toBeNull();
+  });
+});
