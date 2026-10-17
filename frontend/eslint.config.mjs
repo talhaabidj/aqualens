@@ -20,7 +20,12 @@ const config = [
       // Zod must come from lib/zod.ts, which turns off its JIT (the CSP forbids eval).
       "no-restricted-imports": [
         "error",
-        { paths: [{ name: "zod", message: 'Import z from "@/lib/zod" (JIT off for the CSP).' }] },
+        {
+          // zod and its subpaths (zod/v4, zod/mini); not @hookform/resolvers/zod, which needs no JIT.
+          patterns: [
+            { regex: "^zod(/.*)?$", message: 'Import z from "@/lib/zod" (JIT off for the CSP).' },
+          ],
+        },
       ],
     },
   },
