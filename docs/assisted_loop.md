@@ -47,6 +47,31 @@ personally. Each row links the GitLab object that records it.
 |---|---|---|---|---|
 | 1–18 | not run yet | | | |
 
+## Development run
+
+One full loop on GitLab, 16 and 17 October 2026, with the flows as they are now. It was run from
+the owner's account during development; every go-ahead was a comment, a label, a manual job or a
+merge given after reading what the step proposed. The reference run above is the owner's own.
+
+| # | Stage | What proposed | Go-ahead given | Link |
+|---|---|---|---|---|
+| 0 | Configure | After !66 merged, tag `catalog-1.4.0` waited for `catalog-sync` and `catalog-enable` to publish and enable the new flows. `catalog-enable` read the tag's older mapping and skipped four flows (fixed in !67) | Ran both manual jobs; enabled the four flows from `main`'s mapping | [pipeline](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2956854553) |
+| 1 | Plan | Upstream Watch (scheduled pipeline) filed live evidence: Winam Gulf fails `dark_water_nir_p10` (0.040 vs 0.030) | Asked Upstream Analyst | [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7) |
+| 2 | Plan | Upstream Analyst, advisory: most likely a real water change; the report lacks NDCI, NDTI and confidence reasons | Decided: field sample for the water; triage scoped to the evidence gap | [analysis](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032352601), [decision](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032358493) |
+| 3 | Create | Science Triage, advisory: record per-lake diagnostics in Upstream Watch reports, evidence only | `go-ahead on triage` | [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032373011), [go-ahead](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032378486) |
+| 4 | Create | Science Fix Proposal: exact diff and tests | **Not approved**: applied it to `main`, `mypy --strict` failed twice | [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032442616), [review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032470614) |
+| 5 | Create | Revised proposal with both typing errors fixed | Applied and checked locally, then `go-ahead on proposal` | [revised](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032507660), [go-ahead](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4034081654) |
+| 6 | Create | Science Fix committed exactly the proposal (service account) and opened a draft MR | Compared the MR files with the proposal (identical), marked ready | [!68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) |
+| 7 | Verify | MR pipeline; Drift Explainer, advisory: no public score moves, all 20 scenes pass | Read both | [Earth Truth job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17252484102), [before/after](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034098013) |
+| 8 | Secure | Duo Code Review: no findings, two points to confirm | Confirmed both against the code | [review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034101308) |
+| 9 | Govern | `earth-truth-rebaseline`: "The approved values did not move; nothing to commit." | Ran the manual job | [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17252484107) |
+| 10 | Govern | Science gate: agent-written commit, needs the owner's sign-off after the latest push | `science-signoff`, ran `science-gate`, merged | [gate](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17252484106) |
+| 11 | Release | Release Scribe Proposal: notes for !68 (twice; the first had placeholders) | Supplied the missing facts, then `go-ahead on proposal` | [#8](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/8), [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/8#note_4034125315) |
+| 12 | Release | Release Scribe opened the release MR with exactly that text; Duo Code Review found one inconsistent count | Fixed the count, merged | [!69](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/69) |
+| 13 | Package | Candidate images by commit SHA, container scan, evidence bundle | Read them; ran the manual `release` job | [pipeline](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2958005786), [v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) |
+| 14 | Monitor | Outcome Reporter, advisory: not in production yet (no deployment) | Left #7 closed; deployment follows on Google Cloud | [outcome](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4034152888) |
+| 15 | Monitor | The next scheduled Upstream Watch filed #9 with the new Diagnostics table | Left open for the next loop | [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) |
+
 Earlier runs (13 and 14 October 2026, issues #1, #3 and #5, merge requests !42, !53 and !58) used a
 one-step design in which the reply approving a triage plan also started the commit, and were run
 from the owner's account during development. They remain in the project history as earlier work.
