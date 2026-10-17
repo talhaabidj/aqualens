@@ -100,7 +100,7 @@ This repository is what keeps a satellite model correct after the code is writte
   confidence. Known failures are listed, with their reason, in `backend/truth/known_violations.json`;
   the list can only shrink without a person.
 - **NOAA lab truth** checks the science against water samples analysed in a lab: 213 western Lake
-  Erie samples from NOAA GLERL / CIGLR (2016–2022) matched to a clear Sentinel-2 overpass within a day.
+  Erie samples from NOAA GLERL / CIGLR (2016–2022) matched to a clear Sentinel-2 overpass on the sample day or the day before or after.
   AquaLens's NDCI ranks chlorophyll-a well (Spearman ρ = 0.81, 95 % CI 0.75–0.86). Its risk level
   now follows the WHO alert levels for chlorophyll, and against those lab samples it lands in the
   lab's own WHO band 58 % of the time (33 % before), flags 122 of the 143 samples at alert level 1

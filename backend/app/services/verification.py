@@ -111,7 +111,9 @@ def out_of_sample_snapshot() -> dict[str, Any] | None:
     was made on; cached for the process lifetime. None when no match-ups are bundled."""
     from app.science import gloria
 
-    if not gloria.CUTS_DIR.exists():
+    # Both the frozen cuts and the sample list are needed; without either, /verified leaves the
+    # block out instead of failing as a whole.
+    if not gloria.CUTS_DIR.exists() or not gloria.SAMPLES_FILE.exists():
         return None
     matchups = gloria.evaluate()
     if not matchups:

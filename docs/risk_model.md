@@ -67,7 +67,9 @@ ranking holds but is weaker (ρ = 0.66, 95 % CI 0.60–0.72); 222 of 255 samples
 above are flagged, and 169 of the 304 below it are flagged too (57 % precision, 87 % recall). Clear
 lakes are the weak spot: in the European and Oceanian lakes here (median lab chlorophyll 1.9 and
 3.9 µg/L) ρ is 0.21 and 0.27 and about half of the samples below the alert level are rated medium.
-Year by year the same effect shows: 2020 (ρ = −0.01, 87 samples) is mostly Lake Geneva and clear
+The scene is from the sample day or the day before or after (as for NOAA); half are within 2.4
+hours of the sample, and keeping only the 464 within 24 hours gives ρ = 0.70 (0.64–0.76). Year by
+year the clear-lake effect shows again: 2020 (ρ = −0.01, 87 samples) is mostly Lake Geneva and clear
 Australian and New Zealand lakes (median 2.2 µg/L), 2021 (ρ = 0.81, 161 samples) mostly eutrophic
 lakes in China and the US (median 25 µg/L). Nothing was changed after seeing this, so the check
 stays out of sample. `python -m app.science.gloria check` reports it.

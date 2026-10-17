@@ -13,7 +13,8 @@ shows is published as it is, including where it is worse than NOAA.
 Samples used: lakes and rivers (GLORIA water body types 1 and 4; estuaries, coastal ocean and
 "other" are not inland waters), taken from 1 June 2016 (Sentinel-2 L2A on the Planetary Computer),
 with a lab chlorophyll-a value. Match-up rule, the same as NOAA's: a Sentinel-2 L2A scene within
-±1 day of the sample whose footprint contains it and whose scene classification marks the 150 m
+the day before, the day of or the day after the sample (calendar days, so up to about two days
+apart) whose footprint contains it and whose scene classification marks the 150 m
 square around it as clear water. Of several such scenes the one nearest the sample's own time is
 used. Each match-up is frozen as a SceneCut (``truth/gloria/cuts/``), so the check runs offline.
 
@@ -105,7 +106,7 @@ def region(country: str) -> str:
 
 def sample_time(stamp: str, lon: float) -> datetime:
     """The sample's UTC time; a date without a time is taken at local solar noon (it only picks
-    between scenes inside the ±1 day window)."""
+    between scenes inside the three-day window)."""
     try:
         return datetime.fromisoformat(stamp[:16])
     except ValueError:
@@ -198,7 +199,8 @@ def cut_name(sample: GloriaSample) -> str:
 
 
 def fetch(samples: Iterable[GloriaSample]) -> int:  # pragma: no cover - network
-    """Freeze one clear-water SceneCut per sample with a Sentinel-2 overpass within ±1 day."""
+    """Freeze one clear-water SceneCut per sample with a Sentinel-2 overpass on the sample day or
+    the day before or after."""
     import planetary_computer
     from pystac_client import Client
     from shapely.geometry import Point, shape

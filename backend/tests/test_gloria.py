@@ -110,3 +110,14 @@ def test_verified_publishes_the_out_of_sample_check(client, bundled):
     assert lab["overall"]["n"] == len(matchups)
     assert lab["licence"] == "CC BY 4.0" and lab["url"].endswith("948492")
     assert sum(b["n"] for b in lab["by_region"].values()) == len(matchups)
+
+
+def test_without_its_sample_list_the_block_is_left_out_not_an_error(tmp_path, monkeypatch):
+    from app.services import verification
+
+    monkeypatch.setattr(gloria, "SAMPLES_FILE", tmp_path / "missing.csv")
+    verification.out_of_sample_snapshot.cache_clear()
+    try:
+        assert verification.out_of_sample_snapshot() is None
+    finally:
+        verification.out_of_sample_snapshot.cache_clear()

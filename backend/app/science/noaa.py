@@ -5,7 +5,8 @@ stations since 2012, archived at NCEI (collection doi:10.25921/11da-3x54; access
 ``truth/noaa/provenance.json``). We use surface samples: extracted chlorophyll-a (µg/L) and
 particulate microcystin (µg/L).
 
-Match-up rule: a Sentinel-2 L2A scene within ±1 day of the sample whose footprint contains the
+Match-up rule: a Sentinel-2 L2A scene from the day before, the day of or the day after the sample
+(calendar days, so up to about two days apart) whose footprint contains the
 station, and whose scene classification marks the 150 m square around the station as clear water
 (≥ 60 % water class, no cloud, shadow or cirrus). Each match-up is frozen once as a SceneCut
 (``truth/noaa/cuts/``), exactly like the Earth Truth reference scenes, so validation runs offline.
@@ -274,7 +275,8 @@ def _fetch_with_retry(
 def fetch(
     samples: Iterable[Sample], since: date = date(2016, 6, 1)
 ) -> int:  # pragma: no cover - network
-    """Freeze one clear-water SceneCut per (date, station) sample with a ±1 day overpass."""
+    """Freeze one clear-water SceneCut per (date, station) sample with an overpass on the sample
+    day or the day before or after."""
     import planetary_computer
     from pystac_client import Client
     from shapely.geometry import Point, shape
@@ -447,7 +449,8 @@ def markdown(summary: dict[str, Any]) -> str:
     lines = [
         "### NOAA lab truth (western Lake Erie)",
         "",
-        "AquaLens NDCI vs lab chlorophyll-a on the same day ±1, clear-water match-ups only.",
+        "AquaLens NDCI vs lab chlorophyll-a from a scene on the sample day or the day before or after, "
+        "clear-water match-ups only.",
         "",
         "| Sentinel-2 baseline | Match-ups | Spearman rho (95 % CI) | Toxic samples (microcystin ≥ 8 µg/L) flagged medium/high |",
         "|---|---|---|---|",

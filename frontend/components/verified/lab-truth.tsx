@@ -17,7 +17,8 @@ function signed(value: number): string {
 
 /**
  * Lab truth: AquaLens's chlorophyll signal against NOAA water samples from western Lake Erie,
- * matched to a clear Sentinel-2 overpass within a day. A report, not a pass/fail check.
+ * matched to a clear Sentinel-2 overpass on the sample day or the day before or after. A report,
+ * not a pass/fail check.
  */
 /** What the public risk level flags against the lab: alerts caught, false alarms, band agreement. */
 function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
@@ -120,8 +121,8 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
           Physics checks catch impossible numbers; lab samples tell us whether the numbers mean
           anything. NOAA has sampled fixed stations in western Lake Erie every week since 2012. We
           matched {lab.overall.n} of their samples ({lab.first_sample.slice(0, 4)}–
-          {lab.last_sample.slice(0, 4)}) to a clear Sentinel-2 overpass within a day and compare
-          them with what AquaLens computes from the same pixels.
+          {lab.last_sample.slice(0, 4)}) to a clear Sentinel-2 overpass on the sample day or the day
+          before or after, and compare them with what AquaLens computes from the same pixels.
         </p>
       </FadeIn>
 
@@ -238,8 +239,9 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
           lab chlorophyll-a from lakes and rivers worldwide; we matched {lab.overall.n} of{" "}
           {lab.samples_considered.toLocaleString("en")} lake and river samples (
           {lab.first_sample.slice(0, 4)}–{lab.last_sample.slice(0, 4)}, {lab.places} places in{" "}
-          {lab.countries.length} countries, Lake Erie left out) to a clear Sentinel-2 overpass
-          within a day, with the same rule as above.
+          {lab.countries.length} countries, Lake Erie left out) to a clear Sentinel-2 overpass on
+          the sample day or the day before or after, with the same rule as above. Half of them are
+          within 2.4 hours of the sample; keeping only those within 24 hours gives 0.70.
         </p>
       </FadeIn>
 
