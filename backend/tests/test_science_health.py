@@ -65,6 +65,17 @@ def test_a_steady_share_or_few_looks_is_not_degraded(db_session):
     assert science_health.summary(db_session, now=NOW + timedelta(days=30))["status"] == "too_few"
 
 
-def test_the_endpoint_reports_it(client):
+def test_the_endpoint_reports_it_and_reuses_the_answer_for_a_minute(client, monkeypatch):
+    from app.api.v1.endpoints import health
+
+    health._CACHE.clear()
+    calls = []
+    real = science_health.summary
+    monkeypatch.setattr(
+        science_health, "summary", lambda db: calls.append(1) or real(db)  # type: ignore[func-returns-value]
+    )
     body = client.get("/api/v1/health/science").json()
     assert body["status"] == "too_few" and body["window_days"] == 7
+    client.get("/api/v1/health/science")
+    assert len(calls) == 1
+    health._CACHE.clear()

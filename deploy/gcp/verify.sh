@@ -14,6 +14,16 @@ fi
 : "${API_URL:?}" "${DEPLOY_URL:?}"
 OUT=reports/production-health
 mkdir -p "$OUT"
+# An outage stops the script at its first failed request; still leave a record of the failed run
+# (production_up 0), so the uptime series shows the outage instead of a gap.
+on_exit() {
+  local code=$?
+  if [ "$code" != 0 ] && [ ! -f "$OUT/metrics.txt" ]; then
+    printf 'production_up 0\n' >"$OUT/metrics.txt"
+    printf '{"checked_at": "%s", "up": false, "exit_code": %s}\n' "$(date -u +%FT%TZ)" "$code" >"$OUT/health.json"
+  fi
+}
+trap on_exit EXIT
 
 for attempt in 1 2 3 4 5 6; do
   curl -sSf --max-time 30 "$API_URL/api/v1/health" >/dev/null && break

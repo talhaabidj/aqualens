@@ -26,8 +26,8 @@ DEGRADED_SHARE = 0.5
 RISE = 0.2
 
 
-def _window(rows: list[MonitoringSession]) -> dict[str, Any]:
-    levels = Counter(str((r.quality or {}).get("level") or "unknown") for r in rows)
+def _window(qualities: list[dict[str, Any] | None]) -> dict[str, Any]:
+    levels = Counter(str((q or {}).get("level") or "unknown") for q in qualities)
     n = sum(levels.values())
     return {
         "n": n,
@@ -39,20 +39,20 @@ def _window(rows: list[MonitoringSession]) -> dict[str, Any]:
 def summary(db: Session, days: int = 7, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(UTC)
     start = now - timedelta(days=2 * days)
+    # Only the two columns used: the endpoint is public.
     rows = db.exec(
-        select(MonitoringSession).where(
+        select(MonitoringSession.created_at, MonitoringSession.quality).where(
             MonitoringSession.status == SessionStatus.COMPLETE,
             MonitoringSession.created_at >= start,
         )
     ).all()
 
-    def created(r: MonitoringSession) -> datetime:
-        at = r.created_at
+    def created(at: datetime) -> datetime:
         return at if at.tzinfo else at.replace(tzinfo=UTC)
 
     cut = now - timedelta(days=days)
-    recent = _window([r for r in rows if created(r) >= cut])
-    previous = _window([r for r in rows if created(r) < cut])
+    recent = _window([quality for at, quality in rows if created(at) >= cut])
+    previous = _window([quality for at, quality in rows if created(at) < cut])
     if recent["n"] < MIN_LOOKS:
         status = "too_few"
     else:
