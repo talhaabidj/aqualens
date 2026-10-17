@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 const ClientEnvSchema = z.object({
   NEXT_PUBLIC_API_URL: z.url().default("http://localhost:8000"),

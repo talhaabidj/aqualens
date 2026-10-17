@@ -17,8 +17,14 @@ const config = [
         { prefer: "type-imports", fixStyle: "inline-type-imports" },
       ],
       "react/no-unescaped-entities": "off",
+      // Zod must come from lib/zod.ts, which turns off its JIT (the CSP forbids eval).
+      "no-restricted-imports": [
+        "error",
+        { paths: [{ name: "zod", message: 'Import z from "@/lib/zod" (JIT off for the CSP).' }] },
+      ],
     },
   },
+  { files: ["lib/zod.ts"], rules: { "no-restricted-imports": "off" } },
 ];
 
 export default config;
