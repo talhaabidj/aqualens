@@ -72,11 +72,17 @@ export function MiniMap({ polygon, className }: { polygon: GeoJSONPolygon; class
     if (!ref.current || mapRef.current) return;
 
     configureMaplibre();
+    const [minX, minY, maxX, maxY] = polygonBounds(polygon);
     const map = new MapLibreMapClass({
       container: ref.current,
       style: INLINE_STYLE,
-      center: [0, 0],
-      zoom: 2,
+      // Start at the water body: a world view first would download ~2.6 MB of zoom-2 tiles that
+      // are replaced a moment later.
+      bounds: [
+        [minX, minY],
+        [maxX, maxY],
+      ],
+      fitBoundsOptions: { padding: 24 },
       interactive: false,
       attributionControl: false,
     });
@@ -101,7 +107,7 @@ export function MiniMap({ polygon, className }: { polygon: GeoJSONPolygon; class
         source: sourceId,
         paint: { "line-color": "#0ea5b7", "line-width": 2 },
       });
-      const [minX, minY, maxX, maxY] = polygonBounds(polygon);
+      // Again after the resize above, in case the card's size changed since the map was created.
       map.fitBounds(
         [
           [minX, minY],

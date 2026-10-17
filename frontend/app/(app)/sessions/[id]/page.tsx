@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +7,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ArrowLeft, FileText, Mountain, Plus, Trash2 } from "lucide-react";
 
 import { EvidenceList } from "@/components/evidence/evidence-list";
+import { LazyMiniMap } from "@/components/map/lazy-mini-map";
 import { FadeIn } from "@/components/motion/fade-in";
 import { DownloadReportButton } from "@/components/report/download-button";
 import { AOIBanner, AOITypeBadge } from "@/components/session/aoi-banner";
@@ -35,10 +35,6 @@ import type { RiskLevel } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 import { formatRelative } from "@/lib/format";
 import { formatLocationLabel, pointToLatLng } from "@/lib/location";
-
-const MiniMap = dynamic(() => import("@/components/map/mini-map").then((m) => m.MiniMap), {
-  ssr: false,
-});
 
 export default function SessionDetailPage() {
   const params = useParams<{ id: string }>();
@@ -217,7 +213,7 @@ export default function SessionDetailPage() {
                     </span>
                   ) : null}
                 </div>
-                <MiniMap polygon={data.water_body.geometry} />
+                <LazyMiniMap polygon={data.water_body.geometry} />
               </CardContent>
             </Card>
           </FadeIn>
