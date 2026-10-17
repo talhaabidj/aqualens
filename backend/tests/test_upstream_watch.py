@@ -2,19 +2,30 @@
 
 from __future__ import annotations
 
+import json
+from typing import Any
+
+import numpy as np
 import pytest
+from affine import Affine
+from rasterio.crs import CRS
 
 from app.science import invariants as inv
 from app.science import upstream_watch as uw
+from app.science.scene import Grid, SceneCut
 from app.science.upstream_watch import (
     KNOWN_BASELINES,
     LiveResult,
     build_report,
     fingerprint,
     issue_body,
+    reference_for,
+    scene_diagnostics,
     watched_sites,
 )
-from app.services.satellite.base import NoClearViewError
+from app.services.confidence import assess
+from app.services.indices import compute_all
+from app.services.satellite.base import BandStack, NoClearViewError
 
 
 def _fail(name: str, value: float) -> inv.InvariantResult:
@@ -111,3 +122,102 @@ def test_a_lake_under_cloud_takes_the_next_clear_scene_and_is_never_a_failure():
     assert uw.first_clear(["clouded", "clouded"], read) is None
     with pytest.raises(ValueError):  # a real error is not swallowed
         uw.first_clear(["x"], lambda item: (_ for _ in ()).throw(ValueError("boom")))
+
+
+def _scene(baseline: str, *, water: bool = True) -> tuple[SceneCut, BandStack]:
+    """20x20 pixels: B08 DN 1,200 except 40 pixels at the 1,000 DN floor; B11 DN 1,100."""
+    shape = (20, 20)
+    grid = Grid(shape, Affine(10.0, 0.0, 500000.0, 0.0, -10.0, 4000000.0), CRS.from_epsg(32636))
+    b08 = np.full(shape, 1200, dtype=np.uint16)
+    b08.flat[:40] = 1000
+    b11 = np.full(shape, 1100, dtype=np.uint16)
+    props = {"s2:processing_baseline": baseline, "platform": "sentinel-2a"}
+    cut = SceneCut("S2TEST", props, {}, {"B08": b08, "B11": b11}, {"B08": grid, "B11": grid})
+
+    def flat(value: float) -> np.ndarray:
+        return np.full(shape, value)
+
+    stack = BandStack(
+        blue=flat(0.05),
+        green=flat(0.06 if water else 0.01),
+        red=flat(0.04),
+        red_edge=flat(0.045),
+        nir=np.maximum(b08 - 1000.0, 0.0) / 10_000 if water else flat(0.05),
+        swir=np.maximum(b11 - 1000.0, 0.0) / 10_000,
+        valid_mask=np.ones(shape, dtype=bool),
+    )
+    return cut, stack
+
+
+def _diagnose(baseline: str, *, water: bool = True) -> dict[str, Any]:
+    cut, stack = _scene(baseline, water=water)
+    bundle = compute_all(stack)
+    return scene_diagnostics(cut, stack, bundle, assess(stack, bundle))
+
+
+def test_scene_diagnostics_reports_the_raw_b08_floor_and_clipped_share():
+    d = _diagnose("05.13")
+    floor = d["b08_dn_floor"]
+    assert (floor["min"], floor["p1"], floor["p50"]) == (1000.0, 1000.0, 1200.0)
+    assert floor["p10"] == pytest.approx(1180.0)
+    assert d["b11_dn_floor"]["min"] == 1100.0
+    assert d["clipped_water_fraction"] == pytest.approx(0.1)
+    assert d["indices"]["water_pixels"] == 400
+    assert d["indices"]["NDCI"] == pytest.approx(0.005 / 0.085)
+    assert set(d["confidence"]) == set(uw.CONFIDENCE_FIELDS)
+
+
+def test_scene_diagnostics_records_the_offset_applied_per_baseline():
+    assert _diagnose("03.00")["offset_dn_applied"] == 0.0
+    assert _diagnose("03.00")["clipped_water_fraction"] == 0.0
+    assert _diagnose("05.13")["offset_dn_applied"] == -1000.0
+
+
+def test_scene_diagnostics_without_water_gives_nulls_not_errors():
+    d = _diagnose("05.13", water=False)
+    assert d["b08_dn_floor"]["min"] is None and d["clipped_water_fraction"] is None
+    assert d["nir_percentiles"]["p10"] is None
+
+
+def test_report_is_strict_json_when_diagnostics_hold_nan():
+    diag = {
+        "indices": {"NDCI": np.float32("nan")},
+        "swir_p50": float("nan"),
+        "ok": np.float32(0.5),
+    }
+    result = LiveResult("rawal", "S2Y", "2026-10-08", "05.13", 1.0, "low", [], diagnostics=diag)
+    text = json.dumps(build_report([result], {"05.13": 1}), allow_nan=False)
+    site = json.loads(text)["sites"][0]
+    assert site["diagnostics"] == {"indices": {"NDCI": None}, "swir_p50": None, "ok": 0.5}
+
+
+def test_diagnostics_table_is_added_and_the_fingerprint_is_unchanged():
+    args = ("winam_gulf", "S2A", "2026-10-14", "05.13", 46.2, "medium")
+    failing = [_fail("dark_water_nir_p10", 0.0402)]
+    bare = LiveResult(*args, failing)
+    rich = LiveResult(*args, failing, diagnostics=_diagnose("05.13"))
+    before, after = build_report([bare], {"05.13": 1}), build_report([rich], {"05.13": 1})
+    assert before["fingerprint"] == after["fingerprint"] == fingerprint([bare], [])
+    body = issue_body(after)
+    assert f"fingerprint: `{before['fingerprint']}`" in body
+    assert "| Site | Baseline | B08 DN min / p10 |" in body
+    assert "| winam_gulf | 05.13 | 1000 / 1180 | 0.100 |" in body
+    assert "Diagnostics" not in issue_body(before)
+
+
+def test_a_result_without_diagnostics_still_builds_a_report_and_body():
+    ok = [_ok("dark_water_nir_p10")]
+    result = LiveResult("rawal", "S2Y", "2026-10-08", "05.13", 12.0, "low", ok)
+    report = build_report([result], {"05.13": 3})
+    assert report["sites"][0]["diagnostics"] == {}
+    assert "Diagnostics" not in issue_body(report)
+
+
+def test_reference_for_reads_matching_entries_and_degrades_to_none(tmp_path):
+    path = tmp_path / "expectations.json"
+    entry = {"score": 40.0, "level": "medium", "indices": {"NDCI": 0.1}, "water_fraction": 1.0}
+    path.write_text(json.dumps({"sites": {"rawal_2025": entry, "rawal_town_2025": {}}}))
+    found = reference_for("rawal", path)
+    assert found == {"rawal_2025": entry}
+    assert reference_for("nowhere", path) is None
+    assert reference_for("rawal", tmp_path / "missing.json") is None

@@ -38,8 +38,11 @@ from typing import Any
 import numpy as np
 
 from app.science import invariants as inv
-from app.science.golden import STAC_URL, Site, load_sites
-from app.services.satellite.base import NoClearViewError
+from app.science.golden import STAC_URL, TRUTH_DIR, Site, load_sites
+from app.science.scene import SceneCut
+from app.services.confidence import Confidence
+from app.services.indices import IndexBundle
+from app.services.satellite.base import BandStack, NoClearViewError
 
 KNOWN_BASELINES = {
     "02.12",
@@ -62,6 +65,23 @@ KNOWN_BASELINES = {
 
 ISSUE_LABEL = "earth-truth"
 ISSUE_TITLE = "Earth Truth: upstream check failing on live Sentinel-2 imagery"
+EXPECTATIONS_FILE = TRUTH_DIR / "expectations.json"
+CONFIDENCE_FIELDS = (
+    "level",
+    "reasons",
+    "swir_water_p50",
+    "cloud_fraction",
+    "hazard_ci",
+    "chla_ug_l",
+)
+SCENE_FIELDS = (
+    "platform",
+    "s2:mgrs_tile",
+    "s2:processing_baseline",
+    "eo:cloud_cover",
+    "s2:water_percentage",
+    "s2:nodata_pixel_percentage",
+)
 
 
 @dataclass(slots=True)
@@ -76,6 +96,8 @@ class LiveResult:
     error: str | None = None
     skipped: str | None = None
     """Set when there was nothing to check (e.g. no clear scene); not a failure."""
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+    """Read-only scene evidence from :func:`scene_diagnostics`; empty when not collected."""
 
     @property
     def failing(self) -> list[inv.InvariantResult]:
@@ -109,10 +131,117 @@ def first_clear(items: list[Any], read: Callable[[Any], Any]) -> tuple[Any, Any]
     return None
 
 
+def _clean(value: Any) -> Any:
+    """JSON-safe copy: NaN and ±inf become None and numpy scalars become Python numbers."""
+    if isinstance(value, dict):
+        return {str(k): _clean(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_clean(v) for v in value]
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
+
+
+def _percentiles(values: np.ndarray, qs: tuple[int, ...]) -> dict[str, float | None]:
+    """Percentiles ``p<q>`` of the finite ``values``; None for each when there are none. O(n)."""
+    finite = values[np.isfinite(values)]
+    if finite.size == 0:
+        return {f"p{q}": None for q in qs}
+    return {f"p{q}": float(p) for q, p in zip(qs, np.percentile(finite, qs), strict=True)}
+
+
+def _dn_floor(dn: np.ndarray) -> dict[str, float | None]:
+    """Minimum and low percentiles of raw DNs over water; None when there are no water pixels."""
+    return {"min": float(dn.min()) if dn.size else None, **_percentiles(dn, (1, 10, 50))}
+
+
+def _fmt(value: float | None, spec: str) -> str:
+    """``value`` formatted with ``spec``, or an em dash when it is missing."""
+    return "—" if value is None else format(value, spec)
+
+
+def reference_for(place: str, path: Path = EXPECTATIONS_FILE) -> dict[str, Any] | None:
+    """The approved ``<place>_<year>`` entries (score, level, indices) of ``expectations.json``.
+
+    Read-only. None when the file is missing or unreadable or no entry matches, so the report
+    still builds where ``backend/truth`` is not present.
+    """
+    try:
+        sites = json.loads(path.read_text())["sites"]
+    except (OSError, KeyError, ValueError):
+        return None
+    keep = ("score", "level", "water_fraction", "indices")
+    found = {
+        key: {k: entry.get(k) for k in keep}
+        for key, entry in sorted(sites.items())
+        if isinstance(entry, dict) and re.sub(r"_\d{4}$", "", key) == place
+    }
+    return found or None
+
+
+def scene_diagnostics(
+    cut: SceneCut,
+    stack: BandStack,
+    bundle: IndexBundle,
+    confidence: Confidence,
+    reference: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Read-only scene evidence for classifying a failure: provider, science or water.
+
+    Open water absorbs near and shortwave infrared, so its raw B08 and B11 digital numbers (DN)
+    sit near the ESA BOA_ADD_OFFSET floor (1,000 DN from processing baseline 04.00, see
+    ``boa_add_offset_dn``) and reflectance is ``max(DN - 1000, 0) / 10 000``. The B08 DN floor
+    over water, the share of water pixels clipped to exactly 0 by that offset, and the NDCI,
+    NDTI and confidence reasons (glint or haze guard) tell an offset or scale change (provider),
+    a masking or alignment defect (science) and turbid or hazy water apart. Nothing here feeds a
+    score: ``stack``, ``bundle`` and ``confidence`` are only read. Raw B08 and B11 are aligned to
+    the 10 m target grid with ``align_to_grid`` so they pair with ``stack``. Only summary
+    statistics are returned. O(n) in pixels.
+    """
+    from app.services.indices import water_mask
+    from app.services.satellite.planetary_provider import align_to_grid, boa_add_offset_dn
+
+    water = water_mask(stack)
+    offset = boa_add_offset_dn(cut.properties)
+
+    def dn_over_water(key: str) -> np.ndarray:
+        dn = align_to_grid(cut.dn[key], cut.grids[key], cut.target_grid, 0)
+        dn = dn.astype(np.float64)[water]
+        return np.asarray(dn[dn != 0], dtype=np.float64)
+
+    b08, b11 = dn_over_water("B08"), dn_over_water("B11")
+    clipped = float(np.mean(b08 + offset <= 0)) if b08.size else None
+    summary = confidence.as_dict()
+    result: dict[str, Any] = _clean(
+        {
+            "indices": {
+                **{a.name.name: a.value for a in bundle.aggregates},
+                "water_fraction": bundle.water_fraction,
+                "water_pixels": bundle.water_pixels,
+                "scored_pixels": bundle.scored_pixels,
+                "shoreline_only": bundle.shoreline_only,
+            },
+            "confidence": {k: summary[k] for k in CONFIDENCE_FIELDS},
+            "b08_dn_floor": _dn_floor(b08),
+            "b11_dn_floor": _dn_floor(b11),
+            "offset_dn_applied": offset,
+            "clipped_water_fraction": clipped,
+            "nir_percentiles": _percentiles(stack.nir[water], (1, 10, 50, 90)),
+            "swir_p50": _percentiles(stack.swir[water], (50,))["p50"],
+            "scene": {k: cut.properties.get(k) for k in SCENE_FIELDS},
+            "reference": reference,
+        }
+    )
+    return result
+
+
 def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no cover - network
     import planetary_computer
 
     from app.science.fetch import fetch_cut
+    from app.services.confidence import assess
     from app.services.indices import compute_all, water_mask
     from app.services.risk_model import score_risk
     from app.services.satellite.planetary_provider import bandstack_from_cut
@@ -133,10 +262,15 @@ def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no 
         return LiveResult(
             site.id, None, None, None, skipped=f"no scene with <20% cloud in {window}"
         )
+
+    def read(item: Any) -> tuple[SceneCut, BandStack]:
+        cut = fetch_cut(item, site.geometry)
+        return cut, bandstack_from_cut(cut)
+
     try:
         found = first_clear(
             [planetary_computer.sign(i) for i in items],
-            lambda item: bandstack_from_cut(fetch_cut(item, site.geometry)),
+            read,
         )
     except Exception as exc:
         return LiveResult(site.id, None, None, None, error=f"{type(exc).__name__}: {exc}")
@@ -145,7 +279,7 @@ def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no 
             site.id, None, None, None,
             skipped=f"cloud over the lake in all {len(items)} recent scenes ({window})",
         )  # fmt: skip
-    item, stack = found
+    item, (cut, stack) = found
     res = LiveResult(
         site.id,
         item.id,
@@ -163,6 +297,12 @@ def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no 
             inv.dark_water_swir(stack.swir, water),
             inv.reflectance_bounds(bands, stack.valid_mask),
         ]
+        try:
+            res.diagnostics = scene_diagnostics(
+                cut, stack, bundle, assess(stack, bundle), reference_for(site.id)
+            )
+        except Exception as exc:  # evidence only: a missing diagnostic is not a failure
+            res.diagnostics = {"error": f"{type(exc).__name__}: {exc}"}
     except Exception as exc:
         res.error = f"{type(exc).__name__}: {exc}"
     return res
@@ -199,6 +339,7 @@ def build_report(results: list[LiveResult], baselines: dict[str, int]) -> dict[s
                 "error": r.error,
                 "skipped": r.skipped,
                 "invariants": [i.as_dict() for i in r.invariants],
+                "diagnostics": _clean(r.diagnostics),
             }
             for r in results
         ],
@@ -246,6 +387,27 @@ def issue_body(report: dict[str, Any]) -> str:
         lines.append(
             f"**New baselines never checked by Earth Truth:** {', '.join(report['new_baselines'])}"
         )
+    with_diagnostics = [s for s in report["sites"] if s.get("diagnostics")]
+    if with_diagnostics:
+        lines += [
+            "",
+            "Diagnostics (evidence only, not a classification):",
+            "",
+            "| Site | Baseline | B08 DN min / p10 | Clipped share | NDCI | NDTI "
+            "| Confidence | Reasons |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for s in with_diagnostics:
+            d = s["diagnostics"]
+            idx, conf, b08 = (d.get(k) or {} for k in ("indices", "confidence", "b08_dn_floor"))
+            reasons = "; ".join(conf.get("reasons") or []) or d.get("error") or "—"
+            lines.append(
+                f"| {s['site']} | {s['processing_baseline']} | "
+                f"{_fmt(b08.get('min'), '.0f')} / {_fmt(b08.get('p10'), '.0f')} | "
+                f"{_fmt(d.get('clipped_water_fraction'), '.3f')} | "
+                f"{_fmt(idx.get('NDCI'), '.4f')} | {_fmt(idx.get('NDTI'), '.4f')} | "
+                f"{conf.get('level') or '—'} | {str(reasons).replace('|', '/')} |"
+            )
     return "\n".join(lines) + "\n"
 
 
