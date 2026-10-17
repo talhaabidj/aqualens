@@ -86,6 +86,20 @@ of the runner. The `green-report` job turns all of a pipeline's measurements int
 run and publishes it as a GitLab metrics report on every pipeline
 ([`ci/green_report.py`](../ci/green_report.py)).
 
+### The same number, recomputed with Impact Framework
+
+Every pipeline also writes its measurements as a [Green Software Foundation Impact
+Framework](https://if.greensoftware.foundation/) manifest (`reports/green/impact.yml`: one component per
+measured job with its energy, the grid intensity and its embodied carbon). The `impact-framework` job runs
+the official `if-run` (version pinned, dependencies resolved as of a fixed date) with its builtins Divide,
+Multiply, Sum and Sci, and compares the result with the SCI above. They agree to within 0.5 % or the job
+shows a warning. On main pipeline 2958024490: Impact Framework 0.201281 g, reported 0.20128 g. Anyone can
+rerun it from the job artifacts:
+
+```bash
+npm install -g @grnsft/if@1.1.1 && if-run --manifest impact.yml --output impact-out
+```
+
 ## What we changed
 
 ### Model: call Gemini less, and send it less

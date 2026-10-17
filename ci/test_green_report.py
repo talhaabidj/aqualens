@@ -104,3 +104,43 @@ def test_small_jobs_and_a_missing_previous_report_never_alarm(tmp_path):
 def test_fetching_outside_ci_gives_no_previous_report(monkeypatch):
     monkeypatch.delenv("CI_API_V4_URL", raising=False)
     assert gr.fetch_previous() is None
+
+
+def test_the_pipeline_is_also_written_as_an_impact_framework_manifest(tmp_path, monkeypatch):
+    """Impact Framework recomputes SCI = (E * I + M) from these inputs with its own builtins."""
+    monkeypatch.setenv("CI_PIPELINE_CREATED_AT", "2026-10-17T06:40:00Z")
+    summary = {
+        "jobs": [
+            {"job": "backend", "seconds": 161.4, "joules": 432.01, "co2_operational_g": 0.0694817,
+             "co2_embodied_g": 0.0234588, "grid_g_per_kwh": 579.0, "co2_total_g": 0.0929405},
+            {"job": "e2e", "seconds": 0.2, "joules": 1.0, "co2_operational_g": 0.0001,
+             "co2_embodied_g": 0.0, "grid_g_per_kwh": None, "co2_total_g": 0.0001},
+        ],
+        "energy_joules": 433.01, "energy_wh": 0.12, "co2_operational_g": 0.0695,
+        "co2_embodied_g": 0.0235, "sci_g_per_pipeline": 0.093, "method": "m",
+    }  # fmt: skip
+    gr.write(summary, tmp_path)
+    manifest = json.loads((tmp_path / "impact.yml").read_text())
+    backend = manifest["tree"]["children"]["backend"]
+    assert backend["pipeline"]["compute"] == [
+        "energy-kwh",
+        "operational-carbon",
+        "total-carbon",
+        "sci",
+    ]
+    [obs] = backend["inputs"]
+    assert obs == {"timestamp": "2026-10-17T06:40:00Z", "duration": 161, "energy-joules": 432.01,
+                   "grid/carbon-intensity": 579.0, "carbon-embodied": 0.0234588, "pipelines": 1}  # fmt: skip
+    e2e = manifest["tree"]["children"]["e2e"]["inputs"][0]
+    assert e2e["duration"] == 1 and e2e["grid/carbon-intensity"] == gr.GRID_G_PER_KWH
+    plugins = manifest["initialize"]["plugins"]
+    assert plugins["energy-kwh"]["config"]["denominator"] == 3600000  # J -> kWh
+    assert manifest["aggregation"] == {"metrics": ["carbon", "sci"], "type": "both"}
+    # E * I + M for backend, as Impact Framework computes it
+    assert 432.01 / 3.6e6 * 579 + 0.0234588 == pytest.approx(0.0929405, rel=1e-5)
+
+
+def test_nothing_measured_writes_no_manifest(tmp_path):
+    gr.write({"jobs": [], "energy_joules": 0, "energy_wh": 0, "sci_g_per_pipeline": 0, "method": "m"},
+             tmp_path)  # fmt: skip
+    assert not (tmp_path / "impact.yml").exists()
