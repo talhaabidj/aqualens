@@ -34,6 +34,7 @@ export function DriversCard({ sessionId }: { sessionId: UUID }) {
         {query.isPending ? (
           <div
             className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            role="status"
             aria-busy="true"
             aria-label="Loading"
           >

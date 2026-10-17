@@ -93,11 +93,9 @@ export function FieldBriefView({ brief }: { brief: FieldBrief }) {
             </p>
           </div>
         </div>
-        <span
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/60 px-2 py-1 text-xs text-muted-foreground"
-          aria-label={`Recommended finish-by window: ${friendlyTurnaround(brief.turnaround_hours)}`}
-        >
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/60 px-2 py-1 text-xs text-muted-foreground">
           <Hourglass className="size-3.5" aria-hidden />
+          <span className="sr-only">Recommended:</span>
           Finish within {friendlyTurnaround(brief.turnaround_hours)}
         </span>
       </header>

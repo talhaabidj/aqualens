@@ -292,6 +292,7 @@ function StateIndicator({ state }: { state: ScaffoldState }) {
   if (state === "running") {
     return (
       <span
+        role="img"
         aria-label="running"
         className="relative inline-flex size-4 shrink-0 items-center justify-center"
       >
