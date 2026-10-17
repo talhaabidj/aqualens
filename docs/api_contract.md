@@ -24,6 +24,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | Verb | Path | Notes |
 |---|---|---|
 | `GET` | `/health` | Liveness probe. |
+| `GET` | `/health/science` | Confidence levels of the assessments of the last 7 days against the 7 before; `degraded` when insufficient looks (too little clear water to score) jump. The daily production check fails on it. |
 | `GET` | `/water-bodies` | List saved water bodies (`limit`, `offset`). |
 | `POST` | `/water-bodies` | Create from a GeoJSON polygon; optional `drinking_water_source`. |
 | `GET` | `/water-bodies/{id}` | One water body with centroid and area. |

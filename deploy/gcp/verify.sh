@@ -1,23 +1,62 @@
 #!/usr/bin/env bash
-# Post-deploy monitor: the live service answers, and production runs the science it was released
-# with. Fails the pipeline when Earth Truth on the deployed build reports a new failure.
+# Production monitor: the live service answers, and production runs the science it was released
+# with. Fails the pipeline when the API or the web app does not answer, when Earth Truth on the
+# deployed build reports a new failure, or when insufficient looks jump (/api/v1/health/science). Runs after a deploy (monitor-production, URLs from the
+# deploy job) and every day on the schedule (production-health, URLs from the GCP variables, the
+# same way deploy.sh names the Cloud Run services). Each run leaves a record in
+# reports/production-health/ (health.json, metrics.txt), so the job history is the uptime record.
 set -euo pipefail
+if [ -z "${API_URL:-}" ] && [ -n "${GCP_WIF_PROVIDER:-}" ]; then
+  PROJECT_NUMBER="$(cut -d/ -f2 <<<"$GCP_WIF_PROVIDER")"
+  API_URL="https://aqualens-api-$PROJECT_NUMBER.$GCP_REGION.run.app"
+  DEPLOY_URL="https://aqualens-web-$PROJECT_NUMBER.$GCP_REGION.run.app"
+fi
 : "${API_URL:?}" "${DEPLOY_URL:?}"
+OUT=reports/production-health
+mkdir -p "$OUT"
 
 for attempt in 1 2 3 4 5 6; do
   curl -sSf --max-time 30 "$API_URL/api/v1/health" >/dev/null && break
   echo "API not ready (attempt $attempt); cold start can take a while" && sleep 10
 done
-curl -sSf --max-time 30 "$API_URL/api/v1/health"
-echo
-curl -sSf --max-time 60 "$API_URL/api/v1/verified" -o verified.json
-python3 - <<'PY'
-import json
-d = json.load(open("verified.json"))
+api_s=$(curl -sSf --max-time 30 -o /dev/null -w "%{time_total}" "$API_URL/api/v1/health")
+curl -sSf --max-time 60 "$API_URL/api/v1/verified" -o "$OUT/verified.json"
+curl -sSf --max-time 30 "$API_URL/api/v1/health/science" -o "$OUT/science.json"
+web=$(curl -sSL --max-time 30 -o /dev/null -w "%{http_code} %{time_total}" "$DEPLOY_URL/")
+API_S=$api_s WEB="$web" OUT="$OUT" python3 - <<'PY'
+import json, os
+from datetime import UTC, datetime
+
+out = os.environ["OUT"]
+d = json.load(open(f"{out}/verified.json"))
 et, build = d["earth_truth"], d["build"]
-print(f"production build {build['version']} ({build.get('revision') or '?'}), science v{build['science_version']}")
+web_code, web_s = os.environ["WEB"].split()
+record = {
+    "checked_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    "api_health_s": float(os.environ["API_S"]),
+    "web_status": int(web_code),
+    "web_s": float(web_s),
+    "build": build["version"],
+    "revision": build.get("revision"),
+    "science_version": build["science_version"],
+    "earth_truth": et["status"],
+    "new_violations": len(et["summary"]["new_violations"]),
+    # Confidence of the last week's assessments against the week before (app.services.science_health).
+    "science_health": json.load(open(f"{out}/science.json")),
+}
+json.dump(record, open(f"{out}/health.json", "w"), indent=2)
+science = record["science_health"]
+up = int(200 <= record["web_status"] < 300 and et["status"] != "fail" and science["status"] != "degraded")
+open(f"{out}/metrics.txt", "w").write(
+    f"production_up {up}\nproduction_api_health_s {record['api_health_s']:.3f}\n"
+    f"production_web_s {record['web_s']:.3f}\n"
+)
+print(f"production build {record['build']} ({record['revision'] or '?'}), science v{record['science_version']}")
+print(f"API health {record['api_health_s']:.2f} s; web {record['web_status']} in {record['web_s']:.2f} s")
 print(f"Earth Truth on the deployed build: {et['status']}, {et['summary']['sites']} scenes, "
-      f"{len(et['summary']['new_violations'])} new violations")
-raise SystemExit(1 if et["status"] == "fail" else 0)
+      f"{record['new_violations']} new violations")
+recent = science["recent"]
+print(f"science health: {science['status']} ({recent['n']} assessments in {science['window_days']} days, "
+      f"insufficient share {recent['insufficient_share']})")
+raise SystemExit(0 if up else 1)
 PY
-curl -sSf --max-time 30 -o /dev/null -w "web %{http_code} in %{time_total}s\n" "$DEPLOY_URL/"
