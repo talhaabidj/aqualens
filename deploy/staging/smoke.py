@@ -3,7 +3,8 @@
 Creates a water body over Lake Nasser (Egypt; desert skies, so a clear scene within 45 days is
 almost certain), starts an assessment and waits for it. It passes when the assessment completes with
 a score and a confidence, or completes as "insufficient" with that reason; it fails when the
-assessment fails or does not finish in time. Writes the result as JSON.
+assessment fails or does not finish in time (a poll that fails is retried until then). Writes the
+result as JSON.
 
 Usage: python3 deploy/staging/smoke.py <api-url> [out.json]
 """
@@ -49,8 +50,15 @@ def main(api: str, out: Path | None = None) -> int:
     )
     started = time.monotonic()
     detail: dict[str, Any] = session
+    failed_polls = 0
     while time.monotonic() - started < TIMEOUT_S:
-        detail = call("GET", f"{api}/api/v1/sessions/{session['id']}")
+        try:
+            detail = call("GET", f"{api}/api/v1/sessions/{session['id']}")
+        except OSError as exc:  # a slow or dropped poll is retried until the deadline
+            failed_polls += 1
+            print(f"poll failed: {exc}", file=sys.stderr)
+            time.sleep(5)
+            continue
         if detail["status"] in ("complete", "failed"):
             break
         time.sleep(5)
@@ -65,6 +73,7 @@ def main(api: str, out: Path | None = None) -> int:
         "score": risk.get("score"),
         "level": risk.get("level"),
         "message": detail.get("status_message"),
+        "failed_polls": failed_polls,
     }
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
