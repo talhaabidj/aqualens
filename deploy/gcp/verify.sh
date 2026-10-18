@@ -32,12 +32,21 @@ for attempt in 1 2 3 4 5 6; do
 done
 api_s=$(curl -sSf --max-time 30 -o /dev/null -w "%{time_total}" "$API_URL/api/v1/health")
 curl -sSf --max-time 60 "$API_URL/api/v1/verified" -o "$OUT/verified.json"
-# Newer checks: a deployed build from before them answers 404, which is "not checked", not an
-# outage (health, the web app and Earth Truth above and below still catch a real one).
-curl -sSf --max-time 30 "$API_URL/api/v1/health/science" -o "$OUT/science.json" \
-  || echo '{"status": "not_checked", "window_days": null, "recent": {"n": null, "insufficient_share": null}}' >"$OUT/science.json"
-curl -sSf --max-time 60 "$API_URL/api/v1/health/models" -o "$OUT/models.json" \
-  || echo '{"status": "not_checked", "models": []}' >"$OUT/models.json"
+# Newer checks. A deployed build from before them answers 404: "not checked", not an outage. Any
+# other failure of these endpoints (5xx, a timeout) fails the run like the checks above.
+optional_check() {
+  local url=$1 out=$2 fallback=$3 code
+  code=$(curl -sS --max-time 60 -o "$out" -w '%{http_code}' "$url") || code=000
+  if [ "$code" = 404 ]; then
+    echo "$fallback" >"$out"
+  elif [ "$code" != 200 ]; then
+    echo "$url answered $code" >&2
+    return 1
+  fi
+}
+optional_check "$API_URL/api/v1/health/science" "$OUT/science.json" \
+  '{"status": "not_checked", "window_days": null, "recent": {"n": null, "insufficient_share": null}}'
+optional_check "$API_URL/api/v1/health/models" "$OUT/models.json" '{"status": "not_checked", "models": []}'
 web=$(curl -sSL --max-time 30 -o /dev/null -w "%{http_code} %{time_total}" "$DEPLOY_URL/")
 API_S=$api_s WEB="$web" OUT="$OUT" python3 - <<'PY'
 import json, os

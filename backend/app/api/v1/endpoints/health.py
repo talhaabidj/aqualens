@@ -15,6 +15,7 @@ from app.services import model_health, science_health
 router = APIRouter()
 
 CACHE_S = 60.0
+_now = time.monotonic  # patched in tests
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _CACHE_LOCK = threading.Lock()
 
@@ -33,14 +34,16 @@ def science(response: Response, db: Session = Depends(get_session)) -> dict[str,
     # Public, so repeated calls within a minute reuse one answer instead of querying again.
     with _CACHE_LOCK:
         cached = _CACHE.get("science")
-        if cached and cached[0] > time.monotonic():
+        if cached and cached[0] > _now():
             return cached[1]
         result = science_health.summary(db)
-        _CACHE["science"] = (time.monotonic() + CACHE_S, result)
+        _CACHE["science"] = (_now() + CACHE_S, result)
         return result
 
 
 MODELS_CACHE_S = 3600.0
+MODELS_RETRY_S = 300.0  # "unknown" or "not_checked": ask again sooner
+_MODELS_LOCK = threading.Lock()
 
 
 @router.get("/health/models", tags=["system"])
@@ -48,10 +51,13 @@ def models(response: Response) -> dict[str, Any]:
     """Whether the Gemini models AquaLens is configured with are still served (``retired`` when one
     is gone). Asked at most once an hour; the daily production check fails on ``retired``."""
     response.headers["Cache-Control"] = "no-store"
-    with _CACHE_LOCK:
+    # Its own lock: a slow Gemini answer never holds up /health/science. One caller checks while
+    # others wait for that answer; an "unknown" answer is kept only briefly.
+    with _MODELS_LOCK:
         cached = _CACHE.get("models")
-        if cached and cached[0] > time.monotonic():
+        if cached and cached[0] > _now():
             return cached[1]
         result = model_health.check()
-        _CACHE["models"] = (time.monotonic() + MODELS_CACHE_S, result)
+        ttl = MODELS_CACHE_S if result["status"] in ("ok", "retired") else MODELS_RETRY_S
+        _CACHE["models"] = (_now() + ttl, result)
         return result

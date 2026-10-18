@@ -65,3 +65,18 @@ def test_the_endpoint_reports_not_checked_in_tests(client):
     health._CACHE.clear()
     assert client.get("/api/v1/health/models").json()["status"] == "not_checked"
     health._CACHE.clear()
+
+
+def test_an_unknown_answer_is_asked_again_sooner_than_a_definite_one(client, monkeypatch):
+    from app.api.v1.endpoints import health
+
+    health._CACHE.clear()
+    answers = iter([{"status": "unknown", "models": []}, {"status": "ok", "models": []}])
+    monkeypatch.setattr(model_health, "check", lambda: next(answers))
+    # Readings: store (0); check (400, expired: 0 + 300) and store (400); check (500, cached).
+    clock = iter([0.0, 400.0, 400.0, 500.0])
+    monkeypatch.setattr(health, "_now", lambda: next(clock))
+    assert client.get("/api/v1/health/models").json()["status"] == "unknown"
+    assert client.get("/api/v1/health/models").json()["status"] == "ok"  # 400 s > 300 s retry
+    assert client.get("/api/v1/health/models").json()["status"] == "ok"  # cached for the hour
+    health._CACHE.clear()
