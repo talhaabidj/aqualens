@@ -8,6 +8,7 @@ session are cleared before new ones are written.
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Iterable
 from typing import Any
@@ -142,6 +143,10 @@ def store_indices(
             interpretation=agg.interpretation,
             bands=agg.bands,
             sample_count=agg.sample_count,
+            extra={
+                "mad": agg.mad if math.isfinite(agg.mad) else None,
+                "n_effective": agg.n_effective,
+            },
         )
         db.add(row)
         rows.append(row)

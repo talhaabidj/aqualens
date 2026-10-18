@@ -75,3 +75,22 @@ def test_a_20m_grid_with_the_same_origin_aligns_as_an_exact_2x_replication(rows,
     arr = np.arange(rows * cols, dtype=np.int32).reshape(rows, cols)
     expected = np.repeat(np.repeat(arr, 2, axis=0), 2, axis=1)
     assert np.array_equal(align_to_grid(arr, src, dst, -1), expected)
+
+
+def test_mad_and_effective_n_describe_spread_and_independent_evidence():
+    """Informative statistics beside each median (never part of the score)."""
+    import numpy as np
+
+    from app.services.indices import IndexName, aggregate_index, effective_n
+
+    rng = np.random.default_rng(1)
+    noise = rng.normal(0.0, 1.0, size=(40, 40))
+    smooth = np.cumsum(np.cumsum(noise, axis=0), axis=1)  # strongly correlated neighbours
+    mask = np.ones_like(noise, dtype=bool)
+    assert effective_n(noise, mask) > 1200  # nearly independent: close to n = 1600
+    assert effective_n(smooth, mask) < 100  # neighbours repeat each other
+    agg = aggregate_index(IndexName.NDCI, np.full((5, 5), 0.2), np.ones((5, 5), dtype=bool))
+    assert agg.mad == 0.0 and agg.n_effective == 25  # no variation: every pixel counts
+    values = np.array([[0.0, 1.0, 2.0, 3.0, 100.0]])
+    agg = aggregate_index(IndexName.NDCI, values, np.ones_like(values, dtype=bool))
+    assert agg.value == 2.0 and agg.mad == 1.0  # an outlier barely moves the MAD

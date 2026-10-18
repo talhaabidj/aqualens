@@ -74,6 +74,35 @@ class IndexAggregate:
     sample_count: int
     interpretation: str
     bands: list[str]
+    # Robust spread and how much independent evidence the pixels carry (informative only; they
+    # never enter the score): median absolute deviation, and the effective sample size.
+    mad: float = float("nan")
+    n_effective: int | None = None
+
+
+def effective_n(array: np.ndarray, valid: np.ndarray) -> int:
+    """Effective number of independent pixels: n (1 - rho) / (1 + rho).
+
+    Neighbouring water pixels are strongly correlated, so n pixels carry far less independent
+    evidence than n samples. rho is the lag-1 correlation over horizontally and vertically adjacent
+    valid pixel pairs (the AR(1) approximation of Bayley & Hammersley 1946), clipped to [0, 0.99].
+    O(n).
+    """
+    n = int(valid.sum())
+    if n < 3 or array.ndim != 2:
+        return n
+    h = valid[:, :-1] & valid[:, 1:]
+    v = valid[:-1, :] & valid[1:, :]
+    a = np.concatenate([array[:, :-1][h], array[:-1, :][v]])
+    b = np.concatenate([array[:, 1:][h], array[1:, :][v]])
+    if a.size < 3 or float(np.std(a)) == 0.0 or float(np.std(b)) == 0.0:
+        return n
+    with np.errstate(all="ignore"):
+        rho = float(np.corrcoef(a.astype(np.float64), b.astype(np.float64))[0, 1])
+    if not np.isfinite(rho):  # degenerate pairs: no evidence of dependence
+        return n
+    rho = min(max(rho, 0.0), 0.99)
+    return max(1, round(n * (1 - rho) / (1 + rho)))
 
 
 _BAND_MAP: dict[IndexName, list[str]] = {
@@ -206,11 +235,13 @@ def aggregate_index(name: IndexName, array: np.ndarray, mask: np.ndarray) -> Ind
     valid = mask & np.isfinite(array)
     samples = array[valid]
     if samples.size == 0:
-        samples = array[np.isfinite(array)]
+        valid = np.isfinite(array)
+        samples = array[valid]
     value = float(np.median(samples)) if samples.size else float("nan")
     min_val = float(np.min(samples)) if samples.size else float("nan")
     max_val = float(np.max(samples)) if samples.size else float("nan")
     stddev = float(np.std(samples)) if samples.size else float("nan")
+    mad = float(np.median(np.abs(samples - value))) if samples.size else float("nan")
     return IndexAggregate(
         name=name,
         value=value,
@@ -220,6 +251,8 @@ def aggregate_index(name: IndexName, array: np.ndarray, mask: np.ndarray) -> Ind
         sample_count=int(samples.size),
         interpretation=_interpret(name, value if np.isfinite(value) else 0.0),
         bands=_BAND_MAP[name],
+        mad=mad,
+        n_effective=effective_n(array, valid),
     )
 
 
