@@ -149,6 +149,8 @@ These are project or group settings, or need a deployment, and are set in GitLab
 - the project's tool-governance policy for the flow service accounts (the toolsets above already
   limit each flow; the policy adds "always ask" for write tools on top);
 - the foundational Security Review and Fix CI/CD Pipeline flows (started from the GitLab UI on a
-  finding or a failed pipeline);
+  finding or a failed pipeline). Turning on a foundational flow for a project needs the group's
+  Maintainer or Owner role; with Developer access GitLab refuses it. Fix CI/CD Pipeline also commits
+  a fix without asking first, so it would need a go-ahead step before it fits the assisted mode;
 - starting a flow from CI through the Flows API, which needs a deployment token with the
   `ai_workflows` scope; until then every flow is started by a person, as the assisted mode requires.

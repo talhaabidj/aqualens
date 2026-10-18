@@ -114,12 +114,31 @@ class PlannerCalibration(BaseModel):
     limits: str
 
 
+class SampleRate(BaseModel):
+    rate: float
+    ci95: list[float]
+
+
+class SampleFirst(BaseModel):
+    """Lab survey days: was the station AquaLens scores highest where the lab found the worst water?
+    (app.science.sampling_backtest)"""
+
+    days: int
+    stations_per_day: float | None = None
+    top_pick_at_alert_level: SampleRate | None = None
+    random_pick_at_alert_level: float | None = None
+    top_pick_is_worst: SampleRate | None = None
+    random_pick_is_worst: float | None = None
+    alert_ug_l: float | None = None
+
+
 class LabTruth(BaseModel):
     """AquaLens vs NOAA water samples analysed in a lab (app.science.noaa)."""
 
     overall: LabTruthBlock
     by_era: dict[str, LabTruthBlock]
     by_year: dict[str, LabTruthBlock] = {}
+    sample_first: SampleFirst | None = None
     epa_microcystin_ug_l: float
     first_sample: str
     last_sample: str
@@ -133,6 +152,7 @@ class OutOfSampleLabTruth(BaseModel):
     overall: LabTruthBlock
     by_era: dict[str, LabTruthBlock]
     by_year: dict[str, LabTruthBlock] = {}
+    sample_first: SampleFirst | None = None
     by_region: dict[str, LabTruthBlock]
     samples_considered: int
     countries: list[str]

@@ -1,7 +1,7 @@
 import { FlaskConical } from "lucide-react";
 
 import { FadeIn } from "@/components/motion/fade-in";
-import type { LabTruth, LabTruthBlock, OutOfSampleLabTruth } from "@/lib/api-types";
+import type { LabTruth, LabTruthBlock, OutOfSampleLabTruth, SampleFirst } from "@/lib/api-types";
 
 const NCEI = "https://doi.org/10.25921/11da-3x54";
 
@@ -67,6 +67,63 @@ function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+
+/**
+ * The product's promise checked against the lab: on survey days with several stations, was the
+ * station AquaLens scores highest where the lab found alert-level, or the worst, water? A random
+ * pick is the baseline.
+ */
+export function SampleFirstCheck({
+  result,
+  label,
+}: {
+  result?: SampleFirst | null;
+  label: string;
+}) {
+  const alert = result?.top_pick_at_alert_level;
+  const worst = result?.top_pick_is_worst;
+  if (!result || !result.days || !alert || !worst) return null;
+  const rows = [
+    {
+      value: pct(worst.rate),
+      random: pct(result.random_pick_is_worst ?? 0),
+      text: "of days the station scored highest was the worst one the lab found",
+      ci: worst.ci95,
+    },
+    {
+      value: pct(alert.rate),
+      random: pct(result.random_pick_at_alert_level ?? 0),
+      text: "of days it was at the WHO alert level (12 µg/L)",
+      ci: alert.ci95,
+    },
+  ];
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-medium">Where to sample first, checked ({label})</h3>
+      <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2">
+        {rows.map((r) => (
+          <div key={r.text} className="flex flex-col bg-card p-4">
+            <dt className="text-xs text-muted-foreground">
+              {r.text}; a random station: {r.random}
+            </dt>
+            <dd className="order-first font-display text-2xl tracking-tight tabular-nums">
+              {r.value}
+              <span className="ms-2 text-xs text-muted-foreground">
+                95 % CI {pct(r.ci[0])}–{pct(r.ci[1])}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-1 text-2xs text-muted-foreground">
+        {result.days} survey days with at least three stations sampled ({result.stations_per_day} a
+        day on average) and one at the alert level.
+      </p>
     </div>
   );
 }
@@ -179,6 +236,7 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
 
       <FadeIn>
         <RiskLevelTruth block={lab.overall} />
+        <SampleFirstCheck result={lab.sample_first} label="NOAA, western Lake Erie" />
         <YearByYear years={lab.by_year} />
       </FadeIn>
 
@@ -304,6 +362,7 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
 
       <FadeIn>
         <RiskLevelTruth block={lab.overall} />
+        <SampleFirstCheck result={lab.sample_first} label="GLORIA, out of sample" />
         <YearByYear
           years={lab.by_year}
           note="The years differ in which lakes were sampled: a year made up mostly of clear lakes reads like the clear lakes in the table above."

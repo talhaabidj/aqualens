@@ -36,7 +36,12 @@ A budget alert at 5 USD (10 / 50 / 100 %) warns long before any real cost.
 ## Every release
 
 Merging a release merge request (Release Scribe) runs the release pipeline: images are built,
-scanned and published with their evidence bundle. The pipeline then waits at **deploy-production**,
+scanned and published with their evidence bundle. **deploy-staging** (manual, needs no cloud
+account) can first deploy those exact images inside the pipeline: PostGIS, migrations, the API and
+the web app on the job's Docker-in-Docker host, then `verify.sh` and one live assessment on Sentinel-2
+imagery ([`deploy/staging/`](../staging/)). It is recorded as the `staging` environment. To stage
+`main` without a release, run a pipeline on `main` with the `staging` input set to true and start
+the job. The pipeline then waits at **deploy-production**,
 a manual job: starting it is the production approval. It copies the release images to Artifact
 Registry, migrates the database (Cloud Run job), deploys the API and the web app, and
 **monitor-production** checks the live service, including Earth Truth on the deployed build, and

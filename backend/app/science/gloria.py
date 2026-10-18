@@ -41,7 +41,7 @@ from typing import Any
 
 import numpy as np
 
-from app.science import noaa
+from app.science import noaa, sampling_backtest
 from app.science.golden import TRUTH_DIR
 
 GLORIA_DIR = TRUTH_DIR / "gloria"
@@ -293,6 +293,11 @@ def summarise(
             "median_lab_chla_ug_l": round(float(np.median([m.chla for m in rows])), 1),
         }
 
+    # One survey = one site on one day.
+    site_of = {m.name: (s.site or s.dataset) for m, s in zip(matchups, used, strict=True)}
+    summary["sample_first"] = sampling_backtest.backtest(
+        matchups, key=lambda m: (m.name[:10], site_of[m.name])
+    )
     summary["samples_considered"] = len(by_id)
     summary["countries"] = sorted({s.country for s in used})
     summary["places"] = len({(s.site or s.dataset, s.country) for s in used})
@@ -310,6 +315,9 @@ def markdown(summary: dict[str, Any]) -> str:
         "### NOAA lab truth (western Lake Erie)", "### GLORIA lab truth (out of sample)"
     )
     text = text.split("Source: NOAA")[0]
+    text = text.replace(
+        noaa.sampling_line(summary), sampling_backtest.markdown("GLORIA", summary["sample_first"])
+    )
     lines = [
         text.rstrip(),
         "",
