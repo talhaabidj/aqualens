@@ -76,7 +76,7 @@ function Item({
 }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-border/60 pb-2 last:border-b-0">
-      <dt className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+      <dt className="inline-flex items-center gap-1.5 eyebrow">
         {label}
         {termKey ? <TermInfo termKey={termKey} /> : null}
       </dt>

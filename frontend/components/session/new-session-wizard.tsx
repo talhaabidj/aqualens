@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Logo } from "@/components/chrome/logo";
 import { MapSearch, type MapSearchPick } from "@/components/map/map-search";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,18 +16,30 @@ import { useCreateSession } from "@/hooks/use-sessions";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 import { parseCoords } from "@/lib/geocode";
 import { polygonAreaKm2, polygonCentroid } from "@/lib/geo";
-import { formatArea } from "@/lib/format";
-import { formatLocationLabel } from "@/lib/location";
+import { formatArea, formatDate } from "@/lib/format";
+import { waterBodyTitle } from "@/lib/location";
+import { useStoredState } from "@/hooks/use-stored-state";
+import { DEFAULT_PREFS, PREFS_KEY, parsePrefs } from "@/lib/preferences";
+
+/** The API's limit (backend MAX_AREA_KM2): about 50 km by 50 km. */
+const MAX_AREA_KM2 = 2500;
 import { formatLatLng } from "@/lib/point";
 import { cn } from "@/lib/utils";
 
 type Step = 1 | 2 | 3;
 
 const STEPS: Record<Step, { label: string; hint: string }> = {
-  1: { label: "Area", hint: "Draw or paste an AOI" },
-  2: { label: "Window", hint: "Pick a date range" },
-  3: { label: "Review", hint: "Confirm and launch" },
+  1: { label: "Water", hint: "Which water to assess" },
+  2: { label: "Dates", hint: "Which satellite images to consider" },
+  3: { label: "Check", hint: "Confirm and start" },
 };
+
+/** One-click windows; the clearest image inside the window is used. */
+const PRESETS = [
+  { days: 14, label: "2 weeks" },
+  { days: 30, label: "1 month" },
+  { days: 90, label: "3 months" },
+] as const;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => {
@@ -66,6 +77,16 @@ export function NewSessionWizard({
   const [drinkingWater, setDrinkingWater] = useState(false);
   const createSession = useCreateSession();
 
+  // Start from the window and cloud limit saved in Settings. The stored value arrives after
+  // hydration (the server cannot read this browser's storage), so it is applied once, during render.
+  const [prefs] = useStoredState(PREFS_KEY, DEFAULT_PREFS, parsePrefs);
+  const [appliedPrefs, setAppliedPrefs] = useState(DEFAULT_PREFS);
+  if (prefs !== appliedPrefs) {
+    setAppliedPrefs(prefs);
+    setStartDate(daysAgo(prefs.defaultLookbackDays));
+    setCloud(prefs.defaultCloud);
+  }
+
   // When the polygon or the suggested place name changes: mirror the centroid into the
   // coordinate field and pre-fill the AOI name with a stable location label (`Place name
   // (lat · lng)`, or `lat · lng` without a name), unless the user has edited the name.
@@ -79,7 +100,7 @@ export function NewSessionWizard({
     if (polygon) {
       const [lng, lat] = polygonCentroid(polygon);
       if (seen?.polygon !== polygon) setCoordsInput(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-      if (!nameEdited) setName(formatLocationLabel({ name: suggestedName, lng, lat, digits: 3 }));
+      if (!nameEdited) setName(waterBodyTitle({ name: suggestedName, lng, lat }));
     }
   }
 
@@ -100,9 +121,10 @@ export function NewSessionWizard({
 
   const area = useMemo(() => (polygon ? polygonAreaKm2(polygon) : 0), [polygon]);
 
+  const tooLarge = area > MAX_AREA_KM2;
   const canAdvance =
     step === 1
-      ? Boolean(polygon) && name.trim().length > 0
+      ? Boolean(polygon) && name.trim().length > 0 && !tooLarge
       : step === 2
         ? startDate <= endDate
         : true;
@@ -121,36 +143,53 @@ export function NewSessionWizard({
         end_date: endDate,
         max_cloud_cover: cloud,
       });
-      toast.success("Session queued — fetching imagery now");
+      toast.success("Assessment started");
       router.push(`/sessions/${session.id}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not create session");
+      toast.error(err instanceof Error ? err.message : "Could not start the assessment");
     }
   };
 
   return (
     <div className="flex flex-col lg:h-full">
       <header className="border-b border-border px-5 py-4">
-        <div className="flex items-center justify-between">
-          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            New session
-          </p>
-          <Badge variant="muted">{STEPS[step].label}</Badge>
-        </div>
-        <ol className="mt-3 flex items-center gap-2">
+        <p className="text-lg font-semibold tracking-tight">New assessment</p>
+        <p className="text-sm text-muted-foreground">{STEPS[step].hint}</p>
+        <ol className="mt-4 flex items-center gap-2" aria-label="Steps">
           {([1, 2, 3] as Step[]).map((s) => (
-            <li key={s} className="flex flex-1 items-center gap-2">
+            <li
+              key={s}
+              className="flex flex-1 items-center gap-2"
+              aria-current={step === s ? "step" : undefined}
+            >
               <span
                 className={cn(
-                  "size-2 rounded-full transition-colors",
-                  step >= s ? "bg-aqua-500" : "bg-border",
+                  "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-300",
+                  step > s
+                    ? "bg-primary text-primary-foreground"
+                    : step === s
+                      ? "bg-primary/15 text-primary ring-2 ring-primary"
+                      : "bg-secondary text-muted-foreground",
                 )}
-              />
+              >
+                {step > s ? <Check className="size-3.5" aria-hidden /> : s}
+              </span>
               <span
-                className={cn("text-xs", step === s ? "text-foreground" : "text-muted-foreground")}
+                className={cn(
+                  "text-sm",
+                  step === s ? "font-medium text-foreground" : "text-muted-foreground",
+                )}
               >
                 {STEPS[s].label}
               </span>
+              {s < 3 ? (
+                <span className="h-px flex-1 bg-border" aria-hidden>
+                  <span
+                    className="block h-px bg-primary transition-[width] duration-500"
+                    style={{ width: step > s ? "100%" : "0%" }}
+                  />
+                </span>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -160,15 +199,14 @@ export function NewSessionWizard({
         {step === 1 ? (
           <div className="space-y-5">
             <div className="space-y-2">
-              <Label>Find a water body</Label>
+              <Label>Find the water</Label>
               <MapSearch onPick={(pick) => onSearchPick?.(pick)} />
-              <p className="text-2xs text-muted-foreground">
-                Search by name, paste decimal coordinates, or click anywhere on the map to drop a
-                pin.
+              <p className="text-xs text-muted-foreground">
+                Search by name, or tap the water on the map. AquaLens traces the shoreline.
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="name">Water body name</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 placeholder="Lake Como"
@@ -181,8 +219,8 @@ export function NewSessionWizard({
               <div className="flex items-start justify-between gap-3 pt-1">
                 <Label htmlFor="drinking-water" className="leading-snug font-normal">
                   Supplies drinking water
-                  <span className="block text-2xs text-muted-foreground">
-                    Ranked first for lab sampling; its alerts stay on screen.
+                  <span className="block text-xs text-muted-foreground">
+                    It is ranked first for lab sampling, and its alerts stay on screen.
                   </span>
                 </Label>
                 <Switch
@@ -192,45 +230,55 @@ export function NewSessionWizard({
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="coords">Coordinates</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="coords"
-                  placeholder="45.987, 9.252"
-                  inputMode="decimal"
-                  spellCheck={false}
-                  autoComplete="off"
-                  value={coordsInput}
-                  onChange={(e) => setCoordsInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      applyCoords();
-                    }
-                  }}
-                  className="flex-1 font-mono"
-                />
-                <Button type="button" size="sm" variant="outline" onClick={applyCoords}>
-                  Set pin
-                </Button>
+            <details className="group space-y-2" open={false}>
+              <summary className="cursor-pointer list-none text-sm font-medium text-primary marker:hidden">
+                Enter coordinates instead
+              </summary>
+              <div className="space-y-2 mt-2">
+                <Label htmlFor="coords">Coordinates</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="coords"
+                    placeholder="45.987, 9.252"
+                    inputMode="decimal"
+                    spellCheck={false}
+                    autoComplete="off"
+                    value={coordsInput}
+                    onChange={(e) => setCoordsInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        applyCoords();
+                      }
+                    }}
+                    className="flex-1 font-mono"
+                  />
+                  <Button type="button" size="sm" variant="outline" onClick={applyCoords}>
+                    Set pin
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Decimal degrees, latitude first, for example 45.987, 9.252.
+                </p>
               </div>
-              <p className="text-2xs text-muted-foreground">
-                Decimal degrees, latitude first. Press Enter or hit
-                <span className="mx-1 font-medium">Set pin</span> to move the AOI.
-              </p>
-            </div>
+            </details>
             <div className="space-y-2">
-              <Label>Area of interest</Label>
+              <Label>Outline</Label>
               {polygon ? (
                 <div className="rounded-md border border-border bg-surface-1 p-3 text-sm">
-                  <p className="font-medium">Captured from the map</p>
-                  <p className="text-muted-foreground">Estimated area · {formatArea(area)}</p>
+                  <p className="font-medium">Taken from the map</p>
+                  <p className="text-muted-foreground">About {formatArea(area)}</p>
+                  {tooLarge ? (
+                    <p role="alert" className="mt-1 text-risk-high-fg dark:text-risk-high">
+                      That is larger than {MAX_AREA_KM2.toLocaleString()} km² (about 50 km by 50
+                      km). Draw a smaller outline around the part you sample.
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <p className="rounded-md border border-dashed border-border bg-surface-1 p-3 text-sm text-muted-foreground">
-                  Pick a target above. Tap a lake to use its outline, or anywhere else for a square
-                  around the pin.
+                  Nothing picked yet. Tap a lake on the map to use its outline, or anywhere else for
+                  a square around that point.
                 </p>
               )}
             </div>
@@ -239,9 +287,35 @@ export function NewSessionWizard({
 
         {step === 2 ? (
           <div className="space-y-5">
+            <div className="space-y-2">
+              <Label>Look at images from the last</Label>
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((preset) => {
+                  const active = startDate === daysAgo(preset.days) && endDate === today();
+                  return (
+                    <Button
+                      key={preset.days}
+                      type="button"
+                      size="sm"
+                      variant={active ? "default" : "outline"}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setStartDate(daysAgo(preset.days));
+                        setEndDate(today());
+                      }}
+                    >
+                      {preset.label}
+                    </Button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                The clearest image in that time is used. Or choose exact dates:
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="start">Start</Label>
+                <Label htmlFor="start">From</Label>
                 <Input
                   id="start"
                   type="date"
@@ -251,7 +325,7 @@ export function NewSessionWizard({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="end">End</Label>
+                <Label htmlFor="end">To</Label>
                 <Input
                   id="end"
                   type="date"
@@ -264,8 +338,8 @@ export function NewSessionWizard({
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Maximum cloud cover</Label>
-                <span className="font-mono text-xs text-muted-foreground">&lt; {cloud}%</span>
+                <Label>Most cloud allowed</Label>
+                <span className="text-sm font-medium tabular-nums">{cloud} %</span>
               </div>
               <Slider
                 min={0}
@@ -276,7 +350,8 @@ export function NewSessionWizard({
                 aria-label="Maximum cloud cover"
               />
               <p className="text-xs text-muted-foreground">
-                The latest scene matching this threshold is chosen. Lower is stricter.
+                Images cloudier than this are skipped. Lower is stricter; if nothing qualifies,
+                allow more cloud or a longer time.
               </p>
             </div>
           </div>
@@ -284,13 +359,16 @@ export function NewSessionWizard({
 
         {step === 3 ? (
           <dl className="space-y-3 text-sm">
-            <Row label="AOI name">{name || "—"}</Row>
-            <Row label="Approx area">{formatArea(area)}</Row>
-            <Row label="Window">
-              {startDate} → {endDate}
+            <Row label="Water">{name || "—"}</Row>
+            <Row label="Size">{formatArea(area)}</Row>
+            <Row label="Images from">
+              {formatDate(startDate)} to {formatDate(endDate)}
             </Row>
-            <Row label="Max cloud cover">&lt; {cloud}%</Row>
-            <Row label="Provider">Microsoft Planetary Computer · Sentinel-2 L2A</Row>
+            <Row label="Most cloud allowed">{cloud} %</Row>
+            <Row label="Imagery">Sentinel-2, free, via Microsoft Planetary Computer</Row>
+            <p className="pt-2 text-sm text-muted-foreground">
+              It takes about a minute. You can leave the page; the result is saved.
+            </p>
           </dl>
         ) : null}
       </div>
@@ -332,10 +410,8 @@ export function NewSessionWizard({
                 )}
               </span>
               <span className="flex flex-1 flex-col leading-tight">
-                <span>{createSession.isPending ? "Launching session…" : "Launch session"}</span>
-                <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                  Sentinel-2 → indices → risk
-                </span>
+                <span>{createSession.isPending ? "Starting…" : "Start assessment"}</span>
+                <span className="eyebrow">Satellite image, then the risk and what it means</span>
               </span>
               <ArrowUpRight className="size-4 shrink-0 text-aqua-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </button>
@@ -347,7 +423,7 @@ export function NewSessionWizard({
               className="w-full"
             >
               <ArrowLeft className="size-3.5" />
-              Back to window
+              Back
             </Button>
           </>
         )}
@@ -359,7 +435,7 @@ export function NewSessionWizard({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <dt className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">{label}</dt>
+      <dt className="eyebrow">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );

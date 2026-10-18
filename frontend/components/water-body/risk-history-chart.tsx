@@ -116,14 +116,32 @@ export function RiskHistoryChart({ looks }: { looks: Look[] }) {
                 fontSize: 11,
               }}
             />
+            {/* Straight segments: the satellite saw the water on these days only, and a smoothed
+                curve would draw a change between looks that nobody observed. Each dot carries
+                the colour of its risk level. */}
             <Line
-              type="monotone"
+              type="linear"
               dataKey="score"
-              stroke="var(--aqua-500)"
+              stroke="var(--muted-foreground)"
+              strokeOpacity={0.6}
               strokeWidth={2}
-              dot={{ r: 4, fill: "var(--aqua-500)", strokeWidth: 0 }}
-              activeDot={{ r: 6 }}
-              isAnimationActive={false}
+              dot={(props: { cx?: number; cy?: number; index?: number }) => {
+                const look = data[props.index ?? 0];
+                return (
+                  <circle
+                    key={`dot-${props.index}`}
+                    cx={props.cx}
+                    cy={props.cy}
+                    r={5}
+                    fill={look ? `var(--risk-${look.level})` : "var(--aqua-500)"}
+                    stroke="var(--card)"
+                    strokeWidth={2}
+                  />
+                );
+              }}
+              activeDot={{ r: 7 }}
+              animationDuration={900}
+              animationEasing="ease-out"
             />
           </LineChart>
         </ResponsiveContainer>

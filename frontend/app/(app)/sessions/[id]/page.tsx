@@ -4,37 +4,55 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, FileText, Mountain, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Calculator,
+  Droplet,
+  FileText,
+  Layers,
+  MoreHorizontal,
+  Mountain,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
+import { ArtCloudy, ArtError } from "@/components/art/illustrations";
 import { EvidenceList } from "@/components/evidence/evidence-list";
 import { LazyMiniMap } from "@/components/map/lazy-mini-map";
 import { FadeIn } from "@/components/motion/fade-in";
 import { DownloadReportButton } from "@/components/report/download-button";
-import { AOIBanner, AOITypeBadge } from "@/components/session/aoi-banner";
+import { ActivityCards } from "@/components/session/activity-cards";
+import { AOIBanner } from "@/components/session/aoi-banner";
 import { AgentTraceCard } from "@/components/session/agent-trace";
-import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
+import { AssessmentHero } from "@/components/session/assessment-hero";
 import { ConfidenceCard } from "@/components/session/confidence-card";
 import { DriversCard } from "@/components/session/drivers-card";
 import { FootprintCard } from "@/components/session/footprint-card";
 import { IndexGrid } from "@/components/session/index-grid";
-import { OpenDataCard } from "@/components/session/open-data-card";
-import { EmailWatch } from "@/components/water-body/email-watch";
-import { WatchButton } from "@/components/water-body/watch-button";
 import { IndexTable } from "@/components/session/index-table";
+import { OpenDataCard } from "@/components/session/open-data-card";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
-import { RestatementNotice } from "@/components/session/restatement-notice";
 import { RiskCard } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
-import { StatusPill } from "@/components/session/status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { EmailWatch } from "@/components/water-body/email-watch";
+import { AssessAgainButton } from "@/components/water-body/assess-again-button";
+import { WatchButton } from "@/components/water-body/watch-button";
 import { useSession } from "@/hooks/use-sessions";
 import { api } from "@/lib/api-client";
+import { formatDate } from "@/lib/format";
+import { pointToLatLng, waterBodyTitle } from "@/lib/location";
+import { formatLatLng } from "@/lib/point";
 import { queryKeys } from "@/lib/query-keys";
-import type { RiskLevel } from "@/lib/api-types";
-import { cn } from "@/lib/utils";
-import { formatRelative } from "@/lib/format";
-import { formatLocationLabel, pointToLatLng } from "@/lib/location";
 
 export default function SessionDetailPage() {
   const params = useParams<{ id: string }>();
@@ -42,21 +60,17 @@ export default function SessionDetailPage() {
   const { data, isLoading, isError } = useSession(id, { polling: true });
 
   if (isLoading || !data) {
-    return (
-      <div className="container max-w-6xl py-10">
-        <ProcessingSkeleton status="processing" message="Loading session" />
-      </div>
-    );
+    return <AssessmentLoading />;
   }
 
   if (isError) {
     return (
-      <div className="container max-w-6xl py-10">
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Couldn’t load this session. Try refreshing the page.
-          </CardContent>
-        </Card>
+      <div className="container max-w-6xl py-16">
+        <EmptyState
+          art={<ArtError className="w-48" />}
+          title="This assessment could not be loaded"
+          body="The service did not answer. Check your connection and refresh the page."
+        />
       </div>
     );
   }
@@ -66,196 +80,220 @@ export default function SessionDetailPage() {
   const hasIndices = data.indices.length > 0;
   const aoiIsWater = !data.aoi_type || data.aoi_type === "water";
   const centroid = pointToLatLng(data.water_body.centroid);
-  const locationLabel = formatLocationLabel({
+  const title = waterBodyTitle({
     name: data.water_body.name,
     lat: centroid?.lat ?? null,
     lng: centroid?.lng ?? null,
-    digits: 3,
   });
+  const insufficient = data.quality?.level === "insufficient";
+  const showActivities = Boolean(data.citizen_summary) && aoiIsWater && !insufficient;
 
   return (
-    <div className="container max-w-7xl py-10">
+    <div className="container max-w-6xl py-8 sm:py-10">
       <FadeIn>
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
             <Link
               href="/sessions"
-              className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+              className="inline-flex items-center gap-1 eyebrow transition-colors hover:text-foreground"
             >
-              <ArrowLeft className="size-3" /> Sessions
+              <ArrowLeft className="size-3.5" aria-hidden /> Assessments
             </Link>
-            <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
-              {locationLabel}
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              {title}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Updated {formatRelative(data.updated_at)} ·{" "}
-              <span className="font-mono">{data.id}</span>
+              Satellite images from {formatDate(data.start_date)} to {formatDate(data.end_date)}
+              {centroid ? (
+                <span className="font-mono text-xs">
+                  {" "}
+                  · {formatLatLng(centroid.lng, centroid.lat, 3)}
+                </span>
+              ) : null}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={data.status} />
-            <AOITypeBadge aoiType={data.aoi_type} />
             <WatchButton waterBodyId={data.water_body.id} />
             <EmailWatch waterBodyId={data.water_body.id} />
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/sessions/${data.id}/evidence`}>
-                <Plus className="size-3.5" /> Add evidence
-              </Link>
-            </Button>
+            <AssessAgainButton waterBodyId={data.water_body.id} variant="outline" size="sm" />
             {data.report_id ? (
-              <DownloadReportButton sessionId={data.id} className="h-9 px-3 text-xs" />
+              <DownloadReportButton sessionId={data.id} className="h-9 px-3 text-sm" />
             ) : null}
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/sessions/${data.id}/report`}>
-                <FileText className="size-3.5" /> Open report
-              </Link>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="More actions">
+                  <MoreHorizontal className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem asChild>
+                  <Link href={`/sessions/${data.id}/evidence`}>
+                    <Plus className="size-4" aria-hidden /> Add a field observation
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/sessions/${data.id}/report`}>
+                    <FileText className="size-4" aria-hidden /> Open the printable report
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/water-bodies/${data.water_body.id}`}>
+                    <Droplet className="size-4" aria-hidden /> All assessments of this water
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
       </FadeIn>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
-        <section className="space-y-6 min-w-0">
-          {stillRunning ? (
-            <ProcessingSkeleton
-              status={data.status}
-              message={data.status_message}
-              sessionId={data.id}
-              aoiType={data.aoi_type}
-              waterFraction={data.water_fraction}
-            />
-          ) : (
-            <>
-              {isFailed ? (
-                <FadeIn>
-                  <FailureNotice sessionId={data.id} message={data.status_message} />
-                </FadeIn>
-              ) : null}
-              {data.aoi_type && data.aoi_type !== "water" ? (
-                <FadeIn>
-                  <AOIBanner aoiType={data.aoi_type} waterFraction={data.water_fraction} />
-                </FadeIn>
-              ) : null}
-              {/* The answer first (what it means, how risky, why), then the evidence behind it. */}
-              {data.restatements?.length ? (
-                <FadeIn>
-                  <RestatementNotice restatements={data.restatements} />
-                </FadeIn>
-              ) : null}
-              {data.citizen_summary ? (
-                <FadeIn>
-                  <AnalysisSummaryCard
-                    summary={data.citizen_summary}
-                    sceneCapturedAt={data.scene_capture_date}
-                  />
-                </FadeIn>
-              ) : null}
-              {data.risk && data.quality?.level !== "insufficient" ? (
-                <FadeIn>
-                  <RiskCard risk={data.risk} />
-                </FadeIn>
-              ) : null}
-              {data.quality ? (
-                <FadeIn>
-                  <ConfidenceCard quality={data.quality} risk={data.risk} />
-                </FadeIn>
-              ) : null}
-              {aoiIsWater && data.scene_id ? (
-                <FadeIn>
-                  <DriversCard sessionId={data.id} />
-                </FadeIn>
-              ) : null}
-              {hasIndices ? (
-                <>
-                  <FadeIn>
-                    <IndexGrid indices={data.indices} />
-                  </FadeIn>
-                  <FadeIn>
-                    <IndexTable indices={data.indices} />
-                  </FadeIn>
-                </>
-              ) : (
-                <Card className="border-dashed">
-                  <CardContent className="py-8 text-sm text-muted-foreground">
-                    No indices were stored before the pipeline failed.
-                  </CardContent>
-                </Card>
-              )}
+      <div className="space-y-8 mt-8">
+        {stillRunning ? (
+          <ProcessingSkeleton
+            status={data.status}
+            message={data.status_message}
+            sessionId={data.id}
+            aoiType={data.aoi_type}
+            waterFraction={data.water_fraction}
+          />
+        ) : (
+          <>
+            {isFailed ? (
               <FadeIn>
-                <SceneMetadata session={data} />
+                <FailureNotice sessionId={data.id} message={data.status_message} />
               </FadeIn>
-              {aoiIsWater ? (
-                <FadeIn>
-                  <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />
-                </FadeIn>
-              ) : (
-                <FadeIn>
-                  <NoAgentLayerNotice />
-                </FadeIn>
-              )}
+            ) : null}
+            {data.aoi_type && data.aoi_type !== "water" ? (
+              <FadeIn>
+                <AOIBanner aoiType={data.aoi_type} waterFraction={data.water_fraction} />
+              </FadeIn>
+            ) : null}
+            {!isFailed ? (
+              <FadeIn>
+                <AssessmentHero session={data} />
+              </FadeIn>
+            ) : null}
+            {showActivities && data.citizen_summary ? (
+              <FadeIn>
+                <ActivityCards summary={data.citizen_summary} />
+              </FadeIn>
+            ) : null}
+            {!isFailed && (data.quality || (aoiIsWater && data.scene_id)) ? (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {aoiIsWater && data.scene_id ? (
+                  <FadeIn>
+                    <DriversCard sessionId={data.id} />
+                  </FadeIn>
+                ) : null}
+                {data.quality ? (
+                  <FadeIn>
+                    <ConfidenceCard quality={data.quality} risk={data.risk} />
+                  </FadeIn>
+                ) : null}
+              </div>
+            ) : null}
+            {data.evidence.length ? (
               <FadeIn>
                 <EvidenceList items={data.evidence} />
               </FadeIn>
-            </>
-          )}
-        </section>
-        <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-          <FadeIn>
-            <Card>
-              <CardContent className="space-y-3 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                    Area of interest
-                  </p>
-                  {!aoiIsWater ? (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/50 bg-amber-500/10 px-1.5 py-0.5 text-2xs font-medium text-amber-300">
-                      <Mountain className="size-3" aria-hidden /> Not water
-                    </span>
-                  ) : null}
+            ) : null}
+            {data.risk && !insufficient ? (
+              <FadeIn>
+                <Disclosure
+                  title="How the score was worked out"
+                  summary="What pushed the score up or down, how to read it, and its limits."
+                  icon={<Calculator className="size-5 text-primary" aria-hidden />}
+                >
+                  <RiskCard risk={data.risk} />
+                </Disclosure>
+              </FadeIn>
+            ) : null}
+            <FadeIn>
+              <Disclosure
+                title="Technical details"
+                summary="Spectral indices, the satellite scene, the agents' steps, the footprint and open data."
+                icon={<Layers className="size-5 text-primary" aria-hidden />}
+              >
+                <div className="space-y-8">
+                  {hasIndices ? (
+                    <>
+                      <IndexGrid indices={data.indices} />
+                      <IndexTable indices={data.indices} />
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No spectral indices were stored for this assessment.
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <SceneMetadata session={data} />
+                    <div className="space-y-2">
+                      <p className="eyebrow">Outline on the map</p>
+                      <LazyMiniMap polygon={data.water_body.geometry} />
+                    </div>
+                  </div>
+                  {aoiIsWater ? (
+                    <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />
+                  ) : (
+                    <NoAgentLayerNotice />
+                  )}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    {data.footprint ? (
+                      <FootprintCard
+                        footprint={data.footprint}
+                        reusedFrom={data.risk?.explanation_from ?? null}
+                      />
+                    ) : null}
+                    {data.status === "complete" ? (
+                      <OpenDataCard sessionId={data.id} waterBodyId={data.water_body.id} />
+                    ) : null}
+                  </div>
+                  <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                    <div className="flex justify-between gap-3 border-b border-border/60 pb-2">
+                      <dt className="text-muted-foreground">Assessment ID</dt>
+                      <dd className="font-mono text-xs">{data.id}</dd>
+                    </div>
+                    {data.risk ? (
+                      <div className="flex justify-between gap-3 border-b border-border/60 pb-2">
+                        <dt className="text-muted-foreground">Narrative written by</dt>
+                        <dd className="font-mono text-xs">{data.risk.model_id}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
                 </div>
-                <LazyMiniMap polygon={data.water_body.geometry} />
-              </CardContent>
-            </Card>
-          </FadeIn>
-          {!stillRunning && data.risk && data.quality?.level !== "insufficient" ? (
-            <FadeIn>
-              <Card>
-                <CardContent className="space-y-3 p-5">
-                  <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                    Key metrics
-                  </p>
-                  <TintedMetric
-                    label="Risk score"
-                    value={`${(data.risk.score * 100).toFixed(0)} / 100`}
-                    level={data.risk.level}
-                    emphasis
-                  />
-                  <TintedMetric label="Level" value={data.risk.level} level={data.risk.level} />
-                  <TintedMetric
-                    label="Urgency"
-                    value={data.risk.urgency}
-                    level={data.risk.level}
-                    subtle
-                  />
-                  <Metric label="Model" value={data.risk.model_id} mono />
-                </CardContent>
-              </Card>
+              </Disclosure>
             </FadeIn>
-          ) : null}
-          {data.footprint ? (
-            <FadeIn>
-              <FootprintCard
-                footprint={data.footprint}
-                reusedFrom={data.risk?.explanation_from ?? null}
-              />
-            </FadeIn>
-          ) : null}
-          {data.status === "complete" ? (
-            <FadeIn>
-              <OpenDataCard sessionId={data.id} waterBodyId={data.water_body.id} />
-            </FadeIn>
-          ) : null}
-        </aside>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The page's shape while it loads (not the pipeline steps: nothing is being computed). */
+function AssessmentLoading() {
+  return (
+    <div
+      className="container max-w-6xl py-8 sm:py-10"
+      aria-busy="true"
+      aria-label="Loading the assessment"
+    >
+      <div className="h-4 w-28 animate-shimmer rounded shimmer" />
+      <div className="mt-3 h-10 w-80 max-w-full animate-shimmer rounded-md shimmer" />
+      <div className="mt-2 h-4 w-64 animate-shimmer rounded shimmer" />
+      <div className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-border lg:grid-cols-[1.1fr_1fr]">
+        <div className="aspect-[3/2] animate-shimmer shimmer" />
+        <div className="space-y-4 p-8">
+          <div className="h-10 w-40 animate-shimmer rounded-md shimmer" />
+          <div className="h-6 w-full animate-shimmer rounded shimmer" />
+          <div className="h-4 w-5/6 animate-shimmer rounded shimmer" />
+          <div className="h-4 w-2/3 animate-shimmer rounded shimmer" />
+        </div>
+      </div>
+      <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-36 animate-shimmer rounded-xl shimmer" />
+        ))}
       </div>
     </div>
   );
@@ -268,31 +306,32 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
     mutationFn: () => api.deleteFailedSession(sessionId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.sessions() });
-      toast.success("Failed run removed");
+      toast.success("Removed");
       router.push("/sessions");
     },
     onError: (error) =>
-      toast.error("Could not remove the run", {
+      toast.error("Could not remove it", {
         description: error instanceof Error ? error.message : undefined,
       }),
   });
-  const detail = (message ?? "No backend error message was provided.").trim();
+  const cloudy = /cloud|no sentinel-2 image|haze/i.test(message ?? "");
   return (
-    <Card className="border-risk-high/35 bg-risk-high/10">
-      <CardContent className="space-y-3 p-5">
-        <p className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-risk-high uppercase">
-          <AlertTriangle className="size-3.5" /> Pipeline failed
+    <section
+      aria-label="Assessment stopped"
+      className="flex flex-col items-center gap-6 rounded-2xl border border-border bg-card p-8 text-center sm:flex-row sm:text-left"
+    >
+      {cloudy ? <ArtCloudy className="w-44 shrink-0" /> : <ArtError className="w-44 shrink-0" />}
+      <div className="space-y-3">
+        <p className="eyebrow text-risk-high-fg dark:text-risk-high">This assessment stopped</p>
+        <h2 className="text-xl font-semibold tracking-tight">
+          {cloudy ? "The satellite could not see the water" : "Something went wrong"}
+        </h2>
+        <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+          {message?.trim() || "No reason was recorded. Try again with a longer window."}
         </p>
-        <p className="text-sm text-foreground/90">
-          This run stopped before it produced a score. The most common cause is no clear Sentinel-2
-          scene in the date window: try a longer window or a higher cloud limit.
-        </p>
-        <pre className="max-h-72 overflow-auto rounded-xs border border-risk-high/30 bg-background/70 p-3 font-mono text-2xs leading-relaxed wrap-break-word whitespace-pre-wrap text-foreground">
-          {detail}
-        </pre>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
           <Button asChild size="sm">
-            <Link href="/monitor">Try another window</Link>
+            <Link href="/monitor">Try a longer window</Link>
           </Button>
           <Button
             variant="outline"
@@ -300,82 +339,11 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
             disabled={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            <Trash2 className="size-3.5" aria-hidden /> Remove this run
+            <Trash2 className="size-3.5" aria-hidden /> Remove it
           </Button>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Metric({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-        {label}
-      </span>
-      <span className={mono ? "font-mono text-sm" : "text-sm capitalize"}>{value}</span>
-    </div>
-  );
-}
-
-const LEVEL_TONE: Record<RiskLevel, { value: string; chip: string; dot: string }> = {
-  low: {
-    value: "text-risk-low",
-    chip: "border-risk-low/60 bg-risk-low/15 text-risk-low",
-    dot: "bg-risk-low",
-  },
-  medium: {
-    value: "text-risk-medium",
-    chip: "border-risk-medium/60 bg-risk-medium/15 text-risk-medium",
-    dot: "bg-risk-medium",
-  },
-  high: {
-    value: "text-risk-high",
-    chip: "border-risk-high/60 bg-risk-high/15 text-risk-high-fg",
-    dot: "bg-risk-high",
-  },
-};
-
-function TintedMetric({
-  label,
-  value,
-  level,
-  emphasis,
-  subtle,
-}: {
-  label: string;
-  value: string;
-  level: RiskLevel;
-  /** Render the value with stronger color weight (used for the score). */
-  emphasis?: boolean;
-  /** Render the value as a colored dot + capitalized text (urgency). */
-  subtle?: boolean;
-}) {
-  const tone = LEVEL_TONE[level];
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2 last:border-b-0">
-      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-        {label}
-      </span>
-      {subtle ? (
-        <span className="inline-flex items-center gap-1.5 text-sm text-foreground capitalize">
-          <span className={cn("inline-block size-1.5 rounded-full", tone.dot)} aria-hidden />
-          {value}
-        </span>
-      ) : emphasis ? (
-        <span className={cn("font-mono text-base font-semibold", tone.value)}>{value}</span>
-      ) : (
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium capitalize",
-            tone.chip,
-          )}
-        >
-          {value}
-        </span>
-      )}
-    </div>
+      </div>
+    </section>
   );
 }
 

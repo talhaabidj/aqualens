@@ -1,15 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CheckSquare2, Droplet, Loader2, Square, Trash2, X } from "lucide-react";
+import { CheckSquare2, Loader2, Plus, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { ArtNoWater } from "@/components/art/illustrations";
 import { FadeIn } from "@/components/motion/fade-in";
+import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { Button } from "@/components/ui/button";
-import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -18,19 +17,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
+import { WaterCard } from "@/components/water-body/water-card";
+import { useSessions } from "@/hooks/use-sessions";
 import { useBulkDeleteWaterBodies, useWaterBodies } from "@/hooks/use-water-bodies";
-import { formatArea, formatDateTime } from "@/lib/format";
-import { formatLocationLabel, pointToLatLng } from "@/lib/location";
+import type { MonitoringSessionListItem } from "@/lib/api-types";
 import { actionError } from "@/lib/errors";
-
-const MiniMap = dynamic(() => import("@/components/map/mini-map").then((m) => m.MiniMap), {
-  ssr: false,
-});
 
 export default function WaterBodiesPage() {
   const { data, isLoading } = useWaterBodies();
+  const sessions = useSessions({ limit: 100 });
+  // The newest completed assessment of each water body: its picture and level on the card.
+  const latestByBody = useMemo(() => {
+    const latest = new Map<string, MonitoringSessionListItem>();
+    for (const s of sessions.data ?? []) {
+      if (s.status === "complete" && !latest.has(s.water_body_id)) latest.set(s.water_body_id, s);
+    }
+    return latest;
+  }, [sessions.data]);
   const bulkDelete = useBulkDeleteWaterBodies();
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -81,17 +87,14 @@ export default function WaterBodiesPage() {
   };
 
   return (
-    <div className="container max-w-7xl py-10">
+    <div className="container max-w-7xl py-8 sm:py-10">
       <FadeIn>
-        <header className="flex items-end justify-between gap-3">
+        <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-              Library
-            </p>
-            <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Water bodies</h1>
-            <p className="mt-2 max-w-xl text-muted-foreground">
-              Every AOI you’ve saved. Open one to see its full session history and compare indices
-              over time.
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Water bodies</h1>
+            <p className="mt-1 max-w-xl text-muted-foreground">
+              Each lake, reservoir or river you monitor. Open one for its history and a year of
+              satellite images.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -143,16 +146,18 @@ export default function WaterBodiesPage() {
               </>
             ) : (
               <>
-                <Button asChild>
-                  <Link href="/monitor">Add via map</Link>
-                </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={openSelectionMode}
                   disabled={!data || data.length === 0}
                 >
-                  Edit list
+                  Select
+                </Button>
+                <Button asChild>
+                  <Link href="/monitor">
+                    <Plus className="size-4" aria-hidden /> New assessment
+                  </Link>
                 </Button>
               </>
             )}
@@ -160,99 +165,50 @@ export default function WaterBodiesPage() {
         </header>
       </FadeIn>
 
-      <section className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-8">
         {isLoading ? (
-          Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-72 w-full rounded-xl" />
-          ))
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="aspect-[4/3] w-full rounded-xl" />
+            ))}
+          </div>
         ) : data && data.length > 0 ? (
-          data.map((wb) => {
-            const centroid = pointToLatLng(wb.centroid);
-            const locationLabel = formatLocationLabel({
-              name: wb.name,
-              lat: centroid?.lat ?? null,
-              lng: centroid?.lng ?? null,
-              digits: 3,
-            });
-            return (
-              <FadeIn key={wb.id}>
-                <Card className="group relative overflow-hidden transition-shadow hover:shadow-elev-2">
-                  {selectionMode ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => toggleSelected(wb.id)}
-                        className="absolute top-3 right-3 z-20 rounded-sm bg-background/80 p-1 text-foreground shadow-xs ring-1 ring-border"
-                        aria-label={
-                          selectedIds.has(wb.id)
-                            ? `Unselect ${locationLabel}`
-                            : `Select ${locationLabel}`
-                        }
-                      >
-                        {selectedIds.has(wb.id) ? (
-                          <CheckSquare2 className="size-4 text-aqua-500" />
-                        ) : (
-                          <Square className="size-4 text-muted-foreground" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleSelected(wb.id)}
-                        className="block w-full text-left focus-visible:outline-hidden"
-                      >
-                        <MiniMap polygon={wb.geometry} />
-                        <CardContent className="space-y-2 p-5 pr-12">
-                          <p className="inline-flex items-center gap-2 font-display text-lg tracking-tight">
-                            <Droplet className="size-4 text-aqua-500" />
-                            {locationLabel}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatArea(wb.area_km2)} · added {formatDateTime(wb.created_at)}
-                          </p>
-                          {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
-                        </CardContent>
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        href={`/water-bodies/${wb.id}`}
-                        className="block focus-visible:outline-hidden"
-                      >
-                        <MiniMap polygon={wb.geometry} />
-                        <CardContent className="space-y-2 p-5 pr-12">
-                          <p className="inline-flex items-center gap-2 font-display text-lg tracking-tight">
-                            <Droplet className="size-4 text-aqua-500" />
-                            {locationLabel}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatArea(wb.area_km2)} · added {formatDateTime(wb.created_at)}
-                          </p>
-                          {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
-                        </CardContent>
-                      </Link>
-                      <div className="absolute right-3 bottom-3 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                        <WaterBodyActions waterBody={wb} />
-                      </div>
-                    </>
-                  )}
-                </Card>
-              </FadeIn>
-            );
-          })
+          <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {data.map((wb, i) => (
+              <StaggerItem key={wb.id} className="relative">
+                {selectionMode ? (
+                  <WaterCard
+                    body={wb}
+                    latest={latestByBody.get(wb.id) ?? null}
+                    selected={selectedIds.has(wb.id)}
+                    onSelect={() => toggleSelected(wb.id)}
+                  />
+                ) : (
+                  <>
+                    <WaterCard
+                      body={wb}
+                      latest={latestByBody.get(wb.id) ?? null}
+                      priority={i < 3}
+                    />
+                    <div className="absolute top-3 right-3 rounded-md bg-background/85 shadow-elev-2 backdrop-blur-sm">
+                      <WaterBodyActions waterBody={wb} />
+                    </div>
+                  </>
+                )}
+              </StaggerItem>
+            ))}
+          </Stagger>
         ) : (
-          <Card className="col-span-full border-dashed">
-            <CardContent className="py-10 text-center">
-              <p className="font-display text-lg tracking-tight">No water bodies yet.</p>
-              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                Pick an area on the monitor page — search a place, paste coordinates, or tap the
-                map. AquaLens saves the AOI automatically so you can re-run sessions later.
-              </p>
-              <Button asChild className="mt-4">
-                <Link href="/monitor">Open monitor</Link>
+          <EmptyState
+            art={<ArtNoWater className="w-48" />}
+            title="No water bodies yet"
+            body="Search a lake or reservoir, paste coordinates or tap the map. AquaLens saves the outline, so you can assess it again any time."
+            action={
+              <Button asChild>
+                <Link href="/monitor">Assess a water body</Link>
               </Button>
-            </CardContent>
-          </Card>
+            }
+          />
         )}
       </section>
 

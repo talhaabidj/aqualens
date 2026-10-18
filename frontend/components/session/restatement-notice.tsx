@@ -6,9 +6,9 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const LEVEL_CLASS: Record<RiskLevel, string> = {
-  low: "text-risk-low",
-  medium: "text-risk-medium",
-  high: "text-risk-high",
+  low: "text-risk-low-fg dark:text-risk-low",
+  medium: "text-risk-medium-fg dark:text-risk-medium",
+  high: "text-risk-high-fg dark:text-risk-high",
 };
 
 /**

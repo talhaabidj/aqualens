@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, Download } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Download, Map as MapIcon } from "lucide-react";
 
 import { LazyMiniMap } from "@/components/map/lazy-mini-map";
 import { FadeIn } from "@/components/motion/fade-in";
+import { ScenePicture } from "@/components/session/scene-picture";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import { AssessAgainButton } from "@/components/water-body/assess-again-button";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { DrinkingWaterToggle } from "@/components/water-body/drinking-water-toggle";
 import { looksFrom, RiskHistoryChart } from "@/components/water-body/risk-history-chart";
@@ -18,15 +21,16 @@ import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { api } from "@/lib/api-client";
 import type { RiskLevel } from "@/lib/api-types";
 import { formatArea, formatDate, formatRelative } from "@/lib/format";
-import { pointToLatLng } from "@/lib/location";
+import { pointToLatLng, waterBodyTitle } from "@/lib/location";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 const LEVEL_TEXT: Record<RiskLevel, string> = {
-  low: "text-risk-low",
-  medium: "text-risk-medium",
-  high: "text-risk-high",
+  low: "text-risk-low-fg dark:text-risk-low",
+  medium: "text-risk-medium-fg dark:text-risk-medium",
+  high: "text-risk-high-fg dark:text-risk-high",
 };
+const LEVEL_WORD: Record<RiskLevel, string> = { low: "Low", medium: "Medium", high: "High" };
 
 export default function WaterBodyDetail() {
   const params = useParams<{ id: string }>();
@@ -43,80 +47,124 @@ export default function WaterBodyDetail() {
 
   if (!waterBody.data) {
     return (
-      <div className="container max-w-5xl py-10 text-sm text-muted-foreground">
-        Loading water body…
+      <div
+        className="container max-w-6xl py-10"
+        aria-busy="true"
+        aria-label="Loading the water body"
+      >
+        <div className="h-10 w-72 animate-shimmer rounded-md shimmer" />
+        <div className="mt-8 aspect-[3/1] animate-shimmer rounded-2xl shimmer" />
       </div>
     );
   }
 
   const wb = waterBody.data;
   const centroid = pointToLatLng(wb.centroid);
+  const title = waterBodyTitle({ name: wb.name, lat: centroid?.lat, lng: centroid?.lng });
   const looks = looksFrom(sessions.data ?? []);
   const latest = looks.at(-1);
+  const latestSession = (sessions.data ?? []).find((s) => s.status === "complete");
   const running = (sessions.data ?? []).filter(
     (s) => s.status === "processing" || s.status === "pending",
   );
 
   return (
-    <div className="container max-w-7xl py-8 sm:py-10">
+    <div className="container max-w-6xl py-8 sm:py-10">
       <FadeIn>
         <Link
           href="/water-bodies"
-          className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+          className="inline-flex items-center gap-1 eyebrow transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="size-3" /> Water bodies
+          <ArrowLeft className="size-3.5" aria-hidden /> Water bodies
         </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="font-display text-3xl tracking-tight sm:text-4xl">{wb.name}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
               {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
+              {formatArea(wb.area_km2)} · monitored since {formatDate(wb.created_at)}
               {centroid ? (
-                <span className="font-mono">
-                  {centroid.lat.toFixed(3)}°, {centroid.lng.toFixed(3)}° ·{" "}
+                <span className="font-mono text-xs">
+                  {" "}
+                  · {centroid.lat.toFixed(3)}°, {centroid.lng.toFixed(3)}°
                 </span>
               ) : null}
-              {formatArea(wb.area_km2)} · added {formatDate(wb.created_at)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <WatchButton waterBodyId={wb.id} />
             <EmailWatch waterBodyId={wb.id} />
             <DrinkingWaterToggle waterBody={wb} />
+            <AssessAgainButton waterBodyId={wb.id} label="Assess now" />
             <WaterBodyActions waterBody={wb} />
           </div>
         </div>
       </FadeIn>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-[2fr_1fr]">
+      {sessions.isLoading ? (
+        // The header's place is kept while the assessments load, so nothing below jumps.
+        <div className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-border md:grid-cols-[1.4fr_1fr]">
+          <div className="aspect-[3/2] animate-shimmer shimmer" />
+          <div className="space-y-3 p-8">
+            <div className="h-4 w-32 animate-shimmer rounded shimmer" />
+            <div className="h-10 w-48 animate-shimmer rounded-md shimmer" />
+          </div>
+        </div>
+      ) : latestSession ? (
+        <FadeIn>
+          <Link
+            href={`/sessions/${latestSession.id}`}
+            className="group mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-elev-2 transition-shadow hover:shadow-elev-3 md:grid-cols-[1.4fr_1fr]"
+          >
+            <ScenePicture
+              image={latestSession.scene_image}
+              geometry={wb.geometry as never}
+              level={latest?.level}
+              alt={`Latest satellite image of ${title}`}
+              priority
+              className="rounded-none"
+            />
+            <div className="flex flex-col justify-center gap-3 p-6 sm:p-8">
+              <p className="eyebrow">Latest assessment</p>
+              {latest ? (
+                <p
+                  className={cn("text-4xl font-semibold tracking-tight", LEVEL_TEXT[latest.level])}
+                >
+                  {LEVEL_WORD[latest.level]}
+                  <span className="ml-3 text-2xl text-foreground tabular-nums">{latest.score}</span>
+                  <span className="text-base font-normal text-muted-foreground"> / 100</span>
+                </p>
+              ) : (
+                <p className="text-2xl font-semibold tracking-tight">No clear view</p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {latestSession.scene_capture_date
+                  ? `Satellite image of ${formatDate(latestSession.scene_capture_date)}, ${formatRelative(latestSession.scene_capture_date)}.`
+                  : null}
+              </p>
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+                Open the assessment
+                <ArrowRight
+                  className="size-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </span>
+            </div>
+          </Link>
+        </FadeIn>
+      ) : null}
+
+      <div className="mt-8">
         <section className="space-y-6 min-w-0">
           <FadeIn>
             <Card>
-              <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
-                <div>
-                  <CardTitle>Risk over time</CardTitle>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    One point per satellite scene, on the 0–100 advisory scale.
-                  </p>
-                </div>
-                {latest ? (
-                  <p className="text-right">
-                    <span
-                      className={cn(
-                        "font-display text-3xl tracking-tight tabular-nums",
-                        LEVEL_TEXT[latest.level],
-                      )}
-                    >
-                      {latest.score}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      <span className="capitalize">{latest.level}</span> · scene of{" "}
-                      {formatDate(latest.sceneDate)}
-                    </span>
-                  </p>
-                ) : null}
+              <CardHeader>
+                <CardTitle>Risk over time</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  One dot per satellite image, coloured by its risk level.
+                </p>
               </CardHeader>
               <CardContent>
                 {sessions.isLoading ? (
@@ -139,7 +187,7 @@ export default function WaterBodyDetail() {
                 {looks.length > 0 ? (
                   <a
                     href={api.assessmentsCsvUrl(wb.id)}
-                    className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+                    className="inline-flex items-center gap-1 eyebrow hover:text-foreground"
                   >
                     <Download className="size-3" aria-hidden /> CSV
                   </a>
@@ -206,11 +254,7 @@ export default function WaterBodyDetail() {
                   </ul>
                 ) : running.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    No assessments yet.{" "}
-                    <Link href="/monitor" className="underline">
-                      Assess it from the monitor
-                    </Link>
-                    .
+                    No assessments yet. Use “Assess now” above.
                   </p>
                 ) : null}
               </CardContent>
@@ -218,18 +262,15 @@ export default function WaterBodyDetail() {
           </FadeIn>
         </section>
 
-        <aside className="space-y-6 lg:sticky lg:top-6 lg:self-start">
-          <FadeIn>
-            <Card>
-              <CardContent className="space-y-3 p-5">
-                <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                  Area of interest
-                </p>
-                <LazyMiniMap polygon={wb.geometry} />
-              </CardContent>
-            </Card>
-          </FadeIn>
-        </aside>
+        <FadeIn className="mt-6">
+          <Disclosure
+            title="Where it is on the map"
+            summary="The outline that every assessment of this water reads."
+            icon={<MapIcon className="size-5 text-primary" aria-hidden />}
+          >
+            <LazyMiniMap polygon={wb.geometry} />
+          </Disclosure>
+        </FadeIn>
       </div>
     </div>
   );

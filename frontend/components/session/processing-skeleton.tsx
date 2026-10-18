@@ -38,7 +38,7 @@ type PipelineStage = {
 const STAGES: PipelineStage[] = [
   {
     key: "fetch",
-    label: "Fetching imagery",
+    label: "Finding a clear image",
     icon: Satellite,
     tint: "text-sky-300",
     frame: {
@@ -49,7 +49,7 @@ const STAGES: PipelineStage[] = [
   },
   {
     key: "indices",
-    label: "Computing indices",
+    label: "Reading the water",
     icon: Waves,
     tint: "text-emerald-300",
     frame: {
@@ -60,7 +60,7 @@ const STAGES: PipelineStage[] = [
   },
   {
     key: "risk",
-    label: "Scoring risk",
+    label: "Scoring the risk",
     icon: Gauge,
     tint: "text-emerald-300",
     frame: {
@@ -71,7 +71,7 @@ const STAGES: PipelineStage[] = [
   },
   {
     key: "handoff",
-    label: "Handover to coordinator",
+    label: "Handing to the agents",
     icon: Network,
     tint: "text-aqua-300",
     frame: {
@@ -107,8 +107,20 @@ function progressFor(stageIndex: number): number {
   return [12, 42, 72, 100][stageIndex] ?? 12;
 }
 
+/** The backend's step names, as a person would say them. Unknown messages are shown as they are. */
+const FRIENDLY: [RegExp, string][] = [
+  [/^fetching imagery/i, "Finding the clearest recent satellite image…"],
+  [/^computing indices/i, "Reading the water in the image…"],
+  [/^scoring/i, "Scoring the risk…"],
+  [/^handing over|^handover/i, "Handing the result to the agents…"],
+  [/^generating report/i, "Writing the report…"],
+  [/^loading/i, "Loading…"],
+];
+
 function pipelineHeadline(message: string | null | undefined): string {
-  return message?.trim() || "Queued";
+  const text = message?.trim();
+  if (!text) return "Waiting to start…";
+  return FRIENDLY.find(([re]) => re.test(text))?.[1] ?? text;
 }
 
 type AgentWarmupRow = {
@@ -149,12 +161,12 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
     <section className="rounded-lg border border-border bg-card p-5" aria-live="polite">
       <header className="flex items-center gap-2">
         <Sparkles className="size-4 text-aqua-400" aria-hidden />
-        <h3 className="font-medium text-foreground">Agentic workflow</h3>
+        <h3 className="font-medium text-foreground">Step 2 of 2 · writing the explanation</h3>
       </header>
       <p className="mt-2 text-sm text-muted-foreground">
         {handoffReached
-          ? "Coordinator is initialising the live workflow…"
-          : "Waiting for the deterministic pipeline to hand the run over…"}
+          ? "Five AI agents are starting: they explain the score, never change it."
+          : "Starts when the image has been scored."}
       </p>
       <ol className="space-y-2 mt-4">
         {AGENT_WARMUP_ROWS.map((row, i) => {
@@ -173,9 +185,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
                   <span className={row.tint}>{row.action}</span>
                 </span>
               </span>
-              <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                {starting ? "starting…" : "pending"}
-              </span>
+              <span className="eyebrow">{starting ? "starting…" : "pending"}</span>
             </li>
           );
         })}
@@ -240,11 +250,9 @@ export function ProcessingSkeleton({
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-border bg-card p-6">
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Deterministic pipeline
-        </p>
-        <p className="mt-2 font-display text-xl tracking-tight">{pipelineHeadline(message)}</p>
-        <Progress className="mt-4" value={value} />
+        <p className="eyebrow">Step 1 of 2 · reading the satellite image</p>
+        <p className="mt-2 text-xl font-semibold tracking-tight">{pipelineHeadline(message)}</p>
+        <Progress className="mt-4" value={value} aria-label="Assessment progress" />
         <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {STAGES.map((stage, i) => {
             const done = i < stageIndex;

@@ -37,10 +37,10 @@ export function AoiStatusCard({
   if (locationLabel === null) {
     return (
       <Shell>
-        <Eyebrow>Pick a target</Eyebrow>
+        <Eyebrow>Pick the water</Eyebrow>
         <p className="mt-0.5 text-foreground/85">
-          Search the rail, paste coordinates, or tap the map. Tap a lake and AquaLens traces its
-          shoreline for you.
+          Tap a lake, reservoir or river on the map, or search for it. AquaLens traces the shoreline
+          for you.
         </p>
       </Shell>
     );
@@ -139,9 +139,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">{children}</p>
-  );
+  return <p className="eyebrow">{children}</p>;
 }
 
 function ModeButton({

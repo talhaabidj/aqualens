@@ -62,7 +62,7 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
         <Tile icon={<CloudRain className="h-4 w-4" aria-hidden />} title="Rain, 7 days before">
           {rain && rain.days_with_data > 0 ? (
             <>
-              <p className="font-display text-3xl tracking-tight tabular-nums">
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
                 {rain.total_mm.toFixed(rain.total_mm < 10 ? 1 : 0)}
                 <span className="ml-1 text-base text-muted-foreground">mm</span>
               </p>
@@ -85,7 +85,7 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
         >
           {temp ? (
             <>
-              <p className="font-display text-3xl tracking-tight tabular-nums">
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
                 {temp.celsius.toFixed(1)}
                 <span className="ml-1 text-base text-muted-foreground">°C</span>
               </p>
@@ -106,7 +106,7 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
         <Tile icon={<Sprout className="h-4 w-4" aria-hidden />} title="Land within 1 km">
           {land ? (
             <>
-              <p className="font-display text-3xl tracking-tight tabular-nums">
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
                 {Math.round(land.pressure_share * 100)}
                 <span className="ml-1 text-base text-muted-foreground">% fields or built-up</span>
               </p>
@@ -200,7 +200,7 @@ function Tile({
 }) {
   return (
     <section className="rounded-md border border-border bg-surface-1 p-4">
-      <h3 className="flex items-center gap-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+      <h3 className="flex items-center gap-1.5 eyebrow">
         {icon}
         {title}
       </h3>

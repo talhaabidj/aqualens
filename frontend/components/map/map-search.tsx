@@ -218,7 +218,7 @@ export function MapSearch({
             ) : query.trim().length > 0 ? (
               <p className="px-3 py-3 text-xs text-muted-foreground">No matches.</p>
             ) : null}
-            <p className="border-t border-border px-3 py-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+            <p className="border-t border-border px-3 py-1.5 eyebrow">
               Powered by OpenStreetMap Nominatim
             </p>
           </motion.div>

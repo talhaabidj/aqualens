@@ -35,7 +35,7 @@ export function RiskCard({ risk }: { risk: RiskAssessment }) {
                 {risk.level}
                 <TermInfo termKey={LEVEL_KEY[risk.level]} className="text-current" />
               </Badge>
-              <span className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+              <span className="inline-flex items-center gap-1.5 eyebrow">
                 <ShieldAlert className="size-3.5" />
                 Urgency · {risk.urgency}
                 <TermInfo termKey="urgency" />
@@ -52,7 +52,7 @@ export function RiskCard({ risk }: { risk: RiskAssessment }) {
         <RiskLegend className="mt-6" />
 
         <div className="mt-4 rounded-md border border-risk-high/30 bg-risk-high/10 p-4 text-sm">
-          <p className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-risk-high uppercase">
+          <p className="inline-flex items-center gap-1.5 eyebrow text-risk-high-fg dark:text-risk-high">
             Limitations
             <TermInfo termKey="limitations" />
           </p>

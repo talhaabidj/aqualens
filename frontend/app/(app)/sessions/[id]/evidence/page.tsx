@@ -18,14 +18,16 @@ export default function EvidencePage() {
       <FadeIn>
         <Link
           href={`/sessions/${id}`}
-          className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+          className="inline-flex items-center gap-1 eyebrow hover:text-foreground"
         >
-          <ArrowLeft className="size-3" /> Session
+          <ArrowLeft className="size-3.5" aria-hidden /> Back to the assessment
         </Link>
-        <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">Field evidence</h1>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          Add a field observation
+        </h1>
         <p className="mt-2 text-muted-foreground">
-          Submit what the field team observed. The risk model re-runs immediately and Gemini
-          rewrites the brief on the next refresh.
+          What someone saw at the water today. The assessment is scored again with it, and its
+          summary is rewritten.
         </p>
       </FadeIn>
 
@@ -33,7 +35,7 @@ export default function EvidencePage() {
         <FadeIn>
           <Card>
             <CardHeader>
-              <CardTitle>New observation</CardTitle>
+              <CardTitle>What did you see?</CardTitle>
             </CardHeader>
             <CardContent>
               <EvidenceForm

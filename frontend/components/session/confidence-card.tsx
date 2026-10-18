@@ -6,8 +6,8 @@ import type { Confidence, RiskAssessment } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 const LEVEL_STYLE: Record<Confidence["level"], string> = {
-  high: "bg-risk-low/15 text-risk-low",
-  medium: "bg-risk-medium/15 text-risk-medium",
+  high: "bg-risk-low/15 text-risk-low-fg dark:text-risk-low",
+  medium: "bg-risk-medium/15 text-risk-medium-fg dark:text-risk-medium",
   low: "bg-risk-high/15 text-risk-high-fg",
   insufficient: "bg-muted text-muted-foreground",
 };
@@ -66,12 +66,7 @@ export function ConfidenceCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 font-mono text-2xs tracking-wider uppercase",
-              LEVEL_STYLE[quality.level],
-            )}
-          >
+          <span className={cn("rounded-full px-2.5 py-0.5 eyebrow", LEVEL_STYLE[quality.level])}>
             {insufficient ? "No score" : `${quality.level} confidence`}
           </span>
           <span className="text-xs text-muted-foreground">
@@ -104,7 +99,7 @@ export function ConfidenceCard({
           <dl className="grid gap-3 sm:grid-cols-2">
             {range ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
-                <dt className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+                <dt className="inline-flex items-center gap-1 eyebrow">
                   Likely range
                   <TermInfo termKey="scoreRange" />
                 </dt>
@@ -116,7 +111,7 @@ export function ConfidenceCard({
             ) : null}
             {quality.chla_ug_l !== null ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
-                <dt className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+                <dt className="inline-flex items-center gap-1 eyebrow">
                   <FlaskConical className="size-3" aria-hidden />
                   Chlorophyll-a, estimated
                   <TermInfo termKey="chla" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Loader2 } from "lucide-react";
+import { Camera, Check, Loader2, LocateFixed } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -120,7 +120,7 @@ export function EvidenceForm({
         },
         photo,
       });
-      toast.success("Evidence submitted — risk is being re-scored");
+      toast.success("Saved. The assessment is being updated with it.");
       reset();
       setPhoto(null);
       onSubmitted?.();
@@ -133,31 +133,31 @@ export function EvidenceForm({
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Water color" error={errors.water_color?.message}>
+        <Field id="water-color" label="Water colour" error={errors.water_color?.message}>
           <Select
             value={waterColor}
             onValueChange={(v) => setValue("water_color", v as WaterColor)}
           >
-            <SelectTrigger>
+            <SelectTrigger id="water-color" className="capitalize">
               <SelectValue placeholder="Pick a color" />
             </SelectTrigger>
             <SelectContent>
               {COLOR_OPTIONS.map((c) => (
-                <SelectItem key={c} value={c}>
+                <SelectItem key={c} value={c} className="capitalize">
                   {c}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Odor" error={errors.odor?.message}>
+        <Field id="odor" label="Smell" error={errors.odor?.message}>
           <Select value={odor} onValueChange={(v) => setValue("odor", v as Odor)}>
-            <SelectTrigger>
+            <SelectTrigger id="odor" className="capitalize">
               <SelectValue placeholder="Pick an odor" />
             </SelectTrigger>
             <SelectContent>
               {ODOR_OPTIONS.map((o) => (
-                <SelectItem key={o} value={o}>
+                <SelectItem key={o} value={o} className="capitalize">
                   {o}
                 </SelectItem>
               ))}
@@ -166,67 +166,80 @@ export function EvidenceForm({
         </Field>
       </div>
 
-      <Field label="Algae visible">
+      <Field id="algae" label="Algae visible">
         <div className="flex items-center gap-3">
           <Switch
+            id="algae"
             checked={algaePresent}
             onCheckedChange={(v) => setValue("algae_present", v)}
-            aria-label="Algae present"
           />
           <span className="text-sm text-muted-foreground">{algaePresent ? "Yes" : "No"}</span>
         </div>
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field label="Dead fish count" error={errors.dead_fish_count?.message}>
-          <Input type="number" min={0} {...register("dead_fish_count")} />
+        <Field id="dead-fish" label="Dead fish seen" error={errors.dead_fish_count?.message}>
+          <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
         </Field>
-        <Field label="Rainfall (mm, last 24h)" error={errors.rainfall_mm?.message}>
-          <Input type="number" min={0} step="0.1" {...register("rainfall_mm")} />
+        <Field id="rainfall" label="Rain in the last 24 h (mm)" error={errors.rainfall_mm?.message}>
+          <Input id="rainfall" type="number" min={0} step="0.1" {...register("rainfall_mm")} />
         </Field>
-        <Field label="Public complaints" error={errors.complaints_count?.message}>
-          <Input type="number" min={0} {...register("complaints_count")} />
+        <Field
+          id="complaints"
+          label="Complaints from the public"
+          error={errors.complaints_count?.message}
+        >
+          <Input id="complaints" type="number" min={0} {...register("complaints_count")} />
         </Field>
       </div>
 
-      <Field label="Notes" error={errors.notes?.message}>
+      <Field id="notes" label="Notes" error={errors.notes?.message}>
         <Textarea
+          id="notes"
           rows={4}
           placeholder="Anything else the field team needs to remember…"
           {...register("notes")}
         />
       </Field>
 
-      <Field label="Reporter (optional)" error={errors.reporter_name?.message}>
-        <Input placeholder="Your name" {...register("reporter_name")} />
+      <Field id="reporter" label="Your name (optional)" error={errors.reporter_name?.message}>
+        <Input id="reporter" placeholder="Your name" {...register("reporter_name")} />
       </Field>
 
-      <Field label="Photo (optional)">
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-xs file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-xs file:font-medium file:tracking-wider file:uppercase hover:file:bg-subtle"
-          onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-        />
-        {photo ? (
-          <p className="mt-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            {photo.name} · {(photo.size / 1024).toFixed(0)} kB
-          </p>
-        ) : null}
+      <Field id="photo" label="Photo (optional)">
+        <div className="flex flex-wrap items-center gap-3">
+          <label
+            htmlFor="photo"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium transition-colors focus-within:ring-4 focus-within:ring-ring hover:bg-secondary"
+          >
+            <Camera className="size-4" aria-hidden />
+            {photo ? "Choose another photo" : "Add a photo"}
+            <input
+              id="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+            />
+          </label>
+          <span className="text-sm text-muted-foreground">
+            {photo ? `${photo.name} · ${(photo.size / 1024).toFixed(0)} kB` : "JPEG, PNG or WebP"}
+          </span>
+        </div>
       </Field>
 
-      <Field label="Coordinates (optional)">
+      <Field id="locate" label="Where it was seen (optional)">
         <div className="flex items-center gap-3">
-          <Button type="button" size="sm" variant="outline" onClick={onLocate}>
-            Use device GPS
+          <Button id="locate" type="button" size="sm" variant="outline" onClick={onLocate}>
+            <LocateFixed className="size-4" aria-hidden /> Use my location
           </Button>
           {coords ? (
             <span className="font-mono text-xs text-muted-foreground">
               {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground">No coordinates attached</span>
+            <span className="text-sm text-muted-foreground">Not attached</span>
           )}
         </div>
       </Field>
@@ -238,32 +251,37 @@ export function EvidenceForm({
           ) : (
             <Check className="size-4" />
           )}
-          {submit.isPending ? "Submitting…" : "Submit evidence"}
+          {submit.isPending ? "Saving…" : "Save the observation"}
         </Button>
         {isSubmitSuccessful ? (
-          <span className="font-mono text-2xs tracking-wider text-risk-low-fg uppercase dark:text-risk-low">
-            Recorded
-          </span>
+          <span className="eyebrow text-risk-low-fg dark:text-risk-low">Recorded</span>
         ) : null}
       </div>
     </form>
   );
 }
 
+/** A labelled control: `id` ties the label to the control (screen readers announce it). */
 function Field({
+  id,
   label,
   children,
   error,
 }: {
+  id: string;
   label: string;
   children: React.ReactNode;
   error?: string;
 }) {
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
-      {error ? <p className="text-2xs text-risk-high">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-risk-high-fg dark:text-risk-high">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
