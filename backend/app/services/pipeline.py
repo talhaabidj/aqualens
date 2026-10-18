@@ -9,6 +9,7 @@ session are cleared before new ones are written.
 from __future__ import annotations
 
 import math
+import socket
 import time
 from collections.abc import Iterable
 from typing import Any
@@ -57,6 +58,9 @@ def _load_session_and_water_body(
     if wb is None:
         raise LookupError(f"water body {sess.water_body_id} not found")
     return sess, wb
+
+
+IMAGERY_STAGE = "Fetching imagery"
 
 
 def _set_status(
@@ -616,7 +620,7 @@ def run_full(session_id: UUID) -> None:
     with _open_session() as db, telemetry.tracer.start_as_current_span("assessment") as span:
         sess, water_body = _load_session_and_water_body(db, session_id)
         span.set_attribute("aqualens.session_id", str(sess.id))
-        _set_status(db, sess, SessionStatus.PROCESSING, "Fetching imagery")
+        _set_status(db, sess, SessionStatus.PROCESSING, IMAGERY_STAGE)
 
         try:
             with telemetry.tracer.start_as_current_span("assessment.imagery"):
@@ -665,15 +669,29 @@ def run_full(session_id: UUID) -> None:
             )
         except Exception as exc:  # pragma: no cover - exercised via integration
             LOGGER.exception("Pipeline failed for session %s", sess.id)
-            _set_status(db, sess, SessionStatus.FAILED, failure_message(exc, sess))
+            stage = sess.status_message  # the step that was running when it failed
+            _set_status(db, sess, SessionStatus.FAILED, failure_message(exc, sess, stage))
             span.record_exception(exc)
             telemetry.record_assessment(None, None, time.perf_counter() - started, "failed")
 
 
-def failure_message(exc: Exception, sess: MonitoringSession) -> str:
+# Network failures while reading imagery. OSError alone would also match local failures (a full
+# disk, a permission error, a mail server), which must not be blamed on the satellite archive.
+NETWORK_ERRORS: tuple[type[BaseException], ...] = (TimeoutError, ConnectionError, socket.gaierror)
+try:  # the imagery reader's HTTP errors, where installed
+    import requests
+
+    NETWORK_ERRORS += (requests.ConnectionError, requests.Timeout)
+except ImportError:  # pragma: no cover
+    pass
+
+
+def failure_message(exc: Exception, sess: MonitoringSession, stage: str | None = None) -> str:
     """What a person reads when an assessment stops: what happened and what to try, in plain words.
 
-    The exception itself goes to the log (and the trace), not to the page.
+    ``stage`` is the step that was running (the status message). The archive is blamed only for a
+    network failure while imagery was being fetched; anything else is "on our side". The exception
+    itself goes to the log (and the trace), not to the page.
     """
     window = f"{sess.start_date:%d %b %Y} and {sess.end_date:%d %b %Y}"
     cloud = f"{sess.max_cloud_cover:g} %"
@@ -687,7 +705,7 @@ def failure_message(exc: Exception, sess: MonitoringSession) -> str:
             f"No Sentinel-2 image of this water between {window} had cloud under {cloud}. "
             "Try a longer window or allow more cloud."
         )
-    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+    if stage == IMAGERY_STAGE and isinstance(exc, NETWORK_ERRORS):
         return (
             "The satellite archive (Microsoft Planetary Computer) did not answer in time. "
             "Try again in a few minutes."

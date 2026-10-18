@@ -61,7 +61,17 @@ def test_a_failed_assessment_says_what_to_try_in_plain_words() -> None:
         "Try a longer window or allow more cloud."
     )
     assert "cloud, shadow or haze" in failure_message(NoClearViewError("x"), sess)
-    assert "did not answer in time" in failure_message(TimeoutError("read"), sess)
+    assert "did not answer in time" in failure_message(
+        TimeoutError("read"), sess, "Fetching imagery"
+    )
+    # A local failure (a full disk, a permission error) or a network error after the imagery step is
+    # not the archive's fault.
+    for exc, stage in (
+        (PermissionError("reports"), "Fetching imagery"),
+        (OSError(28, "No space left on device"), "Generating report"),
+        (ConnectionError("smtp"), "Generating report"),
+    ):
+        assert "on our side" in failure_message(exc, sess, stage)
     other = failure_message(KeyError("band"), sess)
     assert "KeyError" not in other and "on our side" in other
 
