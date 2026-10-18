@@ -60,17 +60,15 @@ export function RiskBadge({
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
           className={cn(
-            "font-display text-2xl tracking-tight",
-            level === "high" && "text-risk-high",
-            level === "medium" && "text-risk-medium",
-            level === "low" && "text-risk-low",
+            "text-2xl font-semibold tracking-tight",
+            level === "high" && "text-risk-high-fg dark:text-risk-high",
+            level === "medium" && "text-risk-medium-fg dark:text-risk-medium",
+            level === "low" && "text-risk-low-fg dark:text-risk-low",
           )}
         >
           {(clamped * 100).toFixed(0)}
         </span>
-        <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          /100
-        </span>
+        <span className="eyebrow">/100</span>
       </div>
     </div>
   );

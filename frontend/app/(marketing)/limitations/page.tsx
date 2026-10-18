@@ -41,10 +41,8 @@ export default function LimitationsPage() {
   return (
     <article className="container max-w-3xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Limitations
-        </p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        <p className="eyebrow">Limitations</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           What AquaLens is not.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
@@ -57,7 +55,7 @@ export default function LimitationsPage() {
         {ITEMS.map((item) => (
           <FadeIn key={item.title}>
             <section className="rounded-md border border-border bg-card p-6">
-              <h2 className="font-display text-xl tracking-tight">{item.title}</h2>
+              <h2 className="text-xl font-semibold tracking-tight">{item.title}</h2>
               <p className="mt-2 text-muted-foreground">{item.body}</p>
             </section>
           </FadeIn>

@@ -13,7 +13,8 @@ import { RiskCard } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/hooks/use-sessions";
-import { formatLocationLabel, pointToLatLng } from "@/lib/location";
+import { formatDate } from "@/lib/format";
+import { pointToLatLng, waterBodyTitle } from "@/lib/location";
 
 export default function ReportPage() {
   const params = useParams<{ id: string }>();
@@ -27,11 +28,10 @@ export default function ReportPage() {
     );
   }
   const centroid = pointToLatLng(data.water_body.centroid);
-  const locationLabel = formatLocationLabel({
+  const locationLabel = waterBodyTitle({
     name: data.water_body.name,
     lat: centroid?.lat ?? null,
     lng: centroid?.lng ?? null,
-    digits: 3,
   });
 
   return (
@@ -40,9 +40,9 @@ export default function ReportPage() {
         <header className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <Link
             href={`/sessions/${data.id}`}
-            className="inline-flex items-center gap-1 font-mono text-2xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
+            className="inline-flex items-center gap-1 eyebrow hover:text-foreground"
           >
-            <ArrowLeft className="size-3" /> Session
+            <ArrowLeft className="size-3.5" aria-hidden /> Back to the assessment
           </Link>
           <DownloadReportButton sessionId={data.id} />
         </header>
@@ -50,12 +50,10 @@ export default function ReportPage() {
 
       <FadeIn>
         <div className="space-y-2 mt-6 border-b border-border pb-6">
-          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            Analysis report
-          </p>
-          <h1 className="font-display text-4xl tracking-tight">{locationLabel}</h1>
+          <p className="eyebrow">Assessment report</p>
+          <h1 className="text-4xl font-semibold tracking-tight">{locationLabel}</h1>
           <p className="text-muted-foreground">
-            Window {data.start_date} → {data.end_date}
+            Satellite images from {formatDate(data.start_date)} to {formatDate(data.end_date)}
           </p>
         </div>
       </FadeIn>

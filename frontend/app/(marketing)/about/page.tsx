@@ -14,8 +14,8 @@ export default function AboutPage() {
   return (
     <article className="container max-w-3xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">About</p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        <p className="eyebrow">About</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           Built for the field. Built to be inspected.
         </h1>
       </FadeIn>
@@ -32,7 +32,7 @@ export default function AboutPage() {
         </FadeIn>
 
         <FadeIn as="section">
-          <h2 className="font-display text-2xl tracking-tight text-foreground">Why it exists</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">Why it exists</h2>
           <p>
             Freshwater bodies suffer from pollution, eutrophication, and harmful algal blooms — and
             many regions can’t afford continuous in-situ monitoring. Satellite indices fill part of
@@ -43,7 +43,7 @@ export default function AboutPage() {
         </FadeIn>
 
         <FadeIn as="section">
-          <h2 className="font-display text-2xl tracking-tight text-foreground">Project context</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">Project context</h2>
           <p>
             AquaLens is designed as a deployment-ready product: deterministic where numbers must be
             reproducible, agentic where context and communication matter. The repository is
@@ -53,17 +53,24 @@ export default function AboutPage() {
         </FadeIn>
 
         <FadeIn as="section">
-          <h2 className="font-display text-2xl tracking-tight text-foreground">Author</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">Author</h2>
           <p>
-            Talha Abid —{" "}
+            Talha Abid · GitLab{" "}
             <a
               className="text-foreground underline decoration-aqua-500 underline-offset-4"
-              href="https://github.com/talhaabidj1"
+              href="https://gitlab.com/talhaabidj1"
               rel="noreferrer"
             >
-              github.com/talhaabidj1
+              @talhaabidj1
+            </a>{" "}
+            · GitHub{" "}
+            <a
+              className="text-foreground underline decoration-aqua-500 underline-offset-4"
+              href="https://github.com/talhaabidj"
+              rel="noreferrer"
+            >
+              @talhaabidj
             </a>
-            .
           </p>
         </FadeIn>
       </div>

@@ -46,13 +46,13 @@ type ToneMeta = {
 
 const TONES: Record<CitizenSummaryTone, ToneMeta> = {
   safe: {
-    badge: "border-risk-low/60 bg-risk-low/10 text-risk-low",
+    badge: "border-risk-low/60 bg-risk-low/10 text-risk-low-fg dark:text-risk-low",
     tile: "border-risk-low/40 bg-risk-low/6",
     ring: "ring-risk-low/30",
     Icon: ShieldCheck,
   },
   caution: {
-    badge: "border-risk-medium/60 bg-risk-medium/10 text-risk-medium",
+    badge: "border-risk-medium/60 bg-risk-medium/10 text-risk-medium-fg dark:text-risk-medium",
     tile: "border-risk-medium/40 bg-risk-medium/6",
     ring: "ring-risk-medium/30",
     Icon: ShieldAlert,
@@ -114,7 +114,7 @@ export function AnalysisSummaryCard({
           <div>
             <p
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-2xs tracking-wider uppercase",
+                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 eyebrow",
                 meta.badge,
               )}
             >
@@ -153,7 +153,7 @@ export function AnalysisSummaryCard({
       </div>
 
       <div className="mt-3 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">
-        <p className="mb-1 inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
+        <p className="mb-1 inline-flex items-center gap-1.5 eyebrow text-foreground/80">
           <HelpCircle className="size-3" aria-hidden />
           What we couldn't check
         </p>
@@ -162,7 +162,7 @@ export function AnalysisSummaryCard({
 
       {summary.citations.length > 0 ? (
         <div className="mt-3 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">
-          <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
+          <p className="mb-2 inline-flex items-center gap-1.5 eyebrow text-foreground/80">
             <ExternalLink className="size-3" aria-hidden />
             Sources
           </p>
@@ -201,8 +201,8 @@ const VERDICT: Record<ActivityVerdict, { label: string; Icon: LucideIcon; tone: 
     Icon: ShieldAlert,
     tone: "text-risk-medium-fg dark:text-risk-medium",
   },
-  avoid: { label: "Avoid", Icon: Ban, tone: "text-risk-high" },
-  treat: { label: "Treat first", Icon: FlaskConical, tone: "text-sky-600 dark:text-sky-400" },
+  avoid: { label: "Avoid", Icon: Ban, tone: "text-risk-high-fg dark:text-risk-high" },
+  treat: { label: "Treat first", Icon: FlaskConical, tone: "text-sky-700 dark:text-sky-400" },
 };
 
 function ActivityRow({ activity }: { activity: CitizenActivity }) {
@@ -213,9 +213,7 @@ function ActivityRow({ activity }: { activity: CitizenActivity }) {
       <div className="min-w-0">
         <p className="text-sm font-medium">
           {activity.label}
-          <span className={cn("ml-2 font-mono text-2xs tracking-wider uppercase", v.tone)}>
-            {v.label}
-          </span>
+          <span className={cn("ml-2 eyebrow", v.tone)}>{v.label}</span>
         </p>
         <p className="mt-0.5 text-sm leading-relaxed text-foreground/80">{activity.text}</p>
       </div>
@@ -234,7 +232,7 @@ function DetailTile({
 }) {
   return (
     <div className="rounded-md border border-border/60 bg-background/50 p-3">
-      <p className="inline-flex items-center gap-1.5 font-mono text-2xs tracking-wider text-foreground/80 uppercase">
+      <p className="inline-flex items-center gap-1.5 eyebrow text-foreground/80">
         <Icon className="size-3" aria-hidden />
         {title}
       </p>

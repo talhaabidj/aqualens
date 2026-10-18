@@ -81,7 +81,7 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="Water body actions">
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${waterBody.name}`}>
             <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>

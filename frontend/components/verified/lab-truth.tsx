@@ -61,7 +61,7 @@ function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col bg-card p-4">
             <dt className="text-xs text-muted-foreground">{s.label}</dt>
-            <dd className="order-first font-display text-2xl tracking-tight tabular-nums">
+            <dd className="order-first text-2xl font-semibold tracking-tight tabular-nums">
               {s.value}
             </dd>
           </div>
@@ -111,7 +111,7 @@ export function SampleFirstCheck({
             <dt className="text-xs text-muted-foreground">
               {r.text}; a random station: {r.random}
             </dt>
-            <dd className="order-first font-display text-2xl tracking-tight tabular-nums">
+            <dd className="order-first text-2xl font-semibold tracking-tight tabular-nums">
               {r.value}
               <span className="ms-2 text-xs text-muted-foreground">
                 95 % CI {pct(r.ci[0])}–{pct(r.ci[1])}
@@ -147,7 +147,7 @@ export function YearByYear({
             <dt className="text-2xs text-muted-foreground">
               {year} · {b.n} samples
             </dt>
-            <dd className="order-first font-display text-xl tracking-tight tabular-nums">
+            <dd className="order-first text-xl font-semibold tracking-tight tabular-nums">
               {b.spearman_rho === null || b.spearman_rho === undefined
                 ? "–"
                 : b.spearman_rho.toFixed(2)}
@@ -163,17 +163,24 @@ export function YearByYear({
   );
 }
 
-export function LabTruthSection({ lab }: { lab: LabTruth }) {
+export function LabTruthSection({ lab, embedded }: { lab: LabTruth; embedded?: boolean }) {
   // The offset era first: it is the one the science fix has to improve.
   const eras = Object.entries(lab.by_era).sort(
     ([a], [b]) => Number(!a.includes("offset")) - Number(!b.includes("offset")),
   );
   return (
-    <section aria-labelledby="lab-truth-heading">
+    <section
+      {...(embedded
+        ? { "aria-label": "Checked against lab samples" }
+        : { "aria-labelledby": "lab-truth-heading" })}
+    >
       <FadeIn>
-        <h2 id="lab-truth-heading" className="font-display text-2xl tracking-tight">
-          Checked against lab samples
-        </h2>
+        {/* Inside a Disclosure the disclosure's title is the heading; a second one would repeat it. */}
+        {embedded ? null : (
+          <h2 id="lab-truth-heading" className="text-2xl font-semibold tracking-tight">
+            Checked against lab samples
+          </h2>
+        )}
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Physics checks catch impossible numbers; lab samples tell us whether the numbers mean
           anything. NOAA has sampled fixed stations in western Lake Erie every week since 2012. We
@@ -190,7 +197,7 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
               <FlaskConical className="size-4 text-emerald-500" aria-hidden />
               Chlorophyll signal vs lab chlorophyll-a
             </p>
-            <p className="mt-1 font-display text-4xl tracking-tight tabular-nums">
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
               {lab.overall.spearman_rho?.toFixed(2) ?? "–"}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -200,7 +207,12 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
                 : "–"}
             </p>
           </div>
-          <div className="overflow-x-auto bg-card p-5">
+          <div
+            className="overflow-x-auto bg-card p-5"
+            tabIndex={0}
+            role="region"
+            aria-label="Lab truth by Sentinel-2 processing baseline"
+          >
             <table className="w-full text-sm">
               <caption className="sr-only">Lab truth by Sentinel-2 processing baseline</caption>
               <thead className="text-left text-2xs tracking-wider text-muted-foreground uppercase">
@@ -284,14 +296,27 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
  * The same check on lab samples no AquaLens choice was made on: GLORIA's lakes and rivers
  * worldwide, Lake Erie left out. Published as it comes out, including where it is weaker.
  */
-export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
+export function OutOfSampleSection({
+  lab,
+  embedded,
+}: {
+  lab: OutOfSampleLabTruth;
+  embedded?: boolean;
+}) {
   const regions = Object.entries(lab.by_region).sort(([, a], [, b]) => b.n - a.n);
   return (
-    <section aria-labelledby="out-of-sample-heading">
+    <section
+      {...(embedded
+        ? { "aria-label": "Checked out of sample" }
+        : { "aria-labelledby": "out-of-sample-heading" })}
+    >
       <FadeIn>
-        <h2 id="out-of-sample-heading" className="font-display text-2xl tracking-tight">
-          Checked out of sample
-        </h2>
+        {/* Inside a Disclosure the disclosure's title is the heading; a second one would repeat it. */}
+        {embedded ? null : (
+          <h2 id="out-of-sample-heading" className="text-2xl font-semibold tracking-tight">
+            Checked out of sample
+          </h2>
+        )}
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Every threshold in AquaLens was set before these samples were looked at. GLORIA collects
           lab chlorophyll-a from lakes and rivers worldwide; we matched {lab.overall.n} of{" "}
@@ -310,7 +335,7 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
               <FlaskConical className="size-4 text-sky-500" aria-hidden />
               Chlorophyll signal vs lab chlorophyll-a
             </p>
-            <p className="mt-1 font-display text-4xl tracking-tight tabular-nums">
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
               {lab.overall.spearman_rho?.toFixed(2) ?? "–"}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -320,7 +345,12 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
                 : "–"}
             </p>
           </div>
-          <div className="overflow-x-auto bg-card p-5">
+          <div
+            className="overflow-x-auto bg-card p-5"
+            tabIndex={0}
+            role="region"
+            aria-label="Out-of-sample lab truth by region"
+          >
             <table className="w-full text-sm">
               <caption className="sr-only">Out-of-sample lab truth by region</caption>
               <thead className="text-left text-2xs tracking-wider text-muted-foreground uppercase">

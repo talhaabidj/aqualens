@@ -18,7 +18,7 @@ export function ApprovalsSection({ ledgers }: { ledgers: LedgerSummary[] }) {
   return (
     <section aria-labelledby="approvals-heading">
       <FadeIn>
-        <h2 id="approvals-heading" className="font-display text-2xl tracking-tight">
+        <h2 id="approvals-heading" className="text-2xl font-semibold tracking-tight">
           Who approved each release
         </h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -44,7 +44,7 @@ function LedgerCard({ ledger }: { ledger: LedgerSummary }) {
   return (
     <article className="rounded-md border border-border bg-card p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-display text-xl tracking-tight">{ledger.tag}</h3>
+        <h3 className="text-xl font-semibold tracking-tight">{ledger.tag}</h3>
         <Badge variant={ledger.ok ? "success" : "danger"}>
           {ledger.ok ? "Every rule holds" : "A rule is broken"}
         </Badge>
@@ -127,7 +127,7 @@ function Count({ label, value }: { label: string; value: number }) {
   return (
     <div className="bg-card p-3">
       <dt className="text-2xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-display text-2xl tabular-nums">{value}</dd>
+      <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
     </div>
   );
 }

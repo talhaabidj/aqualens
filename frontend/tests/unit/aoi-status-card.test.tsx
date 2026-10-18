@@ -37,7 +37,7 @@ const base = {
 describe("AoiStatusCard", () => {
   it("invites a tap before a point is picked", () => {
     render(<AoiStatusCard {...base} locationLabel={null} snap={undefined} snapStatus="idle" />);
-    expect(screen.getByText(/traces its shoreline/i)).toBeInTheDocument();
+    expect(screen.getByText(/traces the shoreline/i)).toBeInTheDocument();
   });
 
   it("shows progress while the outline is being traced", () => {

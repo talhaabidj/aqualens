@@ -231,6 +231,15 @@ export type AOIType = "water" | "mixed" | "land";
  */
 export type CitizenSummaryTone = "safe" | "caution" | "avoid" | "not_water" | "unknown";
 
+/** A true-colour Sentinel-2 crop around the water (backend app.utils.scene_image). */
+export type SceneImage = {
+  url: string;
+  /** minx, miny, maxx, maxy in degrees: where the picture sits, to draw the outline on it. */
+  bbox: [number, number, number, number];
+  width: number;
+  height: number;
+};
+
 export type ActivityVerdict = "ok" | "care" | "avoid" | "treat";
 
 /** What a reading means for one everyday use of the water (swim, pets, fish, drink). */
@@ -270,6 +279,8 @@ export type MonitoringSessionDetail = {
   scene_cloud_cover: number | null;
   scene_provider: string | null;
   scene_thumbnail_url: string | null;
+  /** True-colour picture of the water from the scene used (null without a real Sentinel-2 scene). */
+  scene_image?: SceneImage | null;
   scene_metadata: Record<string, unknown> | null;
   water_fraction: number | null;
   aoi_type: AOIType | null;
@@ -302,6 +313,7 @@ export type MonitoringSessionListItem = {
   /** "insufficient": too little clear water to score; the client then clears level and score. */
   confidence?: ConfidenceLevel | null;
   scene_capture_date: ISODateTime | null;
+  scene_image?: SceneImage | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
 };

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, GitMerge, Satellite, ShieldCheck, TestTube } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+
+import { ArtApproves, ArtLab, ArtScenes } from "@/components/art/illustrations";
 
 import { FadeIn } from "@/components/motion/fade-in";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,19 +14,19 @@ import { queryKeys } from "@/lib/query-keys";
 
 const STEPS = [
   {
-    icon: Satellite,
-    title: "Real scenes, frozen",
-    text: "Sentinel-2 scenes on four continents, checksummed, scored by the production code on every change.",
+    Art: ArtScenes,
+    title: "Real images, re-scored",
+    text: "Twenty Sentinel-2 images on four continents are scored again by the live code on every change.",
   },
   {
-    icon: TestTube,
+    Art: ArtLab,
     title: "Physics and the lab",
-    text: "Clear water must be dark in the infrared, land must never read as water, and the chlorophyll signal is checked against NOAA lab samples from western Lake Erie.",
+    text: "Clear water must look dark, land must never look like water, and the scores are compared with lab samples.",
   },
   {
-    icon: GitMerge,
+    Art: ArtApproves,
     title: "A person approves",
-    text: "GitLab Duo agents investigate a failure and propose the fix. Nothing that moves a public score merges without a human sign-off, and past scores are restated in public.",
+    text: "Agents investigate and propose; a scientist signs off. Corrected scores are published, not hidden.",
   },
 ] as const;
 
@@ -45,7 +47,7 @@ function Figures({ report }: { report: VerifiedReport }) {
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
       {items.map((it) => (
         <div key={it.label} className="bg-card p-4 sm:p-5">
-          <dd className="font-display text-2xl tracking-tight tabular-nums sm:text-3xl">
+          <dd className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
             {it.value}
           </dd>
           <dt className="mt-1 text-xs text-muted-foreground">{it.label}</dt>
@@ -67,20 +69,20 @@ export function SelfCheck() {
     <section aria-labelledby="self-check-heading" className="border-t border-border">
       <div className="container py-16 sm:py-24">
         <FadeIn>
-          <p className="inline-flex items-center gap-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+          <p className="inline-flex items-center gap-2 eyebrow">
             <ShieldCheck className="size-3.5 text-aqua-500" aria-hidden />
             Science that checks itself
           </p>
           <h2
             id="self-check-heading"
-            className="mt-2 max-w-3xl font-display text-3xl tracking-tight text-balance sm:text-4xl"
+            className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
           >
-            Unit tests stayed green while the satellite data changed under them.
+            Science you can check, every day.
           </h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
-            In January 2022 ESA changed how Sentinel-2 stores reflectance. Code that missed it reads
-            calm water as bright, and synthetic tests never notice. So the running service re-scores
-            real scenes with its own code and publishes the result, including what is still wrong.
+            Satellite data changes under you: in 2022 a format change made calm water read as bright
+            in code that missed it. So this service re-checks itself against real images and lab
+            samples, and publishes the result, including what is still wrong.
           </p>
         </FadeIn>
 
@@ -90,7 +92,7 @@ export function SelfCheck() {
           ) : report.data ? (
             <>
               <Figures report={report.data} />
-              <p className="mt-3 font-mono text-2xs text-muted-foreground">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Live from this service · checked {new Date(run!.checked_at).toLocaleString()}
                 {run!.status === "known"
                   ? " · known issues are tracked until a reviewed fix lands"
@@ -105,11 +107,11 @@ export function SelfCheck() {
         </FadeIn>
 
         <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {STEPS.map(({ icon: Icon, title, text }, i) => (
+          {STEPS.map(({ Art, title, text }, i) => (
             <FadeIn key={title} delay={i * 0.05}>
               <article className="h-full rounded-xl border border-border bg-card p-5">
-                <Icon className="size-4 text-aqua-500" aria-hidden />
-                <h3 className="mt-3 font-medium">{title}</h3>
+                <Art className="size-14" />
+                <h3 className="mt-3 font-semibold">{title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{text}</p>
               </article>
             </FadeIn>

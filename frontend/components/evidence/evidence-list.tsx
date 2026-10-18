@@ -23,9 +23,7 @@ export function EvidenceList({ items }: { items: FieldEvidence[] }) {
                   <p className="font-medium">
                     {ev.water_color} water · {ev.odor} odor
                   </p>
-                  <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                    {formatRelative(ev.created_at)}
-                  </p>
+                  <p className="eyebrow">{formatRelative(ev.created_at)}</p>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Algae: {ev.algae_present ? "yes" : "no"} · Dead fish: {ev.dead_fish_count} ·{" "}

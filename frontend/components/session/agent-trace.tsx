@@ -211,13 +211,11 @@ function Scaffold({
           Agentic workflow
         </h3>
         {trace ? (
-          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+          <p className="eyebrow">
             {trace.gemini_model} · {trace.agent_runs.length}/{visibleAgents.length} agents complete
           </p>
         ) : (
-          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            Live · the agents are warming up
-          </p>
+          <p className="eyebrow">Live · the agents are warming up</p>
         )}
       </header>
 
@@ -274,7 +272,7 @@ function ScaffoldRow({
         <span className="font-medium text-foreground">{meta.label}</span>
         <span className="truncate text-2xs text-muted-foreground">{meta.short}</span>
       </span>
-      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+      <span className="eyebrow">
         {state === "done" && completedRun
           ? `${completedRun.latency_ms} ms`
           : state === "running"
@@ -320,7 +318,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
           <Sparkles className="size-4 text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+        <p className="eyebrow">
           {data.gemini_model} · {data.total_latency_ms} ms ·{" "}
           {data.total_tokens_in + data.total_tokens_out} tokens
         </p>
@@ -440,7 +438,7 @@ function AgentRunRow({ run }: { run: AgentRun }) {
             {run.error ? <span className="text-xs text-destructive">{run.error}</span> : null}
           </span>
         </span>
-        <span className="mt-0.5 shrink-0 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+        <span className="mt-0.5 shrink-0 eyebrow">
           {run.tool_calls.length > 0
             ? `${run.tool_calls.length} tool ${run.tool_calls.length === 1 ? "call" : "calls"} · `
             : ""}

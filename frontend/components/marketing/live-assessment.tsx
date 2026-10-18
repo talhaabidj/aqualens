@@ -15,9 +15,9 @@ import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 const LEVEL_TEXT: Record<RiskLevel, string> = {
-  low: "text-risk-low",
-  medium: "text-risk-medium",
-  high: "text-risk-high",
+  low: "text-risk-low-fg dark:text-risk-low",
+  medium: "text-risk-medium-fg dark:text-risk-medium",
+  high: "text-risk-high-fg dark:text-risk-high",
 };
 const SHOWN = ["NDCI", "NDTI", "MNDWI", "NDWI"] as const;
 
@@ -54,7 +54,7 @@ export function LiveAssessment() {
   if (!showcase || !detail.data?.risk) {
     return (
       <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
-        <p className="font-display text-xl tracking-tight">No assessments on this service yet</p>
+        <p className="text-xl font-semibold tracking-tight">No assessments on this service yet</p>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
           The first one takes about a minute: tap a lake or reservoir on the map.
         </p>
@@ -75,20 +75,18 @@ export function LiveAssessment() {
   return (
     <div className="relative overflow-hidden rounded-xl border border-border bg-card text-left shadow-elev-4">
       <div className="flex items-center gap-2 border-b border-border bg-surface-2 px-4 py-2">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-risk-low/15 px-2 py-0.5 font-mono text-2xs tracking-wider text-risk-low uppercase">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-risk-low/15 px-2 py-0.5 eyebrow text-risk-low-fg dark:text-risk-low">
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" aria-hidden />
           Live
         </span>
-        <span className="min-w-0 truncate font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+        <span className="min-w-0 truncate eyebrow">
           {s.water_body.name}
           {coords ? ` · ${coords}` : ""}
         </span>
       </div>
       <div className="grid grid-cols-1 gap-px bg-border md:grid-cols-[1.45fr_1fr]">
         <div className="min-w-0 bg-surface-1 p-4 sm:p-6">
-          <p className="mb-2 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            Risk per satellite look
-          </p>
+          <p className="mb-2 eyebrow">Risk per satellite look</p>
           <RiskHistoryChart looks={showcase.looks} />
         </div>
         <div className="space-y-4 min-w-0 bg-surface-0 p-4 sm:p-6">
@@ -96,7 +94,12 @@ export function LiveAssessment() {
             <p className="text-2xs font-medium tracking-wider text-muted-foreground uppercase">
               Latest look · scene of {formatDate(s.scene_capture_date)}
             </p>
-            <p className={cn("font-display text-3xl capitalize", LEVEL_TEXT[risk.level])}>
+            <p
+              className={cn(
+                "text-3xl font-semibold tracking-tight capitalize",
+                LEVEL_TEXT[risk.level],
+              )}
+            >
               {risk.level} · {score}
             </p>
             <p className="text-xs text-muted-foreground">Urgency: {risk.urgency}</p>
@@ -109,9 +112,7 @@ export function LiveAssessment() {
                   key={name}
                   className="flex items-center justify-between gap-2 rounded-xs border border-border bg-card px-2.5 py-1.5"
                 >
-                  <dt className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                    {name}
-                  </dt>
+                  <dt className="eyebrow">{name}</dt>
                   <dd className="font-mono tabular-nums">
                     {idx.value >= 0 ? "+" : "−"}
                     {Math.abs(idx.value).toFixed(3)}

@@ -73,9 +73,7 @@ function IndexCard({ index }: { index: SpectralIndex }) {
             {formatNumber(index.value)}
           </span>
         </div>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          {index.bands.join(" · ")}
-        </p>
+        <p className="eyebrow">{index.bands.join(" · ")}</p>
       </CardHeader>
       <CardContent className="pt-0">
         <div className="h-24 w-full">
@@ -133,7 +131,7 @@ function toneFromInterpretation(interpretation: string | null): string {
   if (!interpretation) return "text-foreground";
   const lower = interpretation.toLowerCase();
   if (lower.includes("high") || lower.includes("bloom") || lower.includes("turbid"))
-    return "text-risk-high";
+    return "text-risk-high-fg dark:text-risk-high";
   if (lower.includes("elevated") || lower.includes("moderate") || lower.includes("sparse"))
     return "text-risk-medium-fg dark:text-risk-medium";
   return "text-risk-low-fg dark:text-risk-low";

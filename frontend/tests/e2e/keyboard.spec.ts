@@ -67,25 +67,37 @@ test("an assessment can be set up, launched and read with the keyboard alone", a
   await page.goto("/monitor");
   await page.waitForLoadState("networkidle").catch(() => undefined);
 
+  // Coordinates are an alternative to the map, behind "Enter coordinates instead".
+  await tabTo(
+    page,
+    { tag: "SUMMARY", text: "Enter coordinates instead" },
+    "the coordinates toggle",
+  );
+  await expectVisibleFocus(page, "the coordinates toggle");
+  await page.keyboard.press("Enter");
   await tabTo(page, { id: "coords" }, "the coordinates field");
   await expectVisibleFocus(page, "the coordinates field");
   await page.keyboard.type("45.987, 9.252");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Captured from the map")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Taken from the map")).toBeVisible({ timeout: 30_000 });
 
-  for (const step of ["Window", "Review"]) {
+  for (const step of ["Dates", "Check"]) {
     await tabTo(page, { tag: "BUTTON", text: "Continue" }, `Continue (to ${step})`);
     await expectVisibleFocus(page, `Continue (to ${step})`);
     await page.keyboard.press("Enter");
   }
 
-  await tabTo(page, { tag: "BUTTON", text: "Launch session" }, "Launch session");
-  await expectVisibleFocus(page, "Launch session");
+  await tabTo(page, { tag: "BUTTON", text: "Start assessment" }, "Start assessment");
+  await expectVisibleFocus(page, "Start assessment");
   await page.keyboard.press("Enter");
 
   await page.waitForURL(/\/sessions\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   // CI runs the sample provider, so the assessment finishes in seconds.
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+  // The result, then the PDF (offered once the report exists), both reached with Tab.
+  await expect(page.getByRole("region", { name: "Assessment result" })).toBeVisible({
+    timeout: 60_000,
+  });
   await tabTo(page, { tag: "A", href: "/report" }, "the report download", 120);
   await expectVisibleFocus(page, "the report download");
 });

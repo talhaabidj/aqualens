@@ -12,10 +12,18 @@ import {
   XCircle,
 } from "lucide-react";
 
+import {
+  ArtAgency,
+  ArtApproves,
+  ArtLab,
+  ArtPhysics,
+  ArtScenes,
+} from "@/components/art/illustrations";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { Badge } from "@/components/ui/badge";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApprovalsSection } from "@/components/verified/approvals";
 import { FootprintDigestSection } from "@/components/verified/footprint-digest";
@@ -26,6 +34,7 @@ import type {
   InvariantCheck,
   ReferenceSite,
   Restatement,
+  SampleFirst,
   VerifiedReport,
 } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -104,9 +113,28 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
         </p>
       </FadeIn>
 
+      <section aria-labelledby="how-heading">
+        <FadeIn>
+          <h2 id="how-heading" className="text-2xl font-semibold tracking-tight">
+            How the checks work
+          </h2>
+        </FadeIn>
+        <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {HOW.map((item) => (
+            <StaggerItem key={item.title}>
+              <div className="h-full rounded-xl border border-border bg-card p-5">
+                <item.Art className="size-14" />
+                <h3 className="mt-3 font-semibold">{item.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+              </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
       <section aria-labelledby="scenes-heading">
         <FadeIn>
-          <h2 id="scenes-heading" className="font-display text-2xl tracking-tight">
+          <h2 id="scenes-heading" className="text-2xl font-semibold tracking-tight">
             Reference scenes
           </h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -115,19 +143,22 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
             one exactly as it would score yours.
           </p>
         </FadeIn>
-        <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {run.sites.map((site) => (
-            <StaggerItem key={site.id}>
-              <SiteCard site={site} />
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <Disclosure
+          keepMounted
+          className="mt-6"
+          title={`All ${run.sites.length} scenes and their checks`}
+          summary={`${passed} of ${checks.length} physics checks pass. Open a scene to see each check and its measured value.`}
+        >
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {run.sites.map((site) => (
+              <SiteCard key={site.id} site={site} />
+            ))}
+          </div>
+        </Disclosure>
         {run.cross_baseline.length > 0 ? (
           <FadeIn>
             <div className="mt-4 rounded-md border border-border bg-card p-5">
-              <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                Continuity check
-              </p>
+              <p className="eyebrow">Continuity check</p>
               <ul className="space-y-2 mt-2">
                 {run.cross_baseline.map((check) => (
                   <CheckRow key={check.name} check={check} />
@@ -138,15 +169,43 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
         ) : null}
       </section>
 
-      {report.lab_truth ? <LabTruthSection lab={report.lab_truth} /> : null}
-
-      {report.lab_truth_out_of_sample ? (
-        <OutOfSampleSection lab={report.lab_truth_out_of_sample} />
+      {report.lab_truth || report.lab_truth_out_of_sample ? (
+        <section aria-labelledby="lab-heading" className="space-y-4">
+          <FadeIn>
+            <h2 id="lab-heading" className="text-2xl font-semibold tracking-tight">
+              Checked against lab samples
+            </h2>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Water sampled by boat and measured in a lab, compared with what AquaLens read from the
+              satellite on the same days.
+            </p>
+          </FadeIn>
+          {report.lab_truth ? (
+            <Disclosure
+              keepMounted
+              icon={<ArtLab className="size-10" />}
+              title="NOAA, western Lake Erie"
+              summary={labSummary(report.lab_truth)}
+            >
+              <LabTruthSection lab={report.lab_truth} embedded />
+            </Disclosure>
+          ) : null}
+          {report.lab_truth_out_of_sample ? (
+            <Disclosure
+              keepMounted
+              icon={<ArtAgency className="size-10" />}
+              title="GLORIA, 11 countries, out of sample"
+              summary={labSummary(report.lab_truth_out_of_sample)}
+            >
+              <OutOfSampleSection lab={report.lab_truth_out_of_sample} embedded />
+            </Disclosure>
+          ) : null}
+        </section>
       ) : null}
 
       <section aria-labelledby="restatements-heading">
         <FadeIn>
-          <h2 id="restatements-heading" className="font-display text-2xl tracking-tight">
+          <h2 id="restatements-heading" className="text-2xl font-semibold tracking-tight">
             Restatements
           </h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -161,33 +220,23 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
 
       {report.approvals.length > 0 ? <ApprovalsSection ledgers={report.approvals} /> : null}
 
-      {report.footprint ? <FootprintDigestSection digest={report.footprint} /> : null}
+      {report.footprint ? (
+        <Disclosure
+          keepMounted
+          title="The footprint of these assessments"
+          summary="Carbon, energy and water per assessment, measured and published."
+        >
+          <FootprintDigestSection digest={report.footprint} embedded />
+        </Disclosure>
+      ) : null}
 
-      <section aria-labelledby="how-heading">
-        <FadeIn>
-          <h2 id="how-heading" className="font-display text-2xl tracking-tight">
-            How the checks work
-          </h2>
-        </FadeIn>
-        <Stagger className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {HOW.map((item, i) => (
-            <StaggerItem key={item.title}>
-              <div className="h-full rounded-md border border-border bg-card p-5">
-                <p className="font-mono text-2xs text-muted-foreground">0{i + 1}</p>
-                <h3 className="mt-1 font-medium">{item.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
-              </div>
-            </StaggerItem>
-          ))}
-        </Stagger>
-      </section>
-
-      <section aria-labelledby="sources-heading">
-        <FadeIn>
-          <h2 id="sources-heading" className="font-display text-2xl tracking-tight">
-            Data and licences
-          </h2>
-          <ul className="mt-6 divide-y divide-border rounded-md border border-border bg-card">
+      <Disclosure
+        keepMounted
+        title="Data and licences"
+        summary={`${report.sources.length} open data sources, each with its licence.`}
+      >
+        <section aria-label="Data and licences">
+          <ul className="divide-y divide-border rounded-md border border-border bg-card">
             {report.sources.map((source) => (
               <li
                 key={source.name}
@@ -208,22 +257,46 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
               </li>
             ))}
           </ul>
-        </FadeIn>
-      </section>
+        </section>
+      </Disclosure>
     </div>
   );
 }
 
+/** One line with the numbers that matter: rank correlation and the sample-first check. */
+function labSummary(lab: {
+  overall: { n: number; spearman_rho: number | null };
+  sample_first?: SampleFirst | null;
+}): string {
+  const parts = [`${lab.overall.n} lab samples`];
+  if (lab.overall.spearman_rho !== null)
+    parts.push(`rank correlation ${lab.overall.spearman_rho.toFixed(2)}`);
+  const worst = lab.sample_first?.top_pick_is_worst;
+  if (
+    worst &&
+    lab.sample_first?.random_pick_is_worst !== undefined &&
+    lab.sample_first?.random_pick_is_worst !== null
+  ) {
+    parts.push(
+      `top-scored station was the worst on ${Math.round(worst.rate * 100)} % of days (random ${Math.round(lab.sample_first.random_pick_is_worst * 100)} %)`,
+    );
+  }
+  return parts.join(" · ");
+}
+
 const HOW = [
   {
+    Art: ArtScenes,
     title: "Real scenes, frozen",
     body: "Each reference scene is a small cut of a real Sentinel-2 image, stored with its catalogue record and a SHA-256 checksum, so every build is tested on exactly the same pixels.",
   },
   {
+    Art: ArtPhysics,
     title: "Physics, not opinions",
     body: "Clear water must be dark in the infrared, land must not read as water, reflectance must stay physical. A reviewer cannot argue with these, and neither can a model.",
   },
   {
+    Art: ArtApproves,
     title: "Governed changes",
     body: "Any change that moves a public score needs a human science sign-off, a new science version and a restatement of every affected past assessment.",
   },
@@ -275,13 +348,11 @@ function StatusBanner({
       <div className="flex items-start gap-4">
         <Icon className="mt-0.5 h-7 w-7 shrink-0" aria-hidden />
         <div>
-          <h2 className="font-display text-2xl tracking-tight">{s.title}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight">{s.title}</h2>
           <p className="mt-1 max-w-2xl text-foreground/85">{s.lead}</p>
           {status !== "pass" && reasons.length > 0 ? (
             <div className="mt-4">
-              <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                What we found
-              </p>
+              <p className="eyebrow">What we found</p>
               <ul className="space-y-1 mt-1 list-disc pl-5 text-sm text-foreground/85">
                 {reasons.map((r) => (
                   <li key={r}>{r}</li>
@@ -305,7 +376,7 @@ function Stat({ label, value, suffix }: { label: string; value: number; suffix?:
   return (
     <div className="bg-card p-4">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-display text-3xl tracking-tight tabular-nums">
+      <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
         <AnimatedNumber value={value} format={(n) => Math.round(n).toString()} />
         {suffix ? <span className="text-lg text-muted-foreground">{suffix}</span> : null}
       </dd>
@@ -350,7 +421,7 @@ function SiteCard({ site }: { site: ReferenceSite }) {
           <CheckRow key={check.name} check={check} />
         ))}
         {site.regressions.map((r) => (
-          <li key={r} className="flex gap-2 text-sm text-risk-high">
+          <li key={r} className="flex gap-2 text-sm text-risk-high-fg dark:text-risk-high">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span>Unexpected change: {r}</span>
           </li>
@@ -390,7 +461,7 @@ function CheckRow({ check }: { check: InvariantCheck }) {
             ? "text-risk-low-fg dark:text-risk-low"
             : check.known
               ? "text-risk-medium-fg dark:text-risk-medium"
-              : "text-risk-high",
+              : "text-risk-high-fg dark:text-risk-high",
         )}
         aria-hidden
       />
@@ -419,55 +490,73 @@ function RestatementLog({ total, rows }: { total: number; rows: Restatement[] })
       </div>
     );
   }
+  // One release usually restates many assessments for the same reason: say it once.
+  const reasons = [...new Set(rows.map((r) => r.reason))];
+  const shared = reasons.length === 1 ? reasons[0] : null;
   return (
-    <div className="mt-6 overflow-x-auto rounded-md border border-border">
-      <table className="w-full min-w-[560px] text-sm">
-        <caption className="sr-only">Latest restated assessments</caption>
-        <thead className="bg-surface-1 text-left text-xs text-muted-foreground">
-          <tr>
-            <th scope="col" className="px-4 py-2 font-medium">
-              When
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Science
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Score
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Level
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Why
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td className="px-4 py-2 font-mono text-xs">
-                {new Date(r.created_at).toLocaleDateString()}
-              </td>
-              <td className="px-4 py-2 font-mono text-xs">
-                v{r.from_version} → v{r.to_version}
-              </td>
-              <td className="px-4 py-2 tabular-nums">
-                {(r.old_score * 100).toFixed(1)} → {(r.new_score * 100).toFixed(1)}
-              </td>
-              <td className="px-4 py-2">
-                {r.old_level} → {r.new_level}
-              </td>
-              <td className="px-4 py-2 text-muted-foreground">{r.reason}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {total > rows.length ? (
-        <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          Showing the latest {rows.length} of {total}.
+    <>
+      {shared ? (
+        <p className="mt-6 max-w-3xl rounded-md border border-border bg-card p-4 text-sm">
+          <span className="font-medium">Why: </span>
+          <span className="text-muted-foreground">{shared}</span>
         </p>
       ) : null}
-    </div>
+      <div
+        className="mt-4 overflow-x-auto rounded-md border border-border"
+        tabIndex={0}
+        role="region"
+        aria-label="Restated assessments"
+      >
+        <table className="w-full min-w-[480px] text-sm">
+          <caption className="sr-only">Latest restated assessments</caption>
+          <thead className="bg-surface-1 text-left text-xs text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-4 py-2 font-medium">
+                When
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                Science
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                Score
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium">
+                Level
+              </th>
+              {shared ? null : (
+                <th scope="col" className="px-4 py-2 font-medium">
+                  Why
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="px-4 py-2 font-mono text-xs">
+                  {new Date(r.created_at).toLocaleDateString()}
+                </td>
+                <td className="px-4 py-2 font-mono text-xs">
+                  v{r.from_version} → v{r.to_version}
+                </td>
+                <td className="px-4 py-2 tabular-nums">
+                  {(r.old_score * 100).toFixed(1)} → {(r.new_score * 100).toFixed(1)}
+                </td>
+                <td className="px-4 py-2">
+                  {r.old_level} → {r.new_level}
+                </td>
+                {shared ? null : <td className="px-4 py-2 text-muted-foreground">{r.reason}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {total > rows.length ? (
+          <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+            Showing the latest {rows.length} of {total}.
+          </p>
+        ) : null}
+      </div>
+    </>
   );
 }
 

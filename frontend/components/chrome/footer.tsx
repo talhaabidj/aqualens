@@ -6,7 +6,7 @@ const COLUMNS = [
   {
     title: "Product",
     links: [
-      { href: "/monitor", label: "Start a session" },
+      { href: "/monitor", label: "New assessment" },
       { href: "/dashboard", label: "Open the app" },
       { href: "/verified", label: "Verified science" },
       { href: "/methodology", label: "Methodology" },
@@ -18,7 +18,10 @@ const COLUMNS = [
     links: [
       { href: "/about", label: "About" },
       { href: "/limitations", label: "Limitations" },
-      { href: "https://github.com/talhaabidj1/aqualens", label: "GitHub" },
+      {
+        href: "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens",
+        label: "Source code",
+      },
     ],
   },
   {
@@ -45,9 +48,7 @@ export function Footer() {
               AquaLens is an autonomous freshwater monitoring agent. It produces advisory risk
               indicators, not certified water-safety results.
             </p>
-            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-              © {new Date().getFullYear()} Talha Abid · MIT License
-            </p>
+            <p className="eyebrow">© {new Date().getFullYear()} Talha Abid · MIT License</p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {COLUMNS.map((col) => (

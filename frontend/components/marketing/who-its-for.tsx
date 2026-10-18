@@ -1,25 +1,27 @@
-import { ExternalLink, FileSpreadsheet, FlaskConical, GlassWater } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+
+import { ArtAgency, ArtReservoir, ArtUtility } from "@/components/art/illustrations";
 
 import { FadeIn } from "@/components/motion/fade-in";
 
 const AUDIENCES = [
   {
-    icon: GlassWater,
+    Art: ArtUtility,
     who: "Drinking-water utilities",
     need: "A warning between lab samples.",
-    what: "Watch every source reservoir from space. Flag it as drinking water and its alerts stay on screen until someone acknowledges them.",
+    what: "Watch every source reservoir from space; its alerts stay on screen until someone acknowledges them.",
   },
   {
-    icon: FlaskConical,
+    Art: ArtReservoir,
     who: "Reservoir and lake managers",
     need: "A lab budget that goes where it counts.",
-    what: "The sampling planner ranks your water bodies by the chance that a lab sample would put them in a different risk band than the satellite did.",
+    what: "A ranked list of where a lab sample is most likely to change what the satellite says.",
   },
   {
-    icon: FileSpreadsheet,
+    Art: ArtAgency,
     who: "Agencies reporting water quality",
     need: "Coverage for lakes nobody samples.",
-    what: "Every assessment is open data, as a STAC catalogue and CSV, with the satellite scene and the science version that produced it.",
+    what: "Every assessment is open data (STAC and CSV), with the image and the science version behind it.",
   },
 ] as const;
 
@@ -30,12 +32,10 @@ export function WhoItsFor() {
       <div className="container py-16 sm:py-24">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
           <FadeIn>
-            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-              Why it matters
-            </p>
+            <p className="eyebrow">Why it matters</p>
             <h2
               id="who-heading"
-              className="mt-2 font-display text-3xl tracking-tight text-balance sm:text-4xl"
+              className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
             >
               A bloom at the intake can shut off a city&rsquo;s tap water.
             </h2>
@@ -46,14 +46,10 @@ export function WhoItsFor() {
                 people were told not to drink their tap water until 4 August.
               </p>
               <p>
-                Lab samples are precise but sparse: a few points, a few times a season. Satellites
-                see every lake every few days, but only help if the science reading them stays
-                right. AquaLens does the screening, and proves the science on every change.
-              </p>
-              <p>
-                The need is widest where monitoring is thinnest. In the 2024 UN-Water report on
-                ambient water quality (SDG 6.3.2), only 3&nbsp;% of the data came from the poorer
-                half of UN member states.
+                Lab samples are precise but few. Satellites see every lake every few days. AquaLens
+                uses the images to tell you where to look first, and in the poorer half of the
+                world, where only 3&nbsp;% of water-quality data comes from, they may be all there
+                is.
               </p>
             </div>
             <ul className="space-y-1 mt-5 text-2xs text-muted-foreground">
@@ -83,16 +79,14 @@ export function WhoItsFor() {
           </FadeIn>
 
           <div className="grid grid-cols-1 gap-3 self-start">
-            {AUDIENCES.map(({ icon: Icon, who, need, what }, i) => (
+            {AUDIENCES.map(({ Art, who, need, what }, i) => (
               <FadeIn key={who} delay={i * 0.05}>
-                <article className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-4 rounded-xl border border-border bg-card p-5">
-                  <span className="grid size-9 place-items-center rounded-md border border-aqua-500/30 bg-aqua-500/10 text-aqua-600 dark:text-aqua-300">
-                    <Icon className="size-4" aria-hidden />
-                  </span>
+                <article className="flex lift items-center gap-5 rounded-xl border border-border bg-card p-5">
+                  <Art className="size-16 shrink-0" />
                   <div>
-                    <h3 className="font-medium">{who}</h3>
+                    <h3 className="font-semibold">{who}</h3>
                     <p className="text-sm text-foreground/80">{need}</p>
-                    <p className="mt-2 text-sm text-muted-foreground">{what}</p>
+                    <p className="mt-1.5 text-sm text-muted-foreground">{what}</p>
                   </div>
                 </article>
               </FadeIn>

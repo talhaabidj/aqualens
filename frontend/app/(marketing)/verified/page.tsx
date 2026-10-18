@@ -15,10 +15,8 @@ export default function VerifiedPage() {
   return (
     <article className="container max-w-5xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Earth Truth
-        </p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        <p className="eyebrow">Earth Truth</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           This service checks its own science.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">

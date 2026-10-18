@@ -1,8 +1,14 @@
 "use client";
 
+import { Plus, Search } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { useQueryState } from "nuqs";
 
+import { ArtNoAssessments, ArtNoWater } from "@/components/art/illustrations";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
 import { SessionCard } from "@/components/session/session-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FadeIn } from "@/components/motion/fade-in";
@@ -12,12 +18,12 @@ import { cn } from "@/lib/utils";
 
 const STATUS_FILTERS: { value: SessionStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "processing", label: "Processing" },
-  { value: "complete", label: "Complete" },
-  { value: "failed", label: "Failed" },
+  { value: "processing", label: "Running" },
+  { value: "complete", label: "Done" },
+  { value: "failed", label: "Stopped" },
 ];
 const RISK_FILTERS: { value: RiskLevel | "all"; label: string }[] = [
-  { value: "all", label: "All risk" },
+  { value: "all", label: "Any" },
   { value: "high", label: "High" },
   { value: "medium", label: "Medium" },
   { value: "low", label: "Low" },
@@ -34,58 +40,117 @@ export default function SessionsPage() {
 function SessionsPageContent() {
   const [status, setStatus] = useQueryState("status", { defaultValue: "all" });
   const [risk, setRisk] = useQueryState("risk", { defaultValue: "all" });
+  const [query, setQuery] = useQueryState("q", { defaultValue: "" });
   const sessions = useSessions({ limit: 100 });
 
+  const needle = query.trim().toLowerCase();
   const filtered = (sessions.data ?? []).filter((s) => {
     const statusOk = status === "all" || s.status === status;
     const riskOk = risk === "all" || s.risk_level === risk;
-    return statusOk && riskOk;
+    const nameOk = !needle || s.water_body_name.toLowerCase().includes(needle);
+    return statusOk && riskOk && nameOk;
   });
+  const total = sessions.data?.length ?? 0;
 
   return (
-    <div className="container max-w-7xl py-10">
+    <div className="container max-w-5xl py-8 sm:py-10">
       <FadeIn>
-        <header>
-          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            Library
-          </p>
-          <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Sessions</h1>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Assessments</h1>
+            <p className="mt-1 text-muted-foreground">
+              Every satellite look at your water, newest first.
+            </p>
+          </div>
+          <Button asChild>
+            <Link href="/monitor">
+              <Plus className="size-4" aria-hidden /> New assessment
+            </Link>
+          </Button>
         </header>
       </FadeIn>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <FilterGroup
-          label="Status"
-          value={status}
-          options={STATUS_FILTERS}
-          onChange={(v) => setStatus(v)}
-        />
-        <FilterGroup
-          label="Risk"
-          value={risk}
-          options={RISK_FILTERS}
-          onChange={(v) => setRisk(v)}
-        />
-      </div>
+      {total > 0 || sessions.isLoading ? (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <label className="relative min-w-56 flex-1">
+            <span className="sr-only">Search by water body</span>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value || null)}
+              placeholder="Search by water body"
+              className="pl-9"
+            />
+          </label>
+          <FilterGroup
+            label="Level"
+            value={risk}
+            options={RISK_FILTERS}
+            onChange={(v) => setRisk(v)}
+          />
+          <FilterGroup
+            label="Status"
+            value={status}
+            options={STATUS_FILTERS}
+            onChange={(v) => setStatus(v)}
+          />
+        </div>
+      ) : null}
 
-      <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-6">
         {sessions.isLoading ? (
-          Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 w-full rounded-xl" />
-          ))
-        ) : filtered.length === 0 ? (
-          <div className="col-span-full rounded-md border border-dashed border-border bg-surface-1 p-10 text-center">
-            <p className="font-display text-lg tracking-tight">Nothing matches that filter.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try clearing the chips above or start a new session.
-            </p>
+          <div className="space-y-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full rounded-lg" />
+            ))}
           </div>
+        ) : total === 0 ? (
+          <EmptyState
+            art={<ArtNoAssessments className="w-48" />}
+            title="No assessments yet"
+            body="Pick a lake or reservoir and AquaLens reads the clearest recent satellite image of it. It takes about a minute."
+            action={
+              <Button asChild>
+                <Link href="/monitor">Assess a water body</Link>
+              </Button>
+            }
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            art={<ArtNoWater className="w-40" />}
+            title="Nothing matches"
+            body="No assessment fits that search and those filters."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setQuery(null);
+                  setRisk(null);
+                  setStatus(null);
+                }}
+              >
+                Clear the filters
+              </Button>
+            }
+          />
         ) : (
-          filtered.map((s) => (
-            <FadeIn key={s.id}>
-              <SessionCard session={s} />
-            </FadeIn>
-          ))
+          <>
+            <p className="mb-2 text-sm text-muted-foreground" aria-live="polite">
+              {filtered.length === total
+                ? `${total} assessments`
+                : `${filtered.length} of ${total}`}
+            </p>
+            <ul className="divide-y divide-border rounded-xl border border-border bg-card p-1.5">
+              {filtered.map((s) => (
+                <li key={s.id}>
+                  <SessionCard session={s} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
     </div>
@@ -94,16 +159,13 @@ function SessionsPageContent() {
 
 function SessionsPageSkeleton() {
   return (
-    <div className="container max-w-7xl py-10">
-      <header>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">Library</p>
-        <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">Sessions</h1>
-      </header>
-      <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="container max-w-5xl py-10">
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Assessments</h1>
+      <div className="space-y-2 mt-6">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-36 w-full rounded-xl" />
+          <Skeleton key={i} className="h-20 w-full rounded-lg" />
         ))}
-      </section>
+      </div>
     </div>
   );
 }
@@ -121,10 +183,8 @@ function FilterGroup<T extends string>({
 }) {
   return (
     <div className="inline-flex items-center gap-2">
-      <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-        {label}
-      </span>
-      <div className="inline-flex rounded-md border border-border bg-card p-1">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="inline-flex rounded-lg border border-border bg-card p-1">
         {options.map((option) => {
           const active = (value ?? options[0]?.value) === option.value;
           return (
@@ -133,7 +193,7 @@ function FilterGroup<T extends string>({
               type="button"
               onClick={() => onChange(option.value)}
               className={cn(
-                "rounded-xs px-2.5 py-1 text-xs transition-colors",
+                "rounded-md px-2.5 py-1 text-sm transition-colors",
                 active
                   ? "bg-secondary text-foreground"
                   : "text-muted-foreground hover:text-foreground",

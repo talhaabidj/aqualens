@@ -32,9 +32,7 @@ export function OpenDataCard({ sessionId, waterBodyId }: { sessionId: UUID; wate
   return (
     <Card>
       <CardContent className="space-y-3 p-5">
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Open data
-        </p>
+        <p className="eyebrow">Open data</p>
         <ul className="space-y-2 text-sm">
           {links.map(({ href, label, icon: Icon }) => (
             <li key={href}>

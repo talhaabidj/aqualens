@@ -35,9 +35,7 @@ export function RiskLegend({ className }: { className?: string }) {
         className,
       )}
     >
-      <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-        How to read the score
-      </p>
+      <p className="eyebrow">How to read the score</p>
       <ul className="space-y-1.5">
         {TIERS.map((tier) => (
           <li key={tier.label} className="flex items-center gap-2.5">

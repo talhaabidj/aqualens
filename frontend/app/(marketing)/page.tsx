@@ -3,10 +3,9 @@ import type { Metadata } from "next";
 import { CitationsMarquee } from "@/components/marketing/citations";
 import { CTA } from "@/components/marketing/cta";
 import { Hero } from "@/components/marketing/hero";
-import { IndicesShowcase } from "@/components/marketing/indices-showcase";
+import { HowItWorks } from "@/components/marketing/how-it-works";
 import { SelfCheck } from "@/components/marketing/self-check";
 import { WhoItsFor } from "@/components/marketing/who-its-for";
-import { Workflow } from "@/components/marketing/workflow";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
@@ -17,15 +16,14 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function Landing() {
-  // Who it is for and why first, then the proof that the science stays right, then how it works.
-  // The agent layer is described on /methodology.
+  // The answer and real lakes first, how it works, who it is for and why, then the proof that the
+  // science stays right. The agent pipeline and the spectral indices are on /methodology.
   return (
     <>
       <Hero />
+      <HowItWorks />
       <WhoItsFor />
       <SelfCheck />
-      <Workflow />
-      <IndicesShowcase />
       <CitationsMarquee />
       <CTA />
     </>

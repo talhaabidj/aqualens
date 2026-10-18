@@ -54,13 +54,13 @@ const PRIORITY: Record<FieldTask["priority"], PriorityMeta> = {
     label: "Do this week",
     description: "Important — within a few days",
     icon: AlertTriangle,
-    tone: "border-risk-medium/60 bg-risk-medium/10 text-risk-medium",
+    tone: "border-risk-medium/60 bg-risk-medium/10 text-risk-medium-fg dark:text-risk-medium",
   },
   p2: {
     label: "Routine check",
     description: "Standard cadence — next planned visit",
     icon: CheckCircle2,
-    tone: "border-risk-low/60 bg-risk-low/10 text-risk-low",
+    tone: "border-risk-low/60 bg-risk-low/10 text-risk-low-fg dark:text-risk-low",
   },
 };
 
@@ -101,7 +101,7 @@ export function FieldBriefView({ brief }: { brief: FieldBrief }) {
       </header>
 
       {brief.escalate_to ? (
-        <p className="mt-3 flex items-center gap-2 rounded-md border border-risk-high/50 bg-risk-high/10 p-2 text-sm text-risk-high">
+        <p className="mt-3 flex items-center gap-2 rounded-md border border-risk-high/50 bg-risk-high/10 p-2 text-sm text-risk-high-fg dark:text-risk-high">
           <AlertOctagon className="size-4 shrink-0" aria-hidden />
           Let the {brief.escalate_to} know — this needs eyes today.
         </p>

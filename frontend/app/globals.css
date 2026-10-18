@@ -111,17 +111,20 @@
   --font-mono:
     var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
     monospace;
-  --font-display:
-    var(--font-instrument-serif), "Instrument Serif", Georgia, "Times New Roman", serif;
 
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
-  --text-2xs--letter-spacing: 0.01em;
+  /* Headings use the same family as the text (one family, two weights): a display serif was named
+     here once but never loaded, so headings fell back to Georgia on some systems. */
+  --font-display: var(--font-sans);
+
+  /* 12 px is the smallest text anywhere (2xs and xs are the same size; 2xs stays for old call sites). */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.1rem;
+  --text-2xs--letter-spacing: 0.005em;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.1rem;
-  --text-xs--letter-spacing: 0.01em;
-  --text-sm: 0.8125rem;
-  --text-sm--line-height: 1.2rem;
+  --text-xs--letter-spacing: 0.005em;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.35rem;
   --text-base: 0.9375rem;
   --text-base--line-height: 1.55rem;
   --text-lg: 1.0625rem;
@@ -153,8 +156,17 @@
 
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  /* Motion durations: controls react fast, surfaces settle, pictures and charts take their time. */
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
 
   --animate-fade-in: fade-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  /* Pages: ends at transform none, so fixed and sticky children keep the viewport as reference. */
+  --animate-page-in: page-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-ring-pulse: ring-pulse 1.6s ease-in-out infinite;
   --animate-marquee: marquee-x 32s linear infinite;
@@ -173,6 +185,18 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 
@@ -229,7 +253,7 @@
 }
 
 @utility glass {
-  background: color-mix(in oklch, var(--background) 70%, transparent);
+  background: color-mix(in oklch, var(--background) 88%, transparent);
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
 }
@@ -252,6 +276,35 @@
 
 @utility text-balance {
   text-wrap: balance;
+}
+
+/* A small label above a value or a section: sentence case, same family as the text. */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+
+/* Lift on hover for anything clickable that looks like a surface. */
+@utility lift {
+  transition:
+    transform var(--duration-base) var(--ease-brand),
+    box-shadow var(--duration-base) var(--ease-brand),
+    border-color var(--duration-base) var(--ease-brand);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-elev-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
 }
 
 @utility scrollbar-thin {
@@ -337,6 +390,21 @@
     --logo-to: #0f766e;
     --logo-dot: #0891b2;
     --logo-glow: 0 2px 10px rgb(15, 118, 110, 0.25);
+
+    /* Illustration palette (components/art): flat shapes, one outline colour. */
+    --art-bg: oklch(0.95 0.03 200);
+    --art-bg-2: oklch(0.97 0.02 160);
+    --art-water: oklch(0.72 0.12 210);
+    --art-water-deep: oklch(0.55 0.12 220);
+    --art-water-light: oklch(0.88 0.07 205);
+    --art-land: oklch(0.88 0.06 85);
+    --art-leaf: oklch(0.72 0.13 150);
+    --art-sun: oklch(0.83 0.15 80);
+    --art-alert: oklch(0.66 0.19 30);
+    --art-metal: oklch(0.92 0.01 240);
+    --art-panel: oklch(0.5 0.1 255);
+    --art-ink: oklch(0.3 0.04 240);
+    --art-paper: oklch(1 0 0);
   }
 
   .dark {
@@ -377,6 +445,20 @@
     --logo-to: #5eead4;
     --logo-dot: #22d3ee;
     --logo-glow: 0 0 18px rgb(34, 211, 238, 0.35);
+
+    --art-bg: oklch(0.2 0.035 215);
+    --art-bg-2: oklch(0.19 0.03 170);
+    --art-water: oklch(0.66 0.12 210);
+    --art-water-deep: oklch(0.48 0.11 220);
+    --art-water-light: oklch(0.8 0.08 205);
+    --art-land: oklch(0.5 0.05 80);
+    --art-leaf: oklch(0.62 0.12 150);
+    --art-sun: oklch(0.8 0.14 80);
+    --art-alert: oklch(0.68 0.18 30);
+    --art-metal: oklch(0.85 0.01 240);
+    --art-panel: oklch(0.55 0.12 255);
+    --art-ink: oklch(0.93 0.01 240);
+    --art-paper: oklch(0.26 0.02 240);
   }
 
   * {
@@ -483,4 +565,12 @@
   border-radius: 10px !important;
   overflow: hidden !important;
   box-shadow: 0 4px 12px -2px oklch(0 0 0 / 0.18) !important;
+}
+
+/* Content that animates in on scroll is always printed. */
+@media print {
+  [style*="opacity"] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

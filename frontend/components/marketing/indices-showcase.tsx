@@ -76,10 +76,8 @@ export function IndicesShowcase() {
     <section className="container py-24 sm:py-32">
       <FadeIn>
         <header className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            Spectral indices
-          </p>
-          <h2 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
+          <p className="eyebrow">Spectral indices</p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Six band-math views of the same scene.
           </h2>
           <p className="mt-4 text-balance text-muted-foreground">
@@ -109,7 +107,7 @@ export function IndicesShowcase() {
                   aria-pressed={selected}
                   className="flex flex-1 items-start gap-3 px-4 py-3 text-left text-foreground"
                 >
-                  <span className="mt-0.5 inline-flex h-6 min-w-12 items-center justify-center rounded-xs border border-border bg-surface-2 px-1.5 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+                  <span className="mt-0.5 inline-flex h-6 min-w-12 items-center justify-center rounded-xs border border-border bg-surface-2 px-1.5 eyebrow">
                     {idx.key}
                   </span>
                   <span className="flex-1">
@@ -130,7 +128,7 @@ export function IndicesShowcase() {
             <Heatmap drive={active.drive} indexKey={active.key} />
             <div className="space-y-3 border-t border-border bg-surface-1 p-6">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="inline-flex items-center gap-2 font-display text-xl tracking-tight">
+                <h3 className="inline-flex items-center gap-2 text-xl font-semibold tracking-tight">
                   {active.title}
                   <TermInfo termKey={active.glossary} />
                 </h3>

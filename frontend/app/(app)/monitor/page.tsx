@@ -261,8 +261,8 @@ export default function MonitorPage() {
             ? snap.isPending
               ? `Point selected at ${locationLabel}. Looking for the water body.`
               : usingLake
-                ? `Traced the lake outline at ${locationLabel}. Use the Launch button in the right rail to start a session.`
-                : `Using a ${POINT_BUFFER_KM * 2} kilometre square at ${locationLabel}. Use the Launch button in the right rail to start a session.`
+                ? `Traced the lake outline at ${locationLabel}. Continue in the panel to choose dates and start the assessment.`
+                : `Using a ${POINT_BUFFER_KM * 2} kilometre square at ${locationLabel}. Continue in the panel to choose dates and start the assessment.`
             : "Click the map to pick a target."}
         </p>
       </div>

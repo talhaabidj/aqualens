@@ -21,26 +21,46 @@ are exposed to Tailwind via
 | Neutrals | `--ink`, `--paper`, `--surface-0…3`, `--muted/--subtle` |
 | Surfaces | `--card`, `--popover`, `--accent`, `--secondary` |
 | Border/Input/Ring | `--border`, `--input`, `--ring` |
-| Type | `--font-sans` (Geist), `--font-mono` (Geist Mono), `--font-display` (Instrument Serif) |
+| Type | `--font-sans` (Geist), `--font-mono` (Geist Mono); `--font-display` is Geist too |
+| Illustrations | `--art-*` (water, land, leaf, sun, alert, ink, paper; per theme) |
+| Motion | `--duration-fast/base/slow` (150 / 240 / 420 ms), `--ease-brand`, `--ease-spring` |
 
-Light is the default in CI builds, dark is the runtime default in the
-ThemeProvider. Both are fully designed.
+The theme follows the system setting (`defaultTheme="system"`); light and dark are both fully
+designed, and risk colours use the `-fg` tokens on light surfaces so labels pass WCAG AA.
+
+## Principles (October 2026 redesign)
+
+- **Answer first, details on demand.** Each page leads with the answer; supporting detail sits in a
+  `Disclosure` (`components/ui/disclosure.tsx`) one click away. An assessment shows the satellite
+  picture, the level, what to do and how sure first; indices, scene, agent trace, footprint and open
+  data are under *Technical details*.
+- **One name per idea.** *Assessment* (one satellite look at one water body), *Water body*,
+  *New assessment*. The routes keep their paths (`/monitor`, `/sessions`).
+- **Real imagery is the artwork.** Every assessment carries `scene_image`, a true-colour crop of
+  its Sentinel-2 scene (rendered on request by Planetary Computer); `ScenePicture` fades it in and
+  draws the outline on it in the colour of the risk level.
+- **Drawn illustrations** (`components/art/illustrations.tsx`, one flat style, theme-aware) for
+  onboarding, empty and error states, everyday uses (swim, pets, fish, drink), audiences and the
+  science checks. Lucide icons stay for small controls only.
+- **No layout shift.** Skeletons have the shape of what replaces them; the welcome tour is a dialog
+  over the page, never a panel pushed into it.
 
 ## Typography
 
-- Body, UI, charts → Geist Sans variable.
-- Numbers, scene IDs, code → Geist Mono variable.
-- Marketing display headlines → Instrument Serif.
-
-Custom Tailwind type scale (12 / 13 / 14 / 16 / 18 / 20 / 24 / 32 / 48 /
-64 / 80) with line-height and letter-spacing tuned per step.
+- One family: Geist Sans for text and headings (headings `font-semibold`, tight tracking).
+- Numbers, scene IDs, code → Geist Mono.
+- 12 px is the smallest size anywhere; small labels use the `eyebrow` utility (sentence case,
+  12 px, medium weight), not uppercase monospace.
 
 ## Motion
 
 The `framer-motion`-based primitives live in `components/motion/*`:
 
-- `FadeIn` — viewport-triggered fade + 12 px translate-up over 320 ms
-  with the brand easing `[0.22, 1, 0.36, 1]`.
+- Page transitions — `app/(app)/template.tsx` and `app/(marketing)/template.tsx` re-mount on
+  every navigation and play the CSS `page-in` animation (no JavaScript, so it never delays the
+  first paint; it ends at `transform: none`, so fixed children are unaffected).
+- `FadeIn` — viewport-triggered fade + 12 px translate-up over 400 ms with the brand easing; it
+  starts 120 px before the element scrolls in, so fast scrolling never shows blank space.
 - `Stagger` / `StaggerItem` — list children animate in with a 60 ms
   cascade.
 - `AnimatedNumber` — tweens a numeric prop with `framer-motion`'s
@@ -93,7 +113,9 @@ app/
   (marketing)/...            # public pages
   (app)/...                  # in-app pages
 components/
-  ui/                        # shadcn primitives
+  ui/                        # shadcn primitives, disclosure, empty-state
+  art/                       # drawn illustrations (spot and badge sizes)
+  onboarding/                # getting-started panel, welcome tour, the three steps
   chrome/                    # logo, top nav, app sidebar, command menu, theme toggle, footer
   marketing/                 # hero, workflow, agent surface, indices showcase, citations, CTA
   map/                       # MapLibre wrapper, basemap switcher, place / coordinate search, mini-map

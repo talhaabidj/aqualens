@@ -16,9 +16,7 @@ export function CitationsMarquee() {
     <section className="border-y border-border bg-surface-1/50 py-12">
       <div className="container">
         <FadeIn>
-          <p className="text-center font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-            Built on open data and free infrastructure
-          </p>
+          <p className="text-center eyebrow">Built on open data and free infrastructure</p>
         </FadeIn>
         <div className="mt-6 overflow-hidden mask-fade-r">
           <div className="flex w-max animate-marquee gap-12 will-change-transform">
