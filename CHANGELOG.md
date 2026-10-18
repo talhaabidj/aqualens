@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Where to sample first, checked:** both lab reports now test the ranking a water manager acts
+  on. On survey days with at least three stations and one at the alert level, the station AquaLens
+  scores highest was the lab's worst one on 55 % of NOAA days (random 16 %) and 35 % of GLORIA days
+  out of sample (random 21 %), with 95 % intervals; `/verified` shows both beside the random pick.
+- **Staging:** `deploy-staging` deploys the release images inside the pipeline (PostGIS,
+  migrations, API, web app), runs the production checks and one live Sentinel-2 assessment against
+  them, and records the GitLab `staging` environment. A pipeline on `main` with the `staging` input
+  stages it without a release.
+
 - **Approval ledger:** every release lists each decision a person made and each step an agent took,
   read from GitLab and chained with SHA-256, checked against four rules (a person merged everything,
   every agent commit came after a science owner's go-ahead, the science gate passed, a person
