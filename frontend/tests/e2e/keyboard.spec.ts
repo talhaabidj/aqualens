@@ -94,6 +94,10 @@ test("an assessment can be set up, launched and read with the keyboard alone", a
   await page.waitForURL(/\/sessions\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   // CI runs the sample provider, so the assessment finishes in seconds.
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 60_000 });
+  // The result, then the PDF (offered once the report exists), both reached with Tab.
+  await expect(page.getByRole("region", { name: "Assessment result" })).toBeVisible({
+    timeout: 60_000,
+  });
   await tabTo(page, { tag: "A", href: "/report" }, "the report download", 120);
   await expectVisibleFocus(page, "the report download");
 });
