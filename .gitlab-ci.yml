@@ -548,7 +548,7 @@ release-version:
 
 .on_staging_input:
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web" && "$[[ inputs.staging ]]" == "true"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.staging ]]" == "true"
 
 .package_image:
   extends: [.eco_ci]
@@ -674,7 +674,7 @@ deploy-staging:
       when: manual
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.release_from ]]" != ""
       when: manual
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web" && "$[[ inputs.staging ]]" == "true"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.staging ]]" == "true"
       when: manual
   allow_failure: true
   interruptible: false
