@@ -40,7 +40,10 @@ satellite evidence to a release, every step linked) ·
 | A data provider changes its format | invisible | **Upstream Watch** files evidence; **Science Triage → Science Fix → Drift Explainer** propose; the owner approves each step |
 | A science fix lands | scores change silently | governed re-baseline, **science-gate**, **public restatement** of every past result |
 | Release and security | manual, unscanned | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency/container scans, licence gate, pip-audit |
-| Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g) |
+| Does it hold elsewhere? | unknown | **GLORIA, out of sample**: 559 lab samples from lakes and rivers in 11 countries, ρ 0.66 (NOAA 0.81); weaker on clear lakes, published as it came out |
+| Who approved what? | not recorded | **approval ledger** per release: v1.1.0 has 63 merge requests, 53 agent runs and 9 agent commits, every go-ahead linked and hashed; all four rules hold |
+| In production | a free host that slept | daily production check (health, Earth Truth on the deployed build, science health, Gemini models) that opens an incident issue; Lighthouse budgets in CI; assessment page 3.85 → 1.17 MB |
+| Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g), recomputed by the GSF Impact Framework within 0.5 % |
 
 ### A go-ahead at every stage
 

@@ -703,8 +703,12 @@ production-health:
   interruptible: false
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $GCP_WIF_PROVIDER
+  variables:
+    # Opens or updates the production-incident issue (ci/production_incident.py).
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
   script:
-    - deploy/gcp/verify.sh
+    - code=0; deploy/gcp/verify.sh || code=$?
+    - python3 ci/production_incident.py "$code" reports/production-health
   artifacts:
     when: always
     paths: [reports/production-health/]

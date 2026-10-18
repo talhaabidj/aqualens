@@ -43,7 +43,9 @@ Registry, migrates the database (Cloud Run job), deploys the API and the web app
 **production-health** repeats the same check every day on the scheduled pipeline (from the moment the
 Google Cloud variables exist). Each run keeps `reports/production-health/health.json` (timings,
 build, science version, Earth Truth) and a `production_up` metric, so the job history is the uptime
-record until the judging ends.
+record until the judging ends. It also checks that the configured Gemini models are still served,
+and a failing run opens (or adds to) one `production-incident` issue with the evidence; a person
+decides what to do and closes it.
 
 URLs are deterministic: `https://aqualens-web-<project number>.us-west1.run.app` and
 `https://aqualens-api-<project number>.us-west1.run.app` (the web image is built with the API URL).

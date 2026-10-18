@@ -79,6 +79,20 @@ def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, mon
         "head": "0123456789abcdef0123",
     }
     (tmp_path / "reports/approval-ledger.json").write_text(json.dumps(ledger))
+    lab = {
+        "n": 559,
+        "spearman_rho": 0.66,
+        "risk_level": {
+            "alert_level_1_or_above": 255,
+            "of_those_flagged_medium_or_high": 222,
+            "below_alert_level_1": 304,
+            "of_those_flagged_medium_or_high_anyway": 169,
+        },
+    }
+    (tmp_path / "reports/gloria").mkdir(parents=True)
+    (tmp_path / "reports/gloria/report.json").write_text(json.dumps({"summary": {"overall": lab}}))
+    (tmp_path / "backend/truth").mkdir(parents=True)
+    (tmp_path / "backend/truth/sites.lock.json").write_text("{}")
     notes = tmp_path / "release-notes/v1.1.0.md"
     notes.parent.mkdir()
     notes.write_text("# AquaLens v1.1.0\n\nApproved notes.\n")
@@ -95,6 +109,19 @@ def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, mon
         "Approval ledger: 3 merge requests, 20 entries by people and 9 by agents; "
         "rules: 2 pass, 1 pending; head `0123456789abcdef`" in text
     )
+    assert (
+        "Lab truth, GLORIA (out of sample): 559 match-ups, rank correlation 0.66; 222 of 255 "
+        "alert-level samples flagged, 169 of 304 below it" in text
+    )
+    assert "Lab truth, NOAA (western Lake Erie): NOAA report missing" in text
+    (tmp_path / "reports/noaa").mkdir(parents=True)
+    (tmp_path / "reports/noaa/report.json").write_text(json.dumps({"summary": {}}))
+    assert "NOAA report unreadable" in re_.verification(tmp_path, "1.1.0")
+    assert (
+        "Pipeline footprint (SCI, Eco CI): the green-report job of https://gitlab.example/p/1"
+        in text
+    )
+    assert "gloria-lab-truth.json" in manifest and "reference-scenes.lock.json" in manifest
     assert "gl-sbom-pypi-pip.cdx.json" in manifest and "approval-ledger.json" in manifest
     assert json.loads((out / "manifest.json").read_text()) == manifest
 

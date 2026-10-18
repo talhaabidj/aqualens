@@ -8,6 +8,9 @@ The bundle (uploaded to the project's generic package registry and linked from t
   scan and every CycloneDX SBOM the analyzers produced, and the image digests;
 - the approval ledger (``approval-ledger.json``, ci/approval_ledger.py): every decision a person made
   and every step an agent took for this release, each chained to GitLab objects by SHA-256;
+- the lab truth of this build (NOAA in western Lake Erie and GLORIA out of sample), the science
+  benchmark, and the frozen reference scenes' lock file (each cut's SHA-256) with the approved
+  expectations, so the science that was released can be re-checked offline;
 - ``manifest.json``: SHA-256 of every file, so the bundle can be checked after download.
 
 Missing inputs are reported as missing in the notes, never invented. Time complexity O(total bytes).
@@ -32,6 +35,14 @@ ARTIFACTS = {
     "api-image-digest.txt": "api-digest.txt",
     "web-image-digest.txt": "web-digest.txt",
     "approval-ledger.json": "reports/approval-ledger.json",
+    "noaa-lab-truth.md": "reports/noaa/summary.md",
+    "noaa-lab-truth.json": "reports/noaa/report.json",
+    "gloria-lab-truth.md": "reports/gloria/summary.md",
+    "gloria-lab-truth.json": "reports/gloria/report.json",
+    "benchmark.md": "reports/benchmark/summary.md",
+    "reference-scenes.lock.json": "backend/truth/sites.lock.json",
+    "expectations.json": "backend/truth/expectations.json",
+    "known-violations.json": "backend/truth/known_violations.json",
 }
 
 
@@ -84,6 +95,33 @@ def _ledger(path: Path) -> str:
     )
 
 
+def _lab(path: Path, name: str) -> str:
+    if not path.exists():
+        return f"{name} report missing"
+    o = json.loads(path.read_text()).get("summary", {}).get("overall")
+    if not o or "n" not in o:
+        return f"{name} report unreadable"
+    rho = (
+        f"rank correlation {o['spearman_rho']}"
+        if "spearman_rho" in o
+        else "too few for a correlation"
+    )
+    r = o.get("risk_level") or {}
+    keys = (
+        "of_those_flagged_medium_or_high",
+        "alert_level_1_or_above",
+        "of_those_flagged_medium_or_high_anyway",
+        "below_alert_level_1",
+    )
+    flags = (
+        f"; {r['of_those_flagged_medium_or_high']} of {r['alert_level_1_or_above']} alert-level samples "
+        f"flagged, {r['of_those_flagged_medium_or_high_anyway']} of {r['below_alert_level_1']} below it"
+        if all(k in r for k in keys)
+        else ""
+    )
+    return f"{o['n']} match-ups, {rho}{flags}"
+
+
 def verification(root: Path, version: str) -> str:
     pipeline = os.environ.get("CI_PIPELINE_URL", "(local run)")
     sha = os.environ.get("CI_COMMIT_SHA", "(unknown)")
@@ -98,6 +136,9 @@ def verification(root: Path, version: str) -> str:
             f"- Earth Truth: {_earth_truth(root / 'reports/earth-truth/report.json')}",
             f"- Licences: {licence_line}",
             f"- Approval ledger: {_ledger(root / 'reports/approval-ledger.json')}",
+            f"- Lab truth, NOAA (western Lake Erie): {_lab(root / 'reports/noaa/report.json', 'NOAA')}",
+            f"- Lab truth, GLORIA (out of sample): {_lab(root / 'reports/gloria/report.json', 'GLORIA')}",
+            f"- Pipeline footprint (SCI, Eco CI): the green-report job of {pipeline}",
             f"- API image: `{_first_line(root / 'api-digest.txt')}`",
             f"- Web image: `{_first_line(root / 'web-digest.txt')}`",
             f"- Container scan (API image): {_vulnerabilities(root / 'gl-container-scanning-report.json')}",
