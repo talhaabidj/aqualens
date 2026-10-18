@@ -59,7 +59,7 @@ def release_ledger(version: str, request: Request, response: Response) -> Ledger
     if etag in candidates or "*" in candidates:
         return Response(status_code=304, headers=headers)
     response.headers.update(headers)
-    summary = next(s for s in ledgers.summaries() if s["version"] == version)
+    summary = next(s for s in ledgers.summaries() if s["version"] == doc["version"])
     return LedgerRead.model_validate(
         {
             **summary,

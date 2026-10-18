@@ -6,7 +6,12 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+# One assessment reads every pixel inside the outline: 2,500 km² (about 50 km by 50 km) holds any lake
+# or reservoir basin a person samples, and keeps one request from reading a continent.
+MAX_AREA_KM2 = 2500.0
+MIN_AREA_KM2 = 0.001  # 1,000 m²: ten Sentinel-2 pixels
 
 
 class GeoJSONPolygon(BaseModel):
@@ -38,6 +43,26 @@ class GeoJSONPolygon(BaseModel):
             if not -90 <= lat <= 90:
                 raise ValueError(f"latitude out of range: {lat}")
         return value
+
+    @model_validator(mode="after")
+    def _validate_shape(self) -> GeoJSONPolygon:
+        from shapely.validation import explain_validity
+
+        from app.utils.geo import area_km2, polygon_from_geojson
+
+        geometry = self.model_dump()
+        polygon = polygon_from_geojson(geometry)
+        if not polygon.is_valid and "Self-intersection" in explain_validity(polygon):
+            raise ValueError("The outline crosses itself; draw it again without crossing lines.")
+        area = area_km2(geometry)
+        if not polygon.is_valid or area < MIN_AREA_KM2:
+            raise ValueError("The outline has almost no area; draw it around the water.")
+        if area > MAX_AREA_KM2:
+            raise ValueError(
+                f"The outline covers {area:,.0f} km²; the limit is {MAX_AREA_KM2:,.0f} km² "
+                "(about 50 km by 50 km). Draw it around the part of the water you sample."
+            )
+        return self
 
 
 class WaterBodyCreate(BaseModel):

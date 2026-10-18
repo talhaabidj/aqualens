@@ -33,9 +33,9 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `DELETE` | `/water-bodies/{id}` | **Operator.** Deletes the water body and its whole history. |
 | `POST` | `/water-bodies/bulk-delete` | **Operator.** All-or-nothing multi-delete. |
 | `GET` | `/surface-water/snap` | Trace the water body at `lon`, `lat` from the JRC Global Surface Water map. |
-| `POST` | `/sessions` | **Limited.** Start an assessment; it runs in the background. |
-| `GET` | `/sessions` | Newest first, optionally `water_body_id`. |
-| `GET` | `/sessions/{id}` | Full detail: status, indices, risk, summary, evidence, restatements, footprint. |
+| `POST` | `/sessions` | **Limited.** Start an assessment; it runs in the background. The outline must not cross itself and must cover 0.001–2,500 km²; the window must not start in the future or be longer than 366 days (422 otherwise, and nothing is created). |
+| `GET` | `/sessions` | Newest first, optionally `water_body_id`. Each item has `scene_image`: a true-colour picture of the water from the scene used (Planetary Computer renders it on request; `bbox` places the outline on it). |
+| `GET` | `/sessions/{id}` | Full detail: status, indices, risk, summary, evidence, restatements, footprint, `scene_image`. A failed assessment's `status_message` says in plain words what happened and what to try. |
 | `DELETE` | `/sessions/{id}` | Remove a **failed** run (409 for anything else: completed assessments stay on record). |
 | `GET` | `/sessions/{id}/indices` · `/risk` · `/drivers` | The six indices, the risk row, what drove the score. |
 | `GET` `POST` | `/sessions/{id}/evidence` | List / submit field evidence (**Limited**; re-scores the session). |

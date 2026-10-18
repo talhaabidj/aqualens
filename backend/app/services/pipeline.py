@@ -37,7 +37,7 @@ from app.services.report_generator import (
     render_report_pdf,
 )
 from app.services.risk_model import RiskScore, score_risk
-from app.services.satellite.base import ImageryBundle
+from app.services.satellite.base import ImageryBundle, NoClearViewError, SceneNotFoundError
 from app.services.satellite.factory import get_satellite_provider
 
 LOGGER = get_logger(__name__)
@@ -643,12 +643,18 @@ def run_full(session_id: UUID) -> None:
             LOGGER.info("Risk %s/%s for session %s", risk.level, risk.urgency, sess.id)
 
             _set_status(db, sess, SessionStatus.PROCESSING, "Generating report")
+            done_message = "Report ready"
             with telemetry.tracer.start_as_current_span("assessment.report"):
                 evidence = _existing_evidence(db, sess)
-                generate_and_store_report(db, sess, water_body, indices, evidence, risk)
+                try:
+                    generate_and_store_report(db, sess, water_body, indices, evidence, risk)
+                except Exception:  # the PDF is a copy of a result that is already stored
+                    LOGGER.exception("Report PDF failed for session %s", sess.id)
+                    db.rollback()
+                    done_message = "Assessment ready; the PDF could not be written"
 
             record_footprint(db, sess, meter)
-            _set_status(db, sess, SessionStatus.COMPLETE, "Report ready")
+            _set_status(db, sess, SessionStatus.COMPLETE, done_message)
             watchlist.notify_assessment(db, sess)
             span.set_attribute("aqualens.confidence", quality.level)
             telemetry.record_assessment(
@@ -659,9 +665,37 @@ def run_full(session_id: UUID) -> None:
             )
         except Exception as exc:  # pragma: no cover - exercised via integration
             LOGGER.exception("Pipeline failed for session %s", sess.id)
-            _set_status(db, sess, SessionStatus.FAILED, f"{type(exc).__name__}: {exc}")
+            _set_status(db, sess, SessionStatus.FAILED, failure_message(exc, sess))
             span.record_exception(exc)
             telemetry.record_assessment(None, None, time.perf_counter() - started, "failed")
+
+
+def failure_message(exc: Exception, sess: MonitoringSession) -> str:
+    """What a person reads when an assessment stops: what happened and what to try, in plain words.
+
+    The exception itself goes to the log (and the trace), not to the page.
+    """
+    window = f"{sess.start_date:%d %b %Y} and {sess.end_date:%d %b %Y}"
+    cloud = f"{sess.max_cloud_cover:g} %"
+    if isinstance(exc, NoClearViewError):
+        return (
+            f"The satellite passed between {window}, but cloud, shadow or haze covered the water "
+            "every time. Try a longer window."
+        )
+    if isinstance(exc, SceneNotFoundError):
+        return (
+            f"No Sentinel-2 image of this water between {window} had cloud under {cloud}. "
+            "Try a longer window or allow more cloud."
+        )
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return (
+            "The satellite archive (Microsoft Planetary Computer) did not answer in time. "
+            "Try again in a few minutes."
+        )
+    return (
+        "Something went wrong on our side while assessing this water. Try again; if it fails "
+        "again, the error is in the service log."
+    )
 
 
 def rescore_with_new_evidence(session_id: UUID) -> None:
