@@ -75,3 +75,52 @@ def test_a_20m_grid_with_the_same_origin_aligns_as_an_exact_2x_replication(rows,
     arr = np.arange(rows * cols, dtype=np.int32).reshape(rows, cols)
     expected = np.repeat(np.repeat(arr, 2, axis=0), 2, axis=1)
     assert np.array_equal(align_to_grid(arr, src, dst, -1), expected)
+
+
+def test_mad_and_effective_n_describe_spread_and_independent_evidence():
+    """Informative statistics beside each median (never part of the score)."""
+    import numpy as np
+
+    from app.services.indices import IndexName, aggregate_index, effective_n
+
+    rng = np.random.default_rng(1)
+    noise = rng.normal(0.0, 1.0, size=(40, 40))
+    smooth = np.cumsum(np.cumsum(noise, axis=0), axis=1)  # strongly correlated neighbours
+    mask = np.ones_like(noise, dtype=bool)
+    assert effective_n(noise, mask) > 1200  # nearly independent: close to n = 1600
+    assert effective_n(smooth, mask) < 100  # neighbours repeat each other
+    agg = aggregate_index(IndexName.NDCI, np.full((5, 5), 0.2), np.ones((5, 5), dtype=bool))
+    assert agg.mad == 0.0 and agg.n_effective == 25  # no variation: every pixel counts
+    values = np.array([[0.0, 1.0, 2.0, 3.0, 100.0]])
+    agg = aggregate_index(IndexName.NDCI, values, np.ones_like(values, dtype=bool))
+    assert agg.value == 2.0 and agg.mad == 1.0  # an outlier barely moves the MAD
+
+
+def test_effective_n_by_blocks_matches_the_direct_correlation():
+    """The running-sum, blocked computation gives the textbook pairwise correlation."""
+    import numpy as np
+
+    from app.services.indices import effective_n
+
+    rng = np.random.default_rng(7)
+    field = np.cumsum(rng.normal(size=(300, 120)), axis=1).astype(np.float32)
+    valid = rng.random(field.shape) > 0.2
+    h = valid[:, :-1] & valid[:, 1:]
+    v = valid[:-1, :] & valid[1:, :]
+    a = np.concatenate([field[:, :-1][h], field[:-1, :][v]]).astype(np.float64)
+    b = np.concatenate([field[:, 1:][h], field[1:, :][v]]).astype(np.float64)
+    rho = min(max(float(np.corrcoef(a, b)[0, 1]), 0.0), 0.99)
+    expected = max(1, round(int(valid.sum()) * (1 - rho) / (1 + rho)))
+    for block in (7, 64, 256, 1000):  # block edges must neither drop nor double-count pairs
+        assert effective_n(field, valid, block_rows=block) == expected
+
+
+def test_effective_n_of_a_flat_field_is_n_whatever_its_level():
+    """No rounding noise may pass for correlation: a constant field carries n independent values."""
+    import numpy as np
+
+    from app.services.indices import effective_n
+
+    for level in (0.2, -0.73, 1234.5678):
+        field = np.full((60, 60), level, dtype=np.float32)
+        assert effective_n(field, np.ones_like(field, dtype=bool)) == 3600

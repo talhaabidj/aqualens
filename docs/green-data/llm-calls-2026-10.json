@@ -1,0 +1,690 @@
+{
+ "_about": "Gemini calls of the assessments measured for docs/green.md (local stack, real imagery and real Gemini, October 2026): per call the agent, model, input and output tokens and latency, from each assessment's agent trace. Read by ci/llm_energy_crosscheck.py.",
+ "assessments": [
+  {
+   "assessment": 1,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 574,
+     "tokens_out": 148,
+     "latency_s": 14.123
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3655,
+     "tokens_out": 233,
+     "latency_s": 13.623
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2019,
+     "tokens_out": 181,
+     "latency_s": 1.627
+    }
+   ]
+  },
+  {
+   "assessment": 2,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 574,
+     "tokens_out": 181,
+     "latency_s": 12.152
+    },
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2449,
+     "tokens_out": 346,
+     "latency_s": 4.481
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4078,
+     "tokens_out": 290,
+     "latency_s": 10.776
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2253,
+     "tokens_out": 403,
+     "latency_s": 2.228
+    }
+   ]
+  },
+  {
+   "assessment": 3,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2882,
+     "tokens_out": 211,
+     "latency_s": 2.68
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4045,
+     "tokens_out": 294,
+     "latency_s": 19.184
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2215,
+     "tokens_out": 386,
+     "latency_s": 2.492
+    }
+   ]
+  },
+  {
+   "assessment": 4,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2968,
+     "tokens_out": 182,
+     "latency_s": 3.184
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4019,
+     "tokens_out": 315,
+     "latency_s": 20.064
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2223,
+     "tokens_out": 189,
+     "latency_s": 2.012
+    }
+   ]
+  },
+  {
+   "assessment": 5,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 565,
+     "tokens_out": 188,
+     "latency_s": 12.602
+    },
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 5709,
+     "tokens_out": 581,
+     "latency_s": 7.723
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4177,
+     "tokens_out": 205,
+     "latency_s": 18.886
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2302,
+     "tokens_out": 188,
+     "latency_s": 1.781
+    }
+   ]
+  },
+  {
+   "assessment": 6,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 541,
+     "tokens_out": 154,
+     "latency_s": 12.265
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3529,
+     "tokens_out": 174,
+     "latency_s": 14.985
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 1963,
+     "tokens_out": 379,
+     "latency_s": 2.27
+    }
+   ]
+  },
+  {
+   "assessment": 7,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-flash-lite-latest",
+     "tokens_in": 11733,
+     "tokens_out": 946,
+     "latency_s": 70.594
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4371,
+     "tokens_out": 240,
+     "latency_s": 16.982
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2419,
+     "tokens_out": 402,
+     "latency_s": 18.454
+    }
+   ]
+  },
+  {
+   "assessment": 8,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-2.5-flash",
+     "tokens_in": 566,
+     "tokens_out": 177,
+     "latency_s": 6.759
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-2.5-flash",
+     "tokens_in": 3723,
+     "tokens_out": 274,
+     "latency_s": 11.208
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2040,
+     "tokens_out": 401,
+     "latency_s": 4.627
+    }
+   ]
+  },
+  {
+   "assessment": 9,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3094,
+     "tokens_out": 471,
+     "latency_s": 4.451
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4216,
+     "tokens_out": 317,
+     "latency_s": 18.949
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2301,
+     "tokens_out": 295,
+     "latency_s": 2.439
+    }
+   ]
+  },
+  {
+   "assessment": 10,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 567,
+     "tokens_out": 190,
+     "latency_s": 23.233
+    },
+    {
+     "agent": "historian",
+     "model": "gemini-flash-lite-latest",
+     "tokens_in": 10159,
+     "tokens_out": 653,
+     "latency_s": 94.846
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4193,
+     "tokens_out": 284,
+     "latency_s": 19.656
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2304,
+     "tokens_out": 182,
+     "latency_s": 2.274
+    }
+   ]
+  },
+  {
+   "assessment": 11,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4000,
+     "tokens_out": 531,
+     "latency_s": 9.762
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4475,
+     "tokens_out": 196,
+     "latency_s": 23.438
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2449,
+     "tokens_out": 427,
+     "latency_s": 2.396
+    }
+   ]
+  },
+  {
+   "assessment": 12,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 10853,
+     "tokens_out": 1394,
+     "latency_s": 23.522
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4391,
+     "tokens_out": 166,
+     "latency_s": 19.048
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2388,
+     "tokens_out": 344,
+     "latency_s": 2.252
+    }
+   ]
+  },
+  {
+   "assessment": 13,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 6396,
+     "tokens_out": 513,
+     "latency_s": 6.321
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4255,
+     "tokens_out": 279,
+     "latency_s": 49.055
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2335,
+     "tokens_out": 381,
+     "latency_s": 2.944
+    }
+   ]
+  },
+  {
+   "assessment": 14,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 566,
+     "tokens_out": 205,
+     "latency_s": 12.05
+    },
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2876,
+     "tokens_out": 206,
+     "latency_s": 2.735
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4060,
+     "tokens_out": 272,
+     "latency_s": 12.939
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2235,
+     "tokens_out": 201,
+     "latency_s": 1.812
+    }
+   ]
+  },
+  {
+   "assessment": 15,
+   "calls": [
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3772,
+     "tokens_out": 229,
+     "latency_s": 18.83
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2107,
+     "tokens_out": 175,
+     "latency_s": 1.71
+    }
+   ]
+  },
+  {
+   "assessment": 16,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2952,
+     "tokens_out": 206,
+     "latency_s": 5.341
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3980,
+     "tokens_out": 197,
+     "latency_s": 19.022
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2195,
+     "tokens_out": 173,
+     "latency_s": 1.622
+    }
+   ]
+  },
+  {
+   "assessment": 17,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 565,
+     "tokens_out": 164,
+     "latency_s": 11.937
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3619,
+     "tokens_out": 219,
+     "latency_s": 15.292
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2025,
+     "tokens_out": 173,
+     "latency_s": 1.69
+    }
+   ]
+  },
+  {
+   "assessment": 18,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3011,
+     "tokens_out": 420,
+     "latency_s": 3.005
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4328,
+     "tokens_out": 231,
+     "latency_s": 18.985
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2389,
+     "tokens_out": 404,
+     "latency_s": 2.968
+    }
+   ]
+  },
+  {
+   "assessment": 19,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 541,
+     "tokens_out": 184,
+     "latency_s": 12.144
+    },
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2425,
+     "tokens_out": 313,
+     "latency_s": 4.11
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3944,
+     "tokens_out": 241,
+     "latency_s": 11.102
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2198,
+     "tokens_out": 377,
+     "latency_s": 2.655
+    }
+   ]
+  },
+  {
+   "assessment": 20,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2858,
+     "tokens_out": 190,
+     "latency_s": 2.163
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3946,
+     "tokens_out": 260,
+     "latency_s": 19.457
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2165,
+     "tokens_out": 393,
+     "latency_s": 2.215
+    }
+   ]
+  },
+  {
+   "assessment": 21,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3099,
+     "tokens_out": 321,
+     "latency_s": 2.576
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4180,
+     "tokens_out": 237,
+     "latency_s": 19.059
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2315,
+     "tokens_out": 179,
+     "latency_s": 2.003
+    }
+   ]
+  },
+  {
+   "assessment": 22,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2945,
+     "tokens_out": 225,
+     "latency_s": 2.392
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3930,
+     "tokens_out": 207,
+     "latency_s": 19.776
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2173,
+     "tokens_out": 388,
+     "latency_s": 2.205
+    }
+   ]
+  },
+  {
+   "assessment": 23,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 567,
+     "tokens_out": 160,
+     "latency_s": 11.957
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3697,
+     "tokens_out": 270,
+     "latency_s": 15.903
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2054,
+     "tokens_out": 367,
+     "latency_s": 2.304
+    }
+   ]
+  },
+  {
+   "assessment": 24,
+   "calls": [
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 8533,
+     "tokens_out": 1203,
+     "latency_s": 21.348
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 4422,
+     "tokens_out": 249,
+     "latency_s": 18.982
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2411,
+     "tokens_out": 376,
+     "latency_s": 2.253
+    }
+   ]
+  },
+  {
+   "assessment": 25,
+   "calls": [
+    {
+     "agent": "coordinator",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 567,
+     "tokens_out": 191,
+     "latency_s": 12.035
+    },
+    {
+     "agent": "historian",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2455,
+     "tokens_out": 232,
+     "latency_s": 4.449
+    },
+    {
+     "agent": "analyst",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 3921,
+     "tokens_out": 266,
+     "latency_s": 10.828
+    },
+    {
+     "agent": "reporter",
+     "model": "gemini-3.5-flash-lite",
+     "tokens_in": 2159,
+     "tokens_out": 386,
+     "latency_s": 2.237
+    }
+   ]
+  }
+ ]
+}

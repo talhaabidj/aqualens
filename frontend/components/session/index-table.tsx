@@ -10,11 +10,29 @@ import { INDEX_GLOSSARY } from "@/components/session/index-grid";
 import type { SpectralIndex } from "@/lib/api-types";
 import { formatNumber } from "@/lib/format";
 
+/** Robust spread and effective sample size, kept in ``extra`` (informative; never in the score). */
+function robust(i: SpectralIndex): { mad: number | null; nEff: number | null } {
+  const extra = i.extra ?? {};
+  const mad = typeof extra.mad === "number" ? extra.mad : null;
+  const nEff = typeof extra.n_effective === "number" ? extra.n_effective : null;
+  return { mad, nEff };
+}
+
 export function IndexTable({ indices }: { indices: SpectralIndex[] }) {
   if (indices.length === 0) return null;
 
   const onCopy = () => {
-    const header = ["index", "value", "min", "max", "stddev", "samples", "bands"].join(",");
+    const header = [
+      "index",
+      "value",
+      "min",
+      "max",
+      "stddev",
+      "mad",
+      "samples",
+      "effective_samples",
+      "bands",
+    ].join(",");
     const rows = indices.map((i) =>
       [
         i.name,
@@ -22,7 +40,9 @@ export function IndexTable({ indices }: { indices: SpectralIndex[] }) {
         (i.min_value ?? "").toString(),
         (i.max_value ?? "").toString(),
         (i.stddev ?? "").toString(),
+        (robust(i).mad ?? "").toString(),
         (i.sample_count ?? "").toString(),
+        (robust(i).nEff ?? "").toString(),
         `"${i.bands.join(" ")}"`,
       ].join(","),
     );
@@ -52,7 +72,17 @@ export function IndexTable({ indices }: { indices: SpectralIndex[] }) {
                 <th className="pr-3 pb-2 text-right">Min</th>
                 <th className="pr-3 pb-2 text-right">Max</th>
                 <th className="pr-3 pb-2 text-right">σ</th>
+                <th className="pr-3 pb-2 text-right">
+                  <abbr title="Median absolute deviation: the spread, robust to outlying pixels">
+                    MAD
+                  </abbr>
+                </th>
                 <th className="pr-3 pb-2 text-right">Samples</th>
+                <th className="pr-3 pb-2 text-right">
+                  <abbr title="Effective samples: neighbouring pixels repeat each other, so they carry less independent evidence than their count">
+                    Eff. n
+                  </abbr>
+                </th>
                 <th className="pb-2 pl-3">Bands</th>
               </tr>
             </thead>
@@ -76,7 +106,13 @@ export function IndexTable({ indices }: { indices: SpectralIndex[] }) {
                     {formatNumber(idx.stddev)}
                   </td>
                   <td className="py-2 pr-3 text-right font-mono text-muted-foreground">
+                    {formatNumber(robust(idx).mad)}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono text-muted-foreground">
                     {idx.sample_count ?? "—"}
+                  </td>
+                  <td className="py-2 pr-3 text-right font-mono text-muted-foreground">
+                    {robust(idx).nEff ?? "—"}
                   </td>
                   <td className="py-2 pl-3 font-mono text-xs text-muted-foreground">
                     {idx.bands.join(" · ")}

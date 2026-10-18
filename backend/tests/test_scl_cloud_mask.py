@@ -145,7 +145,7 @@ def _provider(monkeypatch, items):
         provider, "_client_lazy", lambda: SimpleNamespace(search=lambda **_: search)
     )
     monkeypatch.setattr(pp.planetary_computer, "sign", lambda item: item)
-    monkeypatch.setattr(pp, "_read_bands", lambda item, geometry: bandstack_from_cut(item.cut))
+    monkeypatch.setattr(pp, "read_cut", lambda item, geometry: item.cut)
     return provider
 
 
