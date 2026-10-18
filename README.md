@@ -310,7 +310,7 @@ live Sentinel-2 imagery, and records it as the GitLab `staging` environment
 ([`deploy/staging/deploy.sh`](deploy/staging/deploy.sh)). First run, on `main` at e383c6e2
 ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)): migrations, health and web app answered, Earth Truth passed on the
 deployed build with no new violations, and the live assessment of Lake Nasser completed in 5 s on
-the 16 October 2026 Sentinel-2 scene (medium confidence, low). Staging has no Gemini key, so the
+the 16 October 2026 Sentinel-2 scene (medium confidence, low risk level, score 0.30). Staging has no Gemini key, so the
 narrative is the deterministic one and the Gemini model check reads "not checked".
 The May 2026 deployment (Vercel, Render, Supabase) and the original GitHub Actions workflow are kept,
 unchanged, as the "before" of this project in [`docs/history/`](docs/history/).
