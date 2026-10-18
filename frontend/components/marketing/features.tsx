@@ -62,12 +62,12 @@ const ADDED: Feature[] = [
   {
     icon: ShieldCheck,
     title: "Science that checks itself",
-    text: "20 real scenes re-scored by the live code, every change and every day.",
+    text: "Real Sentinel-2 scenes re-scored by the live code on every change.",
   },
   {
     icon: FlaskConical,
     title: "Checked against the lab",
-    text: "772 lab samples from NOAA and 11 countries, published as they came out.",
+    text: "Lab samples from Lake Erie and lakes worldwide, published as they came out.",
   },
   {
     icon: History,

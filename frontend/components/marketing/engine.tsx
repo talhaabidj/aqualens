@@ -116,7 +116,8 @@ function Flow({ className }: { className?: string }) {
           y2="24"
           stroke="var(--aqua-500)"
           strokeWidth="2"
-          strokeDasharray="3 4"
+          strokeDasharray="4 6"
+          className="animate-[dash-flow_1.2s_linear_infinite] motion-reduce:animate-none"
         />
       </svg>
     </span>
