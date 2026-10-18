@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { CitationsMarquee } from "@/components/marketing/citations";
 import { CTA } from "@/components/marketing/cta";
+import { Engine } from "@/components/marketing/engine";
+import { Features } from "@/components/marketing/features";
 import { Hero } from "@/components/marketing/hero";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { SelfCheck } from "@/components/marketing/self-check";
@@ -16,12 +18,15 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function Landing() {
-  // The answer and real lakes first, how it works, who it is for and why, then the proof that the
-  // science stays right. The agent pipeline and the spectral indices are on /methodology.
+  // The answer and real lakes first; how it works; the engine every assessment runs (deterministic
+  // core + Gemini agents); everything in the product, original and new; who it is for; the proof
+  // that the science stays right. The full method is on /methodology.
   return (
     <>
       <Hero />
       <HowItWorks />
+      <Engine />
+      <Features />
       <WhoItsFor />
       <SelfCheck />
       <CitationsMarquee />
