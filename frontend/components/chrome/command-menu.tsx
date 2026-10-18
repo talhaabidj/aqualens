@@ -71,7 +71,7 @@ export function CommandMenu() {
                   {waterBodies.data.map((wb) => (
                     <CommandItem
                       key={wb.id}
-                      value={`water ${wb.name}`}
+                      value={`water ${wb.name} ${wb.id}`}
                       onSelect={() => go(`/water-bodies/${wb.id}`)}
                     >
                       <Droplet className="size-4" />

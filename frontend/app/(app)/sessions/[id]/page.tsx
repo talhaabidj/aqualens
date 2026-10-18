@@ -24,6 +24,7 @@ import { DownloadReportButton } from "@/components/report/download-button";
 import { ActivityCards } from "@/components/session/activity-cards";
 import { AOIBanner } from "@/components/session/aoi-banner";
 import { AgentTraceCard } from "@/components/session/agent-trace";
+import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
 import { AssessmentHero } from "@/components/session/assessment-hero";
 import { ConfidenceCard } from "@/components/session/confidence-card";
 import { DriversCard } from "@/components/session/drivers-card";
@@ -175,7 +176,13 @@ export default function SessionDetailPage() {
             ) : null}
             {showActivities && data.citizen_summary ? (
               <FadeIn>
-                <ActivityCards summary={data.citizen_summary} />
+                {data.citizen_summary.activities?.length ? (
+                  <ActivityCards summary={data.citizen_summary} />
+                ) : (
+                  // Older assessments have no per-use verdicts: their guidance for people, pets
+                  // and children is in the full summary.
+                  <AnalysisSummaryCard summary={data.citizen_summary} />
+                )}
               </FadeIn>
             ) : null}
             {!isFailed && (data.quality || (aoiIsWater && data.scene_id)) ? (
@@ -205,6 +212,28 @@ export default function SessionDetailPage() {
                   icon={<Calculator className="size-5 text-primary" aria-hidden />}
                 >
                   <RiskCard risk={data.risk} />
+                  {data.citizen_summary?.citations.length ? (
+                    <div className="mt-6">
+                      <p className="eyebrow">Sources the explanation cites</p>
+                      <ul className="space-y-1.5 mt-2 text-sm">
+                        {data.citizen_summary.citations.slice(0, 6).map((c) => (
+                          <li key={c.uri}>
+                            <a
+                              href={c.uri}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="text-primary underline-offset-4 hover:underline"
+                            >
+                              {c.title?.trim() || c.uri}
+                            </a>
+                            {c.published_at ? (
+                              <span className="text-muted-foreground"> · {c.published_at}</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                 </Disclosure>
               </FadeIn>
             ) : null}

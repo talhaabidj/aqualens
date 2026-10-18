@@ -62,8 +62,15 @@ export default function WaterBodyDetail() {
   const centroid = pointToLatLng(wb.centroid);
   const title = waterBodyTitle({ name: wb.name, lat: centroid?.lat, lng: centroid?.lng });
   const looks = looksFrom(sessions.data ?? []);
-  const latest = looks.at(-1);
+  // The newest completed assessment (the list is newest first): its picture, level and score
+  // together, so they always describe the same look.
   const latestSession = (sessions.data ?? []).find((s) => s.status === "complete");
+  const latestLevel =
+    latestSession && latestSession.confidence !== "insufficient" ? latestSession.risk_level : null;
+  const latestScore =
+    latestLevel && latestSession?.risk_score != null
+      ? Math.round(latestSession.risk_score * 100)
+      : null;
   const running = (sessions.data ?? []).filter(
     (s) => s.status === "processing" || s.status === "pending",
   );
@@ -121,19 +128,17 @@ export default function WaterBodyDetail() {
             <ScenePicture
               image={latestSession.scene_image}
               geometry={wb.geometry as never}
-              level={latest?.level}
+              level={latestLevel}
               alt={`Latest satellite image of ${title}`}
               priority
               className="rounded-none"
             />
             <div className="flex flex-col justify-center gap-3 p-6 sm:p-8">
               <p className="eyebrow">Latest assessment</p>
-              {latest ? (
-                <p
-                  className={cn("text-4xl font-semibold tracking-tight", LEVEL_TEXT[latest.level])}
-                >
-                  {LEVEL_WORD[latest.level]}
-                  <span className="ml-3 text-2xl text-foreground tabular-nums">{latest.score}</span>
+              {latestLevel ? (
+                <p className={cn("text-4xl font-semibold tracking-tight", LEVEL_TEXT[latestLevel])}>
+                  {LEVEL_WORD[latestLevel]}
+                  <span className="ml-3 text-2xl text-foreground tabular-nums">{latestScore}</span>
                   <span className="text-base font-normal text-muted-foreground"> / 100</span>
                 </p>
               ) : (

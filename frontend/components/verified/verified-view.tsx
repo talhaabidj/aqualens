@@ -187,7 +187,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
               title="NOAA, western Lake Erie"
               summary={labSummary(report.lab_truth)}
             >
-              <LabTruthSection lab={report.lab_truth} />
+              <LabTruthSection lab={report.lab_truth} embedded />
             </Disclosure>
           ) : null}
           {report.lab_truth_out_of_sample ? (
@@ -197,7 +197,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
               title="GLORIA, 11 countries, out of sample"
               summary={labSummary(report.lab_truth_out_of_sample)}
             >
-              <OutOfSampleSection lab={report.lab_truth_out_of_sample} />
+              <OutOfSampleSection lab={report.lab_truth_out_of_sample} embedded />
             </Disclosure>
           ) : null}
         </section>
@@ -226,7 +226,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           title="The footprint of these assessments"
           summary="Carbon, energy and water per assessment, measured and published."
         >
-          <FootprintDigestSection digest={report.footprint} />
+          <FootprintDigestSection digest={report.footprint} embedded />
         </Disclosure>
       ) : null}
 

@@ -23,7 +23,13 @@ function day(at: string): string {
  * section aggregates them. The bar series shows each recent assessment's carbon, oldest first,
  * so a change in cost (a leaner agent, a cleaner grid) is visible as a step.
  */
-export function FootprintDigestSection({ digest }: { digest: FootprintDigest }) {
+export function FootprintDigestSection({
+  digest,
+  embedded,
+}: {
+  digest: FootprintDigest;
+  embedded?: boolean;
+}) {
   const reduce = useReducedMotion();
   const peak = Math.max(...digest.recent.map((p) => p.co2e_g), Number.EPSILON);
   const first = digest.recent[0];
@@ -36,11 +42,18 @@ export function FootprintDigestSection({ digest }: { digest: FootprintDigest }) 
         : "";
 
   return (
-    <section aria-labelledby="footprint-heading">
+    <section
+      {...(embedded
+        ? { "aria-label": "What an assessment costs the planet" }
+        : { "aria-labelledby": "footprint-heading" })}
+    >
       <FadeIn>
-        <h2 id="footprint-heading" className="text-2xl font-semibold tracking-tight">
-          What an assessment costs the planet
-        </h2>
+        {/* Inside a Disclosure the disclosure's title is the heading; a second one would repeat it. */}
+        {embedded ? null : (
+          <h2 id="footprint-heading" className="text-2xl font-semibold tracking-tight">
+            What an assessment costs the planet
+          </h2>
+        )}
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Every assessment stores a receipt of its own energy, carbon and water, computed with the
           Software Carbon Intensity standard from its measured compute and Gemini calls, with a 90 %

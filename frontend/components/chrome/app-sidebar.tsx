@@ -76,7 +76,7 @@ export function MobileTabBar() {
           <Link
             key={href}
             href={href}
-            aria-label={label}
+            title={label}
             className={cn(
               "flex flex-col items-center justify-center gap-0.5 px-3 py-2 text-2xs transition-colors",
               active ? "text-primary" : "text-muted-foreground",
