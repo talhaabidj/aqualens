@@ -17,10 +17,8 @@ export function CTA() {
           />
           <div className="grid grid-cols-1 items-center gap-8 sm:grid-cols-[2fr_1fr]">
             <div>
-              <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                Ready when you are
-              </p>
-              <h2 className="mt-2 max-w-xl font-display text-3xl tracking-tight sm:text-4xl">
+              <p className="eyebrow">Ready when you are</p>
+              <h2 className="mt-2 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
                 Point AquaLens at your reservoir and see what the satellite sees.
               </h2>
               <p className="mt-3 max-w-xl text-balance text-muted-foreground">
@@ -36,7 +34,7 @@ export function CTA() {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link href="/dashboard">Open dashboard</Link>
+                <Link href="/dashboard">Open the app</Link>
               </Button>
             </div>
           </div>

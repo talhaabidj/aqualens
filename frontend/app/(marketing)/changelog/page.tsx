@@ -111,10 +111,8 @@ export default function ChangelogPage() {
   return (
     <article className="container max-w-3xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Changelog
-        </p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        <p className="eyebrow">Changelog</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           What changed, when.
         </h1>
       </FadeIn>
@@ -132,15 +130,13 @@ export default function ChangelogPage() {
             </div>
             <div className="space-y-5 rounded-md border border-border bg-card p-6">
               <div className="space-y-2">
-                <h2 className="font-display text-xl tracking-tight">{release.headline}</h2>
+                <h2 className="text-xl font-semibold tracking-tight">{release.headline}</h2>
                 <p className="text-sm text-muted-foreground">{release.summary}</p>
               </div>
               <div className="space-y-5">
                 {release.groups.map((group) => (
                   <div key={group.title} className="space-y-2">
-                    <h3 className="font-mono text-2xs tracking-wider text-foreground/80 uppercase">
-                      {group.title}
-                    </h3>
+                    <h3 className="eyebrow text-foreground/80">{group.title}</h3>
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       {group.items.map((item) => (
                         <li key={item} className="flex gap-2">

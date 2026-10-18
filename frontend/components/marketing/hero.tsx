@@ -1,10 +1,7 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
-import { LiveAssessment } from "@/components/marketing/live-assessment";
+import { LiveLakes } from "@/components/marketing/live-lakes";
 import { Button } from "@/components/ui/button";
 
 export function Hero() {
@@ -17,45 +14,33 @@ export function Hero() {
       />
 
       <div className="relative container flex flex-col items-center pt-16 pb-16 text-center sm:pt-32 sm:pb-28">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-2xs font-medium tracking-wider text-muted-foreground uppercase shadow-elev-1"
-        >
+        <div className="mb-6 inline-flex animate-page-in items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-elev-1 [animation-fill-mode:both] motion-reduce:animate-none">
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" />
           For drinking-water utilities and reservoir managers
-        </motion.div>
+        </div>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-          className="max-w-4xl font-display text-[2.6rem] leading-[1.05] tracking-tight text-balance sm:text-6xl"
+        <h1
+          className="max-w-4xl animate-page-in text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance [animation-fill-mode:both] motion-reduce:animate-none sm:text-6xl"
+          style={{ animationDelay: "80ms" }}
         >
           Know which water to{" "}
           <span className="bg-linear-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
             sample first
           </span>
           .
-        </motion.h1>
+        </h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.16 }}
-          className="mt-5 max-w-2xl text-base text-balance text-muted-foreground sm:text-lg"
+        <p
+          className="mt-5 max-w-2xl animate-page-in text-base text-balance text-muted-foreground [animation-fill-mode:both] motion-reduce:animate-none sm:text-lg"
+          style={{ animationDelay: "160ms" }}
         >
-          AquaLens screens every lake and reservoir you manage from free Sentinel-2 imagery, ranks
-          where a lab sample would most likely change the answer, and checks its own science against
-          real scenes and lab results every time its code changes.
-        </motion.p>
+          Free satellite images screen every lake and reservoir you manage, and tell you where a lab
+          sample would matter most.
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.22 }}
-          className="mt-8 flex flex-wrap items-center justify-center gap-3"
+        <div
+          className="mt-8 flex animate-page-in flex-wrap items-center justify-center gap-3 [animation-fill-mode:both] motion-reduce:animate-none"
+          style={{ animationDelay: "220ms" }}
         >
           <Button asChild size="lg">
             <Link href="/monitor" className="group">
@@ -64,18 +49,16 @@ export function Hero() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/verified">See how it checks itself</Link>
+            <Link href="/verified">How the science is checked</Link>
           </Button>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
-          className="mt-14 w-full max-w-5xl"
+        <div
+          className="mt-14 w-full max-w-5xl animate-page-in [animation-fill-mode:both] motion-reduce:animate-none"
+          style={{ animationDelay: "320ms" }}
         >
-          <LiveAssessment />
-        </motion.div>
+          <LiveLakes />
+        </div>
       </div>
     </section>
   );

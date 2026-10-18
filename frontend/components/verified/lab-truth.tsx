@@ -61,7 +61,7 @@ function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col bg-card p-4">
             <dt className="text-xs text-muted-foreground">{s.label}</dt>
-            <dd className="order-first font-display text-2xl tracking-tight tabular-nums">
+            <dd className="order-first text-2xl font-semibold tracking-tight tabular-nums">
               {s.value}
             </dd>
           </div>
@@ -111,7 +111,7 @@ export function SampleFirstCheck({
             <dt className="text-xs text-muted-foreground">
               {r.text}; a random station: {r.random}
             </dt>
-            <dd className="order-first font-display text-2xl tracking-tight tabular-nums">
+            <dd className="order-first text-2xl font-semibold tracking-tight tabular-nums">
               {r.value}
               <span className="ms-2 text-xs text-muted-foreground">
                 95 % CI {pct(r.ci[0])}–{pct(r.ci[1])}
@@ -147,7 +147,7 @@ export function YearByYear({
             <dt className="text-2xs text-muted-foreground">
               {year} · {b.n} samples
             </dt>
-            <dd className="order-first font-display text-xl tracking-tight tabular-nums">
+            <dd className="order-first text-xl font-semibold tracking-tight tabular-nums">
               {b.spearman_rho === null || b.spearman_rho === undefined
                 ? "–"
                 : b.spearman_rho.toFixed(2)}
@@ -171,7 +171,7 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
   return (
     <section aria-labelledby="lab-truth-heading">
       <FadeIn>
-        <h2 id="lab-truth-heading" className="font-display text-2xl tracking-tight">
+        <h2 id="lab-truth-heading" className="text-2xl font-semibold tracking-tight">
           Checked against lab samples
         </h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -190,7 +190,7 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
               <FlaskConical className="size-4 text-emerald-500" aria-hidden />
               Chlorophyll signal vs lab chlorophyll-a
             </p>
-            <p className="mt-1 font-display text-4xl tracking-tight tabular-nums">
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
               {lab.overall.spearman_rho?.toFixed(2) ?? "–"}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -200,7 +200,12 @@ export function LabTruthSection({ lab }: { lab: LabTruth }) {
                 : "–"}
             </p>
           </div>
-          <div className="overflow-x-auto bg-card p-5">
+          <div
+            className="overflow-x-auto bg-card p-5"
+            tabIndex={0}
+            role="region"
+            aria-label="Lab truth by Sentinel-2 processing baseline"
+          >
             <table className="w-full text-sm">
               <caption className="sr-only">Lab truth by Sentinel-2 processing baseline</caption>
               <thead className="text-left text-2xs tracking-wider text-muted-foreground uppercase">
@@ -289,7 +294,7 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
   return (
     <section aria-labelledby="out-of-sample-heading">
       <FadeIn>
-        <h2 id="out-of-sample-heading" className="font-display text-2xl tracking-tight">
+        <h2 id="out-of-sample-heading" className="text-2xl font-semibold tracking-tight">
           Checked out of sample
         </h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -310,7 +315,7 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
               <FlaskConical className="size-4 text-sky-500" aria-hidden />
               Chlorophyll signal vs lab chlorophyll-a
             </p>
-            <p className="mt-1 font-display text-4xl tracking-tight tabular-nums">
+            <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
               {lab.overall.spearman_rho?.toFixed(2) ?? "–"}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -320,7 +325,12 @@ export function OutOfSampleSection({ lab }: { lab: OutOfSampleLabTruth }) {
                 : "–"}
             </p>
           </div>
-          <div className="overflow-x-auto bg-card p-5">
+          <div
+            className="overflow-x-auto bg-card p-5"
+            tabIndex={0}
+            role="region"
+            aria-label="Out-of-sample lab truth by region"
+          >
             <table className="w-full text-sm">
               <caption className="sr-only">Out-of-sample lab truth by region</caption>
               <thead className="text-left text-2xs tracking-wider text-muted-foreground uppercase">

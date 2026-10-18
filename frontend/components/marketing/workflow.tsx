@@ -156,10 +156,8 @@ export function Workflow() {
       <div className="container">
         <FadeIn>
           <header className="mx-auto max-w-3xl text-center">
-            <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-              How it works
-            </p>
-            <h2 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
+            <p className="eyebrow">How it works</p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               Two pipelines. One session trace.
             </h2>
             <p className="mt-4 text-balance text-muted-foreground">
@@ -178,7 +176,7 @@ export function Workflow() {
         <FadeIn delay={0.06}>
           <div className="mt-12 rounded-2xl border border-border bg-card/70 p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-xl tracking-tight">
+              <h3 className="text-xl font-semibold tracking-tight">
                 Pipeline 1<span className="text-muted-foreground"> · deterministic core</span>
               </h3>
               <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-400/5 px-2 py-0.5 text-2xs font-medium text-emerald-300">
@@ -208,7 +206,7 @@ export function Workflow() {
         <FadeIn delay={0.26}>
           <div className="rounded-2xl border border-border bg-card/70 p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-xl tracking-tight">
+              <h3 className="text-xl font-semibold tracking-tight">
                 Pipeline 2<span className="text-muted-foreground"> · Gemini agent layer</span>
               </h3>
               <span className="inline-flex items-center gap-1.5 rounded-md border border-aqua-400/30 bg-aqua-400/5 px-2 py-0.5 text-2xs font-medium text-aqua-300">
@@ -243,13 +241,11 @@ function DeterministicCard({ step }: { step: DeterministicStep }) {
   const Icon = step.icon;
   return (
     <div className="h-full rounded-xl border border-border bg-surface-0 p-5">
-      <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-        Step {step.n}
-      </p>
+      <p className="eyebrow">Step {step.n}</p>
       <div className="mt-3 flex items-start gap-3">
         <Icon className={cn("mt-0.5 size-5 shrink-0", step.tint)} aria-hidden />
         <div className="min-w-0">
-          <h4 className="font-display text-xl tracking-tight">{step.title}</h4>
+          <h4 className="text-xl font-semibold tracking-tight">{step.title}</h4>
           <p className="text-xs text-muted-foreground">{step.subtitle}</p>
         </div>
       </div>
@@ -269,9 +265,7 @@ function AgentCard({ agent }: { agent: AgentStep }) {
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Agent {agent.n}
-        </p>
+        <p className="eyebrow">Agent {agent.n}</p>
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-2xs font-medium",
@@ -284,7 +278,7 @@ function AgentCard({ agent }: { agent: AgentStep }) {
       <div className="mt-3 flex items-start gap-3">
         <Icon className={cn("mt-0.5 size-5 shrink-0", agent.tint)} aria-hidden />
         <div className="min-w-0">
-          <h4 className="font-display text-xl tracking-tight">
+          <h4 className="text-xl font-semibold tracking-tight">
             {agent.name} <span className="text-muted-foreground">·</span>{" "}
             <span className={agent.tint}>{agent.action}</span>
           </h4>

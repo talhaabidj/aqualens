@@ -29,10 +29,8 @@ export default async function ReleaseLedgerPage({ params }: Props) {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           Verified science
         </Link>
-        <p className="mt-6 font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-          Approval ledger
-        </p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        <p className="mt-6 eyebrow">Approval ledger</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           Who approved v{version}, step by step.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">

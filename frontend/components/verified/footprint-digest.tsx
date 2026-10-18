@@ -38,7 +38,7 @@ export function FootprintDigestSection({ digest }: { digest: FootprintDigest }) 
   return (
     <section aria-labelledby="footprint-heading">
       <FadeIn>
-        <h2 id="footprint-heading" className="font-display text-2xl tracking-tight">
+        <h2 id="footprint-heading" className="text-2xl font-semibold tracking-tight">
           What an assessment costs the planet
         </h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -157,7 +157,7 @@ function DigestStat({
         {icon}
         {label}
       </dt>
-      <dd className="mt-1 font-display text-3xl tracking-tight tabular-nums">
+      <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
         <AnimatedNumber value={value} format={format} />
         <span className="ms-1 text-base text-muted-foreground">{unit}</span>
       </dd>

@@ -102,6 +102,17 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
   const [filter, setFilter] = useState<Filter>("all");
   const groups = useMemo(() => groupEntries(ledger.entries), [ledger.entries]);
   const loops = groups.filter((g) => g.loop).length;
+  // Two examples open; the rest one click away (all of them open made a page of 15,000 words).
+  const openLoops = useMemo(
+    () =>
+      new Set(
+        groups
+          .filter((g) => g.loop)
+          .slice(0, 2)
+          .map((g) => g.subject),
+      ),
+    [groups],
+  );
 
   return (
     <div className="space-y-12">
@@ -130,7 +141,7 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
 
       <section aria-labelledby="steps-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="steps-heading" className="font-display text-2xl tracking-tight">
+          <h2 id="steps-heading" className="text-2xl font-semibold tracking-tight">
             Every step
           </h2>
           <div role="group" aria-label="Show entries by" className="flex gap-1">
@@ -150,15 +161,24 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
             ))}
           </div>
         </div>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          The first two loops an agent took part in are open as examples; open any other to see its
+          steps.
+        </p>
         <div className="space-y-2 mt-4">
           {groups.map((group) => (
-            <GroupBlock key={group.subject} group={group} filter={filter} />
+            <GroupBlock
+              key={group.subject}
+              group={group}
+              filter={filter}
+              open={group.loop && openLoops.has(group.subject)}
+            />
           ))}
         </div>
       </section>
 
       <section aria-labelledby="check-heading">
-        <h2 id="check-heading" className="font-display text-2xl tracking-tight">
+        <h2 id="check-heading" className="text-2xl font-semibold tracking-tight">
           Check it yourself
         </h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -169,7 +189,11 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
           shows what GitLab records: the daily Upstream Watch pipeline files its evidence issues
           with the project owner&apos;s token, so GitLab lists the owner as their author.
         </p>
-        <pre className="mt-4 overflow-x-auto rounded-md border border-border bg-surface-1 p-4 font-mono text-xs">
+        <pre
+          tabIndex={0}
+          aria-label="Command to verify the ledger"
+          className="mt-4 overflow-x-auto rounded-md border border-border bg-surface-1 p-4 font-mono text-xs"
+        >
           <code>{`python ci/approval_ledger.py verify backend/ledgers/v${ledger.version}.json`}</code>
         </pre>
       </section>
@@ -177,12 +201,12 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
   );
 }
 
-function GroupBlock({ group, filter }: { group: Group; filter: Filter }) {
+function GroupBlock({ group, filter, open }: { group: Group; filter: Filter; open: boolean }) {
   const shown = group.entries.filter((e) => filter === "all" || e.actor_type === filter);
   if (shown.length === 0) return null;
   const agents = group.entries.filter((e) => e.actor_type === "agent").length;
   return (
-    <details open={group.loop} className="group rounded-md border border-border bg-card">
+    <details open={open} className="group rounded-md border border-border bg-card">
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
         <span className="font-mono text-sm">
           {group.subject === "release" ? "Release" : group.subject}
