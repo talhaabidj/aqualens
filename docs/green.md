@@ -100,6 +100,26 @@ rerun it from the job artifacts:
 npm install -g @grnsft/if@1.1.1 && if-run --manifest impact.yml --output impact-out
 ```
 
+### The Gemini calls, by a second method
+
+Gemini is most of an assessment's footprint, and its per-call figure rests on Google's published
+median prompt. [`ci/llm_energy_crosscheck.py`](../ci/llm_energy_crosscheck.py) estimates the same
+calls with **EcoLogits 0.11.2** (GenAI Impact, life-cycle based, from each call's model, output
+tokens and latency): 80 recorded calls of 25 measured assessments
+([`green-data/llm-calls-2026-10.json`](green-data/llm-calls-2026-10.json)).
+
+| Model | Calls | EcoLogits per call (median, low–high) | Google per prompt |
+|---|---|---|---|
+| gemini-3.5-flash-lite | 76 | 0.019–0.119 Wh | 0.24 Wh (0.06–1.0) |
+| gemini-2.5-flash | 2 | 0.304–0.501 Wh | 0.24 Wh (0.06–1.0) |
+| gemini-flash-lite-latest | 2 | 0.065–0.082 Wh | 0.24 Wh (0.06–1.0) |
+
+Per assessment (median 3 calls) EcoLogits gives **0.07–0.42 Wh**, against 0.72 Wh (0.18–3.00) from
+Google's figure. The receipt keeps Google's figure, so the published footprint is the higher of the
+two methods: likely an overstatement for the lite model, which does most of the work, and close for
+the full model. EcoLogits warns that these Gemini architectures are not published, so its own
+precision is lower.
+
 ## What we changed
 
 ### Model: call Gemini less, and send it less

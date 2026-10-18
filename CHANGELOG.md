@@ -20,6 +20,15 @@
   fade-in animations respect the system's reduce-motion setting.
 - **Monitor:** a daily production health check on the schedule (health, web, Earth Truth on the
   deployed build), recorded per run.
+- **Science, informative:** each index reports a robust spread (median absolute deviation) and an
+  effective sample size beside its median; a repeat assessment of the same lake and scene reads no
+  imagery (content-addressed scene cache).
+- **Water near me:** the dashboard lists the monitored water bodies closest to you, with their
+  latest look; the location stays in the browser.
+- **For researchers:** `notebooks/science_reproduced.ipynb` re-runs Earth Truth, NOAA and GLORIA
+  offline from the frozen data (executed in the test suite).
+- **Footprint, second method:** EcoLogits estimates the recorded Gemini calls at 0.07–0.42 Wh per
+  assessment against 0.72 Wh from Google's per-prompt figure, which the receipt keeps.
 - **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (!73).
 
 ## v1.1.0 (science version 1.1.0)
