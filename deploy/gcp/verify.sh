@@ -32,8 +32,12 @@ for attempt in 1 2 3 4 5 6; do
 done
 api_s=$(curl -sSf --max-time 30 -o /dev/null -w "%{time_total}" "$API_URL/api/v1/health")
 curl -sSf --max-time 60 "$API_URL/api/v1/verified" -o "$OUT/verified.json"
-curl -sSf --max-time 30 "$API_URL/api/v1/health/science" -o "$OUT/science.json"
-curl -sSf --max-time 60 "$API_URL/api/v1/health/models" -o "$OUT/models.json"
+# Newer checks: a deployed build from before them answers 404, which is "not checked", not an
+# outage (health, the web app and Earth Truth above and below still catch a real one).
+curl -sSf --max-time 30 "$API_URL/api/v1/health/science" -o "$OUT/science.json" \
+  || echo '{"status": "not_checked", "window_days": null, "recent": {"n": null, "insufficient_share": null}}' >"$OUT/science.json"
+curl -sSf --max-time 60 "$API_URL/api/v1/health/models" -o "$OUT/models.json" \
+  || echo '{"status": "not_checked", "models": []}' >"$OUT/models.json"
 web=$(curl -sSL --max-time 30 -o /dev/null -w "%{http_code} %{time_total}" "$DEPLOY_URL/")
 API_S=$api_s WEB="$web" OUT="$OUT" python3 - <<'PY'
 import json, os

@@ -98,17 +98,25 @@ def _ledger(path: Path) -> str:
 def _lab(path: Path, name: str) -> str:
     if not path.exists():
         return f"{name} report missing"
-    o = json.loads(path.read_text())["summary"]["overall"]
+    o = json.loads(path.read_text()).get("summary", {}).get("overall")
+    if not o or "n" not in o:
+        return f"{name} report unreadable"
     rho = (
         f"rank correlation {o['spearman_rho']}"
         if "spearman_rho" in o
         else "too few for a correlation"
     )
     r = o.get("risk_level") or {}
+    keys = (
+        "of_those_flagged_medium_or_high",
+        "alert_level_1_or_above",
+        "of_those_flagged_medium_or_high_anyway",
+        "below_alert_level_1",
+    )
     flags = (
         f"; {r['of_those_flagged_medium_or_high']} of {r['alert_level_1_or_above']} alert-level samples "
         f"flagged, {r['of_those_flagged_medium_or_high_anyway']} of {r['below_alert_level_1']} below it"
-        if r
+        if all(k in r for k in keys)
         else ""
     )
     return f"{o['n']} match-ups, {rho}{flags}"

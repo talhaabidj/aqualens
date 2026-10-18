@@ -6,8 +6,10 @@
   outage. The first failed run opens it with the run's record (health, web, Earth Truth on the
   deployed build, the science's health); later failed runs add a note to it, so a long outage is
   one issue with a timeline, not one issue a day.
-- **healthy** (exit 0) while an incident issue is open: a note says production answers again. The
-  issue stays open; a person closes it (Assisted: nothing is concluded for them).
+- **healthy** (exit 0) while an incident issue is open: one note says production answers again and
+  the ``production-recovered`` label marks it, so later healthy runs stay quiet; a failure after
+  that removes the label and says "Failing again". The issue stays open; a person closes it
+  (Assisted: nothing is concluded for them).
 
 Usage: python ci/production_incident.py <exit-code> [reports/production-health]
 Auth: GITLAB_TOKEN (api), CI_API_V4_URL, CI_PROJECT_ID, CI_JOB_URL. Exit code: the given one, so
@@ -26,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 LABEL = "production-incident"
+RECOVERED = "production-recovered"  # set on the first healthy run after an incident
 Call = Callable[[str, str, dict[str, Any] | None], Any]
 
 
@@ -89,14 +92,17 @@ def report(code: int, folder: Path, env: dict[str, str], call: Call) -> str:
         "GET", f"/projects/{pid}/issues?state=opened&labels={LABEL}&per_page=5", None
     )
     text = record_text(folder, env.get("CI_JOB_URL", "(local run)"))
+    issue = open_issues[0] if open_issues else None
+    recovered = bool(issue) and RECOVERED in (issue.get("labels") or [])
+    notes = f"/projects/{pid}/issues/{issue['iid']}" if issue else ""
     if code != 0:
-        if open_issues:
-            iid = open_issues[0]["iid"]
-            call(
-                "POST", f"/projects/{pid}/issues/{iid}/notes", {"body": "Still failing.\n\n" + text}
-            )
-            return f"noted on #{iid}"
-        issue = call(
+        if issue:
+            if recovered:  # it had come back; say so once and clear the marker
+                call("PUT", notes, {"remove_labels": RECOVERED})
+            lead = "Failing again." if recovered else "Still failing."
+            call("POST", f"{notes}/notes", {"body": f"{lead}\n\n" + text})
+            return f"noted on #{issue['iid']}"
+        created = call(
             "POST",
             f"/projects/{pid}/issues",
             {
@@ -109,16 +115,12 @@ def report(code: int, folder: Path, env: dict[str, str], call: Call) -> str:
                 ),
             },
         )
-        return f"opened #{issue['iid']}"
-    if open_issues:
-        iid = open_issues[0]["iid"]
-        call(
-            "POST",
-            f"/projects/{pid}/issues/{iid}/notes",
-            {"body": "Production answers again.\n\n" + text},
-        )
-        return f"recovery noted on #{iid}"
-    return "healthy, no incident open"
+        return f"opened #{created['iid']}"
+    if issue and not recovered:  # the first healthy run after a failure: say so once
+        call("POST", f"{notes}/notes", {"body": "Production answers again.\n\n" + text})
+        call("PUT", notes, {"add_labels": RECOVERED})
+        return f"recovery noted on #{issue['iid']}"
+    return "healthy" + (f"; recovery already noted on #{issue['iid']}" if issue else "")
 
 
 def main(

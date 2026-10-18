@@ -114,6 +114,9 @@ def test_evidence_bundle_quotes_the_pipeline_and_hashes_every_file(tmp_path, mon
         "alert-level samples flagged, 169 of 304 below it" in text
     )
     assert "Lab truth, NOAA (western Lake Erie): NOAA report missing" in text
+    (tmp_path / "reports/noaa").mkdir(parents=True)
+    (tmp_path / "reports/noaa/report.json").write_text(json.dumps({"summary": {}}))
+    assert "NOAA report unreadable" in re_.verification(tmp_path, "1.1.0")
     assert (
         "Pipeline footprint (SCI, Eco CI): the green-report job of https://gitlab.example/p/1"
         in text
