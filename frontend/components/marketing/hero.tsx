@@ -34,8 +34,8 @@ export function Hero() {
           className="mt-5 max-w-2xl animate-page-in text-base text-balance text-muted-foreground [animation-fill-mode:both] motion-reduce:animate-none sm:text-lg"
           style={{ animationDelay: "160ms" }}
         >
-          Free satellite images screen every lake and reservoir you manage, and tell you where a lab
-          sample would matter most.
+          Free Sentinel-2 images screen every lake and reservoir you manage, Gemini agents explain
+          what they show, and you see where a lab sample would matter most.
         </p>
 
         <div

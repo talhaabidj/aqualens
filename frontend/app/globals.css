@@ -188,6 +188,13 @@
     }
   }
 
+  /* Data flowing along a dashed connector (marketing engine diagram). */
+  @keyframes dash-flow {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+
   @keyframes page-in {
     from {
       opacity: 0;
