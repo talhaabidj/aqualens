@@ -113,3 +113,14 @@ def test_effective_n_by_blocks_matches_the_direct_correlation():
     expected = max(1, round(int(valid.sum()) * (1 - rho) / (1 + rho)))
     for block in (7, 64, 256, 1000):  # block edges must neither drop nor double-count pairs
         assert effective_n(field, valid, block_rows=block) == expected
+
+
+def test_effective_n_of_a_flat_field_is_n_whatever_its_level():
+    """No rounding noise may pass for correlation: a constant field carries n independent values."""
+    import numpy as np
+
+    from app.services.indices import effective_n
+
+    for level in (0.2, -0.73, 1234.5678):
+        field = np.full((60, 60), level, dtype=np.float32)
+        assert effective_n(field, np.ones_like(field, dtype=bool)) == 3600

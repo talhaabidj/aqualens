@@ -94,9 +94,12 @@ def effective_n(array: np.ndarray, valid: np.ndarray, block_rows: int = 256) -> 
         return n
     rows = array.shape[0]
     sums = np.zeros(6)  # pairs, sum a, sum b, sum a^2, sum b^2, sum ab
+    # Shifted by the first valid value, the one-pass sums do not cancel: a constant field gives
+    # exactly zero variance instead of rounding noise.
+    shift = float(array.ravel()[int(valid.argmax())])
 
     def add(a: np.ndarray, b: np.ndarray) -> None:
-        a, b = a.astype(np.float64), b.astype(np.float64)
+        a, b = a.astype(np.float64) - shift, b.astype(np.float64) - shift
         sums[:] += (a.size, a.sum(), b.sum(), (a * a).sum(), (b * b).sum(), (a * b).sum())
 
     for r0 in range(0, rows, block_rows):
@@ -110,7 +113,7 @@ def effective_n(array: np.ndarray, valid: np.ndarray, block_rows: int = 256) -> 
             add(array[r0:top][v], array[r0 + 1 : top + 1][v])
     pairs, sa, sb, saa, sbb, sab = sums
     var_a, var_b = pairs * saa - sa * sa, pairs * sbb - sb * sb
-    if pairs < 3 or var_a <= 0 or var_b <= 0:
+    if pairs < 3 or var_a <= 1e-12 * pairs * saa or var_b <= 1e-12 * pairs * sbb:
         return n
     rho = float((pairs * sab - sa * sb) / np.sqrt(var_a * var_b))
     if not np.isfinite(rho):  # degenerate pairs: no evidence of dependence
