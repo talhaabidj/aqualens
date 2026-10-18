@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FadeIn } from "@/components/motion/fade-in";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
+import { NearMe } from "@/components/water-body/near-me";
 import { useSessions } from "@/hooks/use-sessions";
 import { useWaterBodies } from "@/hooks/use-water-bodies";
 import type { MonitoringSessionListItem, RiskLevel, WaterBody } from "@/lib/api-types";
@@ -105,9 +106,12 @@ export default function DashboardPage() {
         />
       </section>
 
-      <section className="mt-6">
+      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
         <FadeIn>
           <SamplingPlanCard />
+        </FadeIn>
+        <FadeIn delay={0.05}>
+          <NearMe rows={rows} />
         </FadeIn>
       </section>
 
