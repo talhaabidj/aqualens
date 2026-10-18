@@ -9,7 +9,8 @@
 - **Staging:** `deploy-staging` deploys the release images inside the pipeline (PostGIS,
   migrations, API, web app), runs the production checks and one live Sentinel-2 assessment against
   them, and records the GitLab `staging` environment. A pipeline on `main` with the `staging` input
-  stages it without a release.
+  (started from the web form or the API) stages it without a release. First run: Earth Truth passed
+  on the deployed build and the live assessment completed in 5 s on a 16 October 2026 scene.
 
 - **Approval ledger:** every release lists each decision a person made and each step an agent took,
   read from GitLab and chained with SHA-256, checked against four rules (a person merged everything,
