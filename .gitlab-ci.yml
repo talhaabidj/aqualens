@@ -6,6 +6,12 @@ spec:
       description: >-
         Run Upstream Watch: the production science on the newest live Sentinel-2 scene of each
         watched lake, plus new ESA processing baselines. Files one evidence-only issue on failure.
+    staging:
+      type: boolean
+      default: false
+      description: >-
+        Build candidate images of this main commit and offer the manual deploy-staging job: the
+        images deployed inside the pipeline and checked like production, without a release.
     release_from:
       type: string
       default: ""
@@ -540,12 +546,20 @@ release-version:
     reports:
       dotenv: release.env
 
+.on_staging_input:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web" && "$[[ inputs.staging ]]" == "true"
+
 .package_image:
-  extends: [.eco_ci, .on_release]
+  extends: [.eco_ci]
   stage: package
   image: docker:27.5
   services: [docker:27.5-dind]
-  needs: [release-version]
+  # Release pipelines, and main pipelines started with the staging input (no release version then).
+  rules:
+    - !reference [.on_release, rules]
+    - !reference [.on_staging_input, rules]
+  needs: [{ job: release-version, optional: true }]
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   before_script:
@@ -641,6 +655,49 @@ release:
           link_type: package
 
 # ---------------------------------------------------------------- Deploy
+# Go-ahead for staging: the candidate images this pipeline built, deployed inside the pipeline (the
+# job's Docker host), migrated like production, then checked like production (deploy/gcp/verify.sh)
+# plus one real assessment on live Sentinel-2 imagery (deploy/staging/smoke.py). A person starts it
+# before the release go-ahead; it stops with the job. Optional: the release does not wait for it.
+deploy-staging:
+  extends: [.eco_ci]
+  stage: deploy
+  image: docker:27.5
+  services: [docker:27.5-dind]
+  needs:
+    - { job: package-api, artifacts: false }
+    - { job: package-web, artifacts: false }
+    - { job: release-version, optional: true }
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
+      when: manual
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api)$/ && "$[[ inputs.release_from ]]" != ""
+      when: manual
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "web" && "$[[ inputs.staging ]]" == "true"
+      when: manual
+  allow_failure: true
+  interruptible: false
+  resource_group: staging
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    ECO_CI_LABEL: "deploy-staging (candidate images, production checks, one live assessment)"
+  environment:
+    name: staging
+    deployment_tier: staging
+  before_script:
+    - !reference [.eco_ci, before_script]
+    - apk add --no-cache -q python3
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - API_IMAGE="$CI_REGISTRY_IMAGE/api:$CI_COMMIT_SHA" WEB_IMAGE="$CI_REGISTRY_IMAGE/web:$CI_COMMIT_SHA" deploy/staging/deploy.sh
+  artifacts:
+    when: always
+    paths: [eco/, reports/production-health/]
+    reports:
+      metrics: [metrics.txt, reports/production-health/metrics.txt]
+
+
 # Production on Google Cloud Run (deploy/gcp/README.md). Present only on release pipelines once the
 # GCP variables exist. Starting deploy-production is the human production approval; it deploys the
 # exact candidate images the release packaged and scanned, under the release tag.
