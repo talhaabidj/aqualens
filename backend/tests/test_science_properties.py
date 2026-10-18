@@ -94,3 +94,22 @@ def test_mad_and_effective_n_describe_spread_and_independent_evidence():
     values = np.array([[0.0, 1.0, 2.0, 3.0, 100.0]])
     agg = aggregate_index(IndexName.NDCI, values, np.ones_like(values, dtype=bool))
     assert agg.value == 2.0 and agg.mad == 1.0  # an outlier barely moves the MAD
+
+
+def test_effective_n_by_blocks_matches_the_direct_correlation():
+    """The running-sum, blocked computation gives the textbook pairwise correlation."""
+    import numpy as np
+
+    from app.services.indices import effective_n
+
+    rng = np.random.default_rng(7)
+    field = np.cumsum(rng.normal(size=(300, 120)), axis=1).astype(np.float32)
+    valid = rng.random(field.shape) > 0.2
+    h = valid[:, :-1] & valid[:, 1:]
+    v = valid[:-1, :] & valid[1:, :]
+    a = np.concatenate([field[:, :-1][h], field[:-1, :][v]]).astype(np.float64)
+    b = np.concatenate([field[:, 1:][h], field[1:, :][v]]).astype(np.float64)
+    rho = min(max(float(np.corrcoef(a, b)[0, 1]), 0.0), 0.99)
+    expected = max(1, round(int(valid.sum()) * (1 - rho) / (1 + rho)))
+    for block in (7, 64, 256, 1000):  # block edges must neither drop nor double-count pairs
+        assert effective_n(field, valid, block_rows=block) == expected

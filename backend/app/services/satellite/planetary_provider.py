@@ -153,12 +153,13 @@ class PlanetaryComputerProvider:
         key = CutCache.key(item.id, geometry)
         hit = self._cuts.get(key)
         if isinstance(hit, NoClearViewError):
-            raise hit
+            raise NoClearViewError(str(hit))  # a fresh instance: no shared traceback
         if hit is None:
             try:
                 hit = read_cut(item, geometry)
             except NoClearViewError as exc:
-                self._cuts.put(key, exc)
+                # Keep only the message: the live exception's traceback holds the scene arrays.
+                self._cuts.put(key, NoClearViewError(str(exc)))
                 raise
             self._cuts.put(key, hit)
         else:

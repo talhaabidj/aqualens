@@ -66,3 +66,25 @@ def test_least_recently_used_cuts_go_first_and_oversize_cuts_are_not_kept():
 def test_the_key_depends_on_the_item_and_the_exact_area():
     assert pp.CutCache.key("x", AOI) == pp.CutCache.key("x", dict(reversed(list(AOI.items()))))
     assert pp.CutCache.key("x", AOI) != pp.CutCache.key("y", AOI)
+
+
+def test_cached_cloudy_answers_are_fresh_exceptions_without_the_scene(monkeypatch):
+    big = np.zeros(10_000)
+
+    def cloudy(item, geometry):
+        scene = big  # noqa: F841 - would be kept alive by the live exception's traceback
+        raise NoClearViewError("no clear pixel")
+
+    monkeypatch.setattr(pp, "read_cut", cloudy)
+    provider = pp.PlanetaryComputerProvider("https://stac.invalid")
+    item = SimpleNamespace(id="cloudy")
+    with pytest.raises(NoClearViewError):
+        provider._read_bands_cached(item, AOI)
+    stored = provider._cuts.get(pp.CutCache.key("cloudy", AOI))
+    assert isinstance(stored, NoClearViewError) and stored.__traceback__ is None
+    errors = []
+    for _ in range(2):
+        with pytest.raises(NoClearViewError) as caught:
+            provider._read_bands_cached(item, AOI)
+        errors.append(caught.value)
+    assert errors[0] is not errors[1] and errors[0] is not stored

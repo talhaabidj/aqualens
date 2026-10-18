@@ -80,25 +80,39 @@ class IndexAggregate:
     n_effective: int | None = None
 
 
-def effective_n(array: np.ndarray, valid: np.ndarray) -> int:
+def effective_n(array: np.ndarray, valid: np.ndarray, block_rows: int = 256) -> int:
     """Effective number of independent pixels: n (1 - rho) / (1 + rho).
 
     Neighbouring water pixels are strongly correlated, so n pixels carry far less independent
     evidence than n samples. rho is the lag-1 correlation over horizontally and vertically adjacent
     valid pixel pairs (the AR(1) approximation of Bayley & Hammersley 1946), clipped to [0, 0.99].
-    O(n).
+    The correlation is accumulated from running sums over blocks of ``block_rows`` rows, so a large
+    water body never needs full-size copies. O(n) time, O(block_rows x width) memory.
     """
     n = int(valid.sum())
     if n < 3 or array.ndim != 2:
         return n
-    h = valid[:, :-1] & valid[:, 1:]
-    v = valid[:-1, :] & valid[1:, :]
-    a = np.concatenate([array[:, :-1][h], array[:-1, :][v]])
-    b = np.concatenate([array[:, 1:][h], array[1:, :][v]])
-    if a.size < 3 or float(np.std(a)) == 0.0 or float(np.std(b)) == 0.0:
+    rows = array.shape[0]
+    sums = np.zeros(6)  # pairs, sum a, sum b, sum a^2, sum b^2, sum ab
+
+    def add(a: np.ndarray, b: np.ndarray) -> None:
+        a, b = a.astype(np.float64), b.astype(np.float64)
+        sums[:] += (a.size, a.sum(), b.sum(), (a * a).sum(), (b * b).sum(), (a * b).sum())
+
+    for r0 in range(0, rows, block_rows):
+        r1 = min(r0 + block_rows, rows)
+        blk, ok = array[r0:r1], valid[r0:r1]
+        h = ok[:, :-1] & ok[:, 1:]
+        add(blk[:, :-1][h], blk[:, 1:][h])
+        top = min(r1, rows - 1)  # vertical pairs (r, r + 1) for r0 <= r < top
+        if top > r0:
+            v = valid[r0:top] & valid[r0 + 1 : top + 1]
+            add(array[r0:top][v], array[r0 + 1 : top + 1][v])
+    pairs, sa, sb, saa, sbb, sab = sums
+    var_a, var_b = pairs * saa - sa * sa, pairs * sbb - sb * sb
+    if pairs < 3 or var_a <= 0 or var_b <= 0:
         return n
-    with np.errstate(all="ignore"):
-        rho = float(np.corrcoef(a.astype(np.float64), b.astype(np.float64))[0, 1])
+    rho = float((pairs * sab - sa * sb) / np.sqrt(var_a * var_b))
     if not np.isfinite(rho):  # degenerate pairs: no evidence of dependence
         return n
     rho = min(max(rho, 0.0), 0.99)
