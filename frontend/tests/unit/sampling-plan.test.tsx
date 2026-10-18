@@ -70,7 +70,7 @@ describe("SamplingPlanView", () => {
     render(<SamplingPlanView plan={PLAN} />);
     const items = screen.getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("1Lake Erie, western basin");
-    expect(items[0]).toHaveTextContent(/44 %\s*chance of another band/);
+    expect(items[0]).toHaveTextContent(/44 %\s*chance a lab sample changes the level/);
     expect(items[0]).not.toHaveTextContent("Drinking water");
     expect(items[1]).toHaveTextContent("Drinking water");
     expect(items[1]).toHaveTextContent("seen by satellite today");
@@ -83,6 +83,7 @@ describe("SamplingPlanView", () => {
   it("states how uncertainty is set and that it is measured", () => {
     render(<SamplingPlanView plan={PLAN} />);
     const note = screen.getByText(/Uncertainty: the spread of the last 5/);
+    expect(screen.getByText("How this is ranked")).toBeInTheDocument();
     expect(note).toHaveTextContent("or 8 points with fewer than three, plus 0.5 points per day");
     expect(note).toHaveTextContent("measured against NOAA lab samples");
     expect(note).toHaveTextContent(

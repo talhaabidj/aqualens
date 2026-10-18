@@ -17,16 +17,19 @@ variants are fully designed — light is not just an inverted dark.
 
 ## 2. Open the app
 
-Click *Open app* or press `Ctrl K` (or `Cmd K` on macOS) and type "dashboard". The dashboard
+Click *Open app* or press `Ctrl K` (or `Cmd K` on macOS) and type "overview". On the first visit
+a three-step welcome tour explains AquaLens (reopen it with *How it works*). The overview
 answers "what needs attention?": how many water bodies you monitor (and how many supply
 drinking water), how many are medium or high risk on their latest look, and the newest
-satellite look. Below that, **Where to sample first** ranks water bodies by the chance that a
-lab sample would put them in a different risk band, then every water body with its latest
-level, riskiest first, and the most recent assessments.
+satellite image. **Your water** shows each water body as its latest satellite picture with its
+level, riskiest first; **Where to sample first** ranks them by the chance that a lab sample would
+put them in a different risk level; the most recent assessments are beside it.
 
-## 3. Start a session
+## 3. Start an assessment
 
-Click *Start monitoring* (or `/monitor`). The page is split:
+Click *New assessment* (or *Assess a water body*, or `/monitor`). To assess a water body you
+already monitor again, use *Assess again* on its page or on an assessment: it uses the window and
+cloud limit saved in Settings. The page is split:
 
 - **Left** — a full-bleed MapLibre map with a street / satellite /
   terrain basemap switcher. Pick an AOI three ways: type a place name
@@ -36,15 +39,14 @@ Click *Start monitoring* (or `/monitor`). The page is split:
   Water map; elsewhere it uses a square around the pin. The wizard shows
   the live area readout.
 - **Right** — a three-step wizard:
-  1. *Area*: confirm the AOI name (auto-filled from the place search
-     or the coordinates), switch on *Supplies drinking water* if it does,
-     and review the polygon on the mini-map.
-  2. *Window*: choose a start date, an end date (defaults: last 30
-     days), and a maximum cloud-cover threshold (default 30%).
-  3. *Review*: confirm the AOI, window, and provider, then *Launch
-     session*.
+  1. *Water*: confirm the name (filled from the place search), switch on *Supplies drinking
+     water* if it does; coordinates are under *Enter coordinates instead*. Outlines larger than
+     2,500 km² are refused.
+  2. *Dates*: one click for the last 2 weeks, month or 3 months, or exact dates, and the most
+     cloud allowed (defaults from Settings).
+  3. *Check*: confirm, then *Start assessment*.
 
-The session is created and the page routes to `/sessions/{id}` with
+The assessment is created and the page routes to `/sessions/{id}` with
 `status="processing"`. On a phone the map takes the top half of the screen, the form flows
 underneath, and *Continue* stays pinned above the tab bar.
 
@@ -53,8 +55,8 @@ underneath, and *Continue* stays pinned above the tab bar.
 The session detail page polls the backend every two seconds. While
 the pipeline runs:
 
-- A progress bar at the top walks through *Fetching imagery* → *Computing
-  indices* → *Scoring risk* → *Handover to coordinator*.
+- A progress bar at the top walks through *Finding a clear image* → *Reading the water* →
+  *Scoring the risk* → *Handing to the agents*.
 - The page shows skeleton cards in the same layout as the final
   content, so there is no layout shift when the data arrives.
 - Immediately after handover, the Agentic workflow card starts filling
@@ -63,10 +65,13 @@ the pipeline runs:
 
 When the run completes, the page shows the answer first and the evidence after it:
 
-- **What this means** — the plain-language summary per activity (see section 7), and a
-  restatement notice first of all if a science fix has changed this score.
-- **Risk assessment** — animated 0–100 ring, level pill, recommendation,
-  reasoning narrative, and a red-bordered limitations callout.
+- **The result** — the Sentinel-2 picture of the water with the assessed outline, the risk level,
+  the 0–100 score ring, the verdict in one sentence, how sure AquaLens is, and the date of the
+  image. A correction after a science fix shows as one line that opens to the reason.
+- **What it means for you** — swimming, pets, fishing and drinking, each with its verdict.
+- **Around this image** and **How well the satellite saw it**, side by side.
+- **How the score was worked out** (folded) — contributions, how to read the score, limitations.
+- **Technical details** (folded), with the items below.
 - **Drivers** — which indices pushed the score.
 - **Index grid** and **index table** — six charts, one per index, and the numbers with
   copy-to-CSV.

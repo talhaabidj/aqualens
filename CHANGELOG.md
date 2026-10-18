@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Redesigned web app** after a full visual and accessibility QA (every page at three sizes, both
+  themes): each page leads with the answer and keeps the detail one click away (an assessment went
+  from 1,261 words on screen to 469, `/verified` from 3,149 to 748, the landing page from 1,373 to
+  717). Every assessment and water body shows its own Sentinel-2 picture with the outline in the
+  colour of its level; a drawn illustration set replaces icons-in-boxes for onboarding, empty and
+  error states and everyday uses; one name per idea (assessment, water body, new assessment);
+  12 px minimum text and one type family (the display serif was never loaded); page transitions
+  and motion that never hide content; a three-step welcome tour and illustrated empty states.
+  New: *Assess again* on a water body (there was no way to re-assess one), search and plain
+  filters on the assessment list, water bodies in the `Ctrl K` palette, one-click date ranges.
+  Fixed: Settings' default window and cloud limit were saved but never used; a hydration error on
+  Settings; layout shift on the dashboard (0.142) and release page (0.108); unlabelled evidence
+  fields, slider names and other axe findings; light-mode contrast of risk colours; two broken
+  author and source links (404).
+
 - **Fixes from a full-product QA run:** an outline larger than 2,500 km², one that crosses itself or
   one with no area is refused (a continent-sized request was accepted and read imagery for minutes);
   a window that starts in the future or is longer than 366 days is refused, and a refused request no
