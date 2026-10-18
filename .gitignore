@@ -80,3 +80,6 @@ reports/
 .cache/
 eco-ci-output.txt
 metrics.txt
+
+# iCloud Drive conflict copies ("name 2.ext"), never part of the repository.
+* 2.*
