@@ -418,6 +418,8 @@ def summarise_block(rows: list[MatchUp]) -> dict[str, Any]:
 
 
 def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
+    from app.science import sampling_backtest  # it reads this module's MatchUp
+
     block = summarise_block
     eras = sorted({m.era for m in matchups})
     years = sorted({m.name[:4] for m in matchups})  # match-up names start with the sample date
@@ -426,9 +428,17 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
         "by_era": {era: block([m for m in matchups if m.era == era]) for era in eras},
         # Year by year, so a reader can see whether the agreement holds over time.
         "by_year": {y: block([m for m in matchups if m.name.startswith(y)]) for y in years},
+        # Whether the station AquaLens scores highest is where the lab found the worst water.
+        "sample_first": sampling_backtest.backtest(matchups),
         "epa_microcystin_ug_l": EPA_MICROCYSTIN_UG_L,
         "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED},
     }
+
+
+def sampling_line(summary: dict[str, Any]) -> str:
+    from app.science import sampling_backtest
+
+    return sampling_backtest.markdown("NOAA", summary.get("sample_first") or {"days": 0})
 
 
 def _pct(x: float | None) -> str:
@@ -484,6 +494,7 @@ def markdown(summary: dict[str, Any]) -> str:
             if (r := b.get("risk_level"))
         ],
         "",
+        sampling_line(summary),
         "Source: NOAA GLERL/CIGLR western Lake Erie HABs monitoring, NCEI (doi:10.25921/11da-3x54). "
         "EPA recreational criterion for microcystins: 8 µg/L (2019).",
     ]

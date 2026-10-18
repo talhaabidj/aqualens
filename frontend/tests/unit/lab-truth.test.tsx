@@ -152,3 +152,36 @@ describe("YearByYear", () => {
     expect(within(years).getByText("2016 · 4 samples")).toBeInTheDocument();
   });
 });
+
+describe("SampleFirstCheck", () => {
+  it("states the result beside the random baseline and its interval", () => {
+    render(
+      <LabTruthSection
+        lab={{
+          ...LAB,
+          sample_first: {
+            days: 28,
+            stations_per_day: 6.8,
+            top_pick_at_alert_level: { rate: 0.929, ci95: [0.821, 1] },
+            random_pick_at_alert_level: 0.71,
+            top_pick_is_worst: { rate: 0.554, ci95: [0.375, 0.732] },
+            random_pick_is_worst: 0.16,
+          },
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: /where to sample first, checked/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/the worst one the lab found; a random station: 16 %/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("55 %")).toBeInTheDocument();
+    expect(screen.getByText(/28 survey days/)).toBeInTheDocument();
+  });
+
+  it("is left out when there is no survey day to check", () => {
+    render(<LabTruthSection lab={{ ...LAB, sample_first: { days: 0 } }} />);
+    expect(screen.queryByRole("heading", { name: /where to sample first/i })).toBeNull();
+  });
+});

@@ -74,6 +74,21 @@ Australian and New Zealand lakes (median 2.2 µg/L), 2021 (ρ = 0.81, 161 sample
 lakes in China and the US (median 25 µg/L). Nothing was changed after seeing this, so the check
 stays out of sample. `python -m app.science.gloria check` reports it.
 
+**Where to sample first.** A water manager uses the score as a ranking: which station to sample
+first. Both reports check that directly (`app.science.sampling_backtest`). On each survey day with
+at least three stations sampled and at least one at the alert level (12 µg/L), the station with the
+highest score is compared with the lab's results; tied stations share the pick, and the baseline is
+a station picked at random. 95 % intervals are a bootstrap over days.
+
+| Lab data | Days | Top pick is the worst station | Random | Top pick at alert level | Random |
+|---|---|---|---|---|---|
+| NOAA, western Lake Erie | 28 | 55 % (37–73 %) | 16 % | 93 % (82–100 %) | 71 % |
+| GLORIA, out of sample | 40 | 35 % (22–50 %) | 21 % | 92 % (85–100 %) | 85 % |
+
+Out of sample the alert-level hit says little (most stations on those days were already above the
+alert level, so a random pick usually is too); picking the worst station is the harder test, and
+there AquaLens is above chance but well short of the NOAA result.
+
 ### Step 3 — Evidence bonus
 
 If at least one field-evidence record is present, the latest one is

@@ -653,11 +653,24 @@ export type PlannerCalibration = {
   limits: string;
 };
 
+/** Survey days in the lab data: was the station AquaLens scores highest where the lab found the
+ * worst water? (app.science.sampling_backtest) */
+export type SampleFirst = {
+  days: number;
+  stations_per_day?: number | null;
+  top_pick_at_alert_level?: { rate: number; ci95: [number, number] } | null;
+  random_pick_at_alert_level?: number | null;
+  top_pick_is_worst?: { rate: number; ci95: [number, number] } | null;
+  random_pick_is_worst?: number | null;
+  alert_ug_l?: number | null;
+};
+
 /** Lab chlorophyll-a from lakes and rivers that no AquaLens choice was made on (GLORIA). */
 export type OutOfSampleLabTruth = {
   overall: LabTruthBlock;
   by_era: Record<string, LabTruthBlock>;
   by_year?: Record<string, LabTruthBlock>;
+  sample_first?: SampleFirst | null;
   by_region: Record<string, LabTruthBlock>;
   samples_considered: number;
   countries: string[];
@@ -674,6 +687,7 @@ export type LabTruth = {
   by_era: Record<string, LabTruthBlock>;
   /** Year by year (the sample's year), to show whether the agreement holds over time. */
   by_year?: Record<string, LabTruthBlock>;
+  sample_first?: SampleFirst | null;
   epa_microcystin_ug_l: number;
   first_sample: string;
   last_sample: string;

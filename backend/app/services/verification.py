@@ -123,7 +123,14 @@ def out_of_sample_snapshot() -> dict[str, Any] | None:
         {
             **{
                 k: summary[k]
-                for k in ("overall", "by_era", "by_year", "by_region", "samples_considered")
+                for k in (
+                    "overall",
+                    "by_era",
+                    "by_year",
+                    "by_region",
+                    "samples_considered",
+                    "sample_first",
+                )
             },
             "countries": summary["countries"],
             "places": summary["places"],
