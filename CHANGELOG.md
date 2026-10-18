@@ -20,6 +20,11 @@
   fade-in animations respect the system's reduce-motion setting.
 - **Monitor:** a daily production health check on the schedule (health, web, Earth Truth on the
   deployed build), recorded per run.
+- **Production incidents:** the daily check also asks whether the configured Gemini models are
+  still served (`/api/v1/health/models`), and a failing check opens one `production-incident` issue
+  with its evidence (later failures and the recovery are noted on it; a person closes it).
+- **Release evidence:** the bundle now also holds the NOAA and GLORIA lab truth, the benchmark, the
+  reference scenes' lock file and the approved expectations.
 - **Science, informative:** each index reports a robust spread (median absolute deviation) and an
   effective sample size beside its median; a repeat assessment of the same lake and scene reads no
   imagery (content-addressed scene cache).
