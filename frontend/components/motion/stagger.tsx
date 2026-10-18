@@ -23,7 +23,7 @@ export function Stagger({ children, className }: { children: ReactNode; classNam
       variants={CONTAINER}
       initial={reduce ? false : "hidden"}
       whileInView="show"
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 0, margin: "0px 0px 120px 0px" }}
     >
       {children}
     </motion.div>

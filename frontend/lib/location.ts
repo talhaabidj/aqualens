@@ -51,3 +51,22 @@ export function formatLocationLabel({
   if (!coords) return baseName;
   return `${baseName} (${coords})`;
 }
+
+/**
+ * The name to show as a title: the water body's own name without coordinates (they belong in the
+ * details, not in every heading and card). Falls back to the coordinates when the name is only
+ * coordinates or empty.
+ */
+export function waterBodyTitle({
+  name,
+  lng,
+  lat,
+}: {
+  name?: string | null;
+  lng?: number | null;
+  lat?: number | null;
+}): string {
+  const base = stripTrailingCoords(name?.trim() ?? "");
+  if (base && !looksLikeCoords(base)) return base;
+  return formatLocationLabel({ name: null, lng, lat });
+}

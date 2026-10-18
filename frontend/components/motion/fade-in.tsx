@@ -27,8 +27,10 @@ export function FadeIn({
       className={className}
       initial={reduce ? false : "hidden"}
       whileInView="show"
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1], delay }}
+      // amount 0 + a margin below the fold: content is already in place when a fast scroll or a
+      // jump link reaches it, instead of a blank area waiting for a quarter of it to be visible.
+      viewport={{ once: true, amount: 0, margin: "0px 0px 120px 0px" }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay }}
       variants={VARIANTS}
     >
       {children}

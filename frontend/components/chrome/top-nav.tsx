@@ -72,7 +72,7 @@ export function TopNav() {
             <Link href="/dashboard">Open app</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/monitor">Start monitoring</Link>
+            <Link href="/monitor">Assess a water body</Link>
           </Button>
           {/* Phones and small tablets: the same links behind a menu button. */}
           <DropdownMenu>

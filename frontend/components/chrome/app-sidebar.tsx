@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Compass, Droplet, LayoutDashboard, Map, Settings } from "lucide-react";
+import { Droplet, History, LayoutGrid, Map, Plus, Settings } from "lucide-react";
 
 import { Logo } from "@/components/chrome/logo";
 import { ThemeToggle } from "@/components/chrome/theme-toggle";
 import { cn } from "@/lib/utils";
 
+// One name per idea: an assessment is one satellite look at one water body. The routes keep their
+// original paths (/monitor, /sessions) so old links still work.
 const ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/monitor", label: "Monitor", icon: Compass },
-  { href: "/sessions", label: "Sessions", icon: Activity },
-  { href: "/water-bodies", label: "Water bodies", icon: Droplet },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", label: "Overview", short: "Overview", icon: LayoutGrid },
+  { href: "/monitor", label: "New assessment", short: "New", icon: Plus },
+  { href: "/sessions", label: "Assessments", short: "History", icon: History },
+  { href: "/water-bodies", label: "Water bodies", short: "Water", icon: Droplet },
+  { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
 export function AppSidebar() {
@@ -49,10 +51,12 @@ export function AppSidebar() {
           );
         })}
       </nav>
-      <div className="border-t border-border p-3 text-2xs tracking-wider text-muted-foreground uppercase">
-        <p>
-          Press <kbd className="rounded border border-border px-1 py-0.5 font-mono">Ctrl K</kbd> to
-          search
+      <div className="border-t border-border p-3">
+        <p className="eyebrow">
+          <kbd className="rounded-xs border border-border bg-background px-1.5 py-0.5 font-mono text-2xs">
+            Ctrl K
+          </kbd>{" "}
+          finds any water body or page
         </p>
       </div>
     </aside>
@@ -66,19 +70,20 @@ export function MobileTabBar() {
       aria-label="Primary navigation"
       className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface-1/95 backdrop-blur-sm lg:hidden"
     >
-      {ITEMS.map(({ href, label, icon: Icon }) => {
+      {ITEMS.map(({ href, label, short, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
             href={href}
+            aria-label={label}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 px-3 py-2 text-2xs",
-              active ? "text-foreground" : "text-muted-foreground",
+              "flex flex-col items-center justify-center gap-0.5 px-3 py-2 text-2xs transition-colors",
+              active ? "text-primary" : "text-muted-foreground",
             )}
           >
-            <Icon className="size-4" />
-            {label}
+            <Icon className="size-5" aria-hidden />
+            {short}
           </Link>
         );
       })}
