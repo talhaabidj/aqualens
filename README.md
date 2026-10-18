@@ -29,7 +29,8 @@ satellite evidence to a release, every step linked) ·
 [release v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its evidence bundle ·
 [the go-ahead table](#a-go-ahead-at-every-stage) ·
 [pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main) ·
-[lab truth and its false alarms](docs/risk_model.md).
+[lab truth and its false alarms](docs/risk_model.md) ·
+[the science, reproduced offline](notebooks/science_reproduced.ipynb).
 
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 

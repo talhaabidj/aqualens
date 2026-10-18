@@ -95,6 +95,7 @@ default:
   - backend/pyproject.toml
 .backend-files: &backend-files
   - backend/**/*
+  - notebooks/**/*
   - ci/images/**/*
   - .gitlab-ci.yml
 .science-files: &science-files
