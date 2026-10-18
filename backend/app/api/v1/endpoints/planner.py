@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -17,7 +18,8 @@ router = APIRouter(prefix="/planner", tags=["planner"])
 class PlanRequest(BaseModel):
     """Optional weights per water body, e.g. 3 for a drinking-water source; default 1."""
 
-    weights: dict[UUID, float] = Field(default_factory=dict)
+    # Non-negative: a negative weight would turn the ranking upside down for that water body.
+    weights: dict[UUID, Annotated[float, Field(ge=0, le=100)]] = Field(default_factory=dict)
     limit: int = Field(default=10, ge=1, le=100)
 
 

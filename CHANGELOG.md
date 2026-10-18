@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Fixes from a full-product QA run:** an outline larger than 2,500 km², one that crosses itself or
+  one with no area is refused (a continent-sized request was accepted and read imagery for minutes);
+  a window that starts in the future or is longer than 366 days is refused, and a refused request no
+  longer leaves its water body behind; a PDF that cannot be written no longer fails an assessment
+  that is already scored; a failed assessment says in plain words what happened and what to try,
+  not an exception name; a summary written for another risk level (for example before a restatement)
+  is replaced by the summary for the current level, so the headline never contradicts the level;
+  `/verified/releases/v1.1.0` (the tag) works as well as `1.1.0`; planner weights must be 0–100.
+- **Satellite pictures:** every assessment carries a true-colour picture of its water, cut from the
+  Sentinel-2 scene it used (`scene_image`).
+
 - **Where to sample first, checked:** both lab reports now test the ranking a water manager acts
   on. On survey days with at least three stations and one at the alert level, the station AquaLens
   scores highest was the lab's worst one on 55 % of NOAA days (random 16 %) and 35 % of GLORIA days

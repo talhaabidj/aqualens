@@ -39,8 +39,11 @@ from app.schemas.water_body import WaterBodyRead
 from app.services.citizen_summary import build_citizen_summary
 from app.services.pipeline import run_full
 from app.utils.geo import area_km2, centroid_geojson
+from app.utils.scene_image import scene_image
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+# A year and a day: the 12-month view on a water body is the longest window anything asks for.
+MAX_WINDOW_DAYS = 366
 
 
 def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
@@ -97,13 +100,22 @@ def create_session(
     background: BackgroundTasks,
     db: Session = Depends(get_session),
 ) -> SessionDetailRead:
-    wb = _resolve_water_body(payload, db)
-
     default_start, default_end = _default_window()
     start_date = payload.start_date or default_start
     end_date = payload.end_date or default_end
+    # Checked before the water body is resolved, so a rejected request creates nothing.
     if end_date < start_date:
         raise HTTPException(status_code=422, detail="end_date must be on or after start_date")
+    if start_date > date.today():
+        raise HTTPException(
+            status_code=422, detail="The window starts in the future; there is no imagery yet."
+        )
+    if (end_date - start_date).days > MAX_WINDOW_DAYS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"The window is longer than {MAX_WINDOW_DAYS} days; choose a shorter one.",
+        )
+    wb = _resolve_water_body(payload, db)
 
     sess = MonitoringSession(
         water_body_id=wb.id,
@@ -159,6 +171,7 @@ def list_sessions(
                 risk_score=risk.score if risk else None,
                 confidence=(sess.quality or {}).get("level"),
                 scene_capture_date=sess.scene_capture_date,
+                scene_image=scene_image(sess.scene_id, wb.geometry),
                 created_at=sess.created_at,
                 updated_at=sess.updated_at,
             )
@@ -306,6 +319,7 @@ def _build_detail(
         scene_cloud_cover=sess.scene_cloud_cover,
         scene_provider=sess.scene_provider,
         scene_thumbnail_url=sess.scene_thumbnail_url,
+        scene_image=scene_image(sess.scene_id, wb.geometry),
         scene_metadata=sess.scene_metadata,
         water_fraction=sess.water_fraction,
         aoi_type=sess.aoi_type,

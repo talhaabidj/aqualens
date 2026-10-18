@@ -148,6 +148,15 @@ def test_reporter_payload_tone_is_guarded_by_deterministic_level() -> None:
     )
     assert summary is not None
     assert summary.tone == "avoid"
+    # Prose written for another band is dropped, not relabelled: the page must not say one thing
+    # in the headline and another in the level beside it.
+    assert summary.headline != "Conflicting tone"
+    assert (
+        summary.headline
+        == build_citizen_summary(
+            risk=_risk("high"), aoi_type=AOIType.WATER, water_fraction=0.98, evidence_count=0
+        ).headline
+    )
 
 
 def _verdicts(summary) -> dict[str, str]:

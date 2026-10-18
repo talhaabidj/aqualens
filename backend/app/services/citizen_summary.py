@@ -414,14 +414,16 @@ def _reporter_summary_or_none(
     except ValidationError:
         return None
 
-    # Guardrail: Reporter copy must respect the deterministic risk band.
+    # Guardrail: Reporter copy must respect the deterministic risk band. Prose written for another
+    # band (a model that disagreed, or a level that a restatement changed afterwards) would contradict
+    # the level beside it, so the deterministic copy for the current band is used instead.
     expected_tone: CitizenTone = {
         "low": "safe",
         "medium": "caution",
         "high": "avoid",
     }.get(str(risk.level), "unknown")
     if summary.tone != expected_tone:
-        summary.tone = expected_tone
+        return None
 
     # Keep only URL-like citations so we never render junk links.
     filtered: list[CitizenCitation] = []

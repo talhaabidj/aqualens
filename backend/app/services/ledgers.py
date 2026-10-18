@@ -69,7 +69,8 @@ def summaries() -> list[dict[str, Any]]:
 
 
 def ledger(version: str) -> dict[str, Any] | None:
-    """The full ledger of one release, or None."""
+    """The full ledger of one release (``1.1.0`` or its tag ``v1.1.0``), or None."""
+    version = version.removeprefix("v")
     if not VERSION.match(version):
         return None
     return _load().get(version)

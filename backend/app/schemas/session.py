@@ -15,6 +15,7 @@ from app.schemas.indices import SpectralIndexRead
 from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
 from app.schemas.water_body import GeoJSONPolygon, WaterBodyRead
+from app.utils.scene_image import SceneImage
 
 
 class SessionCreate(BaseModel):
@@ -75,6 +76,8 @@ class SessionListItem(BaseModel):
     confidence: str | None = None
     """high | medium | low | insufficient (too little clear water to score); None before 2026-10."""
     scene_capture_date: datetime | None
+    # True-colour picture of the water from the scene used (app.utils.scene_image); None without one.
+    scene_image: SceneImage | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -139,6 +142,7 @@ class SessionDetailRead(BaseModel):
     scene_cloud_cover: float | None
     scene_provider: str | None
     scene_thumbnail_url: str | None
+    scene_image: SceneImage | None = None
     scene_metadata: dict[str, Any] | None
     water_fraction: float | None = None
     aoi_type: AOIType | None = None
