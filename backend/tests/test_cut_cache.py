@@ -1,0 +1,68 @@
+"""The content-addressed scene cut cache: a repeat assessment reads no imagery."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from app.services.satellite import planetary_provider as pp
+from app.services.satellite.base import NoClearViewError
+
+
+def cut(item_id: str, kb: int = 4):
+    dn = {"B03": np.zeros(kb * 512, dtype=np.uint16)}  # kb KiB
+    return SimpleNamespace(item_id=item_id, dn=dn)
+
+
+AOI = {"type": "Polygon", "coordinates": [[[9.2, 45.9], [9.3, 45.9], [9.3, 46.0], [9.2, 45.9]]]}
+
+
+def test_the_same_scene_and_area_are_read_once(monkeypatch):
+    reads = []
+    monkeypatch.setattr(
+        pp, "read_cut", lambda item, geometry: reads.append(item.id) or cut(item.id)
+    )
+    monkeypatch.setattr(pp, "bandstack_from_cut", lambda c: ("stack", c.item_id))
+    provider = pp.PlanetaryComputerProvider("https://stac.invalid")
+    item = SimpleNamespace(id="S2B_MSIL2A_20251001_R022_T32TNR_20251001")
+    assert provider._read_bands_cached(item, AOI) == ("stack", item.id)
+    assert provider._read_bands_cached(item, AOI) == ("stack", item.id)
+    assert reads == [item.id]
+    other_area = {**AOI, "coordinates": [[[9.0, 45.0], [9.1, 45.0], [9.1, 45.1], [9.0, 45.0]]]}
+    provider._read_bands_cached(item, other_area)
+    assert reads == [item.id, item.id]
+    assert (provider._cuts.hits, provider._cuts.misses) == (1, 2)
+
+
+def test_a_cloudy_scene_is_not_read_again_to_be_skipped_again(monkeypatch):
+    reads = []
+
+    def cloudy(item, geometry):
+        reads.append(item.id)
+        raise NoClearViewError("no clear pixel")
+
+    monkeypatch.setattr(pp, "read_cut", cloudy)
+    provider = pp.PlanetaryComputerProvider("https://stac.invalid")
+    item = SimpleNamespace(id="cloudy")
+    for _ in range(2):
+        with pytest.raises(NoClearViewError):
+            provider._read_bands_cached(item, AOI)
+    assert reads == ["cloudy"]
+
+
+def test_least_recently_used_cuts_go_first_and_oversize_cuts_are_not_kept():
+    cache = pp.CutCache(max_bytes=10 * 1024)
+    cache.put("a", cut("a", 4))
+    cache.put("b", cut("b", 4))
+    assert cache.get("a") is not None  # a is now the most recent
+    cache.put("c", cut("c", 4))  # 12 KiB > 10 KiB: b goes
+    assert cache.get("b") is None and cache.get("a") is not None and cache.get("c") is not None
+    cache.put("huge", cut("huge", 64))
+    assert cache.get("huge") is None
+
+
+def test_the_key_depends_on_the_item_and_the_exact_area():
+    assert pp.CutCache.key("x", AOI) == pp.CutCache.key("x", dict(reversed(list(AOI.items()))))
+    assert pp.CutCache.key("x", AOI) != pp.CutCache.key("y", AOI)

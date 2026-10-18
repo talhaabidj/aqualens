@@ -10,10 +10,12 @@ No API key is required for STAC search or URL signing.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
 import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from typing import Any
@@ -71,11 +73,64 @@ OFFSET_FIRST_BASELINE = (4, 0)
 
 SEARCH_TTL_S = 3600.0
 SEARCH_CACHE_SIZE = 128
+CUT_CACHE_BYTES = 256 * 2**20  # raw band windows kept per instance (uint16: ~0.2 MB per km2)
 
 _BASELINE_RE = re.compile(r"(\d{2})\.(\d{2})")
 
 # Largest affine shear term still treated as zero (grid axis-aligned).
 _GRID_SHEAR_EPS = 1e-9
+
+
+class CutCache:
+    """Scene cuts by content address: SHA-256 of (STAC item id, AOI geometry).
+
+    A Sentinel-2 item id names one immutable product (a reprocessed scene gets a new id), so the
+    same id and AOI always give the same raw DNs. Re-assessing a lake, or several people assessing
+    it, then reads no imagery at all: the cut is converted again in memory. "No clear view"
+    answers are kept too, so a cloudy scene is not re-read only to be skipped again. Least recently
+    used entries go first once ``max_bytes`` is exceeded. O(1) per get and put; thread-safe.
+    """
+
+    def __init__(self, max_bytes: int = CUT_CACHE_BYTES) -> None:
+        self.max_bytes = max_bytes
+        self._entries: OrderedDict[str, tuple[int, SceneCut | NoClearViewError]] = OrderedDict()
+        self._bytes = 0
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
+
+    @staticmethod
+    def key(item_id: str, geometry: dict[str, Any]) -> str:
+        blob = json.dumps([item_id, geometry], sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(blob.encode()).hexdigest()
+
+    def get(self, key: str) -> SceneCut | NoClearViewError | None:
+        with self._lock:
+            entry = self._entries.get(key)
+            if entry is None:
+                self.misses += 1
+                return None
+            self._entries.move_to_end(key)
+            self.hits += 1
+            return entry[1]
+
+    def put(self, key: str, value: SceneCut | NoClearViewError) -> None:
+        size = (
+            1024
+            if isinstance(value, NoClearViewError)
+            else sum(a.nbytes for a in value.dn.values())
+        )
+        if size > self.max_bytes:
+            return
+        with self._lock:
+            old = self._entries.pop(key, None)
+            if old is not None:
+                self._bytes -= old[0]
+            self._entries[key] = (size, value)
+            self._bytes += size
+            while self._bytes > self.max_bytes:
+                _, (dropped, _) = self._entries.popitem(last=False)
+                self._bytes -= dropped
 
 
 class PlanetaryComputerProvider:
@@ -91,6 +146,24 @@ class PlanetaryComputerProvider:
         # hour is safe. Items are signed afresh on every use (signed URLs expire).
         self._searches: dict[str, tuple[float, list[Any]]] = {}
         self._searches_lock = threading.Lock()  # assessments call fetch from several threads
+        self._cuts = CutCache()
+
+    def _read_bands_cached(self, item: Any, geometry: dict[str, Any]) -> BandStack:
+        """:func:`read_cut` through the content-addressed :class:`CutCache`."""
+        key = CutCache.key(item.id, geometry)
+        hit = self._cuts.get(key)
+        if isinstance(hit, NoClearViewError):
+            raise hit
+        if hit is None:
+            try:
+                hit = read_cut(item, geometry)
+            except NoClearViewError as exc:
+                self._cuts.put(key, exc)
+                raise
+            self._cuts.put(key, hit)
+        else:
+            LOGGER.info("Scene id=%s served from the cut cache (no imagery read)", item.id)
+        return bandstack_from_cut(hit)
 
     def _search(
         self, geometry: dict[str, Any], date_range: str, max_cloud_cover: float
@@ -152,7 +225,7 @@ class PlanetaryComputerProvider:
         for item in items:
             candidate = planetary_computer.sign(item)
             try:
-                stack = _read_bands(candidate, geometry)
+                stack = self._read_bands_cached(candidate, geometry)
             except NoClearViewError as exc:
                 LOGGER.info("Skipping scene id=%s: %s", candidate.id, exc)
                 continue
