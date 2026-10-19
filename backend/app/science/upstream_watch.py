@@ -33,7 +33,7 @@ import re
 import sys
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -353,6 +353,7 @@ def build_report(results: list[LiveResult], baselines: dict[str, int]) -> dict[s
         "new_baselines": new,
         "healthy": not failing and not new and not errors,
         "fingerprint": fingerprint(results, new),
+        "scene_key": scene_key(results, new),
     }
 
 
@@ -362,6 +363,33 @@ def fingerprint(results: list[LiveResult], new_baselines: list[str]) -> str:
         f"baseline:{b}" for b in new_baselines
     ]
     return hashlib.sha256("|".join(keys).encode()).hexdigest()[:12]
+
+
+def scene_key(results: list[LiveResult], new_baselines: list[str]) -> str:
+    """Stable id of *which scenes* fail, so that one scene is reported once.
+
+    ``fingerprint`` says what fails; this key also names the Sentinel-2 item read for each failing
+    site. The watch re-reads the newest clear scene of every site on every run, so an unchanged
+    scene keeps its key and a new acquisition of a still-failing site changes it (new evidence).
+    Values are left out, as in ``fingerprint``. A new baseline has no scene and enters as
+    ``baseline:<b>``. When nothing fails and there is no new baseline (an error-only report) there
+    is no scene to name: the key is the empty string, so a recurring error is never taken for a
+    reported scene. Reporting only: no score, level or invariant depends on it. O(n) in the results.
+    Plan: Science triage note on issue #9, "Upstream Watch, one scene filed once".
+    """
+    keys = sorted(f"{r.site}:{i.name}:{r.item_id}" for r in results for i in r.failing) + [
+        f"baseline:{b}" for b in new_baselines
+    ]
+    return hashlib.sha256("|".join(keys).encode()).hexdigest()[:12] if keys else ""
+
+
+def already_reported(key: str, texts: Iterable[str]) -> bool:
+    """True if ``texts`` hold the scene key as ``issue_body`` writes it. O(total length).
+
+    An empty key (error-only report) names no scene and is never reported.
+    """
+    marker = f"scene key: `{key}`"
+    return bool(key) and any(marker in text for text in texts)
 
 
 def picture_sites(report: dict[str, Any]) -> list[dict[str, Any]]:
@@ -375,13 +403,16 @@ def picture_sites(report: dict[str, Any]) -> list[dict[str, Any]]:
 
 def issue_body(report: dict[str, Any], pictures: dict[str, str] | None = None) -> str:
     """The evidence issue. ``pictures`` maps a site to the Markdown of its picture."""
+    checked = f"Checked at: `{report['checked_at']}` · fingerprint: `{report['fingerprint']}`"
+    if report["scene_key"]:
+        checked += f" · scene key: `{report['scene_key']}`"
     lines = [
         "Upstream Watch ran the **production** AquaLens science on the newest Sentinel-2 scene of each watched",
         "site and checked the Earth Truth physics invariants. This issue contains evidence only; it does not",
         "diagnose. Upstream Analyst (advisory) is asked to classify it. To start Science Triage, a science",
         "owner moves this issue to **In progress**.",
         "",
-        f"Checked at: `{report['checked_at']}` · fingerprint: `{report['fingerprint']}`",
+        checked,
         "",
         "| Site | Scene | Acquired | Baseline | Score | Level | Failing invariants (value / limit) |",
         "|---|---|---|---|---|---|---|",
@@ -551,16 +582,44 @@ def _api_json(method: str, path: str, data: dict[str, Any]) -> Any:  # pragma: n
         return json.loads(resp.read() or b"null")
 
 
+def _paged(path: str) -> list[Any]:
+    """Every row of a GitLab list endpoint: ``per_page=100``, next ``page`` until a short page.
+
+    O(rows). ``path`` carries the endpoint and its filters, without paging parameters.
+    """
+    sep = "&" if "?" in path else "?"
+    rows: list[Any] = []
+    page = 1
+    while True:
+        batch = _api("GET", f"{path}{sep}per_page=100&page={page}")
+        rows += batch
+        if len(batch) < 100:
+            return rows
+        page += 1
+
+
 def file_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
     """Create the evidence issue (with pictures, then Upstream Analyst on it), or add a note to the
-    open one with the same fingerprint."""
+    open one with the same fingerprint, unless the same scene was already reported.
+
+    A scene is reported once: if the description or any note of an issue with this fingerprint
+    (open or closed) carries the report's scene key, nothing is posted. A new failing scene on an
+    open issue is new evidence and gets a "Still failing" note; if only a closed issue matches,
+    it gets a new issue. A report with an empty scene key (errors only: nothing fails and there is
+    no new baseline) names no scene, so this check is skipped and it is filed exactly as before.
+    """
     pid = os.environ["CI_PROJECT_ID"]
-    open_issues = _api(
-        "GET", f"/projects/{pid}/issues?state=opened&labels={ISSUE_LABEL}&per_page=50"
-    )
+    issues = _paged(f"/projects/{pid}/issues?state=all&labels={ISSUE_LABEL}")
     body = issue_body(report)
-    for issue in open_issues:
-        if report["fingerprint"] in (issue.get("description") or ""):
+    same = [i for i in issues if report["fingerprint"] in (i.get("description") or "")]
+    if report["scene_key"]:
+        for issue in same:
+            notes = _paged(f"/projects/{pid}/issues/{issue['iid']}/notes")
+            texts = [issue.get("description") or "", *(n.get("body") or "" for n in notes)]
+            if already_reported(report["scene_key"], texts):
+                return str(issue["web_url"])
+    for issue in same:
+        if issue.get("state") == "opened":
             _api(
                 "POST",
                 f"/projects/{pid}/issues/{issue['iid']}/notes",
