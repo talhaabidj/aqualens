@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { agentName, groupEntries, LedgerDetail } from "@/components/verified/ledger-view";
+import { duration, LoopTimeline } from "@/components/verified/loop-timeline";
 import type { Ledger, LedgerEntry } from "@/lib/api-types";
 
 let n = 0;
@@ -138,5 +139,73 @@ describe("approval ledger", () => {
     expect(screen.getAllByText("Science Fix").length).toBeGreaterThan(0);
     // Groups without agent entries disappear rather than show empty.
     expect(screen.queryByText("Docs")).toBeNull();
+  });
+});
+
+describe("LoopTimeline", () => {
+  const loop = {
+    mr: "!68",
+    mr_url: "https://gitlab.example/mr/68",
+    issue: "#7",
+    issue_url: "https://gitlab.example/issues/7",
+    title: "Record scene diagnostics",
+    opened_at: "2026-10-16T20:16:00Z",
+    merged_at: "2026-10-17T06:04:00Z",
+    released_at: "2026-10-17T06:33:00Z",
+    hours_to_merge: 9.8,
+    hours_to_release: 0.5,
+    go_aheads: 7,
+    agent_runs: 7,
+    agent_commits: 1,
+    person_actions: 17,
+    steps: [
+      {
+        stage: "plan",
+        kind: "status",
+        at: "2026-10-16T20:20:00Z",
+        actor: "owner",
+        actor_type: "person" as const,
+        summary: "set status to **In progress**",
+        url: "https://gitlab.example/issues/7#note_1",
+      },
+      {
+        stage: "create",
+        kind: "agent-started",
+        at: "2026-10-16T20:20:05Z",
+        actor: "ai-aqualens-science-triage-gitlab-ai-hackathon",
+        actor_type: "agent" as const,
+        agent: "Science Triage",
+        summary: "Science Triage started",
+        url: "https://gitlab.example/issues/7#note_2",
+      },
+    ],
+  };
+
+  it("shows the stages touched, the numbers and every step with its link", () => {
+    render(
+      <LoopTimeline
+        loop={loop}
+        others={[{ ...loop, mr: "!42", title: "Offset fix", hours_to_merge: 1.6 }]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: /one science fix/i })).toBeInTheDocument();
+    const stages = screen.getByRole("list", { name: /lifecycle stages/i });
+    expect(within(stages).getByText("Plan").parentElement).not.toHaveClass("opacity-45");
+    expect(within(stages).getByText("Deploy").parentElement).toHaveClass("opacity-45");
+    expect(screen.getByText("9.8 h")).toBeInTheDocument();
+    expect(screen.getByText("30 min").closest("div")).toHaveTextContent("from merge to release");
+    fireEvent.click(screen.getByRole("button", { name: /every step \(2\)/i }));
+    expect(screen.getByRole("link", { name: /science triage started/i })).toHaveAttribute(
+      "href",
+      "https://gitlab.example/issues/7#note_2",
+    );
+    expect(screen.getByRole("region", { name: /earlier science fixes/i })).toHaveTextContent("!42");
+  });
+
+  it("writes durations a person reads at a glance", () => {
+    expect(duration(0.2)).toBe("12 min");
+    expect(duration(9.84)).toBe("9.8 h");
+    expect(duration(55)).toBe("2.3 days");
+    expect(duration(null)).toBe("–");
   });
 });

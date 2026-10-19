@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Each science fix, drawn from its approval ledger.** `/verified` shows the latest science fix of
+  the release as it travelled through GitLab: the lifecycle stages it touched, the hours from the
+  evidence issue to the merge and from the merge to the release, the go-aheads a person gave and the
+  agent runs, then every step with a link to it; earlier fixes are listed with the same numbers. For
+  v1.1.0: #7 to !68 in 9.8 hours, 7 go-aheads, 7 agent runs, released 30 minutes after the merge. The
+  API accepts the new ledger kinds (status change, assignment).
+
 - **New artwork and the app pages redesigned to match the landing page:** all 40 glyphs and the
   spot illustrations were redrawn in one soft 3D style (saturated gradient tiles, glossy objects,
   no outlines, soft shadows), painted from one set of shared gradients so they look the same in

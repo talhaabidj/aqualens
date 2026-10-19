@@ -180,6 +180,40 @@ class LedgerCounts(BaseModel):
     agent_commits: int
 
 
+class LoopStep(BaseModel):
+    """One step of a science loop: a person's action or an agent's run, with its lifecycle stage."""
+
+    stage: str
+    kind: str
+    at: str
+    actor: str
+    actor_type: Literal["person", "agent"]
+    agent: str | None = None
+    summary: str
+    url: str
+
+
+class ScienceLoop(BaseModel):
+    """One science fix from its evidence issue to the release, read from the approval ledger
+    (app.services.ledgers.loops)."""
+
+    mr: str
+    mr_url: str
+    issue: str | None = None
+    issue_url: str | None = None
+    title: str
+    opened_at: str
+    merged_at: str
+    released_at: str | None = None
+    hours_to_merge: float | None = None
+    hours_to_release: float | None = None
+    go_aheads: int
+    agent_runs: int
+    agent_commits: int
+    person_actions: int
+    steps: list[LoopStep]
+
+
 class LedgerSummary(BaseModel):
     """One release's approval ledger in brief (ci/approval_ledger.py)."""
 
@@ -193,6 +227,7 @@ class LedgerSummary(BaseModel):
     commit: str
     previous_tag: str | None
     chain_intact: bool
+    loops: list[ScienceLoop] = []
 
 
 class LedgerCommit(BaseModel):
@@ -214,6 +249,8 @@ class LedgerEntry(BaseModel):
         "ready",
         "review-request",
         "approval",
+        "status",
+        "assignment",
         "label",
         "job",
         "merged",
