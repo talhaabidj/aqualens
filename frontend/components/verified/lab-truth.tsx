@@ -1,7 +1,13 @@
 import { FlaskConical } from "lucide-react";
 
 import { FadeIn } from "@/components/motion/fade-in";
-import type { LabTruth, LabTruthBlock, OutOfSampleLabTruth, SampleFirst } from "@/lib/api-types";
+import type {
+  LabTruth,
+  LabTruthBlock,
+  OutOfSampleLabTruth,
+  SampleCount,
+  SampleFirst,
+} from "@/lib/api-types";
 
 const NCEI = "https://doi.org/10.25921/11da-3x54";
 
@@ -120,9 +126,33 @@ export function SampleFirstCheck({
           </div>
         ))}
       </dl>
+      {result.samples_to_worst ? (
+        <SamplesSaved count={result.samples_to_worst} usd={result.usd_per_sample ?? null} />
+      ) : null}
       <p className="mt-1 text-2xs text-muted-foreground">
         {result.days} survey days with at least three stations sampled ({result.stations_per_day} a
         day on average) and one at the alert level.
+      </p>
+    </div>
+  );
+}
+
+/** Samples to reach the day's worst station, in AquaLens's order against a random one. */
+function SamplesSaved({ count, usd }: { count: SampleCount; usd: number | null }) {
+  const money = usd ? Math.round(count.saved * usd) : null;
+  return (
+    <div className="mt-px rounded-md border border-border bg-card p-4">
+      <p className="text-2xl font-semibold tracking-tight tabular-nums">
+        {count.aqualens.toFixed(1)}
+        <span className="text-base font-normal text-muted-foreground">
+          {" "}
+          samples, against {count.random.toFixed(1)} at random
+        </span>
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        to reach the worst station of a survey day: {count.saved.toFixed(1)} fewer (95 % CI{" "}
+        {count.saved_ci95[0].toFixed(1)}–{count.saved_ci95[1].toFixed(1)})
+        {money !== null ? `, about US$${money} a survey day at US$${usd} an ELISA test` : ""}
       </p>
     </div>
   );

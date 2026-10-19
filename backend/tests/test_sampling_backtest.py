@@ -51,3 +51,41 @@ def test_the_bundled_lab_truth_reports_the_check(client):
     assert first["top_pick_is_worst"]["ci95"][0] <= first["top_pick_is_worst"]["rate"]
     if body.get("lab_truth_out_of_sample"):
         assert body["lab_truth_out_of_sample"]["sample_first"]["days"] >= 20
+
+
+def test_samples_to_the_worst_and_to_an_alert_station_against_a_random_order():
+    day1 = [
+        m("2020-07-01", "a", 80, 30.0),
+        m("2020-07-01", "b", 40, 5.0),
+        m("2020-07-01", "c", 20, 13.0),
+    ]
+    day2 = [
+        m("2020-07-08", "a", 60, 2.0),
+        m("2020-07-08", "b", 50, 14.0),
+        m("2020-07-08", "c", 10, 3.0),
+    ]
+    result = sb.backtest(day1 + day2)
+    # worst: day 1 found first (1 sample), day 2 second (2); a random order needs (3+1)/2 = 2 each
+    assert result["samples_to_worst"] | {"saved_ci95": None} == {
+        "aqualens": 1.5,
+        "random": 2.0,
+        "saved": 0.5,
+        "saved_ci95": None,
+    }
+    # alert level: day 1 a (1 sample; random (3+1)/(2+1)), day 2 b (2; random 2)
+    alert = result["samples_to_alert"]
+    assert (alert["aqualens"], alert["random"], alert["saved"]) == (1.5, 1.67, 0.17)
+    lo, hi = result["samples_to_worst"]["saved_ci95"]
+    assert lo <= 0.5 <= hi
+    assert result["usd_per_sample"] == sb.ELISA_USD
+    assert "fewer a survey day" in sb.markdown("NOAA", result)
+
+
+def test_tied_scores_are_visited_in_a_random_order():
+    import numpy as np
+
+    score = np.array([70.0, 70.0, 10.0])
+    worst = np.array([True, False, False])
+    assert sb.expected_first(score, worst) == 1.5  # a group of 2 with 1 target: (2+1)/(1+1)
+    assert sb.expected_first(np.zeros(3), worst) == 2.0  # random over the day: (3+1)/(1+1)
+    assert sb.expected_first(np.array([5.0, 9.0, 1.0]), np.array([False, False, True])) == 3.0

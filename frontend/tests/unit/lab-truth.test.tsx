@@ -180,6 +180,35 @@ describe("SampleFirstCheck", () => {
     expect(screen.getByText(/28 survey days/)).toBeInTheDocument();
   });
 
+  it("puts the samples saved in samples and in money", () => {
+    render(
+      <LabTruthSection
+        lab={{
+          ...LAB,
+          sample_first: {
+            days: 28,
+            stations_per_day: 6.8,
+            top_pick_at_alert_level: { rate: 0.929, ci95: [0.821, 1] },
+            random_pick_at_alert_level: 0.71,
+            top_pick_is_worst: { rate: 0.554, ci95: [0.375, 0.732] },
+            random_pick_is_worst: 0.16,
+            samples_to_worst: {
+              aqualens: 1.68,
+              random: 3.88,
+              saved: 2.2,
+              saved_ci95: [1.75, 2.62],
+            },
+            usd_per_sample: 136,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText(/samples, against 3\.9 at random/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/2\.2 fewer \(95 % CI 1\.8–2\.6\), about US\$299 a survey day at US\$136/),
+    ).toBeInTheDocument();
+  });
+
   it("is left out when there is no survey day to check", () => {
     render(<LabTruthSection lab={{ ...LAB, sample_first: { days: 0 } }} />);
     expect(screen.queryByRole("heading", { name: /where to sample first/i })).toBeNull();

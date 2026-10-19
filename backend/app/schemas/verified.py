@@ -119,6 +119,15 @@ class SampleRate(BaseModel):
     ci95: list[float]
 
 
+class SampleCount(BaseModel):
+    """Mean samples per survey day to reach a target station, AquaLens's order against a random one."""
+
+    aqualens: float
+    random: float
+    saved: float
+    saved_ci95: list[float]
+
+
 class SampleFirst(BaseModel):
     """Lab survey days: was the station AquaLens scores highest where the lab found the worst water?
     (app.science.sampling_backtest)"""
@@ -129,6 +138,9 @@ class SampleFirst(BaseModel):
     random_pick_at_alert_level: float | None = None
     top_pick_is_worst: SampleRate | None = None
     random_pick_is_worst: float | None = None
+    samples_to_worst: SampleCount | None = None
+    samples_to_alert: SampleCount | None = None
+    usd_per_sample: float | None = None
     alert_ug_l: float | None = None
 
 

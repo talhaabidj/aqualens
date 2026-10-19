@@ -89,6 +89,22 @@ Out of sample the alert-level hit says little (most stations on those days were 
 alert level, so a random pick usually is too); picking the worst station is the harder test, and
 there AquaLens is above chance but well short of the NOAA result.
 
+**Samples saved.** The same days, counted the way a sampling budget is spent: visiting stations in
+AquaLens's order (equal scores in a random order), how many samples until the lab's worst station,
+against the expected count in a random order ((n + 1)/(w + 1) for n stations with w worst). The
+difference is resampled by day for its interval. At US$136 a sample (total microcystins by ELISA, the
+analytical cost reported in a Toronto Metropolitan University thesis; labs list US$100–140) it is
+money.
+
+| Lab data | Samples to the worst station, AquaLens order | Random order | Fewer a survey day | About |
+|---|---|---|---|---|
+| NOAA, western Lake Erie | 1.68 | 3.88 | 2.20 (1.75–2.62) | US$299 |
+| GLORIA, out of sample | 2.51 | 3.58 | 1.06 (0.51–1.73) | US$144 |
+
+Reaching *an* alert-level station saves little: 0.28 samples a day on NOAA (0.03–0.50) and 0.07 on
+GLORIA (−0.11 to 0.24, not distinguishable from none), because on those days most stations are
+already above the alert level.
+
 ### Step 3 — Evidence bonus
 
 If at least one field-evidence record is present, the latest one is

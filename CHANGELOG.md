@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Samples saved, checked against the lab.** The sample-first backtest now counts the samples it
+  takes, visiting stations in AquaLens's order, to reach each survey day's worst station: 1.68 against
+  3.88 in a random order on NOAA (2.20 fewer a day, 95 % CI 1.75–2.62, about US$299 at US$136 an ELISA
+  test) and 2.51 against 3.58 out of sample on GLORIA (1.06 fewer, 0.51–1.73). Reaching any
+  alert-level station saves little, and the reports say so. Shown on /verified.
+
 - **New artwork and the app pages redesigned to match the landing page:** all 40 glyphs and the
   spot illustrations were redrawn in one soft 3D style (saturated gradient tiles, glossy objects,
   no outlines, soft shadows), painted from one set of shared gradients so they look the same in
