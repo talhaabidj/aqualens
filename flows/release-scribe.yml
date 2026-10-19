@@ -49,7 +49,10 @@ definition:
 
           GO-AHEAD CHECK. Do this before any tool call that creates anything:
           1. Read .gitlab/CODEOWNERS. The maintainers are the usernames in its [Governance] section.
-          2. Read the issue and all notes (system notes included). Find the most recent note that contains
+          2. Read the issue and all notes (system notes included): list_issue_notes returns 20 a page, newest
+             first; read every page, and judge "most recent" by each note's created_at. If the go-ahead
+             links a note, use it only if it meets every condition below (its heading and its author);
+             otherwise ignore the link. Find the most recent note that contains
              "### Release proposal", posted by a username that starts with "ai-aqualens-release-scribe-proposal".
           3. Find the go-ahead, posted after that proposal by a maintainer: either a note that mentions you and
              contains "go-ahead", or a system note "assigned to @<your username>" (the maintainer assigned the

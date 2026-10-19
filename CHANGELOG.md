@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **An unused dependency, and its High finding, removed.** Security Triage traced the `fflate` 0.7.3
+  finding (#13) to `@vercel/og`, which nothing in the frontend imports; its chain pins `fflate`
+  exactly, so `pnpm update` could not move it. `@vercel/og` is removed (with `satori` and `fflate`);
+  the frontend installs from the frozen lockfile, typechecks, tests and builds as before.
+- **The fix flows read the newest note, not the first one they find.** On #13 Science Fix Proposal
+  answered an old triage note although a newer one was there, and proposed nothing. The acting
+  flows now read every page of notes, judge "most recent" by date, and use the note a go-ahead
+  links when it links one.
 - **Development run 3, on a real security finding.** docs/assisted_loop.md records #13 step by step:
   Security Watch filed 17 Critical and 95 High findings, Security Triage traced most of them to a
   stale lockfile, and two assignments and a merge removed it (!100); the 12 placeholders and false
