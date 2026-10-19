@@ -133,3 +133,26 @@ def test_release_requests_and_an_empty_inbox():
 def test_only_science_paths_get_a_brief():
     assert db.is_science_change(["backend/app/science/noaa.py", "README.md"])
     assert not db.is_science_change(["frontend/app/page.tsx", "docs/green.md"])
+
+
+def test_a_re_baseline_already_committed_counts_as_done():
+    mr = {"draft": False, "state": "opened", "updated_at": "x", "latest_push_at": "x"}
+    jobs = {"earth-truth-rebaseline": "manual"}  # manual again in the pipeline its commit started
+    step = db.go_aheads(mr, [], jobs, [], set(), True, rebaselined=True)[2]
+    assert step.done and step.text == "Approved values re-baselined"
+    assert not db.go_aheads(mr, [], jobs, [], set(), True)[2].done
+
+
+def test_the_brief_says_when_it_was_read_and_the_inbox_escapes_titles():
+    text = db.render_brief(
+        {"id": 5, "web_url": "u", "sha": "abcdef12"}, None, [], {}, {}, [], "2026-10-19T06:30+00:00"
+    )
+    assert "read `2026-10-19T06:30+00:00`" in text
+    body = db.render_inbox([("Science MR", "[!9](u) a | b\nc", "do x")], "now")
+    assert "| Science MR | [!9](u) a \\| b c | do x |" in body
+
+
+def test_a_refresh_that_only_changes_the_read_time_writes_nothing():
+    a = "x, read `2026-10-19T06:30+00:00`. y"
+    assert db.same_brief(a, a.replace("06:30", "07:45"))
+    assert not db.same_brief(a, a.replace(" y", " z"))

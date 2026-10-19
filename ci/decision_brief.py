@@ -148,6 +148,7 @@ def go_aheads(
     label_events: list[dict[str, Any]],
     owners: set[str],
     needs_rebaseline: bool,
+    rebaselined: bool = False,
 ) -> list[Step]:
     """The go-aheads a science merge request needs, in order, done or with the action to take."""
     by = {n["author"]["username"] for n in notes if not n.get("system")}
@@ -183,7 +184,9 @@ def go_aheads(
         ),
     ]
     if needs_rebaseline:
-        ran = jobs.get("earth-truth-rebaseline") == "success"
+        # Done when the job ran in this pipeline, or when an earlier run already committed values
+        # that match this pipeline's report (the job is then manual again in the new pipeline).
+        ran = jobs.get("earth-truth-rebaseline") == "success" or rebaselined
         steps.append(
             Step(
                 ran,
@@ -231,13 +234,16 @@ def render_brief(
     metrics: dict[str, float],
     main_metrics: dict[str, float],
     steps: list[Step],
+    read_at: str | None = None,
 ) -> str:
     """The description block. Numbers come only from the reports it was given."""
     lines = [START, "### Decision brief", ""]
     if pipeline:
         lines.append(
-            f"From [pipeline {pipeline['id']}]({pipeline['web_url']}) on `{pipeline['sha'][:8]}`. "
-            "Written by the `decision-brief` CI job from the pipeline's reports; it decides nothing."
+            f"From [pipeline {pipeline['id']}]({pipeline['web_url']}) on `{pipeline['sha'][:8]}`"
+            + (f", read `{read_at}`" if read_at else "")
+            + ". Written by CI from the pipeline's reports and refreshed by the daily go-ahead "
+            "inbox; a go-ahead given since then shows at the next refresh. It decides nothing."
         )
     if et_summary is None:
         lines += ["", "**Earth Truth:** no report yet (the job has not finished)."]
@@ -277,6 +283,14 @@ def render_brief(
     lines += [f"- [{'x' if s.done else ' '}] {s.text}" for s in steps]
     lines.append(END)
     return "\n".join(lines)
+
+
+READ_AT = re.compile(r", read `[^`]*`")
+
+
+def same_brief(a: str, b: str) -> bool:
+    """Equal apart from when the brief was read: a refresh that changes nothing writes nothing."""
+    return READ_AT.sub("", a) == READ_AT.sub("", b)
 
 
 def with_block(description: str, block: str) -> str:
@@ -341,7 +355,11 @@ def render_inbox(rows: list[tuple[str, str, str]], when: str) -> str:
     if not rows:
         return "\n".join(lines + ["Nothing waits for a go-ahead."]) + "\n"
     lines += ["| What | Item | Next go-ahead |", "|---|---|---|"]
-    lines += [f"| {k} | {link} | {action} |" for k, link, action in rows]
+
+    def cell(text: str) -> str:
+        return " ".join(text.split()).replace("|", "\\|")
+
+    lines += [f"| {cell(k)} | {cell(link)} | {cell(action)} |" for k, link, action in rows]
     return "\n".join(lines) + "\n"
 
 
@@ -395,6 +413,10 @@ class Project:  # pragma: no cover - network
         )
         approved = json.loads(self._raw_file("backend/truth/expectations.json") or "{}")
         moved = moved_sites(report or {}, approved)
+        on_branch = json.loads(
+            self._raw_file("backend/truth/expectations.json", mr["source_branch"]) or "{}"
+        )
+        rebaselined = bool(report and moved and on_branch and not moved_sites(report, on_branch))
         metrics: dict[str, float] = {}
         if et_job:
             for f in ("reports/noaa/metrics.txt", "reports/gloria/metrics.txt"):
@@ -406,13 +428,19 @@ class Project:  # pragma: no cover - network
         labels = self.get(f"merge_requests/{iid}/resource_label_events?per_page=100")
         summary = (report or {}).get("summary")
         needs = bool(summary and summary.get("exit_code") == 4) or bool(moved)
-        steps = go_aheads(mr, notes, jobs, labels, owners, needs)
-        return render_brief(pipeline, summary, moved, metrics, main_metrics, steps)
+        steps = go_aheads(mr, notes, jobs, labels, owners, needs, rebaselined)
+        return render_brief(pipeline, summary, moved, metrics, main_metrics, steps, self.now())
 
-    def _raw_file(self, path: str) -> str | None:
+    def now(self) -> str:
+        from datetime import UTC, datetime
+
+        return datetime.now(UTC).isoformat(timespec="minutes")
+
+    def _raw_file(self, path: str, ref: str = "main") -> str | None:
         q = urllib.parse.quote(path, safe="")
+        r = urllib.parse.quote(ref, safe="")
         try:
-            raw = self.api("GET", f"{self.p}/repository/files/{q}/raw?ref=main", None)
+            raw = self.api("GET", f"{self.p}/repository/files/{q}/raw?ref={r}", None)
         except Exception:
             return None
         return raw if isinstance(raw, str) else json.dumps(raw)
@@ -420,7 +448,7 @@ class Project:  # pragma: no cover - network
     def write_brief(self, iid: int, block: str, dry: bool) -> bool:
         mr = self.get(f"merge_requests/{iid}")
         new = with_block(mr.get("description") or "", block)
-        if new == (mr.get("description") or ""):
+        if same_brief(new, mr.get("description") or ""):
             return False
         if dry:
             print(block)
@@ -465,6 +493,12 @@ def main(
                 evidence_step(notes),
             )
         )
+    from datetime import UTC, datetime, timedelta
+
+    since = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
+    for mr in project.get(f"merge_requests?state=merged&updated_after={since}&per_page=50"):
+        if is_science_change(project.paths(mr["iid"])):
+            project.write_brief(mr["iid"], project.brief(mr["iid"], owners), args.dry_run)
     for mr in project.get("merge_requests?state=opened&per_page=50"):
         if not is_science_change(project.paths(mr["iid"])):
             continue
@@ -487,8 +521,6 @@ def main(
                 release_step(notes),
             )
         )
-    from datetime import UTC, datetime
-
     body = render_inbox(rows, datetime.now(UTC).isoformat(timespec="minutes"))
     if args.dry_run:
         print(body)
