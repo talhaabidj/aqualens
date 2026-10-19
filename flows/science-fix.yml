@@ -75,9 +75,8 @@ definition:
              ### Governance
              This change moves science outputs. Next go-aheads: the science owner reads the pipeline and
              Earth Truth results, marks this merge request ready (Drift Explainer then posts the
-             before/after), asks for Duo Code Review, approves it (Restatement Writer then drafts the public
-             notice), adds `science-signoff` and runs `science-gate`. Expectations are re-baselined only in
-             a separate merge request.
+             before/after), asks for Duo Code Review, adds `science-signoff` and runs `science-gate`.
+             Expectations are re-baselined only in a separate merge request.
              Closes #<issue-iid>
           9. Post one note on the issue linking the merge request.
 

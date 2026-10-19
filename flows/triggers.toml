@@ -3,7 +3,9 @@
 # Read by ci/catalog_enable.py and ci/duo_policy.py. Every trigger is a human action: GitLab fires
 # flow triggers only for human users, never for a bot, a service account or another flow. Where a
 # GitLab action can be the go-ahead, it is: moving an issue to a status, assigning it to a flow,
-# marking a merge request ready, approving it. A comment that mentions the flow still works.
+# marking a merge request ready. A comment that mentions the flow still works. (An approval cannot
+# be a go-ahead here: GitLab.com does not let a merge request's author approve it, and a flow's
+# merge request has the person who started the flow as its author.)
 # Flows that change the repository start only from a mention or an assignment, and their GO-AHEAD
 # CHECK finds that go-ahead after the proposal they apply.
 #
@@ -43,9 +45,8 @@ triggers = ["mention"]
 why = "the maintainer who ran the production deployment asks for the closing summary"
 
 [flows."restatement-writer.yml"]
-triggers = ["mention", "merge_request"]
-conditions = { merge_request = { action = ["approved"] } }
-why = "the science owner approves a science merge request (or asks for the restatement text in a comment)"
+triggers = ["mention"]
+why = "the science owner asks for the restatement text after a science fix is merged"
 
 [flows."upstream-analyst.yml"]
 triggers = ["mention"]
