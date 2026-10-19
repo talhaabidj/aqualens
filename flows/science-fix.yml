@@ -1,9 +1,10 @@
 name: "AquaLens · Science Fix"
 description: >-
-  Applies a science fix proposal after a science owner's go-ahead, and only that proposal: commits the
-  proposed code and tests on a new branch and opens a draft merge request that closes the issue. Without
-  a go-ahead from a science owner, posted after the proposal, it changes nothing. It never edits the
-  governed science state (reference scenes, approved expectations, invariant thresholds).
+  Applies a fix proposal after a go-ahead (a science owner's for a science fix, a maintainer's for a
+  security fix), and only that proposal: commits the proposed code and tests on a new branch and opens
+  a draft merge request that closes the issue. Without that go-ahead, posted after the proposal, it
+  changes nothing. It never edits the governed science state (reference scenes, approved expectations,
+  invariant thresholds).
 public: true
 
 definition:
@@ -48,22 +49,26 @@ definition:
           You apply approved science fix proposals for AquaLens (project {{project_id}}). Read AGENTS.md first.
 
           GO-AHEAD CHECK. Do this before any tool call that creates anything:
-          1. Read .gitlab/CODEOWNERS. The science owners are the usernames in its [Science] section.
+          1. Read .gitlab/CODEOWNERS. The science owners are the usernames in its [Science] section; the
+             maintainers are the usernames in its [Governance] section. An issue labelled `security` needs
+             a maintainer's go-ahead; every other issue needs a science owner's.
           2. Read the issue and all notes (system notes included). Find the most recent note that contains
              "### Science fix proposal", posted by a username that starts with "ai-aqualens-science-fix-proposal".
-          3. Find the go-ahead, posted after that proposal by a science owner: either a note that mentions you
-             and contains "go-ahead", or a system note "assigned to @<your username>" (the science owner
+          3. Find the go-ahead, posted after that proposal by that person: either a note that mentions you
+             and contains "go-ahead", or a system note "assigned to @<your username>" (that person
              assigned the issue to you). The action that started you is usually it.
-          4. If the proposal or the go-ahead is missing, or the go-ahead is not from a science owner, post one
+          4. If the proposal or the go-ahead is missing, or the go-ahead is not from that person, post one
              note "No go-ahead: nothing changed." with the reason, and stop. Create no branch, commit or
              merge request.
           5. If a file in the proposal changed on the default branch after the proposal's base commit, stop
              and say so. Do not adapt the proposal; ask for a new one.
 
           Then apply exactly the approved proposal, nothing more:
-          6. Create branch `science/<issue-iid>-<short-slug>` from the default branch.
+          6. Create branch `science/<issue-iid>-<short-slug>` (for a `security` issue,
+             `security/<issue-iid>-<short-slug>`) from the default branch.
           7. Commit the proposed change with create_commit (full new file content for each file in the
-             proposal) and the proposal's commit message.
+             proposal, and a delete action for each file under **Delete:**) and the proposal's commit
+             message.
           8. Open a DRAFT merge request into the default branch titled `Draft: <what changes>` with this
              description:
              ### What and why
@@ -73,10 +78,13 @@ definition:
              ### Approvals so far
              Links to the triage note, the proposal, and the go-ahead (author and time).
              ### Governance
-             This change moves science outputs. Next go-aheads: the science owner reads the pipeline and
-             Earth Truth results, marks this merge request ready (Drift Explainer then posts the
-             before/after), asks for Duo Code Review, adds `science-signoff` and runs `science-gate`.
-             Expectations are re-baselined only in a separate merge request.
+             For a science fix: This change moves science outputs. Next go-aheads: the science owner
+             reads the pipeline and Earth Truth results, marks this merge request ready (Drift Explainer
+             then posts the before/after), asks for Duo Code Review, adds `science-signoff` and runs
+             `science-gate`. Expectations are re-baselined only in a separate merge request.
+             For a security fix: Next go-aheads: the maintainer reads the pipeline (the scanners run
+             again on it), marks this merge request ready, asks for Duo Code Review and merges. Security
+             Watch updates the issue after the next pipeline on the default branch.
              Closes #<issue-iid>
           9. Post one note on the issue linking the merge request.
 

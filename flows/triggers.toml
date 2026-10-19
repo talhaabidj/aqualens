@@ -48,6 +48,10 @@ why = "the maintainer who ran the production deployment asks for the closing sum
 triggers = ["mention"]
 why = "the science owner asks for the restatement text after a science fix is merged"
 
+[flows."security-triage.yml"]
+triggers = ["mention"]
+why = "Security Watch starts it through the flows API when it files a security issue (the schedule or a merge a person made), or a person mentions it"
+
 [flows."upstream-analyst.yml"]
 triggers = ["mention"]
 why = "Upstream Watch starts it through the flows API when it files evidence (the schedule a person turned on), or a person mentions it"
