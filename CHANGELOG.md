@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **An unused dependency, and its High finding, removed.** Security Triage traced the `fflate` 0.7.3
+  finding (#13) to `@vercel/og`, which nothing in the frontend imports; its chain pins `fflate`
+  exactly, so `pnpm update` could not move it. `@vercel/og` is removed (with `satori` and `fflate`);
+  the frontend installs from the frozen lockfile, typechecks, tests and builds as before.
+
 - **Security decisions are recorded where a person can make them.** This project's roles cannot
   dismiss findings in GitLab's vulnerability report (`admin_vulnerability` is not granted), so the
   Security loop's dismissal step could not happen. A finding Security Triage shows cannot be
