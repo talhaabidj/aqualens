@@ -221,3 +221,45 @@ def test_reference_for_reads_matching_entries_and_degrades_to_none(tmp_path):
     assert found == {"rawal_2025": entry}
     assert reference_for("nowhere", path) is None
     assert reference_for("rawal", tmp_path / "missing.json") is None
+
+
+def test_the_issue_shows_the_picture_of_each_failing_lake_and_names_the_go_ahead():
+    results = [
+        LiveResult(
+            "rawal",
+            "S2A_X",
+            "2026-10-08",
+            "05.14",
+            34.0,
+            "medium",
+            [_fail("dark_water_nir_p10", 0.158)],
+        ),
+        LiveResult(
+            "taihu", "S2B_Y", "2026-10-09", "05.13", 25.0, "low", [_ok("dark_water_nir_p10")]
+        ),
+    ]
+    report = build_report(results, {"05.14": 1})
+    assert [s["site"] for s in uw.picture_sites(report)] == ["rawal"]
+    body = issue_body(report, {"rawal": "![rawal](/uploads/abc/rawal.jpg)"})
+    assert "**rawal** · 2026-10-08 · baseline 05.14" in body
+    assert "![rawal](/uploads/abc/rawal.jpg)" in body
+    assert "moves this issue to **In progress**" in body
+    assert "What the satellite saw" not in issue_body(report)  # notes repeat no pictures
+
+
+def test_the_upload_body_is_one_file_part():
+    body, ctype = uw.multipart("file", "rawal.jpg", b"\xff\xd8jpg", "image/jpeg")
+    boundary = ctype.split("boundary=")[1]
+    assert body.startswith(f"--{boundary}\r\n".encode()) and body.endswith(
+        f"--{boundary}--\r\n".encode()
+    )
+    assert b'name="file"; filename="rawal.jpg"' in body and b"\xff\xd8jpg" in body
+
+
+def test_the_analyst_is_found_by_its_catalog_name():
+    nodes = [
+        {"id": "gid://gitlab/Ai::Catalog::ItemConsumer/11", "item": {"name": "AquaLens · Science Triage"}},
+        {"id": "gid://gitlab/Ai::Catalog::ItemConsumer/12", "item": {"name": "AquaLens · Upstream Analyst"}},
+    ]  # fmt: skip
+    assert uw.analyst_consumer(nodes) == 12
+    assert uw.analyst_consumer(nodes[:1]) is None

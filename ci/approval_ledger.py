@@ -4,12 +4,13 @@ A release is the set of merge requests merged into the default branch after the 
 tag, up to the commit that approved the release. For each of them the ledger lists, in time order:
 
 - the merge request: opened, its commits (by people or by an agent's service account), marked
-  ready, Duo Code Review requested, every agent note (Drift Explainer, Duo Code Review, ...), every
+  ready, Duo Code Review requested, approved, every agent note (Drift Explainer, Duo Code Review, ...), every
   note by a person, the ``science-signoff`` label, the manual gates of its last pipeline
   (``science-gate``, ``earth-truth-rebaseline``) with who started them, and who merged it;
-- the issues it closes or that mention it: the evidence, each agent's note and each person's note.
-  GitLab posts "<agent> has started" right after the note or review request that started an agent,
-  so the ledger shows who started every agent and when;
+- the issues it closes or that mention it: the evidence, each agent's note, each person's note, and
+  each status change or assignment by a person (moving an issue to a status or assigning it to a
+  flow are go-aheads too). GitLab posts "<agent> has started" right after the action that started
+  an agent, so the ledger shows who started every agent and when;
 - the release pipeline's manual jobs (``release``, ``deploy-production``, ``monitor-production``)
   with who started them, and the published release.
 
@@ -73,8 +74,16 @@ SYSTEM_DECISIONS = (
     (re.compile(r"^marked this merge request as \*\*ready\*\*"), "ready"),
     (re.compile(r"^requested review from @"), "review-request"),
     (re.compile(r"^approved this merge request"), "approval"),
+    (re.compile(r"^set status to \*\*"), "status"),
+    (re.compile(r"^assigned to @"), "assignment"),
 )
-DECISIONS = ("person-note", "ready", "review-request")
+# The system notes a ledger records. A ledger stores the list it was built with
+# (``system_decisions``) and is verified against that list, so a ledger built before status changes
+# and assignments were recorded still verifies.
+LEGACY_SYSTEM_DECISIONS = ("ready", "review-request", "approval")
+SYSTEM_DECISION_KINDS = tuple(name for _, name in SYSTEM_DECISIONS)
+# The actions by a person that can start an agent (the go-aheads).
+DECISIONS = ("person-note", "ready", "review-request", "approval", "status", "assignment")
 
 
 class LedgerError(RuntimeError):
@@ -202,9 +211,13 @@ def excerpt(body: str, limit: int = 160) -> str:
     return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + " …"
 
 
-def is_decision_note(note: dict[str, Any]) -> bool:
-    """Notes the ledger records: every written note, and the system notes that are decisions."""
-    return not note.get("system") or any(rx.match(note["body"]) for rx, _ in SYSTEM_DECISIONS)
+def is_decision_note(note: dict[str, Any], kinds: Iterable[str] = SYSTEM_DECISION_KINDS) -> bool:
+    """Notes the ledger records: every written note, and the system notes that are decisions of
+    the given kinds."""
+    wanted = set(kinds)
+    return not note.get("system") or any(
+        rx.match(note["body"]) for rx, name in SYSTEM_DECISIONS if name in wanted
+    )
 
 
 @dataclass
@@ -429,6 +442,7 @@ def collect_paths(
     commit: str,
     tag: str,
     links: dict[str, list[str]] | None = None,
+    kinds: Iterable[str] = SYSTEM_DECISION_KINDS,
 ) -> tuple[list[str], dict[str, list[str]]]:
     """The API path of every ledger entry for these merge requests and the release commit, and
     the issues each merge request is linked to (read now, or ``links`` when given)."""
@@ -440,7 +454,7 @@ def collect_paths(
         found += [
             f"{m}/notes/{n['id']}"
             for n in get_all(get, f"{m}/notes?sort=asc")
-            if is_decision_note(n)
+            if is_decision_note(n, kinds)
         ]
         found += [
             f"{m}/resource_label_events/{e['id']}"
@@ -468,7 +482,7 @@ def collect_paths(
     def for_issue(iid: int) -> list[str]:
         i = f"{p}/issues/{iid}"
         notes = get_all(get, f"{i}/notes?sort=asc")
-        return [i, *(f"{i}/notes/{n['id']}" for n in notes if is_decision_note(n))]
+        return [i, *(f"{i}/notes/{n['id']}" for n in notes if is_decision_note(n, kinds))]
 
     for found in read_all(for_issue, sorted(issues)):
         paths += found
@@ -626,6 +640,7 @@ def ledger(
         "window": window,
         "built_at": built_at,
         "science_owners": sorted(owners),
+        "system_decisions": list(SYSTEM_DECISION_KINDS),
         "links": links,
         "counts": {
             "merge_requests": sum(1 for e in entries if e["kind"] == "merged"),
@@ -695,8 +710,9 @@ def verify(
     notes: list[str] = []
     recorded_paths = {e["api"] for e in doc["entries"]}
     mrs = merged_in(get, project, branch, doc["window"])
+    kinds = doc.get("system_decisions", LEGACY_SYSTEM_DECISIONS)
     paths, links = collect_paths(
-        get, project, mrs, doc["window"]["commit"], doc["tag"], doc["links"]
+        get, project, mrs, doc["window"]["commit"], doc["tag"], doc["links"], kinds
     )
     for mr in sorted(set(links) | set(doc["links"])):
         then, now = set(doc["links"].get(mr, [])), set(links.get(mr, []))

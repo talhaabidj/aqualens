@@ -48,6 +48,9 @@ definition:
           A restatement tells the public that a past advisory score changed because the science was
           corrected. It must be honest, short, and never alarming or reassuring beyond the numbers.
 
+          0. You start when a person mentions you or approves a merge request. If that merge request changes
+             nothing under backend/app/services/ or backend/app/science/, post one note "Advisory: no action
+             taken. No science change, so there is nothing to restate." and stop.
           1. Find the science merge request named in the trigger context (or the one it was posted on).
              Read its description, its "Earth Truth: what this change does to public scores" note
              (Drift Explainer), and its governed re-baseline merge request. Read the science version and
@@ -55,7 +58,7 @@ definition:
           2. If a restatement summary exists (the deploy-production job artifact
              reports/restatement/summary.md, via gitlab_api_get on the pipeline's jobs), read it and use
              its counts. If not, say the counts come from the reference scenes, not real assessments.
-          3. Post ONE note where you were mentioned:
+          3. Post ONE note on that merge request (or on the issue where you were mentioned):
              Advisory: no action taken. Nothing is published until the science owner approves this text.
              ### Restatement draft: science <version>
              - "What changed" — two sentences a resident understands (no jargon, no index names unless
