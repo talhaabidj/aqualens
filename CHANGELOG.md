@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Go-aheads are ordinary GitLab actions.** Moving an Earth Truth evidence issue to *In progress*
+  starts Science Triage; assigning the issue to Science Fix Proposal, then to Science Fix, is the
+  go-ahead on the plan and on the proposal; marking a science merge request ready starts Drift
+  Explainer; assigning the release issue to Release Scribe opens the release merge request. These
+  use GitLab's 19.x flow triggers (work item status changed, merge request marked ready), which fire
+  only for people. A comment that mentions the
+  flow still works. Acting flows accept an assignment in their GO-AHEAD CHECK; `catalog_enable.py`
+  sets trigger conditions and updates triggers in place, so every flow keeps its service account;
+  the approval ledger records status changes and assignments, and counts approvals, as go-aheads; the Duo policy
+  allows only these human triggers.
+- **Evidence arrives analysed and visible.** Upstream Watch puts the true-colour picture of each
+  failing lake into its evidence issue (uploaded to the project) and starts Upstream Analyst, which
+  only posts a note, through GitLab's flows API; a person still decides what happens next.
+
 - **New artwork and the app pages redesigned to match the landing page:** all 40 glyphs and the
   spot illustrations were redrawn in one soft 3D style (saturated gradient tiles, glossy objects,
   no outlines, soft shadows), painted from one set of shared gradients so they look the same in

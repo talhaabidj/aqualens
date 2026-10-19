@@ -19,6 +19,7 @@ OWNER = {"id": 1, "username": "owner"}
 FIX = {"id": 2, "username": "ai-aqualens-science-fix"}
 DUO = {"id": 3, "username": "GitLabDuo"}
 REVIEW = {"id": 4, "username": "duo-code-review"}
+TRIAGE = {"id": 6, "username": "ai-aqualens-science-triage"}
 MALLORY = {"id": 5, "username": "mallory"}
 SERVICE = "service_account_group_9_abc@noreply.gitlab.com"
 RELEASE_SHA = "r" * 40
@@ -189,6 +190,7 @@ def world() -> dict[str, Any]:
         "users/3": {"bot": True},
         "users/4": {"bot": True},
         "users/5": {"bot": False},
+        "users/6": {"bot": True},
     }
 
 
@@ -264,6 +266,28 @@ def test_an_agent_commit_before_the_go_ahead_fails():
     assert rules(doc)["agent-commits-after-go-ahead"] == "fail" and not doc["ok"]
 
 
+def test_assigning_the_issue_to_the_flow_is_a_go_ahead():
+    data = world()
+    data[f"{P}/issues/2/notes"][0] = note(
+        20, "2026-10-10T10:00:00Z", OWNER, "assigned to @ai-aqualens-science-fix", system=True
+    )
+    doc = build(data)
+    assert rules(doc)["agent-commits-after-go-ahead"] == "pass" and doc["ok"]
+    [first, _] = al.go_aheads(doc["entries"])
+    assert (first[0]["kind"], first[1]["agent"]) == ("assignment", "Science Fix")
+
+
+def test_a_status_change_by_a_person_is_a_recorded_go_ahead():
+    data = world()
+    data[f"{P}/issues/2/notes"][:0] = [
+        note(18, "2026-10-10T09:30:00Z", OWNER, "set status to **In progress**", system=True),
+        note(19, "2026-10-10T09:30:01Z", TRIAGE, "✅ AquaLens · Science Triage has started. You"),
+    ]
+    doc = build(data)
+    pairs = [(p["kind"], s["agent"]) for p, s in al.go_aheads(doc["entries"])]
+    assert ("status", "Science Triage") in pairs and doc["ok"]
+
+
 def test_a_go_ahead_by_someone_who_is_not_a_science_owner_does_not_count():
     data = world()
     data[f"{P}/issues/2/notes"][0]["author"] = MALLORY
@@ -298,6 +322,22 @@ def test_a_ledger_that_matches_gitlab_verifies():
     doc = build()
     problems, notes = al.verify(getter(world()), doc, "1", WEB, "main")
     assert problems == [] and notes == []
+
+
+def test_a_ledger_is_verified_by_the_go_ahead_kinds_it_was_built_with():
+    # A ledger built before status changes were recorded (no ``system_decisions``) still verifies
+    # when GitLab holds a status change; a ledger that records them must include it.
+    data = world()
+    old = build()
+    del old["system_decisions"]
+    data[f"{P}/issues/2/notes"].insert(
+        0, note(19, "2026-10-10T09:30:00Z", OWNER, "set status to **In progress**", system=True)
+    )
+    problems, _ = al.verify(getter(data), old, "1", WEB, "main")
+    assert problems == []
+    new = build()
+    problems, _ = al.verify(getter(data), new, "1", WEB, "main")
+    assert any("issues/2/notes/19: in GitLab but missing" in p for p in problems)
 
 
 def test_verify_finds_an_edited_note_a_left_out_entry_and_a_rewritten_result():
