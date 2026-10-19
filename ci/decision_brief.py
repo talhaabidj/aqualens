@@ -63,13 +63,20 @@ RELEASE = "ai-aqualens-release-scribe"
 
 
 # ---------------------------------------------------------------- transport
+TRANSIENT_ATTEMPTS = 4  # a timeout or a 5xx on a GET or PUT is tried again after 2, 4 and 8 s
+IDEMPOTENT = {"GET", "PUT"}
+
+
 def token_api(api_v4: str, token: str, sleep: Callable[[float], None] = time.sleep) -> Api:
     """REST calls with a token. A 429 (GitLab did not act on the call) is tried again after the wait
-    GitLab asks for; when few requests are left in GitLab's window, the next call waits for it."""
+    GitLab asks for; when few requests are left in GitLab's window, the next call waits for it. A
+    timeout, a dropped connection or a 5xx is tried again for a GET or a PUT, which are safe to
+    repeat; a POST is not, since GitLab may have acted on it."""
 
     def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         data = json.dumps(body).encode() if body is not None else None
-        for attempt in range(1, RATE_LIMITED_ATTEMPTS + 1):
+        transient = 0
+        for attempt in range(1, RATE_LIMITED_ATTEMPTS + TRANSIENT_ATTEMPTS + 1):
             req = urllib.request.Request(
                 f"{api_v4}/{path}",
                 data=data,
@@ -82,9 +89,19 @@ def token_api(api_v4: str, token: str, sleep: Callable[[float], None] = time.sle
                     pace(getattr(resp, "headers", None) or {}, sleep)
                 break
             except urllib.error.HTTPError as exc:
-                if exc.code != 429 or attempt == RATE_LIMITED_ATTEMPTS:
+                if exc.code == 429 and attempt - transient < RATE_LIMITED_ATTEMPTS:
+                    sleep(retry_after(exc.headers or {}, attempt))
+                    continue
+                if exc.code >= 500 and method in IDEMPOTENT and transient + 1 < TRANSIENT_ATTEMPTS:
+                    transient += 1
+                    sleep(float(2**transient))
+                    continue
+                raise
+            except (urllib.error.URLError, TimeoutError):
+                if method not in IDEMPOTENT or transient + 1 >= TRANSIENT_ATTEMPTS:
                     raise
-                sleep(retry_after(exc.headers or {}, attempt))
+                transient += 1
+                sleep(float(2**transient))
         try:
             return json.loads(raw or b"null")
         except ValueError:
