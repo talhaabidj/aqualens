@@ -247,3 +247,14 @@ def test_a_status_or_merge_request_trigger_needs_conditions(tmp_path):
     bare.write_text('[flows."x.yml"]\ntriggers = ["mention", "merge_request"]\n')
     with pytest.raises(ValueError, match="merge_request trigger needs conditions"):
         ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=bare)
+
+
+def test_an_action_gitlab_does_not_have_is_refused(tmp_path):
+    # Marking a merge request ready is the merge_request_ready trigger, not a merge_request action.
+    ready = tmp_path / "d.toml"
+    ready.write_text(
+        '[flows."x.yml"]\ntriggers = ["merge_request"]\n'
+        'conditions = { merge_request = { action = ["ready"] } }\n'
+    )
+    with pytest.raises(ValueError, match=r"no merge_request action \['ready'\]"):
+        ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=ready)

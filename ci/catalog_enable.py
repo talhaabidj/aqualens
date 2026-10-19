@@ -66,6 +66,11 @@ EVENT_TYPE_IDS = {
 CREATE_TYPES = {"mention", "assign", "assign_reviewer"}
 # The fields GitLab lets a trigger filter on, per event type.
 CONDITION_FIELDS = {"work_item": {"action", "status.name"}, "merge_request": {"action"}}
+# The action values GitLab accepts in those filters ("ready" is its own trigger type).
+CONDITION_ACTIONS = {
+    "work_item": {"created", "status_changed"},
+    "merge_request": {"approved", "created", "merged"},
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +118,8 @@ def load_plan_inputs(
                 )
             if bad := set(fields) - CONDITION_FIELDS.get(event, set()):
                 raise ValueError(f"{file}: GitLab cannot filter {event} on {sorted(bad)}")
+            if bad := set(fields.get("action", [])) - CONDITION_ACTIONS.get(event, set()):
+                raise ValueError(f"{file}: GitLab has no {event} action {sorted(bad)}")
     return mapping, triggers
 
 
