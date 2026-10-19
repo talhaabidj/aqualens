@@ -203,7 +203,12 @@ backend:
       when: never
     - changes: *ci-image-files
       variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *backend-files
   script:
     - cd backend
@@ -256,7 +261,12 @@ frontend:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *frontend-files
   script:
     - corepack enable && corepack prepare pnpm@12.11.2 --activate
@@ -297,7 +307,12 @@ earth-truth:
       when: never
     - changes: *ci-image-files
       variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *science-files
   script:
     - cd backend
@@ -359,7 +374,12 @@ e2e:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *backend-files
     - changes: *frontend-files
   variables:
@@ -1002,7 +1022,7 @@ green-report:
     # A scoped merge request pipeline may measure nothing (e.g. docs only); that is not a failure.
     # Each job's energy is compared with the last default-branch report; growth past 30 % exits 3,
     # shown as a warning (Eco CI moves with runner load, so a person looks; nothing is blocked).
-    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty --fetch-previous
+    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty --fetch-previous --full-boundary
   allow_failure:
     exit_codes: [3]
   artifacts:

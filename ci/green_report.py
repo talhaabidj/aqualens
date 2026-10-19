@@ -21,7 +21,15 @@ removes were the short Earth Truth job moving by 11 to 23 J, and the 51 it keeps
 (e2e from about 105 J to 870 J as the keyboard, Lighthouse and accessibility suites were added).
 Without a previous report there is no comparison and no alarm.
 
+Full boundary: with ``--full-boundary`` (CI), every other job of the pipeline that has finished is
+counted too. Those jobs are not wrapped by Eco CI, so their energy is **modelled**: the job's run time
+× the median power (W) and embodied rate (g/s) that Eco CI measured on this pipeline's own jobs, on
+the same runner type. The report keeps the measured total (``sci_g_per_pipeline``) and adds the full
+total (``sci_g_full``), labelled as such. Jobs that finish after the report (this job, the Impact
+Framework recompute, a scan still running) are listed as not counted.
+
 Usage: python ci/green_report.py [--eco-dir eco] [--out reports/green] [--fetch-previous]
+       [--full-boundary]
 """
 
 from __future__ import annotations
@@ -124,6 +132,72 @@ def summarise(jobs: list[JobEnergy]) -> dict[str, object]:
     }
 
 
+SELF_JOBS = {"green-report", "impact-framework"}  # run after the report; never counted by it
+
+
+def _median(values: list[float]) -> float:
+    v = sorted(values)
+    mid = len(v) // 2
+    return v[mid] if len(v) % 2 else (v[mid - 1] + v[mid]) / 2
+
+
+def full_boundary(summary: dict[str, Any], pipeline_jobs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Model the pipeline's other finished jobs from the power Eco CI measured on its own jobs.
+
+    ``pipeline_jobs`` is the GitLab API list of the pipeline's jobs. O(jobs log jobs).
+    """
+    measured = [j for j in summary["jobs"] if j["seconds"] > 0 and j["joules"] > 0]
+    names = {j["job"] for j in summary["jobs"]}
+    if not measured:
+        return {}
+    watts = _median([j["joules"] / j["seconds"] for j in measured])
+    embodied_per_s = _median([j["co2_embodied_g"] / j["seconds"] for j in measured])
+    grid = next((j["grid_g_per_kwh"] for j in measured if j.get("grid_g_per_kwh")), GRID_G_PER_KWH)
+    modelled, not_counted = [], []
+    for job in pipeline_jobs:
+        name = job.get("name", "")
+        if name in names:
+            continue
+        seconds = float(job.get("duration") or 0)
+        if name in SELF_JOBS or job.get("status") not in {"success", "failed"} or not seconds:
+            if job.get("status") not in {"skipped", "manual", "created", "canceled"}:
+                not_counted.append(name)
+            continue
+        joules = seconds * watts
+        op = joules / 3.6e6 * grid
+        em = seconds * embodied_per_s
+        modelled.append({"job": name, "seconds": seconds, "joules": round(joules, 1),
+                         "co2_operational_g": round(op, 6), "co2_embodied_g": round(em, 6),
+                         "co2_total_g": round(op + em, 6)})  # fmt: skip
+    modelled.sort(key=lambda r: -r["joules"])
+    total_g = float(summary["sci_g_per_pipeline"]) + sum(r["co2_total_g"] for r in modelled)
+    total_j = float(summary["energy_joules"]) + sum(r["joules"] for r in modelled)
+    return {
+        "modelled_jobs": modelled,
+        "not_counted": sorted(not_counted),
+        "modelled_watts": round(watts, 3),
+        "energy_joules_full": round(total_j, 1),
+        "energy_wh_full": round(total_j / 3600.0, 5),
+        "sci_g_full": round(total_g, 6),
+    }
+
+
+def fetch_pipeline_jobs() -> list[dict[str, Any]]:  # pragma: no cover - network
+    """This pipeline's jobs from the GitLab API (public project: no token needed); [] if unavailable."""
+    api, project = os.environ.get("CI_API_V4_URL"), os.environ.get("CI_PROJECT_ID")
+    pipeline = os.environ.get("CI_PIPELINE_ID")
+    if not api or not project or not pipeline:
+        return []
+    url = f"{api}/projects/{project}/pipelines/{pipeline}/jobs?per_page=100"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url), timeout=20) as response:
+            data: list[dict[str, Any]] = json.loads(response.read())
+            return data
+    except Exception as exc:  # the measured report stands on its own
+        print(f"could not list this pipeline's jobs ({exc}); measured jobs only", file=sys.stderr)
+        return []
+
+
 def compare(
     summary: dict[str, Any], previous: dict[str, Any] | None, warn_pct: float
 ) -> list[dict[str, Any]]:
@@ -220,9 +294,10 @@ def write(summary: dict[str, object], out: Path) -> None:
         )
         manifest = impact_manifest(summary, stamp)
         (out / "impact.yml").write_text(json.dumps(manifest, indent=2) + "\n")
+    full = f"pipeline_sci_full_gco2e {summary['sci_g_full']}\n" if summary.get("sci_g_full") else ""
     (out / "metrics.txt").write_text(
         f"pipeline_energy_joules {summary['energy_joules']}\n"
-        f"pipeline_sci_gco2e {summary['sci_g_per_pipeline']}\n"
+        f"pipeline_sci_gco2e {summary['sci_g_per_pipeline']}\n" + full
     )
     rows = "\n".join(
         f"| {j['job']} | {j['seconds']:.0f} | {j['joules']:.1f} | {j['co2_operational_g']:.4f} | "
@@ -236,7 +311,27 @@ def write(summary: dict[str, object], out: Path) -> None:
         f"{rows}\n\n"
         f"**SCI per pipeline run: {summary['sci_g_per_pipeline']} gCO₂e** "
         f"({summary['energy_wh']} Wh). Method: {summary['method']}.\n"
+        + _full_md(summary)
         + _comparison_md(summary.get("comparison"))  # type: ignore[arg-type]
+    )
+
+
+def _full_md(summary: dict[str, Any]) -> str:
+    if not summary.get("modelled_jobs"):
+        return ""
+    rows = "\n".join(
+        f"| {r['job']} | {r['seconds']:.0f} | {r['joules']:.1f} | {r['co2_total_g']:.4f} |"
+        for r in summary["modelled_jobs"]
+    )
+    late = ", ".join(summary.get("not_counted") or []) or "none"
+    return (
+        "\n#### Every other job of the pipeline (modelled)\n\n"
+        f"Not wrapped by Eco CI: run time × {summary['modelled_watts']} W, the median power Eco CI "
+        "measured on this pipeline's jobs, and their embodied rate.\n\n"
+        "| Job | Seconds | Energy (J, modelled) | Total CO₂e (g) |\n|---|---|---|---|\n"
+        f"{rows}\n\n**SCI per pipeline run, every job: {summary['sci_g_full']} gCO₂e** "
+        f"({summary['energy_wh_full']} Wh; measured plus modelled). Not counted (they finish after "
+        f"this report): {late}.\n"
     )
 
 
@@ -267,6 +362,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fetch-previous", action="store_true",
                         help="compare against the last report on the default branch (in CI)")  # fmt: skip
     parser.add_argument("--warn-pct", type=float, default=30.0)
+    parser.add_argument("--full-boundary", action="store_true",
+                        help="also model this pipeline's other finished jobs (in CI)")  # fmt: skip
+    parser.add_argument("--pipeline-jobs", type=Path,
+                        help="a GitLab API list of the pipeline's jobs, instead of fetching it")  # fmt: skip
     args = parser.parse_args(argv)
     jobs = collect(args.eco_dir)
     if not jobs:
@@ -278,6 +377,12 @@ def main(argv: list[str] | None = None) -> int:
         else fetch_previous() if args.fetch_previous else None
     )  # fmt: skip
     summary["comparison"] = compare(summary, previous, args.warn_pct)
+    if args.pipeline_jobs or args.full_boundary:
+        listed = (
+            json.loads(args.pipeline_jobs.read_text()) if args.pipeline_jobs
+            else fetch_pipeline_jobs()
+        )  # fmt: skip
+        summary.update(full_boundary(summary, listed))
     write(summary, args.out)
     print((args.out / "summary.md").read_text())
     regressed = [r["job"] for r in summary["comparison"] if r["regressed"]]  # type: ignore[union-attr]

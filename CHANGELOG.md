@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **The pipeline footprint, every job and current.** `green-report` now also counts the jobs Eco CI
+  does not wrap (modelled from the power it measured on the same pipeline) and reports both
+  figures. The README and docs/green.md said 0.100 g per pipeline (14 October); today it is 0.339 g
+  measured and 0.604 g counting every job, because the pipeline verifies far more (e2e suites,
+  Earth Truth with lab truth, the ledger, brief and inbox). Main now runs backend, frontend,
+  Earth Truth and e2e only when their inputs changed, as merge requests do (release merges, tags
+  and manual runs still run everything): replayed on 60 main pipelines, 24 % of the measured
+  carbon (95 % interval per pipeline 17–36 %). The energy alarm no longer fires on growth under
+  25 J: of its 65 alarms since 13 October, the 14 this removes were all Earth Truth flicker.
+
 - **The work since the last release is on /verified too.** An approval ledger can now be built for
   the commits after the last tag (`approval_ledger.py build --version unreleased`), and
   `backend/ledgers/unreleased.json` is served as "Since v1.1.0, not released", first on /verified

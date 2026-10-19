@@ -43,6 +43,17 @@ most cost less again: a backend-only change ran 5 of 8 jobs (pipeline 2946088192
 documentation change ran one 13-second job (pipeline 2946145386) where the old pipeline ran
 everything for about 690 seconds.
 
+**Today the pipeline costs more, because it verifies more.** On main pipeline 2962840099
+(19 October) the four measured jobs came to **0.339 g** (0.457 Wh): above the 0.284 g "before",
+because since 14 October e2e gained the keyboard, Lighthouse and accessibility suites (about 105 J →
+780 J), Earth Truth gained lab truth and six more scenes, and the pipeline gained the approval
+ledger, the decision brief and the go-ahead inbox. Counting the nine other finished jobs too,
+modelled from the measured jobs' power (3.13 W), it was **0.604 g** (0.89 Wh; three short jobs
+finish after the report and are not counted); the modelled
+part is an upper estimate for jobs that mostly wait on the GitLab API (the inbox, the ledger
+check). The full-boundary figure is in every `green-report` from now on (`sci_g_full`, metric
+`pipeline_sci_full_gco2e`).
+
 ## How it is measured
 
 ### The assessment receipt
@@ -80,11 +91,15 @@ Gemini is 95–98 % of a fresh assessment's carbon; the API's own compute is und
 
 ### The pipeline
 
-Every CI job is wrapped with [Eco CI](https://github.com/green-coding-solutions/eco-ci-energy-estimation)
-(Green Coding Solutions), which estimates energy from measured CPU utilisation on a SPECpower model
-of the runner. The `green-report` job turns all of a pipeline's measurements into SCI per pipeline
-run and publishes it as a GitLab metrics report on every pipeline
-([`ci/green_report.py`](../ci/green_report.py)).
+The four jobs that do most of the work (backend, frontend, Earth Truth, e2e) are wrapped with
+[Eco CI](https://github.com/green-coding-solutions/eco-ci-energy-estimation) (Green Coding
+Solutions), which estimates energy from measured CPU utilisation on a SPECpower model of the
+runner. The `green-report` job turns their measurements into SCI per pipeline run and publishes it
+as a GitLab metrics report on every pipeline ([`ci/green_report.py`](../ci/green_report.py)). It
+then counts every other finished job of the pipeline too: their run time from the GitLab API × the
+median power and embodied rate Eco CI measured on that pipeline, labelled as modelled. Jobs that
+finish after the report (the report itself, the Impact Framework recompute, a scan still running)
+are listed as not counted.
 
 ### The same number, recomputed with Impact Framework
 
@@ -154,6 +169,20 @@ pipelines are cancelled, and scheduled monitoring pipelines no longer re-run the
 
 Per job: backend 130–156 s → 57–64 s, Earth Truth 95–109 s → 27 s, e2e 269–285 s → 121–131 s.
 
+### Pipeline: verify on main only what changed
+
+A merge request pipeline already ran only the jobs whose inputs changed; the pipeline on main, after
+the merge, still ran all of them. Now backend, frontend, Earth Truth and e2e run on main only when
+their inputs changed, as in a merge request; a release merge, a tag, a schedule's monitoring and a
+pipeline started by hand still run everything (the release evidence needs their reports). The
+security scanners keep running on every main pipeline: they feed the vulnerability report.
+
+Replayed on the last 60 successful main pipelines (each one's files changed against the commit
+before, and the energy each job measured): the four jobs whose inputs had not changed were
+**24 % of the measured carbon** (2.99 of 12.58 g); per pipeline the mean saving is **26 %**
+(95 % bootstrap interval 17–36 %). 25 of the 60 would have skipped at least one job: frontend 19
+times, backend and Earth Truth 16, e2e 10. The other 35 changed code every job reads.
+
 ### Architecture: do work once
 
 | Change | Effect, measured |
@@ -184,7 +213,10 @@ Per job: backend 130–156 s → 57–64 s, Earth Truth 95–109 s → 27 s, e2e
 - **A regression raises an alarm.** `green-report` compares each job's energy with the same job in
   the last default-branch pipeline and lists the change. A job that grew by more than 30 % turns the
   report into a warning (exit 3, allowed to fail): Eco CI estimates move with runner load, so a
-  person looks instead of a merge being blocked by noise. Jobs under 20 J are not compared.
+  person looks instead of a merge being blocked by noise. Jobs under 20 J are not compared, and
+  growth under 25 J is not an alarm. Replayed over 220 reports (13 to 19 October), the alarm fired
+  65 times: 51 were real growth, chiefly e2e as its suites were added, and the 14 the 25 J floor
+  removes were all the short Earth Truth job moving by 11 to 23 J.
 - **Degraded output is never reused.** Explanation reuse ignores the offline narrator, failed
   sessions, agent runs with any error (a Historian that falls back to its stock text is recorded
   as one), and fallback narratives. The response cache stores only schema-valid Coordinator plans.

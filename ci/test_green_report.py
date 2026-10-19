@@ -111,6 +111,34 @@ def test_runner_noise_on_a_short_job_is_not_an_alarm(tmp_path):
     assert gr.compare(summary, previous, 30.0)[0]["regressed"]
 
 
+def test_every_other_finished_job_is_modelled_from_the_measured_power(tmp_path):
+    eco = _eco(tmp_path, ["backend", "frontend"])  # each measures 215.1 J
+    summary = gr.summarise(gr.collect(eco))
+    listed = [
+        {"name": "backend", "status": "success", "duration": 999},  # measured: not modelled
+        {"name": "semgrep-sast", "status": "success", "duration": 40.0},
+        {"name": "pip-audit", "status": "failed", "duration": 20.0},
+        {"name": "dependency-scanning", "status": "running", "duration": None},
+        {"name": "green-report", "status": "running", "duration": None},
+        {"name": "deploy-production", "status": "manual", "duration": None},
+    ]
+    full = gr.full_boundary(summary, listed)
+    watts = summary["jobs"][0]["joules"] / summary["jobs"][0]["seconds"]
+    assert full["modelled_watts"] == round(watts, 3)
+    assert [r["job"] for r in full["modelled_jobs"]] == ["semgrep-sast", "pip-audit"]
+    assert full["modelled_jobs"][0]["joules"] == round(40.0 * watts, 1)
+    assert full["not_counted"] == ["dependency-scanning", "green-report"]
+    assert full["sci_g_full"] > summary["sci_g_per_pipeline"]
+    out = tmp_path / "out"
+    jobs_file = tmp_path / "jobs.json"
+    jobs_file.write_text(json.dumps(listed))
+    args = ["--eco-dir", str(eco), "--out", str(out), "--pipeline-jobs", str(jobs_file)]
+    assert gr.main(args) == 0
+    assert "pipeline_sci_full_gco2e" in (out / "metrics.txt").read_text()
+    assert "every job" in (out / "summary.md").read_text()
+    assert gr.full_boundary({"jobs": []}, listed) == {}
+
+
 def test_fetching_outside_ci_gives_no_previous_report(monkeypatch):
     monkeypatch.delenv("CI_API_V4_URL", raising=False)
     assert gr.fetch_previous() is None
