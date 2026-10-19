@@ -6,6 +6,7 @@ import { Engine } from "@/components/marketing/engine";
 import { Features } from "@/components/marketing/features";
 import { Hero } from "@/components/marketing/hero";
 import { HowItWorks } from "@/components/marketing/how-it-works";
+import { ProductPreview } from "@/components/marketing/product-preview";
 import { SelfCheck } from "@/components/marketing/self-check";
 import { WhoItsFor } from "@/components/marketing/who-its-for";
 import { buildMetadata } from "@/lib/seo";
@@ -18,18 +19,20 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function Landing() {
-  // The answer and real lakes first; how it works; the engine every assessment runs (deterministic
-  // core + Gemini agents); everything in the product, original and new; who it is for; the proof
-  // that the science stays right. The full method is on /methodology.
+  // One product, then its update: the hero and what it is built on; how it works for the user;
+  // the engine every assessment runs (deterministic core + Gemini agents); a real assessment;
+  // everything in the product (1.1 additions marked); the update's headline (science that checks
+  // itself, live); who it is for; the call to action. Bands alternate plain and tinted.
   return (
     <>
       <Hero />
+      <CitationsMarquee />
       <HowItWorks />
       <Engine />
+      <ProductPreview />
       <Features />
-      <WhoItsFor />
       <SelfCheck />
-      <CitationsMarquee />
+      <WhoItsFor />
       <CTA />
     </>
   );

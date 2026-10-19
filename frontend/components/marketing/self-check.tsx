@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
-import { ArtApproves, ArtLab, ArtScenes } from "@/components/art/illustrations";
+import { GlyphApproval, GlyphLab, GlyphSelfCheck } from "@/components/art/glyphs";
 
 import { FadeIn } from "@/components/motion/fade-in";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,17 +14,17 @@ import { queryKeys } from "@/lib/query-keys";
 
 const STEPS = [
   {
-    Art: ArtScenes,
+    Art: GlyphSelfCheck,
     title: "Real images, re-scored",
     text: "Twenty Sentinel-2 images on four continents are scored again by the live code on every change.",
   },
   {
-    Art: ArtLab,
+    Art: GlyphLab,
     title: "Physics and the lab",
     text: "Clear water must look dark, land must never look like water, and the scores are compared with lab samples.",
   },
   {
-    Art: ArtApproves,
+    Art: GlyphApproval,
     title: "A person approves",
     text: "Agents investigate and propose; a scientist signs off. Corrected scores are published, not hidden.",
   },
@@ -67,17 +67,19 @@ export function SelfCheck() {
   const run = report.data?.earth_truth;
   return (
     <section aria-labelledby="self-check-heading" className="border-t border-border">
-      <div className="container py-16 sm:py-24">
+      <div className="container py-20 sm:py-28">
         <FadeIn>
           <p className="inline-flex items-center gap-2 eyebrow">
-            <ShieldCheck className="size-3.5 text-aqua-500" aria-hidden />
-            Science that checks itself
+            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+              New in 1.1
+            </span>
+            The headline of this update
           </p>
           <h2
             id="self-check-heading"
             className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
           >
-            Science you can check, every day.
+            Science that checks itself.
           </h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
             Satellite data changes under you: in 2022 a format change made calm water read as bright
@@ -109,7 +111,7 @@ export function SelfCheck() {
         <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
           {STEPS.map(({ Art, title, text }, i) => (
             <FadeIn key={title} delay={i * 0.05}>
-              <article className="h-full rounded-xl border border-border bg-card p-5">
+              <article className="group h-full lift rounded-2xl border border-border bg-card p-5 shadow-elev-1">
                 <Art className="size-14" />
                 <h3 className="mt-3 font-semibold">{title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{text}</p>

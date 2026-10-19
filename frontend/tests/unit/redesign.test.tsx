@@ -83,6 +83,8 @@ describe("waterBodyTitle", () => {
   it("shows the name without the coordinates the wizard used to append", () => {
     expect(waterBodyTitle({ name: "Lake Atitlán (14.700°N · 91.200°W)" })).toBe("Lake Atitlán");
     expect(waterBodyTitle({ name: "", lat: 14.7, lng: -91.2 })).toMatch(/14\.700/);
+    // Named by its coordinates and shown without them (the landing page's cards): never "—".
+    expect(waterBodyTitle({ name: "30.066°N · 70.809°E" })).toBe("30.066°N · 70.809°E");
   });
 });
 

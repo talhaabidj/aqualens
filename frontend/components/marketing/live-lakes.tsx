@@ -25,9 +25,12 @@ export function latestLooks(sessions: MonitoringSessionListItem[], count: number
     if (s.confidence === "insufficient" || seen.has(s.water_body_id)) continue;
     seen.add(s.water_body_id);
     out.push(s);
-    if (out.length === count) break;
   }
-  return out;
+  // Named lakes first, newest first within each group.
+  const named = /[A-Za-z\u00C0-\u024F]{3}/;
+  const score = (s: MonitoringSessionListItem) =>
+    named.test(s.water_body_name.replace(/[NSEW]\b/g, "")) ? 0 : 1;
+  return out.sort((a, b) => score(a) - score(b)).slice(0, count);
 }
 
 /**

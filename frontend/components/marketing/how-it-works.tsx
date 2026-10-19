@@ -5,7 +5,7 @@ import { STEPS } from "@/components/onboarding/steps";
 export function HowItWorks() {
   return (
     <section aria-labelledby="how-heading" className="border-t border-border">
-      <div className="container py-16 sm:py-24">
+      <div className="container py-20 sm:py-28">
         <FadeIn>
           <p className="eyebrow">How it works</p>
           <h2 id="how-heading" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">

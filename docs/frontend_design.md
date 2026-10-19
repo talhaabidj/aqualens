@@ -39,6 +39,16 @@ designed, and risk colours use the `-fg` tokens on light surfaces so labels pass
 - **Real imagery is the artwork.** Every assessment carries `scene_image`, a true-colour crop of
   its Sentinel-2 scene (rendered on request by Planetary Computer); `ScenePicture` fades it in and
   draws the outline on it in the colour of the risk level.
+- **Glyphs** (`components/art/glyphs.tsx`): 28 small pictures for features, the engine, outputs,
+  checks and audiences. A 56 × 56 tile with a tonal gradient (`--glyph-<tone>-a/b`: aqua, sky, green,
+  amber, violet, rose, per theme), a detailed drawing in the illustrations' palette and outline,
+  and a lift on hover. Content never uses a boxed library icon; Lucide stays for controls.
+- **Landing page story** (`app/(marketing)/page.tsx`): hero → open-data ticker → how it works →
+  the engine (deterministic core, then the Gemini agents) → a real assessment → everything in
+  AquaLens by job (See, Understand, Act, Trust; 1.1 additions marked in place) → the 1.1 headline
+  (science that checks itself) → who it is for → call to action. Bands alternate plain and tinted,
+  sections share one rhythm (eyebrow, one-idea heading, short lead), and counts appear only where
+  they are live.
 - **Drawn illustrations** (`components/art/illustrations.tsx`, one flat style, theme-aware) for
   onboarding, empty and error states, everyday uses (swim, pets, fish, drink), audiences and the
   science checks. Lucide icons stay for small controls only.

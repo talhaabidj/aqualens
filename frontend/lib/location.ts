@@ -68,5 +68,8 @@ export function waterBodyTitle({
 }): string {
   const base = stripTrailingCoords(name?.trim() ?? "");
   if (base && !looksLikeCoords(base)) return base;
-  return formatLocationLabel({ name: null, lng, lat });
+  const coords = formatLocationLabel({ name: null, lng, lat });
+  // A name that is only coordinates, with no coordinates passed: the name is the best label.
+  if (coords === "—" && name?.trim()) return name.trim();
+  return coords;
 }
