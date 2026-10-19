@@ -113,3 +113,15 @@ def test_the_budget_is_the_samples_each_order_needs_on_eight_days_in_ten():
     assert result["budget"]["random"] == 4  # 1/4, 2/4, 3/4 < 0.8, 4/4
     assert result["worst_within"]["random"][:4] == [0.25, 0.5, 0.75, 1.0]
     assert "3 fewer" in sb.markdown("X", result)
+
+
+def test_the_budget_interval_is_in_whole_samples():
+    days = []
+    for d in range(12):
+        top = (
+            ("a", 90, 30.0) if d % 3 else ("a", 90, 2.0)
+        )  # the top pick is the worst on 2 days in 3
+        days += [m(f"2020-08-{d + 10:02d}", s, sc, c)
+                 for s, sc, c in [top, ("b", 50, 13.0), ("c", 40, 5.0), ("e", 20, 25.0 if d % 3 == 0 else 1.0)]]  # fmt: skip
+    lo, hi = sb.backtest(days)["budget"]["saved_ci95"]
+    assert lo == int(lo) and hi == int(hi) and lo <= hi

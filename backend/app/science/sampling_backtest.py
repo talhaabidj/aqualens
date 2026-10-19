@@ -193,7 +193,8 @@ def backtest(
             "coverage": BUDGET_COVERAGE,
             "aqualens": needed(0),
             "random": needed(1),
-            "saved_ci95": [float(need_lo), float(need_hi)],
+            # whole samples: round the interval outward, so every report shows the same bounds
+            "saved_ci95": [float(np.floor(need_lo)), float(np.ceil(need_hi))],
         },
         "usd_per_sample": ELISA_USD,
         "alert_ug_l": ALERT_UG_L,
