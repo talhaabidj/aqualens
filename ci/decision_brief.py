@@ -213,17 +213,18 @@ def go_aheads(
         Step(gate, "`science-gate` passed" if gate else "Run the manual `science-gate` job")
     )
     steps.append(Step(mr.get("state") == "merged", "Merge"))
-    steps.append(
-        Step(
-            restated,
-            (
-                "Restatement drafted"
-                if restated
-                else "After the merge: ask `@ai-aqualens-restatement-writer-gitlab-ai-hackathon` "
-                "for the public notice"
-            ),
+    if needs_rebaseline:  # only a change that moves public scores is restated
+        steps.append(
+            Step(
+                restated,
+                (
+                    "Restatement drafted"
+                    if restated
+                    else "After the merge: ask `@ai-aqualens-restatement-writer-gitlab-ai-hackathon` "
+                    "for the public notice"
+                ),
+            )
         )
-    )
     return steps
 
 
