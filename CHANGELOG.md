@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The fix flows read the newest note, not the first one they find.** On #13 Science Fix Proposal
+  answered an old triage note although a newer one was there, and proposed nothing. The acting
+  flows now read every page of notes, judge "most recent" by date, and use the note a go-ahead
+  links when it links one.
+
 - **Security decisions are recorded where a person can make them.** This project's roles cannot
   dismiss findings in GitLab's vulnerability report (`admin_vulnerability` is not granted), so the
   Security loop's dismissal step could not happen. A finding Security Triage shows cannot be
