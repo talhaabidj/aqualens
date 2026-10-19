@@ -120,9 +120,42 @@ export function SampleFirstCheck({
           </div>
         ))}
       </dl>
+      {result.budget ? (
+        <SamplesSaved budget={result.budget} usd={result.usd_per_sample ?? null} />
+      ) : null}
       <p className="mt-1 text-2xs text-muted-foreground">
         {result.days} survey days with at least three stations sampled ({result.stations_per_day} a
         day on average) and one at the alert level.
+      </p>
+    </div>
+  );
+}
+
+/** The sampling budget: samples a day to catch the worst station on most days, each order. */
+function SamplesSaved({
+  budget,
+  usd,
+}: {
+  budget: NonNullable<SampleFirst["budget"]>;
+  usd: number | null;
+}) {
+  if (!budget.aqualens || !budget.random) return null;
+  const saved = budget.random - budget.aqualens;
+  const ci = budget.saved_ci95;
+  return (
+    <div className="mt-px rounded-md border border-border bg-card p-4">
+      <p className="text-2xl font-semibold tracking-tight tabular-nums">
+        {budget.aqualens}
+        <span className="text-base font-normal text-muted-foreground">
+          {" "}
+          samples a day, against {budget.random} in a random order
+        </span>
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        to catch the worst station on {Math.round(budget.coverage * 100)} % of survey days: {saved}{" "}
+        fewer
+        {ci ? ` (95 % CI ${ci[0]}–${ci[1]})` : ""}
+        {usd ? `, about US$${saved * usd} a survey day at US$${usd} an ELISA test` : ""}
       </p>
     </div>
   );

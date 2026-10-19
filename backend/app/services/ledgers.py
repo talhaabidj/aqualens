@@ -208,7 +208,11 @@ def _load() -> dict[str, dict[str, Any]]:
     for path in LEDGER_DIR.glob("v*.json"):
         doc = json.loads(path.read_text())
         if VERSION.match(doc.get("version", "")):
-            ledgers[doc["version"]] = {**doc, "chain_intact": chain_intact(doc)}
+            ledgers[doc["version"]] = {
+                **doc,
+                "chain_intact": chain_intact(doc),
+                "loops": loops(doc),  # once per process, like the chain check
+            }
     return ledgers
 
 
@@ -221,7 +225,7 @@ def summaries() -> list[dict[str, Any]]:
             "commit": d["window"]["commit"],
             "previous_tag": d["window"]["previous_tag"] or None,
             "chain_intact": d["chain_intact"],
-            "loops": loops(d),
+            "loops": d["loops"],
         }
         for d in docs
     ]
