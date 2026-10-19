@@ -13,12 +13,12 @@ import {
 } from "lucide-react";
 
 import {
-  ArtAgency,
-  ArtApproves,
-  ArtLab,
-  ArtPhysics,
-  ArtScenes,
-} from "@/components/art/illustrations";
+  GlyphAgency,
+  GlyphApproval,
+  GlyphLab,
+  GlyphSatelliteImage,
+  GlyphSpectralBands,
+} from "@/components/art/glyphs";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
@@ -183,7 +183,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           {report.lab_truth ? (
             <Disclosure
               keepMounted
-              icon={<ArtLab className="size-10" />}
+              icon={<GlyphLab className="size-11" />}
               title="NOAA, western Lake Erie"
               summary={labSummary(report.lab_truth)}
             >
@@ -193,7 +193,7 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           {report.lab_truth_out_of_sample ? (
             <Disclosure
               keepMounted
-              icon={<ArtAgency className="size-10" />}
+              icon={<GlyphAgency className="size-11" />}
               title="GLORIA, 11 countries, out of sample"
               summary={labSummary(report.lab_truth_out_of_sample)}
             >
@@ -286,17 +286,17 @@ function labSummary(lab: {
 
 const HOW = [
   {
-    Art: ArtScenes,
+    Art: GlyphSatelliteImage,
     title: "Real scenes, frozen",
     body: "Each reference scene is a small cut of a real Sentinel-2 image, stored with its catalogue record and a SHA-256 checksum, so every build is tested on exactly the same pixels.",
   },
   {
-    Art: ArtPhysics,
+    Art: GlyphSpectralBands,
     title: "Physics, not opinions",
     body: "Clear water must be dark in the infrared, land must not read as water, reflectance must stay physical. A reviewer cannot argue with these, and neither can a model.",
   },
   {
-    Art: ArtApproves,
+    Art: GlyphApproval,
     title: "Governed changes",
     body: "Any change that moves a public score needs a human science sign-off, a new science version and a restatement of every affected past assessment.",
   },

@@ -39,19 +39,26 @@ designed, and risk colours use the `-fg` tokens on light surfaces so labels pass
 - **Real imagery is the artwork.** Every assessment carries `scene_image`, a true-colour crop of
   its Sentinel-2 scene (rendered on request by Planetary Computer); `ScenePicture` fades it in and
   draws the outline on it in the colour of the risk level.
-- **Glyphs** (`components/art/glyphs.tsx`): 28 small pictures for features, the engine, outputs,
-  checks and audiences. A 56 × 56 tile with a tonal gradient (`--glyph-<tone>-a/b`: aqua, sky, green,
-  amber, violet, rose, per theme), a detailed drawing in the illustrations' palette and outline,
-  and a lift on hover. Content never uses a boxed library icon; Lucide stays for controls.
+- **Glyphs** (`components/art/glyphs.tsx`): 40 pictures for features, the engine, outputs,
+  checks, audiences and the app's content (rain, temperature, land, near me, lakes, history,
+  theme, key). One style: a soft 3D tile (a saturated tone gradient, a top sheen and a white rim)
+  holding glossy objects with no outlines, a soft drop shadow and a lift on hover. They are vector
+  and stay sharp from 32 px up. Content never uses a boxed library icon; Lucide stays for controls.
+- **One set of paint** (`ArtDefs`, mounted once in `app/layout.tsx`): every tone, material
+  gradient, sheen and shadow the artwork uses is defined there, in a zero-size svg. Defs inside a
+  `display: none` svg do not paint, so the defs must never be hidden.
 - **Landing page story** (`app/(marketing)/page.tsx`): hero → open-data ticker → how it works →
   the engine (deterministic core, then the Gemini agents) → a real assessment → everything in
   AquaLens by job (See, Understand, Act, Trust; 1.1 additions marked in place) → the 1.1 headline
   (science that checks itself) → who it is for → call to action. Bands alternate plain and tinted,
   sections share one rhythm (eyebrow, one-idea heading, short lead), and counts appear only where
   they are live.
-- **Drawn illustrations** (`components/art/illustrations.tsx`, one flat style, theme-aware) for
-  onboarding, empty and error states, everyday uses (swim, pets, fish, drink), audiences and the
-  science checks. Lucide icons stay for small controls only.
+- **Spot illustrations** (`components/art/illustrations.tsx`, 160 × 120) for onboarding and empty,
+  error and offline states, in the glyphs' style: glossy objects over a soft pool of coloured
+  light and a floor shadow, so they sit on light and dark pages alike.
+- **App pages share two patterns** (`components/app/`): `PageHeader` (glyph, title, one line on what
+  the page is for, actions, an optional way back) and `SectionCard` (glyph, title, short lead and an
+  optional action, then the content; one radius, border, shadow and padding).
 - **No layout shift.** Skeletons have the shape of what replaces them; the welcome tour is a dialog
   over the page, never a panel pushed into it.
 
@@ -124,7 +131,8 @@ app/
   (app)/...                  # in-app pages
 components/
   ui/                        # shadcn primitives, disclosure, empty-state
-  art/                       # drawn illustrations (spot and badge sizes)
+  app/                       # PageHeader, SectionCard
+  art/                       # glyphs, spot illustrations, ArtDefs (the shared paint)
   onboarding/                # getting-started panel, welcome tour, the three steps
   chrome/                    # logo, top nav, app sidebar, command menu, theme toggle, footer
   marketing/                 # hero, workflow, agent surface, indices showcase, citations, CTA

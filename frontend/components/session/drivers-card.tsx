@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CloudRain, Info, Sprout, Thermometer, TriangleAlert } from "lucide-react";
+import { Info, TriangleAlert } from "lucide-react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GlyphLandUse, GlyphPicture, GlyphRain, GlyphTemperature } from "@/components/art/glyphs";
+import { SectionCard } from "@/components/app/section-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api-client";
 import type { SessionDrivers, UUID } from "@/lib/api-types";
@@ -23,33 +24,30 @@ export function DriversCard({ sessionId }: { sessionId: UUID }) {
     retry: 1,
   });
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Around this image</CardTitle>
+    <SectionCard
+      id="drivers-heading"
+      glyph={GlyphPicture}
+      title="Around this image"
+      lead="Rain, water temperature and the land around explain a reading; they never change the score."
+    >
+      {query.isPending ? (
+        <div
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading"
+        >
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+        </div>
+      ) : query.isError || !query.data ? (
         <p className="text-sm text-muted-foreground">
-          Rain and water temperature explain a reading; they never change the score.
+          Weather and temperature data could not be loaded right now.
         </p>
-      </CardHeader>
-      <CardContent>
-        {query.isPending ? (
-          <div
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-            role="status"
-            aria-busy="true"
-            aria-label="Loading"
-          >
-            <Skeleton className="h-36" />
-            <Skeleton className="h-36" />
-          </div>
-        ) : query.isError || !query.data ? (
-          <p className="text-sm text-muted-foreground">
-            Weather and temperature data could not be loaded right now.
-          </p>
-        ) : (
-          <DriversView drivers={query.data} />
-        )}
-      </CardContent>
-    </Card>
+      ) : (
+        <DriversView drivers={query.data} />
+      )}
+    </SectionCard>
   );
 }
 
@@ -58,8 +56,8 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
   const land = drivers.land_use ?? null;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Tile icon={<CloudRain className="h-4 w-4" aria-hidden />} title="Rain, 7 days before">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Tile glyph={GlyphRain} title="Rain, 7 days before">
           {rain && rain.days_with_data > 0 ? (
             <>
               <p className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -79,10 +77,7 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
             <Unavailable text={drivers.unavailable.rainfall ?? "No rainfall data yet."} />
           )}
         </Tile>
-        <Tile
-          icon={<Thermometer className="h-4 w-4" aria-hidden />}
-          title="Water surface temperature"
-        >
+        <Tile glyph={GlyphTemperature} title="Water surface temperature">
           {temp ? (
             <>
               <p className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -103,7 +98,7 @@ export function DriversView({ drivers }: { drivers: SessionDrivers }) {
             <Unavailable text={drivers.unavailable.temperature ?? "No thermal view yet."} />
           )}
         </Tile>
-        <Tile icon={<Sprout className="h-4 w-4" aria-hidden />} title="Land within 1 km">
+        <Tile glyph={GlyphLandUse} title="Land within 1 km">
           {land ? (
             <>
               <p className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -174,7 +169,7 @@ function LandBar({ shares }: { shares: Record<string, number> }) {
           />
         ))}
       </div>
-      <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-2xs text-muted-foreground">
+      <ul className="mt-2 grid grid-cols-1 gap-x-3 gap-y-0.5 text-2xs text-muted-foreground @[15rem]:grid-cols-2">
         {top.map(([name, share]) => (
           <li key={name} className="flex items-center gap-1.5">
             <span
@@ -190,18 +185,18 @@ function LandBar({ shares }: { shares: Record<string, number> }) {
 }
 
 function Tile({
-  icon,
+  glyph: Glyph,
   title,
   children,
 }: {
-  icon: React.ReactNode;
+  glyph: React.ComponentType<{ className?: string }>;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-md border border-border bg-surface-1 p-4">
-      <h3 className="flex items-center gap-1.5 eyebrow">
-        {icon}
+    <section className="group @container lift rounded-xl border border-border bg-surface-1 p-4">
+      <h3 className="flex flex-col items-start gap-2 eyebrow">
+        <Glyph className="size-9" />
         {title}
       </h3>
       <div className="mt-2">{children}</div>

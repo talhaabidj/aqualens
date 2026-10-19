@@ -1,15 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import type { ComponentType } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import {
+  GlyphAlert,
+  GlyphHistory,
+  GlyphLakes,
+  GlyphSatelliteImage,
+  GlyphWaterMap,
+} from "@/components/art/glyphs";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { GettingStarted, WelcomeTour } from "@/components/onboarding/getting-started";
 import { SamplingPlanCard } from "@/components/planner/sampling-plan-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { NearMe } from "@/components/water-body/near-me";
 import { WaterCard } from "@/components/water-body/water-card";
@@ -66,23 +76,22 @@ export default function DashboardPage() {
   return (
     <div className="container space-y-10 max-w-7xl py-8 sm:py-10">
       <FadeIn>
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Overview</h1>
-            <p className="mt-1 max-w-xl text-muted-foreground">
-              The water you monitor, what needs attention, and where to sample first.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <WelcomeTour />
-            <Button asChild>
-              <Link href="/monitor">
-                <Plus className="size-4" aria-hidden />
-                New assessment
-              </Link>
-            </Button>
-          </div>
-        </header>
+        <PageHeader
+          glyph={GlyphWaterMap}
+          title="Overview"
+          lead="The water you monitor, what needs attention, and where to sample first."
+          actions={
+            <>
+              <WelcomeTour />
+              <Button asChild>
+                <Link href="/monitor">
+                  <Plus className="size-4" aria-hidden />
+                  New assessment
+                </Link>
+              </Button>
+            </>
+          }
+        />
       </FadeIn>
 
       {empty ? <GettingStarted /> : null}
@@ -90,17 +99,20 @@ export default function DashboardPage() {
       {!empty ? (
         <section aria-label="Summary" className="grid grid-cols-3 gap-3">
           <Stat
+            glyph={GlyphLakes}
             label="Water bodies"
             value={loading ? null : rows.length}
             note={drinking ? `${drinking} supply drinking water` : "monitored"}
           />
           <Stat
+            glyph={GlyphAlert}
             label="Need attention"
             value={loading ? null : attention}
             note="medium or high now"
             tone={attention > 0 ? "text-risk-medium-fg dark:text-risk-medium" : undefined}
           />
           <Stat
+            glyph={GlyphSatelliteImage}
             label="Newest image"
             value={loading ? null : newestLook ? formatRelative(newestLook) : "—"}
             note={newestLook ? formatDate(newestLook) : "no images yet"}
@@ -174,79 +186,81 @@ function RecentAssessments({
   loading: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Recent assessments</CardTitle>
+    <SectionCard
+      glyph={GlyphHistory}
+      title="Recent assessments"
+      action={
         <Link
           href="/sessions"
           className="text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           View all
         </Link>
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <Skeleton className="h-40 w-full rounded-md" />
-        ) : sessions.length ? (
-          <ul className="divide-y divide-border">
-            {sessions.slice(0, 5).map((s) => (
-              <li key={s.id}>
-                <Link
-                  href={`/sessions/${s.id}`}
-                  prefetch={false}
-                  className="group flex items-center justify-between gap-3 py-2.5"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium group-hover:text-primary">
-                      {waterBodyTitle({ name: s.water_body_name })}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {s.scene_capture_date
-                        ? `Image of ${formatDate(s.scene_capture_date)}`
-                        : s.status === "failed"
-                          ? "Stopped"
-                          : "In progress"}
+      }
+    >
+      {loading ? (
+        <Skeleton className="h-40 w-full rounded-md" />
+      ) : sessions.length ? (
+        <ul className="divide-y divide-border">
+          {sessions.slice(0, 5).map((s) => (
+            <li key={s.id}>
+              <Link
+                href={`/sessions/${s.id}`}
+                prefetch={false}
+                className="group flex items-center justify-between gap-3 py-2.5"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium group-hover:text-primary">
+                    {waterBodyTitle({ name: s.water_body_name })}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {s.scene_capture_date
+                      ? `Image of ${formatDate(s.scene_capture_date)}`
+                      : s.status === "failed"
+                        ? "Stopped"
+                        : "In progress"}
+                  </span>
+                </span>
+                {s.risk_level && s.risk_score !== null && s.confidence !== "insufficient" ? (
+                  <span className="flex shrink-0 items-center gap-1.5 text-sm">
+                    <span
+                      className={cn("size-2 rounded-full", LEVEL_DOT[s.risk_level])}
+                      aria-hidden
+                    />
+                    {LEVEL_WORD[s.risk_level]}
+                    <span className="text-muted-foreground tabular-nums">
+                      {Math.round(s.risk_score * 100)}
                     </span>
                   </span>
-                  {s.risk_level && s.risk_score !== null && s.confidence !== "insufficient" ? (
-                    <span className="flex shrink-0 items-center gap-1.5 text-sm">
-                      <span
-                        className={cn("size-2 rounded-full", LEVEL_DOT[s.risk_level])}
-                        aria-hidden
-                      />
-                      {LEVEL_WORD[s.risk_level]}
-                      <span className="text-muted-foreground tabular-nums">
-                        {Math.round(s.risk_score * 100)}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {s.confidence === "insufficient"
-                        ? "No clear view"
-                        : s.status === "failed"
-                          ? "Stopped"
-                          : "Running"}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">No assessments yet.</p>
-        )}
-      </CardContent>
-    </Card>
+                ) : (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {s.confidence === "insufficient"
+                      ? "No clear view"
+                      : s.status === "failed"
+                        ? "Stopped"
+                        : "Running"}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">No assessments yet.</p>
+      )}
+    </SectionCard>
   );
 }
 
 function Stat({
+  glyph: Glyph,
   label,
   value,
   note,
   tone,
   text,
 }: {
+  glyph: ComponentType<{ className?: string }>;
   label: string;
   value: number | string | null;
   note: string;
@@ -255,27 +269,30 @@ function Stat({
   text?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
-      <p className="eyebrow">{label}</p>
-      {value === null ? (
-        <Skeleton className="mt-1 h-9 w-12" />
-      ) : typeof value === "number" ? (
-        <AnimatedNumber
-          value={value}
-          className={cn("mt-1 block text-3xl font-semibold tracking-tight tabular-nums", tone)}
-        />
-      ) : (
-        <p
-          className={cn(
-            "mt-1 font-semibold tracking-tight",
-            text ? "text-lg sm:text-2xl" : "text-3xl",
-            tone,
-          )}
-        >
-          {value}
-        </p>
-      )}
-      <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
+    <div className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-4 shadow-elev-1 sm:p-5">
+      <Glyph className="size-12 max-sm:hidden" />
+      <div className="min-w-0">
+        <p className="eyebrow">{label}</p>
+        {value === null ? (
+          <Skeleton className="mt-1 h-9 w-12" />
+        ) : typeof value === "number" ? (
+          <AnimatedNumber
+            value={value}
+            className={cn("mt-1 block text-3xl font-semibold tracking-tight tabular-nums", tone)}
+          />
+        ) : (
+          <p
+            className={cn(
+              "mt-1 font-semibold tracking-tight",
+              text ? "text-lg sm:text-2xl" : "text-3xl",
+              tone,
+            )}
+          >
+            {value}
+          </p>
+        )}
+        <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
+      </div>
     </div>
   );
 }

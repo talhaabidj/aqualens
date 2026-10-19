@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **New artwork and the app pages redesigned to match the landing page:** all 40 glyphs and the
+  spot illustrations were redrawn in one soft 3D style (saturated gradient tiles, glossy objects,
+  no outlines, soft shadows), painted from one set of shared gradients so they look the same in
+  light and dark. Every app page now opens with the same header (glyph, title, one line, actions)
+  and groups its content in the same cards, with glyphs for rain, water temperature, land, how
+  sure, the score and the technical details in place of library icons. Fixed: the 12-month view
+  had an invisible loading state, the land-use legend overflowed its tile on wide screens, and the
+  white text on the red "High" chip was below the contrast minimum.
+
 - **Landing page, planned as one product with its update:** the open-data ticker sits right under
   the hero again; then how it works, the engine every assessment runs (the deterministic core and
   the five Gemini agents, with a light that travels node to node), a real assessment from the live

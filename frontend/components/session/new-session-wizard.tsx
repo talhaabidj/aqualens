@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { GlyphUtility, GlyphWaterMap } from "@/components/art/glyphs";
 import { Logo } from "@/components/chrome/logo";
 import { MapSearch, type MapSearchPick } from "@/components/map/map-search";
 import { Button } from "@/components/ui/button";
@@ -153,8 +154,13 @@ export function NewSessionWizard({
   return (
     <div className="flex flex-col lg:h-full">
       <header className="border-b border-border px-5 py-4">
-        <p className="text-lg font-semibold tracking-tight">New assessment</p>
-        <p className="text-sm text-muted-foreground">{STEPS[step].hint}</p>
+        <div className="group flex items-center gap-3">
+          <GlyphWaterMap className="size-11" />
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tracking-tight">New assessment</p>
+            <p className="text-sm text-muted-foreground">{STEPS[step].hint}</p>
+          </div>
+        </div>
         <ol className="mt-4 flex items-center gap-2" aria-label="Steps">
           {([1, 2, 3] as Step[]).map((s) => (
             <li
@@ -216,8 +222,9 @@ export function NewSessionWizard({
                   setNameEdited(true);
                 }}
               />
-              <div className="flex items-start justify-between gap-3 pt-1">
-                <Label htmlFor="drinking-water" className="leading-snug font-normal">
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <GlyphUtility className="size-9 shrink-0" />
+                <Label htmlFor="drinking-water" className="mr-auto leading-snug font-normal">
                   Supplies drinking water
                   <span className="block text-xs text-muted-foreground">
                     It is ranked first for lab sampling, and its alerts stay on screen.

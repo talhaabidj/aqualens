@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, ChevronRight, Download, Map as MapIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Download } from "lucide-react";
 
 import { LazyMiniMap } from "@/components/map/lazy-mini-map";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ScenePicture } from "@/components/session/scene-picture";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphGauge, GlyphHistory, GlyphWaterMap } from "@/components/art/glyphs";
 import { Disclosure } from "@/components/ui/disclosure";
 import { AssessAgainButton } from "@/components/water-body/assess-again-button";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
@@ -164,21 +165,17 @@ export default function WaterBodyDetail() {
       <div className="mt-8">
         <section className="space-y-6 min-w-0">
           <FadeIn>
-            <Card>
-              <CardHeader>
-                <CardTitle>Risk over time</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  One dot per satellite image, coloured by its risk level.
-                </p>
-              </CardHeader>
-              <CardContent>
-                {sessions.isLoading ? (
-                  <div className="h-64 animate-pulse rounded-md bg-surface-1" />
-                ) : (
-                  <RiskHistoryChart looks={looks} />
-                )}
-              </CardContent>
-            </Card>
+            <SectionCard
+              glyph={GlyphGauge}
+              title="Risk over time"
+              lead="One dot per satellite image, coloured by its risk level."
+            >
+              {sessions.isLoading ? (
+                <div className="h-64 animate-shimmer rounded-md shimmer" />
+              ) : (
+                <RiskHistoryChart looks={looks} />
+              )}
+            </SectionCard>
           </FadeIn>
 
           <FadeIn>
@@ -186,84 +183,83 @@ export default function WaterBodyDetail() {
           </FadeIn>
 
           <FadeIn>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-3">
-                <CardTitle>Satellite looks</CardTitle>
-                {looks.length > 0 ? (
+            <SectionCard
+              glyph={GlyphHistory}
+              title="Every assessment"
+              lead="Newest first; open one for its full result."
+              action={
+                looks.length > 0 ? (
                   <a
                     href={api.assessmentsCsvUrl(wb.id)}
-                    className="inline-flex items-center gap-1 eyebrow hover:text-foreground"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
                   >
-                    <Download className="size-3" aria-hidden /> CSV
+                    <Download className="size-3.5" aria-hidden /> CSV
                   </a>
-                ) : null}
-              </CardHeader>
-              <CardContent>
-                {running.length > 0 ? (
-                  <p className="mb-3 rounded-md border border-aqua-500/30 bg-aqua-500/5 px-3 py-2 text-sm">
-                    {running.length === 1
-                      ? "An assessment is"
-                      : `${running.length} assessments are`}{" "}
-                    running.{" "}
-                    <Link href={`/sessions/${running[0]!.id}`} className="underline">
-                      Follow it
-                    </Link>
-                  </p>
-                ) : null}
-                {looks.length > 0 ? (
-                  <ul className="divide-y divide-border">
-                    {[...looks].reverse().map((look) => (
-                      <li key={look.sceneDate}>
-                        <Link
-                          href={`/sessions/${look.sessionId}`}
-                          className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"
-                        >
-                          <span className="min-w-0">
-                            <span className="block text-sm group-hover:underline">
-                              Scene of {formatDate(look.sceneDate)}
+                ) : null
+              }
+            >
+              {running.length > 0 ? (
+                <p className="mb-3 rounded-md border border-aqua-500/30 bg-aqua-500/5 px-3 py-2 text-sm">
+                  {running.length === 1 ? "An assessment is" : `${running.length} assessments are`}{" "}
+                  running.{" "}
+                  <Link href={`/sessions/${running[0]!.id}`} className="underline">
+                    Follow it
+                  </Link>
+                </p>
+              ) : null}
+              {looks.length > 0 ? (
+                <ul className="divide-y divide-border">
+                  {[...looks].reverse().map((look) => (
+                    <li key={look.sceneDate}>
+                      <Link
+                        href={`/sessions/${look.sessionId}`}
+                        className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-sm group-hover:underline">
+                            Scene of {formatDate(look.sceneDate)}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {formatRelative(look.sceneDate)}
+                            {look.assessments > 1
+                              ? ` · assessed ${look.assessments} times, ${
+                                  look.range[0] === look.range[1]
+                                    ? "same score each time"
+                                    : `scores ${look.range[0]}–${look.range[1]}, newest shown`
+                                }`
+                              : ""}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <span className="text-right">
+                            <span
+                              className={cn(
+                                "block text-xs font-medium capitalize",
+                                LEVEL_TEXT[look.level],
+                              )}
+                            >
+                              {look.level}
                             </span>
-                            <span className="block text-xs text-muted-foreground">
-                              {formatRelative(look.sceneDate)}
-                              {look.assessments > 1
-                                ? ` · assessed ${look.assessments} times, ${
-                                    look.range[0] === look.range[1]
-                                      ? "same score each time"
-                                      : `scores ${look.range[0]}–${look.range[1]}, newest shown`
-                                  }`
-                                : ""}
+                            <span className="font-mono text-sm tabular-nums">
+                              {look.score}
+                              <span className="text-muted-foreground"> / 100</span>
                             </span>
                           </span>
-                          <span className="flex items-center gap-3">
-                            <span className="text-right">
-                              <span
-                                className={cn(
-                                  "block text-xs font-medium capitalize",
-                                  LEVEL_TEXT[look.level],
-                                )}
-                              >
-                                {look.level}
-                              </span>
-                              <span className="font-mono text-sm tabular-nums">
-                                {look.score}
-                                <span className="text-muted-foreground"> / 100</span>
-                              </span>
-                            </span>
-                            <ChevronRight
-                              className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                              aria-hidden
-                            />
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : running.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No assessments yet. Use “Assess now” above.
-                  </p>
-                ) : null}
-              </CardContent>
-            </Card>
+                          <ChevronRight
+                            className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                            aria-hidden
+                          />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : running.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No assessments yet. Use “Assess now” above.
+                </p>
+              ) : null}
+            </SectionCard>
           </FadeIn>
         </section>
 
@@ -271,7 +267,7 @@ export default function WaterBodyDetail() {
           <Disclosure
             title="Where it is on the map"
             summary="The outline that every assessment of this water reads."
-            icon={<MapIcon className="size-5 text-primary" aria-hidden />}
+            icon={<GlyphWaterMap className="size-11" />}
           >
             <LazyMiniMap polygon={wb.geometry} />
           </Disclosure>

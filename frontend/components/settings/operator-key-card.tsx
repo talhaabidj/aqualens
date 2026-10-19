@@ -1,11 +1,11 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphKey } from "@/components/art/glyphs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -20,14 +20,8 @@ export function OperatorKeyCard() {
   const [draft, setDraft] = useState("");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <KeyRound className="size-4 text-aqua-500" aria-hidden />
-          Operator key
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <SectionCard id="operator-key-heading" glyph={GlyphKey} title="Operator key">
+      <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
           Anyone can assess and watch water bodies. On a public deployment, deleting or editing
           shared water bodies (including the drinking-water flag) needs the operator&rsquo;s key. It
@@ -77,7 +71,7 @@ export function OperatorKeyCard() {
             </Button>
           </form>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }

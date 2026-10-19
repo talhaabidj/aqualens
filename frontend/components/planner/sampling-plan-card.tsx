@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
 import Link from "next/link";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphSampleFirst } from "@/components/art/glyphs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { api } from "@/lib/api-client";
@@ -112,25 +112,18 @@ export function SamplingPlanCard() {
     queryFn: () => api.getSamplingPlan(5),
   });
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FlaskConical className="size-5 text-primary" aria-hidden />
-          Where to sample first
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Where a lab sample is most likely to change what the satellite says.
-        </p>
-      </CardHeader>
-      <CardContent>
-        {plan.isPending ? (
-          <Skeleton className="h-32 w-full rounded-md" />
-        ) : plan.data ? (
-          <SamplingPlanView plan={plan.data} />
-        ) : (
-          <p className="text-sm text-muted-foreground">The planner is unavailable right now.</p>
-        )}
-      </CardContent>
-    </Card>
+    <SectionCard
+      glyph={GlyphSampleFirst}
+      title="Where to sample first"
+      lead="Where a lab sample is most likely to change what the satellite says."
+    >
+      {plan.isPending ? (
+        <Skeleton className="h-32 w-full rounded-md" />
+      ) : plan.data ? (
+        <SamplingPlanView plan={plan.data} />
+      ) : (
+        <p className="text-sm text-muted-foreground">The planner is unavailable right now.</p>
+      )}
+    </SectionCard>
   );
 }

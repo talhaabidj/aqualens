@@ -1,6 +1,5 @@
-import { CloudOff, Eye, FlaskConical } from "lucide-react";
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GlyphConfidence, GlyphLab, GlyphRain } from "@/components/art/glyphs";
+import { SectionCard } from "@/components/app/section-card";
 import { TermInfo } from "@/components/ui/term-info";
 import type { Confidence, RiskAssessment } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
@@ -52,19 +51,17 @@ export function ConfidenceCard({
   const insufficient = quality.level === "insufficient";
   const range = insufficient ? null : scoreRange(quality, risk);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="inline-flex items-center gap-2 text-lg">
-          {insufficient ? (
-            <CloudOff className="size-4 text-muted-foreground" aria-hidden />
-          ) : (
-            <Eye className="size-4 text-aqua-500" aria-hidden />
-          )}
+    <SectionCard
+      id="confidence-heading"
+      glyph={insufficient ? GlyphRain : GlyphConfidence}
+      title={
+        <span className="inline-flex items-center gap-2">
           {insufficient ? "Not enough clear water to score" : "How well the satellite saw it"}
           <TermInfo termKey="confidence" />
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        </span>
+      }
+    >
+      <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn("rounded-full px-2.5 py-0.5 eyebrow", LEVEL_STYLE[quality.level])}>
             {insufficient ? "No score" : `${quality.level} confidence`}
@@ -112,7 +109,7 @@ export function ConfidenceCard({
             {quality.chla_ug_l !== null ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
                 <dt className="inline-flex items-center gap-1 eyebrow">
-                  <FlaskConical className="size-3" aria-hidden />
+                  <GlyphLab className="size-6" />
                   Chlorophyll-a, estimated
                   <TermInfo termKey="chla" />
                 </dt>
@@ -132,7 +129,7 @@ export function ConfidenceCard({
             check locally.
           </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }

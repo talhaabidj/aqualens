@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { ArtDefs } from "@/components/art/glyphs";
 import { CommandMenu } from "@/components/chrome/command-menu";
 import { buildMetadata } from "@/lib/seo";
 import { OfflineSupport } from "@/components/offline/offline-support";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       }
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
+        <ArtDefs />
         <Providers>
           <a
             href="#main"

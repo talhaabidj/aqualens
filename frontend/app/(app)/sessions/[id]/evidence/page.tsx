@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphFieldObservation } from "@/components/art/glyphs";
 import { EvidenceForm } from "@/components/evidence/evidence-form";
 import { FadeIn } from "@/components/motion/fade-in";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function EvidencePage() {
   const params = useParams<{ id: string }>();
@@ -16,36 +16,24 @@ export default function EvidencePage() {
   return (
     <div className="container max-w-2xl py-10">
       <FadeIn>
-        <Link
-          href={`/sessions/${id}`}
-          className="inline-flex items-center gap-1 eyebrow hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden /> Back to the assessment
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Add a field observation
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          What someone saw at the water today. The assessment is scored again with it, and its
-          summary is rewritten.
-        </p>
+        <PageHeader
+          glyph={GlyphFieldObservation}
+          title="Add a field observation"
+          lead="What someone saw at the water today. The assessment is scored again with it, and its summary is rewritten."
+          back={{ href: `/sessions/${id}`, label: "Back to the assessment" }}
+        />
       </FadeIn>
 
       <div className="mt-8">
         <FadeIn>
-          <Card>
-            <CardHeader>
-              <CardTitle>What did you see?</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <EvidenceForm
-                sessionId={id}
-                onSubmitted={() => {
-                  router.push(`/sessions/${id}`);
-                }}
-              />
-            </CardContent>
-          </Card>
+          <SectionCard id="evidence-form-heading" title="What did you see?">
+            <EvidenceForm
+              sessionId={id}
+              onSubmitted={() => {
+                router.push(`/sessions/${id}`);
+              }}
+            />
+          </SectionCard>
         </FadeIn>
       </div>
     </div>
