@@ -91,6 +91,7 @@
   --color-risk-medium-fg: oklch(from var(--risk-medium-fg) l c h);
   --color-risk-high: oklch(from var(--risk-high) l c h);
   --color-risk-high-fg: oklch(from var(--risk-high-fg) l c h);
+  --color-risk-high-solid: oklch(from var(--risk-high-solid) l c h);
 
   --color-surface-0: oklch(from var(--surface-0) l c h);
   --color-surface-1: oklch(from var(--surface-1) l c h);
@@ -393,6 +394,9 @@
 
     /* Light mode: high-risk text must stay legible on pale red surfaces. */
     --risk-high-fg: oklch(0.38 0.17 30);
+
+    /* A filled high-risk chip with white text (4.5:1 or more in both themes). */
+    --risk-high-solid: oklch(0.55 0.2 30);
 
     /* Light theme tokens */
     --paper: oklch(0.99 0.004 200);

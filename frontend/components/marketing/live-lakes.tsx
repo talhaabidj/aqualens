@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 const LEVEL: Record<RiskLevel, { label: string; chip: string }> = {
   low: { label: "Low", chip: "bg-risk-low text-risk-low-fg" },
   medium: { label: "Medium", chip: "bg-risk-medium text-risk-medium-fg" },
-  high: { label: "High", chip: "bg-[oklch(0.55_0.2_30)] text-white" },
+  high: { label: "High", chip: "bg-risk-high-solid text-white" },
 };
 
 /** The newest scored look of each water body that has a satellite picture, newest first. */
