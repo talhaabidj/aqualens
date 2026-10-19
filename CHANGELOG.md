@@ -16,6 +16,10 @@
   as a task list, and GitLab records a change to a task list as an edit by the description's author;
   the brief now marks them ✅ and ⬜. The README and the Upstream Watch footprint label no longer
   state a fixed number of watched lakes.
+- **CI reads of GitLab respect its rate limits.** The approval-ledger check and the go-ahead inbox
+  share a token and run together after a merge; both stopped on HTTP 429 when verifying two ledgers
+  (about 1,000 reads). They now wait as long as GitLab asks (`Retry-After`, `RateLimit-Reset`, at
+  most two minutes, up to eight times) and pause when `RateLimit-Remaining` runs low.
 
 - **Every backend process a person needs has a page.** `/verified` shows the service checking
   itself: today's Upstream Watch on the newest clear Sentinel-2 scene of each watched lake (read

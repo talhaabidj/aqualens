@@ -29,6 +29,8 @@ import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -37,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gitlab_rate import RATE_LIMITED_ATTEMPTS, pace, retry_after  # noqa: E402
 from science_gate import CODEOWNERS, SIGNOFF_LABEL, science_owners, signed_off_by  # noqa: E402
 
 Api = Callable[[str, str, dict[str, Any] | None], Any]
@@ -59,17 +62,28 @@ RELEASE = "ai-aqualens-release-scribe"
 
 
 # ---------------------------------------------------------------- transport
-def token_api(api_v4: str, token: str) -> Api:  # pragma: no cover - network
+def token_api(api_v4: str, token: str, sleep: Callable[[float], None] = time.sleep) -> Api:
+    """REST calls with a token. A 429 (GitLab did not act on the call) is tried again after the wait
+    GitLab asks for; when few requests are left in GitLab's window, the next call waits for it."""
+
     def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(
-            f"{api_v4}/{path}",
-            data=data,
-            method=method,
-            headers={"PRIVATE-TOKEN": token, "Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw = resp.read()
+        for attempt in range(1, RATE_LIMITED_ATTEMPTS + 1):
+            req = urllib.request.Request(
+                f"{api_v4}/{path}",
+                data=data,
+                method=method,
+                headers={"PRIVATE-TOKEN": token, "Content-Type": "application/json"},
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    raw = resp.read()
+                    pace(getattr(resp, "headers", None) or {}, sleep)
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code != 429 or attempt == RATE_LIMITED_ATTEMPTS:
+                    raise
+                sleep(retry_after(exc.headers or {}, attempt))
         try:
             return json.loads(raw or b"null")
         except ValueError:
