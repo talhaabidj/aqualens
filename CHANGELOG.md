@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **The work since the last release is on /verified too.** An approval ledger can now be built for
+  the commits after the last tag (`approval_ledger.py build --version unreleased`), and
+  `backend/ledgers/unreleased.json` is served as "Since v1.1.0, not released", first on /verified
+  and at `/verified/releases/unreleased`, with the same SHA-256 chain check. The release rule shows
+  as pending until a release exists. The native go-aheads of #9 (status change, assignments, ready,
+  sign-off, gate, merge of !94) are drawn from it.
+- **The go-ahead inbox lists everything open.** It read only issues labelled `earth-truth` and the
+  science merge requests, so the science question #12 was missing; it now pages through every open
+  issue and merge request, names the kind of each (evidence, release, science question, issue) and
+  its next action. Science Triage now also starts on an issue labelled `science`.
+- **A checklist is no longer logged as the owner's action.** The decision brief wrote its go-aheads
+  as a task list, and GitLab records a change to a task list as an edit by the description's author;
+  the brief now marks them ✅ and ⬜. The README and the Upstream Watch footprint label no longer
+  state a fixed number of watched lakes.
+
 - **Every backend process a person needs has a page.** `/verified` shows the service checking
   itself: today's Upstream Watch on the newest clear Sentinel-2 scene of each watched lake (read
   from the public GitLab job, cached for an hour), with the failing check in words and links to the

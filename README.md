@@ -25,7 +25,7 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 ## Check it yourself: no login, 60 seconds
 
 1. **A failure the satellite watch caught, taken to a fix with clicks.** Upstream Watch runs the
-   production science every day on the newest Sentinel-2 scene of eight lakes. It flagged Winam Gulf
+   production science every day on the newest Sentinel-2 scene of each watched lake. It flagged Winam Gulf
    on [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9). An advisory agent classified it; moving the issue to **In progress**
    started triage; assigning it to the proposal flow (one proposal rejected, one revised) and then to
    Science Fix produced [!94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94); marking it **ready** started Drift Explainer;

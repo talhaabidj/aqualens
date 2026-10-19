@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChainBadge, RuleList, utc } from "@/components/verified/approvals";
+import { ChainBadge, ledgerFile, RuleList, utc } from "@/components/verified/approvals";
 import { api } from "@/lib/api-client";
 import type { Ledger, LedgerEntry, LedgerEntryKind } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -196,7 +196,7 @@ export function LedgerDetail({ ledger }: { ledger: Ledger }) {
           aria-label="Command to verify the ledger"
           className="mt-4 overflow-x-auto rounded-md border border-border bg-surface-1 p-4 font-mono text-xs"
         >
-          <code>{`python ci/approval_ledger.py verify backend/ledgers/v${ledger.version}.json`}</code>
+          <code>{`python ci/approval_ledger.py verify ${ledgerFile(ledger.version)}`}</code>
         </pre>
       </section>
     </div>

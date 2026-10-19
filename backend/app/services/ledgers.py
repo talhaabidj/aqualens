@@ -20,6 +20,8 @@ from typing import Any
 
 LEDGER_DIR = Path(__file__).resolve().parents[2] / "ledgers"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
+# The work merged since the last release, not yet in one (ci/approval_ledger.py --version unreleased).
+UNRELEASED = "unreleased"
 SUMMARY_KEYS = ("version", "tag", "built_at", "head", "ok", "counts", "rules")
 
 
@@ -199,15 +201,20 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _key(version: str) -> tuple[int, ...]:
+    """Newest first: the unreleased work sorts after every release."""
+    if version == UNRELEASED:
+        return (10**9,)
     return tuple(int(part) for part in version.split("."))
 
 
 @lru_cache(maxsize=1)
 def _load() -> dict[str, dict[str, Any]]:
     ledgers: dict[str, dict[str, Any]] = {}
-    for path in LEDGER_DIR.glob("v*.json"):
+    for path in [*LEDGER_DIR.glob("v*.json"), LEDGER_DIR / f"{UNRELEASED}.json"]:
+        if not path.exists():
+            continue
         doc = json.loads(path.read_text())
-        if VERSION.match(doc.get("version", "")):
+        if VERSION.match(doc.get("version", "")) or doc.get("version") == UNRELEASED:
             ledgers[doc["version"]] = {
                 **doc,
                 "chain_intact": chain_intact(doc),
@@ -234,6 +241,6 @@ def summaries() -> list[dict[str, Any]]:
 def ledger(version: str) -> dict[str, Any] | None:
     """The full ledger of one release (``1.1.0`` or its tag ``v1.1.0``), or None."""
     version = version.removeprefix("v")
-    if not VERSION.match(version):
+    if not VERSION.match(version) and version != UNRELEASED:
         return None
     return _load().get(version)

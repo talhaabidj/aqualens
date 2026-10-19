@@ -99,7 +99,7 @@ def test_the_brief_quotes_only_what_the_reports_hold():
     )
     assert "| rawal | 60.0 | 70.0 | **medium → high** |" in text
     assert "NOAA ρ 0.79 (main 0.81)" in text and "GLORIA" not in text
-    assert "- [ ] Run the manual `science-gate` job" in text
+    assert "- ⬜ Run the manual `science-gate` job" in text and "- [" not in text
     assert text.startswith(db.START) and text.endswith(db.END)
     assert "no report yet" in db.render_brief(None, None, [], {}, {}, [])
 
@@ -173,3 +173,17 @@ def test_a_merged_change_that_moved_scores_still_asks_for_its_restatement():
     drafted = [note("ai-aqualens-restatement-writer", "### Restatement draft: science 1.2.0")]
     steps = db.go_aheads(mr, drafted, {}, [], set(), False)
     assert steps[-1].text == "Restatement drafted" and steps[-1].done
+
+
+def test_the_inbox_names_every_kind_of_open_item():
+    assert db.issue_kind(["earth-truth", "science"]) == "Evidence"
+    assert db.issue_kind(["science"]) == "Science question"
+    assert db.issue_kind(["release"]) == "Release"
+    assert db.issue_kind([]) == "Issue"
+    assert db.issue_kind(["go-ahead-inbox"]) is None and db.issue_kind(["dev-check"]) is None
+    assert db.mr_step({"draft": True}, None).startswith("**mark it ready**")
+    assert db.mr_step({"draft": False}, None) == "review it, then merge or close"
+    assert (
+        db.mr_step({}, ["Run the manual `science-gate` job"]) == "Run the manual `science-gate` job"
+    )
+    assert db.mr_step({}, []) == "every go-ahead is given"
