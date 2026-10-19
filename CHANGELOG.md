@@ -9,6 +9,12 @@
   it was decided), written by the same fix flows and merged by a person, like the licence
   exceptions. Security Watch lists decided findings apart, with their reason; the scanners keep
   reporting everything.
+- **Outages outside a job no longer fail it.** A main pipeline failed when GitLab's registry
+  answered 502 while pulling the runner's helper image for `pip-audit`, and the inbox stopped on a
+  read timeout. Jobs now retry (twice) on runner, API, scheduler and data-integrity failures,
+  never on a failing script; the inbox and Security Watch client retries a timeout or a 5xx on a
+  GET or PUT, never a POST (GitLab may have acted on it). The deprecated retry reason in the Impact
+  Framework job is gone.
 
 - **Security findings get the same Assisted loop as the science.** GitLab's vulnerability report
   for main held 17 Critical and 95 High findings that nobody had triaged. `security-watch` (after
