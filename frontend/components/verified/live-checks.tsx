@@ -72,6 +72,7 @@ export function LiveChecksView({ live }: { live: LiveReport }) {
   const up = live.upstream;
   const s = live.science;
   const available = live.models.models.filter((m) => m.available).length;
+  const modelsChecked = live.models.status === "ok" || live.models.status === "retired";
   return (
     <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
       <Card
@@ -156,15 +157,23 @@ export function LiveChecksView({ live }: { live: LiveReport }) {
         <Card
           glyph={GlyphAgents}
           title="AI models"
-          note={live.models.status === "not_checked" ? "Not checked on this deployment." : null}
+          note={live.models.status === "retired" ? "A configured model is no longer served." : null}
         >
-          <p className="text-3xl font-semibold tracking-tight tabular-nums">
-            {available}
-            <span className="text-base font-normal text-muted-foreground">
-              {" "}
-              of {live.models.models.length} served
-            </span>
-          </p>
+          {modelsChecked ? (
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              {available}
+              <span className="text-base font-normal text-muted-foreground">
+                {" "}
+                of {live.models.models.length} served
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {live.models.status === "not_checked"
+                ? "Not checked on this deployment."
+                : "Could not be checked just now."}
+            </p>
+          )}
         </Card>
       </div>
     </div>

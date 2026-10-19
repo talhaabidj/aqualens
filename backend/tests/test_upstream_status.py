@@ -89,3 +89,27 @@ def test_verified_live_serves_the_three_checks(client, monkeypatch):
     assert body["upstream"]["lakes"][1]["failing"][0]["check"] == "dark_water_nir_p10"
     assert body["science"]["status"] in {"ok", "degraded", "too_few"}
     assert body["models"]["status"] == "not_checked"
+
+
+def test_a_check_without_a_value_is_left_out_and_no_fingerprint_links_no_issue():
+    report = {
+        **REPORT,
+        "fingerprint": "",
+        "sites": [
+            {"site": "x", "invariants": [{"name": "c", "passed": False, "value": None, "threshold": 0.03}]}
+        ],
+    }  # fmt: skip
+    get, _ = gitlab(report, issues=[{"iid": 3, "title": "t", "web_url": "u", "description": "a-b"}])
+    live = us.read(get)
+    assert live is not None and live["lakes"][0]["failing"] == [] and live["issue"] is None
+
+
+def test_a_caller_never_waits_for_another_callers_refresh(monkeypatch):
+    us._cache.clear()
+    us._cache["upstream"] = (0.0, {"stale": True})  # expired
+    assert us._lock.acquire(blocking=False)
+    try:
+        assert us.latest(lambda path: 1 / 0) == {"stale": True}  # refresh in progress elsewhere
+    finally:
+        us._lock.release()
+    us._cache.clear()

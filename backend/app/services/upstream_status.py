@@ -45,7 +45,12 @@ def summarise(
     """The part of the report /verified shows: one row per lake, and where the evidence is."""
     lakes = []
     for s in report.get("sites", []):
-        failing = [i for i in s.get("invariants", []) if not i.get("passed")]
+        # A failing check without a measured value or limit cannot be shown as one; leave it out.
+        failing = [
+            i
+            for i in s.get("invariants", [])
+            if not i.get("passed") and i.get("value") is not None and i.get("threshold") is not None
+        ]
         lakes.append(
             {
                 "site": s["site"],
@@ -97,7 +102,8 @@ def read(get: Fetch = _get) -> dict[str, Any] | None:
                 (
                     i
                     for i in open_issues
-                    if report.get("fingerprint", "-") in (i.get("description") or "")
+                    if report.get("fingerprint")
+                    and report["fingerprint"] in (i.get("description") or "")
                 ),
                 None,
             )
@@ -111,11 +117,16 @@ def read(get: Fetch = _get) -> dict[str, Any] | None:
 
 
 def latest(get: Fetch = _get) -> dict[str, Any] | None:
-    """``read`` cached for an hour (five minutes after a failed read)."""
-    with _lock:
-        hit = _cache.get("upstream")
-        if hit and hit[0] > _now():
-            return hit[1]
+    """``read`` cached for an hour (five minutes after a failed read). One caller refreshes while
+    the others get the last value at once, so a slow GitLab never holds request threads."""
+    hit = _cache.get("upstream")
+    if hit and hit[0] > _now():
+        return hit[1]
+    if not _lock.acquire(blocking=False):
+        return hit[1] if hit else None
+    try:
         value = read(get)
         _cache["upstream"] = (_now() + (CACHE_S if value else RETRY_S), value)
         return value
+    finally:
+        _lock.release()

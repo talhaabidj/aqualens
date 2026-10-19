@@ -66,3 +66,18 @@ describe("LiveChecks", () => {
     expect(placeName("titicaca_puno")).toBe("Titicaca Puno");
   });
 });
+
+describe("LiveChecks, models not checked", () => {
+  it("says the check could not run instead of 0 served", () => {
+    render(
+      <LiveChecksView
+        live={{
+          ...LIVE,
+          models: { status: "unknown", models: [{ name: "gemini-2.5-flash", available: null }] },
+        }}
+      />,
+    );
+    expect(screen.getByText(/could not be checked just now/i)).toBeInTheDocument();
+    expect(screen.queryByText(/of 1 served/)).toBeNull();
+  });
+});
