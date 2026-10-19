@@ -2,16 +2,21 @@
 
 ## Unreleased
 
+- **Decision brief and go-ahead inbox.** Each science merge request carries a brief in its
+  description, refreshed by its pipeline: the Earth Truth verdict, which public reference scores move
+  against the approved values, the lab-truth numbers next to main's, and the go-aheads given and still
+  missing. A `go-ahead-inbox` issue, refreshed daily and after every merge, lists everything open that
+  waits for a person and the action that moves it on. Both only read, and write descriptions, never
+  comments.
 - **Go-aheads are ordinary GitLab actions.** Moving an Earth Truth evidence issue to *In progress*
   starts Science Triage; assigning the issue to Science Fix Proposal, then to Science Fix, is the
   go-ahead on the plan and on the proposal; marking a science merge request ready starts Drift
   Explainer; assigning the release issue to Release Scribe opens the release merge request. These
   use GitLab's 19.x flow triggers (work item status changed, merge request marked ready), which fire
-  only for people. A comment that mentions the
-  flow still works. Acting flows accept an assignment in their GO-AHEAD CHECK; `catalog_enable.py`
-  sets trigger conditions and updates triggers in place, so every flow keeps its service account;
-  the approval ledger records status changes and assignments, and counts approvals, as go-aheads; the Duo policy
-  allows only these human triggers.
+  only for people. A comment that mentions the flow still works. Acting flows accept an assignment
+  in their GO-AHEAD CHECK; `catalog_enable.py` sets trigger conditions and updates triggers in
+  place, so every flow keeps its service account; the approval ledger records status changes and
+  assignments, and counts approvals, as go-aheads; the Duo policy allows only these human triggers.
 - **Evidence arrives analysed and visible.** Upstream Watch puts the true-colour picture of each
   failing lake into its evidence issue (uploaded to the project) and starts Upstream Analyst, which
   only posts a note, through GitLab's flows API; a person still decides what happens next.
