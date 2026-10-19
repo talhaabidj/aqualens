@@ -18,7 +18,7 @@ as a warning: Eco CI estimates move with runner load, so the alarm asks a person
 blocking a merge. Jobs under 20 J are not compared (their energy is mostly noise), and growth under
 ``MIN_DELTA_J`` is not an alarm: replayed over 220 reports from 13 to 19 October, all 14 alarms it
 removes were the short Earth Truth job moving by 11 to 23 J, and the 51 it keeps are real growth
-(e2e from about 105 J to 870 J as the keyboard, Lighthouse and accessibility suites were added).
+(e2e from about 105 J to 780–870 J as the keyboard, Lighthouse and accessibility suites were added).
 Without a previous report there is no comparison and no alarm.
 
 Full boundary: with ``--full-boundary`` (CI), every other job of the pipeline that has finished is

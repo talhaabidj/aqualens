@@ -166,6 +166,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     exceptions = tomllib.loads(args.exceptions.read_text()).get("exception", {})
+    if missing := [str(p) for p in args.inputs if not p.exists()]:
+        # A gate that checked nothing must not pass: the jobs that list the licences did not run.
+        print(f"licence lists missing: {', '.join(missing)}", file=sys.stderr)
+        return 2
     components = load(args.inputs)
     failures, used = check(components, exceptions)
     text = report(components, failures, used)

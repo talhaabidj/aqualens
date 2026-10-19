@@ -46,7 +46,7 @@ everything for about 690 seconds.
 **Today the pipeline costs more, because it verifies more.** On main pipeline 2962840099
 (19 October) the four measured jobs came to **0.339 g** (0.457 Wh): above the 0.284 g "before",
 because since 14 October e2e gained the keyboard, Lighthouse and accessibility suites (about 105 J →
-780 J), Earth Truth gained lab truth and six more scenes, and the pipeline gained the approval
+780–870 J), Earth Truth gained lab truth and six more scenes, and the pipeline gained the approval
 ledger, the decision brief and the go-ahead inbox. Counting the nine other finished jobs too,
 modelled from the measured jobs' power (3.13 W), it was **0.604 g** (0.89 Wh; three short jobs
 finish after the report and are not counted); the modelled
@@ -175,6 +175,9 @@ A merge request pipeline already ran only the jobs whose inputs changed; the pip
 the merge, still ran all of them. Now backend, frontend, Earth Truth and e2e run on main only when
 their inputs changed, as in a merge request; a release merge, a tag, a schedule's monitoring and a
 pipeline started by hand still run everything (the release evidence needs their reports). The
+licence gate is scoped the same way, and backend and frontend run whenever dependencies change, so
+the gate always has their licence lists (it now fails without them instead of checking nothing).
+A main pipeline is no longer cancelled by the next push, so no change goes unverified. The
 security scanners keep running on every main pipeline: they feed the vulnerability report.
 
 Replayed on the last 60 successful main pipelines (each one's files changed against the commit

@@ -49,6 +49,11 @@ workflow:
   # deleted the source branch their remaining jobs failed to fetch it (exit 128).
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A main pipeline is never cancelled by the next push: main runs a job only when its inputs
+    # changed since the commit before, so a cancelled pipeline would leave its change unverified.
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      auto_cancel:
+        on_new_commit: none
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api|schedule)$/
     # AI Catalog sync runs on catalog-* tags. Release tags (v*) need no pipeline of their own: the
@@ -210,6 +215,8 @@ backend:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       changes: *release-notes
     - changes: *backend-files
+    # The licence gate reads the list this job writes.
+    - changes: *dependency-files
   script:
     - cd backend
     - ruff check .
@@ -268,6 +275,8 @@ frontend:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       changes: *release-notes
     - changes: *frontend-files
+    # The licence gate reads the list this job writes.
+    - changes: *dependency-files
   script:
     - corepack enable && corepack prepare pnpm@12.11.2 --activate
     - pnpm config set store-dir "$PNPM_STORE_DIR"
@@ -516,7 +525,10 @@ licence-gate:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # Scoped on main like backend and frontend, whose licence lists it reads (it fails without them).
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *dependency-files
   script:
     - python ci/licence_gate.py --exceptions ci/licence-exceptions.toml --out reports/licences.md reports/licences-python.json reports/licences-npm.json
