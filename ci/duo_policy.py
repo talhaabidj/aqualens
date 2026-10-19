@@ -3,12 +3,14 @@
 - No flow or agent can merge, approve, label, delete, push to the default branch or run commands;
   every agent in ``agents/`` is read-only. Tools are allowlisted: an agent may use only the reviewed
   read tools, a flow only those and the reviewed write tools; any other tool fails until reviewed.
-- Every flow is enabled in ``flows/triggers.toml`` and every trigger is a human action.
+- Every flow is enabled in ``flows/triggers.toml`` and every trigger is a human action (GitLab fires
+  flow triggers only for human users): a mention, an assignment, a review request, a merge request
+  a person marks ready, approves or merges, or an issue a person moves to a status.
 - Assisted: no flow can change the repository before a person's go-ahead. A tool that creates
   anything other than a note must sit behind an approval point: a ``HumanInputComponent`` approval
   on every path to it (whose ``sends_response_to`` names a component that already ran), or the
-  go-ahead protocol (started only by a mention, a GO-AHEAD CHECK in its prompt, and a proposal flow
-  that ends by asking for that go-ahead). Flows that only post notes say they are advisory.
+  go-ahead protocol (started only by a mention or an assignment, a GO-AHEAD CHECK in its prompt, and a
+  proposal flow that ends by asking for that go-ahead). Flows that only post notes say they are advisory.
 - Every CI job that releases, deploys or commits (a ``release:`` or ``environment:`` keyword, AI
   Catalog publishing, the re-baseline commit) runs only when a person starts it (``when: manual``).
 - Every flow agent reads AGENTS.md and the project skills (``skills/``) as optional inputs.
@@ -55,7 +57,14 @@ WRITE_TOOLS = {
     "create_issue_note", "create_merge_request_note", "create_branch", "create_commit",
     "create_merge_request",
 }  # fmt: skip
-HUMAN_TRIGGERS = {"mention", "assign", "assign_reviewer", "merge_request_ready"}
+HUMAN_TRIGGERS = {
+    "mention", "assign", "assign_reviewer", "merge_request_ready", "merge_request", "work_item",
+}  # fmt: skip
+# Triggers that fire on every action of their kind unless conditions narrow them.
+FILTERED_TRIGGERS = {"merge_request", "work_item"}
+# The go-aheads that may start a flow that changes the repository: a comment or an assignment,
+# both of which its GO-AHEAD CHECK can find after the proposal it applies.
+ACTING_TRIGGERS = {"mention", "assign"}
 AGENT_CONFIG_KEYS = {"network_policy", "cache"}
 
 NOTE_TOOLS = {"create_issue_note", "create_merge_request_note"}
@@ -177,13 +186,35 @@ def load_flows() -> dict[str, dict[str, Any]]:
     return {p.name: yaml.safe_load(p.read_text()) for p in sorted(FLOWS.glob("*.yml"))}
 
 
+TRIGGER_WORDS = {
+    "mention": "mention",
+    "assign": "assignment",
+    "assign_reviewer": "review request",
+    "merge_request_ready": "MR marked ready",
+}
+
+
+def started_by(entry: dict[str, Any]) -> str:
+    """The triggers of a triggers.toml entry in words, conditions included."""
+    words = []
+    for trigger in entry.get("triggers", []):
+        cond = entry.get("conditions", {}).get(trigger, {})
+        if trigger == "work_item" and (statuses := cond.get("status.name")):
+            words.append(f"issue moved to {' or '.join(statuses)}")
+        elif trigger == "merge_request" and (actions := cond.get("action")):
+            words.append(" or ".join(f"MR {a.replace('ready', 'marked ready')}" for a in actions))
+        else:
+            words.append(TRIGGER_WORDS.get(trigger, trigger.replace("_", " ")))
+    return ", ".join(words)
+
+
 def table(flows: dict[str, dict[str, Any]], triggers: dict[str, Any]) -> str:
     """The flow table of docs/duo_platform.md, one row per flow sorted by name."""
     rows = []
     for file, doc in sorted(flows.items(), key=lambda kv: kv[1]["name"]):
         tools = flow_tools(doc)
         name = doc["name"].removeprefix("AquaLens · ")
-        started = ", ".join(triggers["flows"].get(file, {}).get("triggers", [])) or "not enabled"
+        started = started_by(triggers["flows"].get(file, {})) or "not enabled"
         reads = ", ".join(f"`{t}`" for t in tools if not is_write(t))
         writes = ", ".join(f"`{t}`" for t in tools if is_write(t))
         rows.append(f"| {name} | {started} | {reads} | {writes} |")
@@ -221,8 +252,8 @@ def assisted_problems(flows: dict[str, dict[str, Any]], triggers: dict[str, Any]
             f for f, text in asked_for.items() if f != file and f"@{account} go-ahead" in text
         ]
         missing = []
-        if started != {"mention"}:
-            missing.append("started only by a mention")
+        if not started or not started <= ACTING_TRIGGERS:
+            missing.append("started only by a mention or an assignment")
         if not all(GO_AHEAD_CHECK in _prompts(doc).get(c, "") for c in _prompt_ids(doc, acting)):
             missing.append(f"a {GO_AHEAD_CHECK} in the prompt")
         if not proposal:
@@ -324,6 +355,13 @@ def problems() -> list[str]:
             out.append(f"{file}: flows/triggers.toml entry has no triggers list")
         elif not set(started) <= HUMAN_TRIGGERS:
             out.append(f"{file}: non-human triggers {sorted(set(started) - HUMAN_TRIGGERS)}")
+        else:
+            conditions = entry.get("conditions", {})
+            for event in sorted(set(started) & FILTERED_TRIGGERS):
+                if not conditions.get(event):
+                    out.append(
+                        f"{file}: a {event} trigger needs conditions (it would fire on every action)"
+                    )
     out += assisted_problems(flows, triggers)
     out += [
         f".gitlab-ci.yml: {job} releases or deploys without when: manual"

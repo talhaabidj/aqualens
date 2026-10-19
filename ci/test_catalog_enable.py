@@ -148,3 +148,102 @@ def test_in_ci_the_mapping_comes_from_the_default_branch():
         "token": "t",
     }
     assert ce.mapping_from_branch({"CI_PROJECT_ID": "7"}) is None  # outside CI: the local file
+
+
+STATUS = {"work_item": {"action": ["status_changed"], "status.name": ["In progress"]}}
+TRIAGE_BY_STATUS = {"triggers": ["mention", "work_item"], "conditions": STATUS}
+STATUS_FILTER = {
+    "work_item": {
+        "match": "all",
+        "rules": [
+            {"field": "action", "operator": "in", "value": ["status_changed"]},
+            {"field": "status.name", "operator": "in", "value": ["In progress"]},
+        ],
+    }
+}
+
+
+def test_conditions_become_the_gitlab_filter():
+    assert ce.trigger_filter(TRIAGE_BY_STATUS) == STATUS_FILTER
+    assert ce.trigger_filter({"triggers": ["mention"]}) == {}
+
+
+def test_plan_updates_a_trigger_in_place_when_types_or_conditions_differ():
+    triggers = {
+        "science-triage.yml": TRIAGE_BY_STATUS,
+        "science-fix.yml": {"triggers": ["mention"]},
+    }
+    existing = {
+        "gid://item/1": {"id": "c1", "flowTrigger": {"id": "t1", "eventTypes": [0], "filter": {}}},
+        "gid://item/2": {"id": "c2", "flowTrigger": {"id": "t2", "eventTypes": [0], "filter": {}}},
+    }
+    kinds = {a.file: a.kind for a in ce.plan(MAPPING, triggers, existing)}
+    assert kinds == {"science-triage.yml": "update", "science-fix.yml": "pin"}
+    existing["gid://item/1"]["flowTrigger"].update(eventTypes=[7, 0], filter=STATUS_FILTER)
+    kinds = {a.file: a.kind for a in ce.plan(MAPPING, triggers, existing)}
+    assert kinds["science-triage.yml"] == "pin"
+
+
+def test_apply_updates_the_trigger_without_deleting_the_consumer_and_pins():
+    calls = []
+
+    def fake_gql(query, variables):
+        calls.append((query, variables))
+        if "aiFlowTriggerUpdate" in query:
+            return {"aiFlowTriggerUpdate": {"errors": []}}
+        return {"aiCatalogItemConsumerUpdate": {"errors": []}}
+
+    triggers = {"science-triage.yml": TRIAGE_BY_STATUS}
+    existing = {
+        "gid://item/1": {"id": "c1", "flowTrigger": {"id": "t1", "eventTypes": [0], "filter": {}}}
+    }
+    log = ce.apply(ce.plan(MAPPING, triggers, existing), "42", fake_gql, existing)
+    [update] = [v["i"] for q, v in calls if "aiFlowTriggerUpdate" in q]
+    assert update == {"id": "t1", "eventTypes": [0, 7], "filter": STATUS_FILTER}
+    assert not any("ConsumerDelete" in q for q, _ in calls), "the service account must stay"
+    assert any("pin: science-triage.yml -> 1.2.0" in line for line in log)
+
+
+def test_create_passes_only_create_types_then_sets_the_rest_on_the_trigger():
+    calls = []
+
+    def fake_gql(query, variables):
+        calls.append((query, variables))
+        if "ConsumerCreate" in query:
+            return {
+                "aiCatalogItemConsumerCreate": {
+                    "errors": [],
+                    "itemConsumer": {"flowTrigger": {"id": "t9", "user": {"username": "ai-t"}}},
+                }
+            }
+        return {"aiFlowTriggerUpdate": {"errors": []}}
+
+    ce.apply(ce.plan(MAPPING, {"science-triage.yml": TRIAGE_BY_STATUS}, {}), "42", fake_gql, {})
+    [create] = [v["i"] for q, v in calls if "ConsumerCreate" in q]
+    assert create["triggerTypes"] == ["mention"]
+    [update] = [v["i"] for q, v in calls if "aiFlowTriggerUpdate" in q]
+    assert update["id"] == "t9" and update["eventTypes"] == [0, 7]
+
+
+def test_conditions_are_checked_against_what_gitlab_can_filter(tmp_path):
+    bad_field = tmp_path / "a.toml"
+    bad_field.write_text(
+        '[flows."x.yml"]\ntriggers = ["work_item"]\n'
+        'conditions = { work_item = { labels = ["science"] } }\n'
+    )
+    with pytest.raises(ValueError, match="cannot filter work_item"):
+        ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=bad_field)
+    not_a_trigger = tmp_path / "b.toml"
+    not_a_trigger.write_text(
+        '[flows."x.yml"]\ntriggers = ["mention"]\n'
+        'conditions = { merge_request = { action = ["approved"] } }\n'
+    )
+    with pytest.raises(ValueError, match="not one of its triggers"):
+        ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=not_a_trigger)
+
+
+def test_a_status_or_merge_request_trigger_needs_conditions(tmp_path):
+    bare = tmp_path / "c.toml"
+    bare.write_text('[flows."x.yml"]\ntriggers = ["mention", "merge_request"]\n')
+    with pytest.raises(ValueError, match="merge_request trigger needs conditions"):
+        ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=bare)

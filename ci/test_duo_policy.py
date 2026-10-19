@@ -138,11 +138,33 @@ def test_a_broken_trigger_entry_or_sandbox_is_reported_not_a_crash(repo):
 # ---------------------------------------------------------------- Assisted: a go-ahead before every action
 
 
-def test_an_acting_flow_started_by_assignment_is_caught(repo):
-    _edit(repo / "flows" / "triggers.toml", '[flows."science-fix.yml"]\ntriggers = ["mention"]',
-          '[flows."science-fix.yml"]\ntriggers = ["mention", "assign"]')  # fmt: skip
-    assert any("science-fix.yml: fixer can act before a go-ahead (needs started only by a mention)" in p
-               for p in dp.problems())  # fmt: skip
+def test_an_acting_flow_started_by_a_status_change_is_caught(repo):
+    # A status change is a person's action, but the GO-AHEAD CHECK cannot tie it to a proposal.
+    _edit(repo / "flows" / "triggers.toml", '[flows."science-fix.yml"]\ntriggers = ["mention", "assign"]',
+          '[flows."science-fix.yml"]\ntriggers = ["mention", "work_item"]')  # fmt: skip
+    assert any("science-fix.yml: fixer can act before a go-ahead (needs started only by a mention or "
+               "an assignment)" in p for p in dp.problems())  # fmt: skip
+
+
+def test_an_acting_flow_started_by_mention_or_assignment_passes(repo):
+    assert not any("science-fix.yml" in p for p in dp.problems())
+
+
+def test_a_status_or_merge_request_trigger_without_conditions_is_caught(repo):
+    _edit(
+        repo / "flows" / "triggers.toml",
+        'conditions = { work_item = { action = ["status_changed"], "status.name" = ["In progress"] } }\n',
+        "",
+    )
+    assert any(
+        "science-triage.yml: a work_item trigger needs conditions" in p for p in dp.problems()
+    )
+
+
+def test_a_trigger_no_person_starts_is_caught(repo):
+    _edit(repo / "flows" / "triggers.toml", '[flows."outcome-reporter.yml"]\ntriggers = ["mention"]',
+          '[flows."outcome-reporter.yml"]\ntriggers = ["mention", "scheduled"]')  # fmt: skip
+    assert any("outcome-reporter.yml: non-human triggers ['scheduled']" in p for p in dp.problems())
 
 
 def test_an_acting_flow_without_its_go_ahead_check_is_caught(repo):
