@@ -133,6 +133,34 @@ personally. Each row links the GitLab object that records it.
 |---|---|---|---|---|
 | 1–17 | not run yet | | | |
 
+## Development run 3: a security finding, the rules' own example (19 October 2026)
+
+An agent flags a vulnerability, proposes a fix and waits for a go-ahead before committing: the
+hackathon's own Assisted example, on real findings. Security Watch filed
+[#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) at 14:53 UTC with 17 Critical and 95 High findings open on main
+(none had been triaged). The first fix was merged at 15:44, the recorded decisions at 17:01. Run from
+the owner's account during development; every go-ahead was given after reading what the step proposed.
+
+| # | Stage | What proposed | Go-ahead given | Link |
+|---|---|---|---|---|
+| 1 | Secure | Security Watch read the vulnerability report and filed one issue, grouped by source | Asked Security Triage (it was enabled minutes after the issue was filed) | [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13), [request](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4043558361) |
+| 2 | Secure | Security Triage, advisory: 41 findings, all 6 Criticals among them, come from a stale npm lockfile nothing installs; 12 are placeholders and false positives; the image's Debian packages have no fix yet | Checked that nothing reads the lockfile. **Assigned the issue to Science Fix Proposal** | [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4043612263), [assignment](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4043628333) |
+| 3 | Create | Science Fix Proposal: delete `frontend/package-lock.json`, nothing else | **Assigned the issue to Science Fix** | [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4043650979), [assignment](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4043721998) |
+| 4 | Create | Science Fix committed exactly that and opened a draft MR that relates to the issue (one issue holds every finding) | **Marked the MR ready**: Drift Explainer: no science change | [!100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100), [ready](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100#note_4043813500), [Drift](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100#note_4043824938) |
+| 5 | Secure | Duo Code Review, advisory: nothing to comment | Merged (15:44). Security Watch then showed 11 Critical and 60 High | [review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100#note_4043850463) |
+| 6 | Govern | The triage asked a person to dismiss the 12 placeholders and false positives in the vulnerability report | **Refused by GitLab**: this project's role cannot dismiss findings. Decisions are now recorded in `ci/security-decisions.toml`, merged by a person | [!102](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/102) |
+| 7 | Secure | Security Triage again, advisory: the 12 decisions as entries for that file, with ids and reasons; `fflate` traced to the unused `@vercel/og` | **Assigned the issue to Science Fix Proposal** | [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4044229994), [assignment](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4044247404) |
+| 8 | Create | Science Fix Proposal answered the first triage note and proposed nothing | **Not used.** Gave the go-ahead again, linking the right note; the flows now read the newest note ([!105](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/105)) | [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4044256567), [go-ahead](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4044300468) |
+| 9 | Create | Science Fix Proposal: the five entries, each id checked against the issue | **Assigned the issue to Science Fix** | [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4044308165), [assignment](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4044311628) |
+| 10 | Create, Verify | Science Fix committed the entries; Drift Explainer: no science change; Duo Code Review: nothing to comment | Checked every id against its finding. **Marked ready**, merged (17:01) | [!106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106), [Drift](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106#note_4044348626), [review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106#note_4044365072) |
+| 11 | Secure | The triage's lockfile step needs pnpm, which an agent cannot run | A person removed the unused dependency, and with it `fflate` | [!104](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/104) |
+
+What the run found in the lifecycle itself, each fixed at its cause: a security fix MR must not close
+the shared issue (Duo Code Review on !98), dismissals are not possible with this role (!102), and a
+flow could answer an older note than the newest (!105). Left open on purpose: `braces` (High, no fixed
+release yet) and the API image's Debian packages (no fix yet; accepted for now, re-triaged when one
+lands).
+
 ## Development run 2: native go-aheads (19 October 2026)
 
 The same loop with the go-aheads as GitLab actions (a status change, assignments, marking ready),
