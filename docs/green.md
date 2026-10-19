@@ -201,7 +201,8 @@ Software Foundation's [SCI for AI](https://greensoftware.foundation/standards/sc
 view: inference and orchestration; for an agentic workload the functional unit is one workflow
 execution), [`backend/app/green/agents.py`](../backend/app/green/agents.py) reads every agent run in
 the approval ledgers, opens its Duo session's checkpoints and counts each model reply with its
-usage. The runner is the `duo_workflow` pipeline that hosted the session.
+usage. The runner is the `duo_workflow` pipeline that hosted the session, matched by start time,
+one pipeline per session (125 of 131 sessions matched).
 
 - **Calls and tokens are counted**, not estimated: 131 sessions since 5 October, 635 model calls,
   47 million tokens (13.3 M uncached input, 18.3 M cache writes, 14.4 M cache reads, 1.3 M output),

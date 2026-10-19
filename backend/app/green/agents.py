@@ -105,18 +105,26 @@ def _ts(at: str) -> float:
     return datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp()
 
 
-def runner_seconds(started_at: str | None, pipelines: list[dict[str, Any]]) -> float | None:
-    """Run time of the ``duo_workflow`` pipeline that hosted a session: the one created closest
-    before the session's first checkpoint (within two minutes)."""
-    if not started_at:
-        return None
-    t = _ts(started_at)
-    best = None
-    for p in pipelines:
-        lag = t - _ts(p["created_at"])
-        if -10 <= lag <= 120 and (best is None or abs(lag) < abs(best[0])):
-            best = (lag, p)
-    return float(best[1]["duration"]) if best and best[1].get("duration") else None
+def assign_runners(
+    starts: dict[int, str | None], pipelines: list[dict[str, Any]]
+) -> dict[int, dict[str, Any]]:
+    """Each session's ``duo_workflow`` pipeline: the one created closest to (at most 120 s before,
+    10 s after) the session's first checkpoint, one pipeline per session. Sessions are matched in
+    start order, so two that start together get their own pipelines. O(sessions × pipelines)."""
+    taken: set[Any] = set()
+    out: dict[int, dict[str, Any]] = {}
+    for sid, at in sorted(((k, v) for k, v in starts.items() if v), key=lambda kv: kv[1] or ""):
+        t = _ts(at or "")
+        near = [
+            (abs(t - _ts(p["created_at"])), p)
+            for p in pipelines
+            if p["id"] not in taken and -10 <= t - _ts(p["created_at"]) <= 120
+        ]
+        if near:
+            best = min(near, key=lambda lp: lp[0])[1]
+            taken.add(best["id"])
+            out[sid] = best
+    return out
 
 
 def _draws(seed_key: str) -> dict[str, np.ndarray]:
@@ -219,7 +227,6 @@ def collect(ledgers: list[Path], get: Get = _glab_get) -> dict[str, Any]:  # pra
         if len(batch) < 100:
             break
         page += 1
-    detailed: dict[int, dict[str, Any]] = {}
     sessions = []
     for e in runs:
         note = get(e["api"])
@@ -227,17 +234,15 @@ def collect(ledgers: list[Path], get: Get = _glab_get) -> dict[str, Any]:  # pra
         if not m:
             continue
         sid = int(m.group(1))
-        checkpoints = get(f"ai/duo_workflows/workflows/{sid}/checkpoints?per_page=100")
+        checkpoints: list[dict[str, Any]] = []
+        page = 1
+        while True:  # a long session has more than one page of checkpoints
+            batch = get(f"ai/duo_workflows/workflows/{sid}/checkpoints?per_page=100&page={page}")
+            checkpoints += batch
+            if len(batch) < 100:
+                break
+            page += 1
         usage = usage_of(checkpoints)
-        near = [
-            p
-            for p in pipelines
-            if usage["started_at"] and -10 <= _ts(usage["started_at"]) - _ts(p["created_at"]) <= 120
-        ]
-        for p in near:
-            if p["id"] not in detailed:
-                detailed[p["id"]] = get(f"projects/{project}/pipelines/{p['id']}")
-        seconds = runner_seconds(usage["started_at"], [detailed[p["id"]] for p in near])
         sessions.append(
             {
                 "entry": e["api"],
@@ -245,14 +250,19 @@ def collect(ledgers: list[Path], get: Get = _glab_get) -> dict[str, Any]:  # pra
                 "agent": e.get("agent"),
                 "subject": e["subject"],
                 "at": e["at"],
-                "runner_seconds": seconds,
                 **usage,
             }
         )
         print(f"{e['subject']:>6} {e.get('agent')}: {usage['calls']} calls", file=sys.stderr)
+    runners = assign_runners({s["session"]: s["started_at"] for s in sessions}, pipelines)
+    for s in sessions:
+        p = runners.get(s["session"])
+        detail = get(f"projects/{project}/pipelines/{p['id']}") if p else {}
+        s["pipeline"] = p["id"] if p else None
+        s["runner_seconds"] = float(detail["duration"]) if detail.get("duration") else None
     return {
         "method": "calls and tokens from each Duo session's checkpoints; runner from its "
-        "duo_workflow pipeline (see app/green/agents.py)",
+        "duo_workflow pipeline, one per session (see app/green/agents.py)",
         "sessions": sessions,
     }
 

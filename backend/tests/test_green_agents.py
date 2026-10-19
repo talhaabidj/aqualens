@@ -55,15 +55,18 @@ def test_each_reply_is_counted_once_across_checkpoints_with_its_token_classes():
     assert agents.usage_of([])["calls"] == 0
 
 
-def test_the_runner_is_the_pipeline_started_just_before_the_session():
+def test_each_session_gets_its_own_runner_pipeline():
     pipelines = [
-        {"created_at": "2026-10-19T08:30:00Z", "duration": 999},  # too early
-        {"created_at": "2026-10-19T08:38:40Z", "duration": 140},
-        {"created_at": "2026-10-19T08:39:30Z", "duration": 70},  # after: another session's
+        {"id": 1, "created_at": "2026-10-19T08:30:00Z"},  # too early for both
+        {"id": 2, "created_at": "2026-10-19T08:38:40Z"},
+        {"id": 3, "created_at": "2026-10-19T08:38:55Z"},
+        {"id": 4, "created_at": "2026-10-19T08:39:40Z"},  # 21 s after the start: too late
     ]
-    assert agents.runner_seconds("2026-10-19T08:39:19+00:00", pipelines) == 140
-    assert agents.runner_seconds("2026-10-19T09:30:00+00:00", pipelines) is None
-    assert agents.runner_seconds(None, pipelines) is None
+    # Two sessions start together (a Drift Explainer and a Duo Code Review on one merge request).
+    starts = {10: "2026-10-19T08:39:19+00:00", 11: "2026-10-19T08:39:20+00:00", 12: None}
+    runners = agents.assign_runners(starts, pipelines)
+    assert {sid: p["id"] for sid, p in runners.items()} == {10: 3, 11: 2}
+    assert agents.assign_runners({13: "2026-10-19T09:30:00+00:00"}, pipelines) == {}
 
 
 def _session(calls: int, runner: float | None = 100.0) -> dict:
