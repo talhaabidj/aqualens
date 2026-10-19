@@ -40,6 +40,10 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
    lists every open item and the action that moves it on; each science merge request carries a
    decision brief (Earth Truth verdict, scores that move, lab truth, go-aheads still missing), as on
    [!90](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/90).
+   The checks also say no: the science gate refused the agents' merge requests [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17180510951)
+   and [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17182882480) 8 times until a science owner signed off, Science Fix Proposal
+   [refused to write a fix](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/10#note_4040010655) without a go-ahead, and 3 proposals were
+   [not approved](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9#note_4040736714) ([all of them](docs/assisted_loop.md#refusals-on-record)).
 4. **The science, checked on every change.** [Pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main):
    Earth Truth (20 real scenes, 87 physics checks), NOAA and GLORIA lab truth and the benchmark run
    on every science merge request and show in its metrics; [lab truth, false alarms
@@ -54,7 +58,7 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 | Where should we sample first? | not checked | the top-scored station was the lab's worst on **55 % of survey days** (random 16 %); catching the worst station on 8 days in 10 takes **2 lab samples a day instead of 6**, about US$544 saved a survey day at an ELISA test's price (3 instead of 5 out of sample, not established) |
 | A data provider changes its format | invisible | Upstream Watch files evidence with pictures; agents classify, diagnose and propose; a person approves each step |
 | A science fix lands | scores change silently | governed re-baseline, manual **science gate**, **public restatement** of every past result |
-| Who approved what? | not recorded | an **approval ledger** per release, hashed and checked against GitLab: v1.1.0 has 63 merge requests, 53 agent runs, 9 agent commits, all four rules hold |
+| Who approved what? | not recorded | an **approval ledger** per release, hashed and checked against GitLab: v1.1.0 has 63 merge requests, 53 agent runs, 9 agent commits, all four rules hold; the 26 merge requests since then (87 agent runs) have their own ledger |
 | Release, security, operations | manual, unscanned, a free host that slept | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency and container scans, licence gate; staging deploy with live checks; daily production check that opens an incident |
 | Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g), recomputed by the GSF Impact Framework |
 
@@ -85,7 +89,7 @@ people. Every flow's tools and triggers: [docs/duo_platform.md](docs/duo_platfor
 | **Plan** | Upstream Watch files evidence with pictures; Upstream Analyst classifies it (advisory) | Move the issue to **In progress**, or close it | [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7), [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) |
 | **Create** | Science Triage diagnoses; Science Fix Proposal writes the exact diff; Science Fix commits it | **Assign** the issue to the proposal flow, then to Science Fix | [#7 → !68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) |
 | **Verify** | Tests, Earth Truth, NOAA and GLORIA lab truth, benchmark; Drift Explainer before/after; decision brief | **Mark the MR ready**; read the brief | [before/after on !68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034098013) |
-| **Secure** | SAST, secrets, dependency and container scans, licence gate; Duo Code Review | Add Duo Code Review; resolve each finding | [review on !68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034101308) |
+| **Secure** | SAST, secrets, dependency and container scans, licence gate; Security Watch files the open Critical and High findings as one issue, Security Triage (advisory) says what is exploitable and proposes the fix or the dismissal; Duo Code Review | Assign the issue to the proposal flow, then to Science Fix; dismiss what cannot be exploited, with its reason; add Duo Code Review | [review on !68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034101308) |
 | **Package** | Candidate images by commit SHA, SBOMs, evidence bundle | Read the scans and the bundle | [pipeline 2958005786](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2958005786) |
 | **Release** | Release Scribe Proposal writes the notes; Release Scribe opens the release MR | **Assign** the release issue; merge; run `release` | [v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) |
 | **Configure** | CI, flow triggers, the flow sandbox and the deployment change only through MRs checked by the Duo policy | Merge the MR; run `catalog-sync` and `catalog-enable` | [catalog-1.5.1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2961863530) |

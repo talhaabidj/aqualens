@@ -961,6 +961,26 @@ decision-brief:
     - python ci/decision_brief.py brief --mr "$CI_MERGE_REQUEST_IID"
   allow_failure: true
 
+# Security Watch: GitLab's vulnerability report for the default branch (every scanner, without what a
+# person dismissed) as one evidence issue labelled `security`, grouped by source. It files the issue
+# and starts Security Triage (advisory) through the flows API, or keeps the open one up to date; the
+# fixes and dismissals stay with a person. Only reads, and writes that one issue.
+security-watch:
+  stage: report
+  image: $PYTHON_IMAGE
+  interruptible: true
+  rules:
+    - if: $CATALOG_SYNC_TOKEN == null || $CATALOG_SYNC_TOKEN == ""
+      when: never
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web)$/
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+  needs: []
+  variables:
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/security_watch.py
+  allow_failure: true
+
 # The go-ahead inbox: one issue (label go-ahead-inbox) listing everything open that waits for a
 # person and the action that moves it on; it also refreshes each open science MR's decision brief.
 # Daily with the Upstream Watch schedule, after every merge to main, or from the Run pipeline page.
@@ -975,6 +995,7 @@ go-ahead-inbox:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
   needs:
     - { job: upstream-watch, optional: true, artifacts: false }
+    - { job: security-watch, optional: true, artifacts: false }
   variables:
     GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
   script:

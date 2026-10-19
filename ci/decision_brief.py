@@ -57,6 +57,7 @@ TRIAGE = "ai-aqualens-science-triage"
 PROPOSAL = "ai-aqualens-science-fix-proposal"
 FIX = "ai-aqualens-science-fix"
 ANALYST = "ai-aqualens-upstream-analyst"
+SECURITY_TRIAGE = "ai-aqualens-security-triage"
 RELEASE_PROPOSAL = "ai-aqualens-release-scribe-proposal"
 RELEASE = "ai-aqualens-release-scribe"
 
@@ -355,10 +356,33 @@ def evidence_step(notes: list[dict[str, Any]]) -> str:
     return "read the evidence, then **move the issue to In progress** (or close it)"
 
 
+def security_step(notes: list[dict[str, Any]]) -> str:
+    """The next action on a Security Watch issue, read from its notes."""
+    authors = [n["author"]["username"] for n in notes if not n.get("system")]
+    bodies = [n["body"] for n in notes if not n.get("system")]
+    if any(a.startswith(FIX) and not a.startswith(PROPOSAL) for a in authors):
+        return (
+            "a fix MR was opened: review and merge it; Security Watch then updates this issue, "
+            "and you close it when no finding is left"
+        )
+    if any(a.startswith(PROPOSAL) for a in authors) and any(
+        "### Science fix proposal" in b for b in bodies
+    ):
+        return f"read the proposal, then **assign the issue to** `@{FIX}-gitlab-ai-hackathon`"
+    if any(a.startswith(SECURITY_TRIAGE) for a in authors):
+        return (
+            f"read the triage, then **assign the issue to** `@{PROPOSAL}-gitlab-ai-hackathon` "
+            "and dismiss what it shows cannot be exploited"
+        )
+    return f"Security Triage reads it first (or mention `@{SECURITY_TRIAGE}-gitlab-ai-hackathon`)"
+
+
 def issue_kind(labels: list[str]) -> str | None:
     """What an open issue is, for the inbox; None for issues the inbox leaves out."""
     if SKIP_LABELS & set(labels):
         return None
+    if "security" in labels:
+        return "Security"
     if "earth-truth" in labels:
         return "Evidence"
     if "release" in labels:
@@ -554,7 +578,7 @@ def main(
             rows.append((kind, link, "read it, then assign, answer or close it"))
             continue
         notes = project.get(f"issues/{issue['iid']}/notes?per_page=100&sort=asc")
-        step = release_step(notes) if kind == "Release" else evidence_step(notes)
+        step = {"Release": release_step, "Security": security_step}.get(kind, evidence_step)(notes)
         rows.append((kind, link, step))
     since = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
     for mr in project.pages(f"merge_requests?state=merged&updated_after={since}"):

@@ -121,6 +121,21 @@ def test_the_inbox_reads_the_next_step_from_the_issue():
     assert db.current_status([status, note("owner", "set status to **Done**", True)]) == "Done"
 
 
+def test_a_security_issue_moves_from_triage_to_proposal_to_fix():
+    triage = note("ai-aqualens-security-triage-gitlab-ai-hackathon", "### Security triage")
+    proposal = note(
+        "ai-aqualens-science-fix-proposal-gitlab-ai-hackathon", "### Science fix proposal"
+    )
+    fix = note("ai-aqualens-science-fix-gitlab-ai-hackathon", "Draft merge request !99")
+    assert "Security Triage reads it first" in db.security_step([])
+    step = db.security_step([triage])
+    assert "ai-aqualens-science-fix-proposal-gitlab" in step and "dismiss" in step
+    assert "assign the issue to** `@ai-aqualens-science-fix-gitlab" in db.security_step(
+        [triage, proposal]
+    )
+    assert db.security_step([triage, proposal, fix]).startswith("a fix MR was opened")
+
+
 def test_release_requests_and_an_empty_inbox():
     scribe = note("ai-aqualens-release-scribe-proposal-gitlab-ai-hackathon", "### Release proposal")
     assert "release-scribe-proposal" in db.release_step([])
@@ -179,6 +194,7 @@ def test_the_inbox_names_every_kind_of_open_item():
     assert db.issue_kind(["earth-truth", "science"]) == "Evidence"
     assert db.issue_kind(["science"]) == "Science question"
     assert db.issue_kind(["release"]) == "Release"
+    assert db.issue_kind(["security"]) == "Security"
     assert db.issue_kind([]) == "Issue"
     assert db.issue_kind(["go-ahead-inbox"]) is None and db.issue_kind(["dev-check"]) is None
     assert db.mr_step({"draft": True}, None).startswith("**mark it ready**")

@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Security findings get the same Assisted loop as the science.** GitLab's vulnerability report
+  for main held 17 Critical and 95 High findings that nobody had triaged. `security-watch` (after
+  every merge to main, daily, or on demand) keeps one issue labelled `security` with the open
+  Critical and High findings, grouped by source (a lockfile, an image, source files), and starts
+  Security Triage, a new advisory flow, through the flows API when it files it. Security Triage
+  reads the files behind each source and posts what is exploitable here and what is noise, with
+  the fix or the dismissal for each. The go-aheads are the science loop's: assign the issue to
+  Science Fix Proposal, then to Science Fix, for a draft MR; a person dismisses in the
+  vulnerability report what cannot be exploited. Both acting flows now take a security triage
+  (a maintainer's go-ahead, from CODEOWNERS) and can delete a file. The go-ahead inbox lists the
+  security issue with its next step.
+- **Refusals on record.** The README and the step-by-step page list each time a check said no: the
+  science gate refused the agents' merge requests !42 and !53 eight times until a science owner
+  signed off, Science Fix Proposal refused to write a fix without a go-ahead, and three proposals
+  were not approved.
+- The Duo platform page gave the wrong reason for not using approval steps inside flows: the
+  resume API is merged; a mention-started custom flow fails after Approve (gitlab-org/gitlab#632998).
+
 - **The work since the last release is on /verified too.** An approval ledger can now be built for
   the commits after the last tag (`approval_ledger.py build --version unreleased`), and
   `backend/ledgers/unreleased.json` is served as "Since v1.1.0, not released", first on /verified
