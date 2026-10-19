@@ -158,5 +158,8 @@ These are project or group settings, or need a deployment, and are set in GitLab
   finding or a failed pipeline). Turning on a foundational flow for a project needs the group's
   Maintainer or Owner role; with Developer access GitLab refuses it. Fix CI/CD Pipeline also commits
   a fix without asking first, so it would need a go-ahead step before it fits the assisted mode;
-- starting a flow from CI through the Flows API, which needs a deployment token with the
-  `ai_workflows` scope; until then every flow is started by a person, as the assisted mode requires.
+- nothing else: CI starts one flow itself. When Upstream Watch files a new evidence issue it starts
+  Upstream Analyst through the flows API, with `CATALOG_SYNC_TOKEN` (the owner's token, a masked CI
+  variable), on the schedule a person turned on. Upstream Analyst only posts a note, so no person's
+  go-ahead precedes that run; the approval ledger records its note like any other agent note. Every
+  other flow is started by a person's action.

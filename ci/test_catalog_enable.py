@@ -240,3 +240,10 @@ def test_conditions_are_checked_against_what_gitlab_can_filter(tmp_path):
     )
     with pytest.raises(ValueError, match="not one of its triggers"):
         ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=not_a_trigger)
+
+
+def test_a_status_or_merge_request_trigger_needs_conditions(tmp_path):
+    bare = tmp_path / "c.toml"
+    bare.write_text('[flows."x.yml"]\ntriggers = ["mention", "merge_request"]\n')
+    with pytest.raises(ValueError, match="merge_request trigger needs conditions"):
+        ce.load_plan_inputs(mapping_path=Path("/nonexistent"), triggers_path=bare)

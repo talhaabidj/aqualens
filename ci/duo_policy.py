@@ -60,6 +60,8 @@ WRITE_TOOLS = {
 HUMAN_TRIGGERS = {
     "mention", "assign", "assign_reviewer", "merge_request_ready", "merge_request", "work_item",
 }  # fmt: skip
+# Triggers that fire on every action of their kind unless conditions narrow them.
+FILTERED_TRIGGERS = {"merge_request", "work_item"}
 # The go-aheads that may start a flow that changes the repository: a comment or an assignment,
 # both of which its GO-AHEAD CHECK can find after the proposal it applies.
 ACTING_TRIGGERS = {"mention", "assign"}
@@ -353,6 +355,13 @@ def problems() -> list[str]:
             out.append(f"{file}: flows/triggers.toml entry has no triggers list")
         elif not set(started) <= HUMAN_TRIGGERS:
             out.append(f"{file}: non-human triggers {sorted(set(started) - HUMAN_TRIGGERS)}")
+        else:
+            conditions = entry.get("conditions", {})
+            for event in sorted(set(started) & FILTERED_TRIGGERS):
+                if not conditions.get(event):
+                    out.append(
+                        f"{file}: a {event} trigger needs conditions (it would fire on every action)"
+                    )
     out += assisted_problems(flows, triggers)
     out += [
         f".gitlab-ci.yml: {job} releases or deploys without when: manual"

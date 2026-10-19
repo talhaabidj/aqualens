@@ -7,6 +7,10 @@ what to read before giving the go-ahead, and the exact go-ahead. The
 
 A go-ahead is always something a person does in GitLab:
 
+- a **status change** (an evidence issue moved to In progress starts Science Triage);
+- an **assignment** of the issue to the next flow (Science Fix Proposal, Science Fix, the release
+  scribes), after the proposal it approves;
+- marking a merge request **ready** (Drift Explainer starts);
 - a **comment** that mentions the next flow and contains `go-ahead`, posted after the proposal it
   approves (the flows check that it comes from a science owner or maintainer in
   [`.gitlab/CODEOWNERS`](../.gitlab/CODEOWNERS), and otherwise stop with "No go-ahead: nothing changed");
@@ -93,7 +97,7 @@ personally. Each row links the GitLab object that records it.
 
 | # | Go-ahead | By | When (UTC) | Link |
 |---|---|---|---|---|
-| 1–18 | not run yet | | | |
+| 1–17 | not run yet | | | |
 
 ## Development run
 

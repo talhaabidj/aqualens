@@ -103,6 +103,9 @@ def load_plan_inputs(
     if unknown:
         raise ValueError(f"unknown trigger types in {triggers_path.name}: {sorted(unknown)}")
     for file, cfg in triggers.items():
+        for event in set(cfg.get("triggers", [])) & set(CONDITION_FIELDS):
+            if not cfg.get("conditions", {}).get(event):
+                raise ValueError(f"{file}: a {event} trigger needs conditions")
         for event, fields in cfg.get("conditions", {}).items():
             if event not in cfg.get("triggers", []):
                 raise ValueError(

@@ -142,7 +142,8 @@ This repository is what keeps a satellite model correct after the code is writte
   (Science Triage, Science Fix Proposal, Drift Explainer, Release Scribe Proposal, Restatement
   Writer, Upstream Analyst, Outcome Reporter): they read and post one note. Science Fix and Release
   Scribe change the repository, and only after a person's go-ahead on the matching proposal. Every
-  flow is started by a person, each has its own minimal toolset, and none can merge, approve or edit
+  flow except Upstream Analyst (advisory, started by Upstream Watch on new evidence) is started by
+  a person's action, each has its own minimal toolset, and none can merge, approve or edit
   the truth files ([step by step](docs/assisted_loop.md)). Five project [skills](skills/) give every
   flow the same Earth Truth, governance, Sentinel-2, restatement and footprint knowledge.
 - **The [Science Gate kit](kit/)** makes this governance reusable: one CI/CD component gives any

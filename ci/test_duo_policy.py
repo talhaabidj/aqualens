@@ -150,6 +150,17 @@ def test_an_acting_flow_started_by_mention_or_assignment_passes(repo):
     assert not any("science-fix.yml" in p for p in dp.problems())
 
 
+def test_a_status_or_merge_request_trigger_without_conditions_is_caught(repo):
+    _edit(
+        repo / "flows" / "triggers.toml",
+        'conditions = { work_item = { action = ["status_changed"], "status.name" = ["In progress"] } }\n',
+        "",
+    )
+    assert any(
+        "science-triage.yml: a work_item trigger needs conditions" in p for p in dp.problems()
+    )
+
+
 def test_a_trigger_no_person_starts_is_caught(repo):
     _edit(repo / "flows" / "triggers.toml", '[flows."outcome-reporter.yml"]\ntriggers = ["mention"]',
           '[flows."outcome-reporter.yml"]\ntriggers = ["mention", "scheduled"]')  # fmt: skip
