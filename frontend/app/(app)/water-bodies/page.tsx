@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { CheckSquare2, Loader2, Plus, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { PageHeader } from "@/components/app/page-header";
+import { GlyphLakes } from "@/components/art/glyphs";
 import { ArtNoWater } from "@/components/art/illustrations";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
@@ -89,80 +91,78 @@ export default function WaterBodiesPage() {
   return (
     <div className="container max-w-7xl py-8 sm:py-10">
       <FadeIn>
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Water bodies</h1>
-            <p className="mt-1 max-w-xl text-muted-foreground">
-              Each lake, reservoir or river you monitor. Open one for its history and a year of
-              satellite images.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {selectionMode ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={allVisibleSelected ? clearSelection : selectAllVisible}
-                  disabled={ids.length === 0}
-                >
-                  {allVisibleSelected ? (
-                    <>
-                      <CheckSquare2 className="size-4" />
-                      All selected
-                    </>
-                  ) : (
-                    <>
-                      <Square className="size-4" />
-                      Select all
-                    </>
-                  )}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={clearSelection}
-                  disabled={selectedCount === 0}
-                >
-                  Clear
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => setConfirmDeleteOpen(true)}
-                  disabled={selectedCount === 0 || bulkDelete.isPending}
-                >
-                  {bulkDelete.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="size-4" />
-                  )}
-                  Delete selected ({selectedCount})
-                </Button>
-                <Button type="button" variant="ghost" onClick={closeSelectionMode}>
-                  <X className="size-4" />
-                  Done
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={openSelectionMode}
-                  disabled={!data || data.length === 0}
-                >
-                  Select
-                </Button>
-                <Button asChild>
-                  <Link href="/monitor">
-                    <Plus className="size-4" aria-hidden /> New assessment
-                  </Link>
-                </Button>
-              </>
-            )}
-          </div>
-        </header>
+        <PageHeader
+          glyph={GlyphLakes}
+          title="Water bodies"
+          lead="Each lake, reservoir or river you monitor. Open one for its history and a year of satellite images."
+          actions={
+            <>
+              {selectionMode ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={allVisibleSelected ? clearSelection : selectAllVisible}
+                    disabled={ids.length === 0}
+                  >
+                    {allVisibleSelected ? (
+                      <>
+                        <CheckSquare2 className="size-4" />
+                        All selected
+                      </>
+                    ) : (
+                      <>
+                        <Square className="size-4" />
+                        Select all
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={clearSelection}
+                    disabled={selectedCount === 0}
+                  >
+                    Clear
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    disabled={selectedCount === 0 || bulkDelete.isPending}
+                  >
+                    {bulkDelete.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="size-4" />
+                    )}
+                    Delete selected ({selectedCount})
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={closeSelectionMode}>
+                    <X className="size-4" />
+                    Done
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={openSelectionMode}
+                    disabled={!data || data.length === 0}
+                  >
+                    Select
+                  </Button>
+                  <Button asChild>
+                    <Link href="/monitor">
+                      <Plus className="size-4" aria-hidden /> New assessment
+                    </Link>
+                  </Button>
+                </>
+              )}
+            </>
+          }
+        />
       </FadeIn>
 
       <section className="mt-8">

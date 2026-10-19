@@ -4,18 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  Calculator,
-  Droplet,
-  FileText,
-  Layers,
-  MoreHorizontal,
-  Mountain,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, Droplet, FileText, MoreHorizontal, Mountain, Plus, Trash2 } from "lucide-react";
 
+import { GlyphGauge, GlyphSpectralBands } from "@/components/art/glyphs";
 import { ArtCloudy, ArtError } from "@/components/art/illustrations";
 import { EvidenceList } from "@/components/evidence/evidence-list";
 import { LazyMiniMap } from "@/components/map/lazy-mini-map";
@@ -186,7 +177,7 @@ export default function SessionDetailPage() {
               </FadeIn>
             ) : null}
             {!isFailed && (data.quality || (aoiIsWater && data.scene_id)) ? (
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
                 {aoiIsWater && data.scene_id ? (
                   <FadeIn>
                     <DriversCard sessionId={data.id} />
@@ -209,7 +200,7 @@ export default function SessionDetailPage() {
                 <Disclosure
                   title="How the score was worked out"
                   summary="What pushed the score up or down, how to read it, and its limits."
-                  icon={<Calculator className="size-5 text-primary" aria-hidden />}
+                  icon={<GlyphGauge className="size-10" />}
                 >
                   <RiskCard risk={data.risk} />
                   {data.citizen_summary?.citations.length ? (
@@ -241,7 +232,7 @@ export default function SessionDetailPage() {
               <Disclosure
                 title="Technical details"
                 summary="Spectral indices, the satellite scene, the agents' steps, the footprint and open data."
-                icon={<Layers className="size-5 text-primary" aria-hidden />}
+                icon={<GlyphSpectralBands className="size-10" />}
               >
                 <div className="space-y-8">
                   {hasIndices ? (

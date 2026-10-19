@@ -1,6 +1,6 @@
 import { HelpCircle } from "lucide-react";
 
-import { ACTIVITY_ART } from "@/components/art/illustrations";
+import { ACTIVITY_GLYPH } from "@/components/art/glyphs";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import type { ActivityVerdict, CitizenSummary } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
@@ -47,11 +47,11 @@ export function ActivityCards({ summary }: { summary: CitizenSummary }) {
       </div>
       <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {summary.activities.map((activity) => {
-          const Art = ACTIVITY_ART[activity.key];
+          const Art = ACTIVITY_GLYPH[activity.key];
           const v = VERDICT[activity.verdict];
           return (
             <StaggerItem key={activity.key}>
-              <article className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4">
+              <article className="group flex h-full lift flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-elev-1">
                 <div className="flex items-center justify-between gap-2">
                   <Art className="size-12" />
                   <span

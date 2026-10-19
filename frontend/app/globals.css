@@ -91,6 +91,7 @@
   --color-risk-medium-fg: oklch(from var(--risk-medium-fg) l c h);
   --color-risk-high: oklch(from var(--risk-high) l c h);
   --color-risk-high-fg: oklch(from var(--risk-high-fg) l c h);
+  --color-risk-high-solid: oklch(from var(--risk-high-solid) l c h);
 
   --color-surface-0: oklch(from var(--surface-0) l c h);
   --color-surface-1: oklch(from var(--surface-1) l c h);
@@ -394,6 +395,9 @@
     /* Light mode: high-risk text must stay legible on pale red surfaces. */
     --risk-high-fg: oklch(0.38 0.17 30);
 
+    /* A filled high-risk chip with white text (4.5:1 or more in both themes). */
+    --risk-high-solid: oklch(0.55 0.2 30);
+
     /* Light theme tokens */
     --paper: oklch(0.99 0.004 200);
     --ink: oklch(0.18 0.02 240);
@@ -430,35 +434,8 @@
     --logo-dot: #0891b2;
     --logo-glow: 0 2px 10px rgb(15, 118, 110, 0.25);
 
-    /* Illustration palette (components/art): flat shapes, one outline colour. */
+    /* Backdrop behind a satellite picture while it loads (the artwork paints itself: ArtDefs). */
     --art-bg: oklch(0.95 0.03 200);
-    --art-bg-2: oklch(0.97 0.02 160);
-    --art-water: oklch(0.72 0.12 210);
-    --art-water-deep: oklch(0.55 0.12 220);
-    --art-water-light: oklch(0.88 0.07 205);
-    --art-land: oklch(0.88 0.06 85);
-    --art-leaf: oklch(0.72 0.13 150);
-    --art-sun: oklch(0.83 0.15 80);
-    --art-alert: oklch(0.66 0.19 30);
-    --art-metal: oklch(0.92 0.01 240);
-    --art-panel: oklch(0.5 0.1 255);
-    --art-ink: oklch(0.3 0.04 240);
-    --art-paper: oklch(1 0 0);
-
-    /* Glyph tiles (components/art/glyphs.tsx): a soft two-stop gradient per tone. */
-    --glyph-aqua-a: oklch(0.96 0.04 200);
-    --glyph-aqua-b: oklch(0.88 0.08 205);
-    --glyph-sky-a: oklch(0.96 0.035 235);
-    --glyph-sky-b: oklch(0.87 0.07 240);
-    --glyph-green-a: oklch(0.96 0.045 155);
-    --glyph-green-b: oklch(0.88 0.09 155);
-    --glyph-amber-a: oklch(0.97 0.05 85);
-    --glyph-amber-b: oklch(0.9 0.1 80);
-    --glyph-violet-a: oklch(0.96 0.035 295);
-    --glyph-violet-b: oklch(0.87 0.08 295);
-    --glyph-rose-a: oklch(0.96 0.03 15);
-    --glyph-rose-b: oklch(0.88 0.07 20);
-    --glyph-edge: oklch(0.3 0.04 240 / 0.12);
   }
 
   .dark {
@@ -501,32 +478,6 @@
     --logo-glow: 0 0 18px rgb(34, 211, 238, 0.35);
 
     --art-bg: oklch(0.2 0.035 215);
-    --art-bg-2: oklch(0.19 0.03 170);
-    --art-water: oklch(0.66 0.12 210);
-    --art-water-deep: oklch(0.48 0.11 220);
-    --art-water-light: oklch(0.8 0.08 205);
-    --art-land: oklch(0.5 0.05 80);
-    --art-leaf: oklch(0.62 0.12 150);
-    --art-sun: oklch(0.8 0.14 80);
-    --art-alert: oklch(0.68 0.18 30);
-    --art-metal: oklch(0.85 0.01 240);
-    --art-panel: oklch(0.55 0.12 255);
-    --art-ink: oklch(0.93 0.01 240);
-    --art-paper: oklch(0.26 0.02 240);
-
-    --glyph-aqua-a: oklch(0.32 0.06 205);
-    --glyph-aqua-b: oklch(0.22 0.045 215);
-    --glyph-sky-a: oklch(0.32 0.06 240);
-    --glyph-sky-b: oklch(0.22 0.045 245);
-    --glyph-green-a: oklch(0.32 0.06 155);
-    --glyph-green-b: oklch(0.22 0.045 160);
-    --glyph-amber-a: oklch(0.34 0.06 75);
-    --glyph-amber-b: oklch(0.23 0.045 70);
-    --glyph-violet-a: oklch(0.32 0.06 295);
-    --glyph-violet-b: oklch(0.22 0.045 295);
-    --glyph-rose-a: oklch(0.32 0.06 20);
-    --glyph-rose-b: oklch(0.22 0.045 20);
-    --glyph-edge: oklch(1 0 0 / 0.1);
   }
 
   * {

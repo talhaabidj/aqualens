@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useQueryState } from "nuqs";
 
+import { PageHeader } from "@/components/app/page-header";
+import { GlyphHistory } from "@/components/art/glyphs";
 import { ArtNoAssessments, ArtNoWater } from "@/components/art/illustrations";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -55,19 +57,18 @@ function SessionsPageContent() {
   return (
     <div className="container max-w-5xl py-8 sm:py-10">
       <FadeIn>
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Assessments</h1>
-            <p className="mt-1 text-muted-foreground">
-              Every satellite look at your water, newest first.
-            </p>
-          </div>
-          <Button asChild>
-            <Link href="/monitor">
-              <Plus className="size-4" aria-hidden /> New assessment
-            </Link>
-          </Button>
-        </header>
+        <PageHeader
+          glyph={GlyphHistory}
+          title="Assessments"
+          lead="Every satellite look at your water, newest first."
+          actions={
+            <Button asChild>
+              <Link href="/monitor">
+                <Plus className="size-4" aria-hidden /> New assessment
+              </Link>
+            </Button>
+          }
+        />
       </FadeIn>
 
       {total > 0 || sessions.isLoading ? (

@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,12 +10,15 @@ import type { MonitoringSessionListItem } from "@/lib/api-types";
 
 describe("glyphs", () => {
   it("each draws on its tile, decorative unless it is given a label", () => {
-    const entries = Object.entries(Glyphs);
-    expect(entries.length).toBeGreaterThanOrEqual(28);
+    const entries = Object.entries(Glyphs).filter(([name]) => name.startsWith("Glyph")) as [
+      string,
+      ComponentType<{ label?: string }>,
+    ][];
+    expect(entries.length).toBeGreaterThanOrEqual(40);
     for (const [name, Glyph] of entries) {
       const html = renderToStaticMarkup(<Glyph />);
       expect(html, name).toContain('aria-hidden="true"');
-      expect(html, name).toMatch(/url\(#aqg-(aqua|sky|green|amber|violet|rose)\)/);
+      expect(html, name).toMatch(/url\(#ax-t-(sky|teal|green|violet|rose|amber)\)/);
     }
     render(<Glyphs.GlyphLab label="Lab check" />);
     expect(screen.getByRole("img", { name: "Lab check" })).toBeInTheDocument();
@@ -33,6 +37,17 @@ const look = (id: string, name: string, extra: Partial<MonitoringSessionListItem
     scene_image: { url: "x", bbox: [0, 0, 1, 1], width: 720, height: 480 },
     ...extra,
   }) as unknown as MonitoringSessionListItem;
+
+describe("ArtDefs", () => {
+  it("defines every tile tone the glyphs paint with, once, out of the way", () => {
+    const html = renderToStaticMarkup(<Glyphs.ArtDefs />);
+    for (const tone of ["sky", "teal", "green", "violet", "rose", "amber"]) {
+      expect(html).toContain(`id="ax-t-${tone}"`);
+    }
+    expect(html).toContain('width="0"');
+    expect(html).not.toContain("display:none");
+  });
+});
 
 describe("latestLooks", () => {
   it("shows named lakes before ones named by coordinates, and skips unscored looks", () => {

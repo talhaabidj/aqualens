@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphNearMe } from "@/components/art/glyphs";
 import type { MonitoringSessionListItem, WaterBody } from "@/lib/api-types";
 import { formatRelative } from "@/lib/format";
 
@@ -67,53 +68,53 @@ export function NearMe({ rows }: { rows: Row[] }) {
   const close = state.kind === "found" ? nearest(rows, state.lat, state.lon) : [];
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle>Water near me</CardTitle>
+    <SectionCard
+      glyph={GlyphNearMe}
+      title="Water near me"
+      action={
         <Button size="sm" variant="outline" onClick={locate} disabled={state.kind === "locating"}>
           <LocateFixed className="size-3.5" aria-hidden />
           {state.kind === "locating" ? "Locating…" : "Use my location"}
         </Button>
-      </CardHeader>
-      <CardContent>
-        {state.kind === "idle" || state.kind === "locating" ? (
-          <p className="text-sm text-muted-foreground">
-            The water bodies closest to you, with their latest satellite look. Your position stays
-            in this browser.
-          </p>
-        ) : state.kind === "denied" ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {state.message}
-          </p>
-        ) : close.length === 0 ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            No monitored water body yet. Assess one to see it here.
-          </p>
-        ) : (
-          <ol className="divide-y divide-border" aria-label="Nearest water bodies">
-            {close.map(({ body, latest, km: distance }) => (
-              <li key={body.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <Link href={`/water-bodies/${body.id}`} className="min-w-0 hover:underline">
-                  <span className="font-medium">{body.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {latest?.scene_capture_date
-                      ? `Satellite look ${formatRelative(latest.scene_capture_date)}`
-                      : "Not assessed yet"}
-                  </span>
-                </Link>
-                <span className="shrink-0 text-right">
-                  <span className="block font-mono text-xs tabular-nums">{km(distance)}</span>
-                  <span className="block text-xs text-muted-foreground capitalize">
-                    {latest?.confidence === "insufficient"
-                      ? "no clear view"
-                      : (latest?.risk_level ?? "—")}
-                  </span>
+      }
+    >
+      {state.kind === "idle" || state.kind === "locating" ? (
+        <p className="text-sm text-muted-foreground">
+          The water bodies closest to you, with their latest satellite look. Your position stays in
+          this browser.
+        </p>
+      ) : state.kind === "denied" ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {state.message}
+        </p>
+      ) : close.length === 0 ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          No monitored water body yet. Assess one to see it here.
+        </p>
+      ) : (
+        <ol className="divide-y divide-border" aria-label="Nearest water bodies">
+          {close.map(({ body, latest, km: distance }) => (
+            <li key={body.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <Link href={`/water-bodies/${body.id}`} className="min-w-0 hover:underline">
+                <span className="font-medium">{body.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {latest?.scene_capture_date
+                    ? `Satellite look ${formatRelative(latest.scene_capture_date)}`
+                    : "Not assessed yet"}
                 </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </CardContent>
-    </Card>
+              </Link>
+              <span className="shrink-0 text-right">
+                <span className="block font-mono text-xs tabular-nums">{km(distance)}</span>
+                <span className="block text-xs text-muted-foreground capitalize">
+                  {latest?.confidence === "insufficient"
+                    ? "no clear view"
+                    : (latest?.risk_level ?? "—")}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </SectionCard>
   );
 }

@@ -2,9 +2,11 @@
 
 import { useTheme } from "next-themes";
 
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphCalendar, GlyphTheme } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
 import { OperatorKeyCard } from "@/components/settings/operator-key-card";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { useMounted } from "@/hooks/use-mounted";
@@ -28,19 +30,13 @@ export default function SettingsPage() {
   return (
     <div className="container max-w-3xl py-10">
       <FadeIn>
-        <header>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Settings</h1>
-          <p className="mt-1 text-muted-foreground">Saved in this browser only.</p>
-        </header>
+        <PageHeader title="Settings" lead="Saved in this browser only." />
       </FadeIn>
 
       <div className="space-y-4 mt-8">
         <FadeIn>
-          <Card>
-            <CardHeader>
-              <CardTitle>Appearance</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
+          <SectionCard id="appearance-heading" glyph={GlyphTheme} title="Appearance">
+            <div className="space-y-2">
               <Label htmlFor="theme">Theme</Label>
               <Select value={mounted ? theme : undefined} onValueChange={(v) => setTheme(v)}>
                 <SelectTrigger id="theme" className="max-w-xs capitalize">
@@ -54,16 +50,17 @@ export default function SettingsPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </CardContent>
-          </Card>
+            </div>
+          </SectionCard>
         </FadeIn>
 
         <FadeIn>
-          <Card>
-            <CardHeader>
-              <CardTitle>New assessments start with</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+          <SectionCard
+            id="defaults-heading"
+            glyph={GlyphCalendar}
+            title="New assessments start with"
+          >
+            <div className="space-y-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label id="lookback-label">Images from the last</Label>
@@ -96,8 +93,8 @@ export default function SettingsPage() {
                   aria-labelledby="cloud-label"
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </SectionCard>
         </FadeIn>
 
         <FadeIn>

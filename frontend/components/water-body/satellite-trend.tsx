@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Satellite } from "lucide-react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphCalendar } from "@/components/art/glyphs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api-client";
 import type { RiskLevel, SatelliteTrend, UUID } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -51,33 +52,34 @@ export function SatelliteTrendCard({ waterBodyId }: { waterBodyId: UUID }) {
     staleTime: 60 * 60 * 1000,
   });
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="inline-flex items-center gap-2">
-          <Satellite className="size-4 text-aqua-500" aria-hidden />
-          12 months from space
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          The clearest Sentinel-2 view of each month, scored like an assessment.
-        </p>
-      </CardHeader>
-      <CardContent>
-        {trend.isPending ? (
-          <div className="space-y-2">
-            <div className="h-40 animate-pulse rounded-md bg-surface-1" />
-            <p className="text-xs text-muted-foreground">
-              Reading a year of satellite imagery; the first time takes about a minute.
-            </p>
+    <SectionCard
+      glyph={GlyphCalendar}
+      title="12 months from space"
+      lead="The clearest Sentinel-2 view of each month, scored like an assessment."
+    >
+      {trend.isPending ? (
+        <div className="space-y-2" role="status" aria-busy="true">
+          <div className="flex h-40 items-end gap-1.5" aria-hidden>
+            {[38, 52, 30, 64, 45, 58, 72, 40, 55, 34, 61, 48].map((h, i) => (
+              <Skeleton
+                key={i}
+                className="flex-1 rounded-t-sm rounded-b-none"
+                style={{ height: `${h}%` }}
+              />
+            ))}
           </div>
-        ) : trend.isError || !trend.data ? (
-          <p className="text-sm text-muted-foreground">
-            The monthly views could not be read just now.
+          <p className="text-xs text-muted-foreground">
+            Reading a year of satellite imagery; the first time takes about a minute.
           </p>
-        ) : (
-          <TrendBars trend={trend.data} />
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      ) : trend.isError || !trend.data ? (
+        <p className="text-sm text-muted-foreground">
+          The monthly views could not be read just now.
+        </p>
+      ) : (
+        <TrendBars trend={trend.data} />
+      )}
+    </SectionCard>
   );
 }
 
