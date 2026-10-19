@@ -80,7 +80,6 @@ from the upstream projects.
 | sonner | MIT |
 | cmdk | MIT |
 | lucide-react | ISC |
-| @vercel/og (with satori, @resvg/resvg-wasm) | MPL-2.0 |
 | class-variance-authority | Apache-2.0 |
 | clsx, tailwind-merge, vaul | MIT |
 | Geist Sans / Geist Mono | OFL-1.1 |
