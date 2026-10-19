@@ -190,8 +190,11 @@ describe("LoopTimeline", () => {
     );
     expect(screen.getByRole("heading", { name: /one science fix/i })).toBeInTheDocument();
     const stages = screen.getByRole("list", { name: /lifecycle stages/i });
-    expect(within(stages).getByText("Plan").parentElement).not.toHaveClass("opacity-45");
-    expect(within(stages).getByText("Deploy").parentElement).toHaveClass("opacity-45");
+    expect(within(stages).getByText("Plan").parentElement).toHaveAttribute("data-touched", "true");
+    expect(within(stages).getByText("Deploy").parentElement).toHaveAttribute(
+      "data-touched",
+      "false",
+    );
     expect(screen.getByText("9.8 h")).toBeInTheDocument();
     expect(screen.getByText("30 min").closest("div")).toHaveTextContent("from merge to release");
     fireEvent.click(screen.getByRole("button", { name: /every step \(2\)/i }));

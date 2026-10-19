@@ -71,12 +71,12 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
         <p className="mt-2 max-w-2xl text-muted-foreground">
           <a
             href={loop.issue_url ?? loop.mr_url}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-primary underline underline-offset-4"
           >
             {loop.issue ?? loop.mr}
           </a>{" "}
           to{" "}
-          <a href={loop.mr_url} className="text-primary underline-offset-4 hover:underline">
+          <a href={loop.mr_url} className="text-primary underline underline-offset-4">
             {loop.mr}
           </a>
           : {loop.title}. Agents did the work; a person gave every go-ahead.
@@ -93,13 +93,17 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
             return (
               <li
                 key={id}
+                data-touched={on}
                 className={cn(
-                  "group flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition-opacity",
-                  on ? "border-border bg-card" : "border-dashed border-border opacity-45",
+                  "group flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center",
+                  on ? "border-border bg-card" : "border-dashed border-border",
                 )}
               >
-                <Glyph className="size-10" />
-                <span className="text-xs font-medium">{name}</span>
+                {/* Only the picture is dimmed: the label keeps a readable contrast. */}
+                <Glyph className={cn("size-10", !on && "opacity-40 grayscale")} />
+                <span className={cn("text-xs", on ? "font-medium" : "text-muted-foreground")}>
+                  {name}
+                </span>
                 <span className="sr-only">{on ? "touched" : "not yet"}</span>
               </li>
             );
@@ -154,10 +158,7 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
                 {others.map((o) => (
                   <tr key={o.mr} className="border-t border-border">
                     <td className="px-3 py-2">
-                      <a
-                        href={o.mr_url}
-                        className="text-primary underline-offset-4 hover:underline"
-                      >
+                      <a href={o.mr_url} className="text-primary underline underline-offset-4">
                         {o.mr}
                       </a>{" "}
                       {o.title}
