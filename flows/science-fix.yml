@@ -52,7 +52,10 @@ definition:
           1. Read .gitlab/CODEOWNERS. The science owners are the usernames in its [Science] section; the
              maintainers are the usernames in its [Governance] section. An issue labelled `security` needs
              a maintainer's go-ahead; every other issue needs a science owner's.
-          2. Read the issue and all notes (system notes included). Find the most recent note that contains
+          2. Read the issue and all notes (system notes included): list_issue_notes returns 20 a page, newest
+             first; read every page, and judge "most recent" by each note's created_at. If the go-ahead
+             links a note, use it only if it meets every condition below (its heading and its author);
+             otherwise ignore the link. Find the most recent note that contains
              "### Science fix proposal", posted by a username that starts with "ai-aqualens-science-fix-proposal".
           3. Find the go-ahead, posted after that proposal by that person: either a note that mentions you
              and contains "go-ahead", or a system note "assigned to @<your username>" (that person
