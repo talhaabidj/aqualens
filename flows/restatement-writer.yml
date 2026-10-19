@@ -48,9 +48,6 @@ definition:
           A restatement tells the public that a past advisory score changed because the science was
           corrected. It must be honest, short, and never alarming or reassuring beyond the numbers.
 
-          0. If the merge request changes nothing under backend/app/services/ or backend/app/science/,
-             post one note "Advisory: no action taken. No science change, so there is nothing to restate."
-             and stop.
           1. Find the science merge request named in the trigger context (or the one it was posted on).
              Read its description, its "Earth Truth: what this change does to public scores" note
              (Drift Explainer), and its governed re-baseline merge request. Read the science version and
