@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+
+import { LiveChecksView, placeName } from "@/components/verified/live-checks";
+import type { LiveReport } from "@/lib/api-types";
+
+const LIVE: LiveReport = {
+  upstream: {
+    checked_at: "2026-10-19T06:11:09+00:00",
+    healthy: false,
+    new_baselines: [],
+    job_url: "https://gitlab.example/jobs/7",
+    issue: { iid: 9, title: "Earth Truth: upstream", url: "https://gitlab.example/issues/9" },
+    lakes: [
+      { site: "erie_west", acquired: "2026-10-07", baseline: "05.13", level: "low", failing: [] },
+      {
+        site: "winam_gulf",
+        acquired: "2026-10-14",
+        baseline: "05.13",
+        level: "medium",
+        failing: [{ check: "dark_water_nir_p10", value: 0.04, limit: 0.03 }],
+      },
+      { site: "atitlan", skipped: "no scene with <20% cloud", failing: [] },
+    ],
+  },
+  science: {
+    window_days: 7,
+    recent: { n: 29, by_level: { high: 21, medium: 7, low: 1 }, insufficient_share: 0 },
+    previous: { n: 0, by_level: {}, insufficient_share: null },
+    status: "too_few",
+  },
+  models: {
+    status: "ok",
+    models: [
+      { name: "gemini-2.5-flash", available: true },
+      { name: "gemini-3.5-flash-lite", available: true },
+    ],
+  },
+};
+
+describe("LiveChecks", () => {
+  it("shows each watched lake, the failing check and its evidence issue", () => {
+    render(<LiveChecksView live={LIVE} />);
+    expect(screen.getByText(/1 lake fails a physics check/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /evidence: #9/i })).toHaveAttribute(
+      "href",
+      "https://gitlab.example/issues/9",
+    );
+    const lakes = screen.getByRole("list", { name: /watched lakes/i });
+    expect(within(lakes).getByText("Winam Gulf")).toBeInTheDocument();
+    expect(
+      within(lakes).getByText("water too bright in near-infrared: 0.040, limit 0.030"),
+    ).toBeInTheDocument();
+    expect(within(lakes).getByText("cloud: no clear scene")).toBeInTheDocument();
+    expect(screen.getByText("29")).toBeInTheDocument();
+    expect(screen.getByText(/too few to compare/i)).toBeInTheDocument();
+    expect(screen.getByText(/of 2 served/)).toBeInTheDocument();
+  });
+
+  it("says so when GitLab could not be read", () => {
+    render(<LiveChecksView live={{ ...LIVE, upstream: null }} />);
+    expect(screen.getByText(/could not be read from gitlab/i)).toBeInTheDocument();
+  });
+
+  it("names places plainly", () => {
+    expect(placeName("titicaca_puno")).toBe("Titicaca Puno");
+  });
+});
+
+describe("LiveChecks, models not checked", () => {
+  it("says the check could not run instead of 0 served", () => {
+    render(
+      <LiveChecksView
+        live={{
+          ...LIVE,
+          models: { status: "unknown", models: [{ name: "gemini-2.5-flash", available: null }] },
+        }}
+      />,
+    );
+    expect(screen.getByText(/could not be checked just now/i)).toBeInTheDocument();
+    expect(screen.queryByText(/of 1 served/)).toBeNull();
+  });
+});

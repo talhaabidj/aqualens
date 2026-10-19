@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import {
   CheckCircle2,
   CircleAlert,
@@ -26,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApprovalsSection } from "@/components/verified/approvals";
+import { LiveChecks } from "@/components/verified/live-checks";
 import { LoopTimeline } from "@/components/verified/loop-timeline";
 import { FootprintDigestSection } from "@/components/verified/footprint-digest";
 import { LabTruthSection, OutOfSampleSection } from "@/components/verified/lab-truth";
@@ -85,10 +87,17 @@ export function VerifiedView() {
       </div>
     );
   }
-  return <VerifiedReportView report={query.data} />;
+  return <VerifiedReportView report={query.data} live={<LiveChecks />} />;
 }
 
-export function VerifiedReportView({ report }: { report: VerifiedReport }) {
+export function VerifiedReportView({
+  report,
+  live,
+}: {
+  report: VerifiedReport;
+  /** The live checks section (it loads its own data). */
+  live?: ReactNode;
+}) {
   const run = report.earth_truth;
   const checks = [...run.sites.flatMap((s) => s.invariants), ...run.cross_baseline];
   const passed = checks.filter((c) => c.passed).length;
@@ -171,6 +180,8 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           </FadeIn>
         ) : null}
       </section>
+
+      {live}
 
       {report.lab_truth || report.lab_truth_out_of_sample ? (
         <section aria-labelledby="lab-heading" className="space-y-4">

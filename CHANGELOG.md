@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Every backend process a person needs has a page.** `/verified` shows the service checking
+  itself: today's Upstream Watch on the newest clear Sentinel-2 scene of each watched lake (read
+  from the public GitLab job, cached for an hour), with the failing check in words and links to the
+  evidence issue and the go-ahead inbox; this week's assessments against the week before; and
+  whether the Gemini models are still served (`GET /api/v1/verified/live`, the same checks the daily
+  production check runs). Settings gains organisation API keys for the operator: issue (the key is
+  shown once), list and revoke. The email-alert confirm and unsubscribe pages now look like the rest
+  of AquaLens, in light and dark.
+
 - **Each science fix, drawn from its approval ledger.** `/verified` shows the latest science fix of
   the release as it travelled through GitLab: the lifecycle stages it touched, the hours from the
   evidence issue to the merge and from the merge to the release, the go-aheads a person gave and the

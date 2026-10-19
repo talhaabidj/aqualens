@@ -7,12 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.api.v1.endpoints import health
 from app.core.database import get_session
 from app.green.digest import footprint_digest
 from app.models.restatement import Restatement
 from app.schemas.restatement import RestatementRead
-from app.schemas.verified import LedgerRead, VerifiedRead
-from app.services import ledgers, verification
+from app.schemas.verified import LedgerRead, LiveRead, VerifiedRead
+from app.services import ledgers, upstream_status, verification
 
 router = APIRouter(prefix="/verified", tags=["verification"])
 
@@ -39,6 +40,21 @@ def verified(response: Response, db: Session = Depends(get_session)) -> Verified
             "lab_truth_out_of_sample": out_of_sample,
             "approvals": ledgers.summaries(),
             "sources": list(verification.DATA_SOURCES),
+        }
+    )
+
+
+@router.get("/live", response_model=LiveRead)
+def live(response: Response, db: Session = Depends(get_session)) -> LiveRead:
+    """The service watching itself: today's Upstream Watch on live Sentinel-2 scenes, this
+    week's assessments against the week before, and whether the Gemini models are still served.
+    The same checks the daily production check runs."""
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return LiveRead.model_validate(
+        {
+            "upstream": upstream_status.latest(),
+            "science": health.cached_science(db),
+            "models": health.cached_models(),
         }
     )
 

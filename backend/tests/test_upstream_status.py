@@ -1,0 +1,115 @@
+"""Today's Upstream Watch result on /verified: read from GitLab without a token, cached, never fatal."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from app.services import upstream_status as us
+
+REPORT = {
+    "checked_at": "2026-10-19T06:11:09+00:00",
+    "healthy": False,
+    "new_baselines": [],
+    "fingerprint": "dfbaf40832ba",
+    "sites": [
+        {"site": "erie_west", "acquired": "2026-10-07T16:27:01Z", "processing_baseline": "05.13",
+         "level": "low", "invariants": [{"name": "dark_water_nir_p10", "passed": True, "value": 0.01, "threshold": 0.03}]},
+        {"site": "winam_gulf", "acquired": "2026-10-14T08:04:51Z", "processing_baseline": "05.13",
+         "level": "medium", "invariants": [{"name": "dark_water_nir_p10", "passed": False, "value": 0.04, "threshold": 0.03}]},
+        {"site": "atitlan", "acquired": None, "processing_baseline": None, "level": None,
+         "skipped": "no scene with <20% cloud", "invariants": []},
+    ],
+}  # fmt: skip
+
+
+def gitlab(report: dict[str, Any] | None = REPORT, issues: list[dict[str, Any]] | None = None):
+    calls: list[str] = []
+
+    def get(path: str) -> Any:
+        calls.append(path)
+        if "pipelines?source=schedule" in path:
+            return [{"id": 11}, {"id": 10}]
+        if path.endswith("pipelines/11/jobs"):
+            return [{"name": "green-report", "id": 1, "web_url": "j1"}]  # no watch in this one
+        if path.endswith("pipelines/10/jobs"):
+            return [{"name": "upstream-watch", "id": 7, "web_url": "https://g/jobs/7"}]
+        if "artifacts" in path:
+            if report is None:
+                raise OSError("gone")
+            return report
+        if "go-ahead-inbox" in path:
+            return [{"web_url": "https://g/11"}]
+        if "issues?" in path:
+            return issues or []
+        raise AssertionError(path)
+
+    return get, calls
+
+
+def test_the_newest_watch_is_read_with_its_evidence_issue():
+    issue = {"iid": 9, "title": "Earth Truth: upstream", "web_url": "https://g/9",
+             "description": "fingerprint: `dfbaf40832ba`"}  # fmt: skip
+    get, calls = gitlab(
+        issues=[{"iid": 3, "title": "x", "web_url": "u", "description": "other"}, issue]
+    )
+    live = us.read(get)
+    assert live is not None
+    assert live["checked_at"].startswith("2026-10-19") and live["healthy"] is False
+    assert live["job_url"] == "https://g/jobs/7"  # the older pipeline that ran the watch
+    assert live["issue"] == {"iid": 9, "title": "Earth Truth: upstream", "url": "https://g/9"}
+    assert live["inbox_url"] == "https://g/11"
+    winam = next(lake for lake in live["lakes"] if lake["site"] == "winam_gulf")
+    assert winam["failing"] == [{"check": "dark_water_nir_p10", "value": 0.04, "limit": 0.03}]
+    assert winam["acquired"] == "2026-10-14"
+    assert next(lake for lake in live["lakes"] if lake["site"] == "atitlan")["skipped"]
+    assert not any("private_token" in c.lower() for c in calls)
+
+
+def test_an_unreadable_gitlab_gives_none_and_is_asked_again_sooner(monkeypatch):
+    get, _ = gitlab(report=None)
+    assert us.read(get) is None
+    now = [100.0]
+    monkeypatch.setattr(us, "_now", lambda: now[0])
+    us._cache.clear()
+    assert us.latest(get) is None
+    good, _ = gitlab()
+    now[0] += us.RETRY_S + 1
+    assert us.latest(good) is not None
+    now[0] += us.CACHE_S - 1
+    assert us.latest(get) is not None  # still the cached good answer
+    us._cache.clear()
+
+
+def test_verified_live_serves_the_three_checks(client, monkeypatch):
+    from app.api.v1.endpoints import health
+
+    monkeypatch.setattr(us, "latest", lambda: us.summarise(REPORT, None, "https://g/jobs/7"))
+    monkeypatch.setattr(health, "cached_models", lambda: {"status": "not_checked", "models": []})
+    body = client.get("/api/v1/verified/live").json()
+    assert body["upstream"]["lakes"][1]["failing"][0]["check"] == "dark_water_nir_p10"
+    assert body["science"]["status"] in {"ok", "degraded", "too_few"}
+    assert body["models"]["status"] == "not_checked"
+
+
+def test_a_check_without_a_value_is_left_out_and_no_fingerprint_links_no_issue():
+    report = {
+        **REPORT,
+        "fingerprint": "",
+        "sites": [
+            {"site": "x", "invariants": [{"name": "c", "passed": False, "value": None, "threshold": 0.03}]}
+        ],
+    }  # fmt: skip
+    get, _ = gitlab(report, issues=[{"iid": 3, "title": "t", "web_url": "u", "description": "a-b"}])
+    live = us.read(get)
+    assert live is not None and live["lakes"][0]["failing"] == [] and live["issue"] is None
+
+
+def test_a_caller_never_waits_for_another_callers_refresh(monkeypatch):
+    us._cache.clear()
+    us._cache["upstream"] = (0.0, {"stale": True})  # expired
+    assert us._lock.acquire(blocking=False)
+    try:
+        assert us.latest(lambda path: 1 / 0) == {"stale": True}  # refresh in progress elsewhere
+    finally:
+        us._lock.release()
+    us._cache.clear()
