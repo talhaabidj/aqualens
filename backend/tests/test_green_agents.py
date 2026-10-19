@@ -98,3 +98,11 @@ def test_sessions_are_found_by_the_ledger_entry_that_recorded_them(tmp_path: Pat
     path.write_text(json.dumps(data))
     assert agents.load(path)["projects/1/issues/9/notes/7"]["session"] == 5
     assert agents.load(tmp_path / "missing.json") == {}
+
+
+def test_the_ecologits_range_moves_together_for_every_session_of_a_fix():
+    eco = {**_session(10), "ecologits_wh": [10.0, 30.0]}
+    one = agents.footprint([eco], "fix")["methods_wh"]["per_output_token"]
+    four = agents.footprint([eco] * 4, "fix")["methods_wh"]["per_output_token"]
+    # Fully correlated: four sessions span four times the range, not a narrower one.
+    assert abs(four["p95"] - four["p5"] - 4 * (one["p95"] - one["p5"])) < 0.01

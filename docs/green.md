@@ -213,18 +213,19 @@ one pipeline per session (125 of 131 sessions matched).
   EcoLogits is about twenty times higher here, and it is the one published.
 - **Grid, runner, water:** the provider grid range used for Gemini (125–450 g/kWh); the runner at
   the power Eco CI measured on the same runner type (2.5–4.0 W) on us-east1 (579 g/kWh); water as
-  the published energy × 0.5–1.8 L/kWh. 10,000 Monte Carlo draws, median and 90 % interval.
+  the published energy × 0.5–1.8 L/kWh. 10,000 Monte Carlo draws, median and 90 % interval; every
+  range is drawn once per fix (EcoLogits' too), so adding sessions never narrows the interval.
 
 | Science fix | Agent runs | Model calls | Energy | Carbon | Water |
 |---|---|---|---|---|---|
-| [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) → [!94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94) | 7 | 45 | 242 Wh | **70 g** (35–107) | 0.28 L |
-| [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7) → [!68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) | 7 | 45 | 196 Wh | **57 g** (29–86) | 0.22 L |
-| [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) → [!58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/58) | 4 | 29 | 126 Wh | **36 g** (18–57) | 0.14 L |
-| [#3](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/3) → [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) | 4 | 29 | 100 Wh | **29 g** (14–45) | 0.11 L |
-| [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) | 4 | 27 | 60 Wh | **17 g** (9–27) | 0.07 L |
+| [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) → [!94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94) | 7 | 45 | 242 Wh | **69 g** (34–113) | 0.27 L |
+| [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7) → [!68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) | 7 | 45 | 196 Wh | **56 g** (28–92) | 0.22 L |
+| [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) → [!58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/58) | 4 | 29 | 126 Wh | **36 g** (17–59) | 0.14 L |
+| [#3](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/3) → [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) | 4 | 29 | 100 Wh | **29 g** (14–47) | 0.11 L |
+| [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) | 4 | 27 | 60 Wh | **17 g** (9–28) | 0.07 L |
 
-Every lifecycle session together: about **1.9 kWh, 0.55 kg CO₂e** (0.28–0.83 kg) and 2.2 L of
-water since 5 October; Duo Code Review is 87 of the 131 sessions. The model calls are 98 % of a fix's
+Every lifecycle session together: about **1.9 kWh (1.5–2.3), 0.54 kg CO₂e** (0.27–0.89 kg) and 2.1 L
+of water since 5 October; Duo Code Review is 87 of the 131 sessions. The model calls are 98 % of a fix's
 footprint, the runner the rest: a figure that counts only CI would miss almost all of it. One science
 fix costs about as much as 200–250 assessments (0.28 g each).
 

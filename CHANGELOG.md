@@ -7,8 +7,8 @@
   writes and reads, output), and its `duo_workflow` pipeline gives the runner time
   (`app/green/agents.py`, data in `app/green/data/agent_sessions.json`). Under SCI for AI the energy
   is estimated per call (Google's median prompt) and per output token (EcoLogits), and the higher is
-  published. 131 sessions since 5 October: 635 calls, 47 M tokens, about 0.55 kg CO₂e. One science
-  fix: 17 to 70 g (#9 to !94: 45 calls, 70 g, 35–107). /verified shows the figure on each fix's
+  published. 131 sessions since 5 October: 635 calls, 47 M tokens, about 0.54 kg CO₂e. One science
+  fix: 17 to 69 g (#9 to !94: 45 calls, 69 g, 34–113). /verified shows the figure on each fix's
   timeline; docs/green.md explains the method and shows that the rejected first proposal on #9 was
   that fix's most expensive step.
 

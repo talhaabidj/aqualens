@@ -15,7 +15,8 @@ usage (input, output, cache write and cache read tokens, model). Its runner is t
 - The runner is measured time × the power and embodied rate Eco CI measured on the same runner type,
   on the us-east1 grid.
 - Water is the published energy × the data-centre water range the API receipt uses (0.5–1.8 L/kWh).
-- 10,000 Monte Carlo draws give the median and 90 % interval; draws are shared within a loop, so a
+- 10,000 Monte Carlo draws give the median and 90 % interval; every range (the EcoLogits one too) is
+  drawn once and shared by the sessions of a set, so a
   loop's interval is not narrowed by adding sessions.
 
 ``python -m app.green.agents collect --ledger ../backend/ledgers/*.json`` reads the sessions behind
@@ -160,14 +161,16 @@ def footprint(sessions: Iterable[dict[str, Any]], seed_key: str) -> dict[str, An
     calls = sum(s["calls"] for s in rows)
     runner_s = sum(s.get("runner_seconds") or 0.0 for s in rows)
     per_call_wh = d["wh_per_call"] * calls
-    # EcoLogits range per session, drawn uniformly; the published energy is the higher method.
+    # EcoLogits gives each session a low-high range from the same model, so the uncertainty is
+    # systematic: one draw places every session of the set at the same point of its range.
     rng = np.random.default_rng(
         int.from_bytes(hashlib.sha256(f"{seed_key}:eco".encode()).digest()[:8], "big")
     )
+    u = rng.uniform(0.0, 1.0, DRAWS)
     per_token_wh = np.zeros(DRAWS)
     for s in rows:
         low, high = s.get("ecologits_wh") or (0.0, 0.0)
-        per_token_wh += rng.uniform(low, high, DRAWS) if high > low else low
+        per_token_wh += low + u * (high - low)
     llm_wh = np.maximum(per_call_wh, per_token_wh)
     runner_wh = d["runner_w"] * runner_s / 3600.0
     llm_g = llm_wh / 1000.0 * d["llm_grid"]
