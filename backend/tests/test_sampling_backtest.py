@@ -78,7 +78,7 @@ def test_samples_to_the_worst_and_to_an_alert_station_against_a_random_order():
     lo, hi = result["samples_to_worst"]["saved_ci95"]
     assert lo <= 0.5 <= hi
     assert result["usd_per_sample"] == sb.ELISA_USD
-    assert "fewer a survey day" in sb.markdown("NOAA", result)
+    assert "until the first alert-level result" in sb.markdown("NOAA", result)
 
 
 def test_tied_scores_are_visited_in_a_random_order():
@@ -89,3 +89,27 @@ def test_tied_scores_are_visited_in_a_random_order():
     assert sb.expected_first(score, worst) == 1.5  # a group of 2 with 1 target: (2+1)/(1+1)
     assert sb.expected_first(np.zeros(3), worst) == 2.0  # random over the day: (3+1)/(1+1)
     assert sb.expected_first(np.array([5.0, 9.0, 1.0]), np.array([False, False, True])) == 3.0
+
+
+def test_a_budget_of_k_samples_covers_the_worst_station_with_ties_in_a_random_order():
+    import numpy as np
+
+    worst = np.array([False, True, False, False])
+    score = np.array([90.0, 50.0, 50.0, 10.0])
+    assert sb.within(score, worst, 1) == 0.0  # the top station is not the worst
+    assert sb.within(score, worst, 2) == 0.5  # one of the two tied stations fits
+    assert sb.within(score, worst, 3) == 1.0
+    assert sb.within(np.zeros(4), worst, 2) == 0.5  # random order: 1 - C(3,2)/C(4,2)
+
+
+def test_the_budget_is_the_samples_each_order_needs_on_eight_days_in_ten():
+    days = []
+    for d in range(10):
+        # AquaLens ranks the worst station first; 4 stations a day
+        days += [m(f"2020-07-{d + 10:02d}", s, sc, c)
+                 for s, sc, c in [("a", 90, 30.0), ("b", 50, 13.0), ("c", 40, 5.0), ("e", 20, 2.0)]]  # fmt: skip
+    result = sb.backtest(days)
+    assert result["budget"]["aqualens"] == 1
+    assert result["budget"]["random"] == 4  # 1/4, 2/4, 3/4 < 0.8, 4/4
+    assert result["worst_within"]["random"][:4] == [0.25, 0.5, 0.75, 1.0]
+    assert "3 fewer" in sb.markdown("X", result)

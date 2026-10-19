@@ -42,7 +42,7 @@ satellite evidence to a release, every step linked) ·
 | A science fix lands | scores change silently | governed re-baseline, **science-gate**, **public restatement** of every past result |
 | Release and security | manual, unscanned | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency/container scans, licence gate, pip-audit |
 | Does it hold elsewhere? | unknown | **GLORIA, out of sample**: 559 lab samples from lakes and rivers in 11 countries, ρ 0.66 (NOAA 0.81); weaker on clear lakes, published as it came out |
-| Where should we sample first? | not checked | on survey days with several stations, the station AquaLens scores highest was the lab's worst one on **55 % of days** (NOAA, random pick 16 %) and **35 %** out of sample (GLORIA, random 21 %); the worst station is reached with **2.2 fewer lab samples a survey day** (NOAA; 1.1 out of sample), about US$299 at an ELISA test's price |
+| Where should we sample first? | not checked | on survey days with several stations, the station AquaLens scores highest was the lab's worst one on **55 % of days** (NOAA, random pick 16 %) and **35 %** out of sample (GLORIA, random 21 %); catching it on 8 days in 10 takes **2 lab samples a day instead of 6** (NOAA, about US$544 saved a survey day; 3 instead of 5 out of sample) |
 | Who approved what? | not recorded | **approval ledger** per release: v1.1.0 has 63 merge requests, 53 agent runs and 9 agent commits, every go-ahead linked and hashed; all four rules hold |
 | In production | a free host that slept | daily production check (health, Earth Truth on the deployed build, science health, Gemini models) that opens an incident issue; Lighthouse budgets in CI; assessment page 3.85 → 1.17 MB |
 | Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e) and every pipeline (0.284 → 0.100 g), recomputed by the GSF Impact Framework within 0.5 % |
@@ -124,10 +124,10 @@ This repository is what keeps a satellite model correct after the code is writte
   37–73 %; a random station 16 %) and at the alert level on 93 % (random 71 %). Out of sample (40
   GLORIA days) the worst station is picked on 35 % of days (22–50 %; random 21 %), and the
   alert-level hit, 92 %, is barely above a random pick's 85 % because most stations on those days
-  were already above it. Counted in samples: AquaLens's order reaches the day's worst station in 1.68
-  samples against 3.88 in a random order on NOAA (2.20 fewer a survey day, 95 % CI 1.75–2.62, about
-  US$299 at US$136 an ELISA test) and in 2.51 against 3.58 out of sample (1.06 fewer, 0.51–1.73)
-  ([`app/science/sampling_backtest.py`](backend/app/science/sampling_backtest.py)).
+  were already above it. As a budget: to catch the day's worst station on 8 days in 10, AquaLens's
+  order needs 2 samples a day on NOAA against 6 in a random order (4 fewer, 95 % CI 2–4, about
+  US$544 a survey day at US$136 an ELISA test), and 3 against 5 out of sample (2 fewer, 0–3, so not
+  established there) ([`app/science/sampling_backtest.py`](backend/app/science/sampling_backtest.py)).
 - **Governance** ([`AGENTS.md`](AGENTS.md)): agents investigate, explain and write fixes; they
   never decide a score. A change that moves the science waits at a manual `science-gate` job until a
   science owner (`CODEOWNERS`) signs it off after the latest push, and the gate refuses until the

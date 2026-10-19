@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- **Samples saved, checked against the lab.** The sample-first backtest now counts the samples it
-  takes, visiting stations in AquaLens's order, to reach each survey day's worst station: 1.68 against
-  3.88 in a random order on NOAA (2.20 fewer a day, 95 % CI 1.75–2.62, about US$299 at US$136 an ELISA
-  test) and 2.51 against 3.58 out of sample on GLORIA (1.06 fewer, 0.51–1.73). Reaching any
-  alert-level station saves little, and the reports say so. Shown on /verified.
+- **A sampling budget, checked against the lab.** The sample-first backtest now asks how many lab
+  samples a day each order needs to catch the survey day's worst station on 8 days in 10: on NOAA, 2
+  in AquaLens's order against 6 in a random order (4 fewer, 95 % CI 2–4, about US$544 a survey day
+  at US$136 an ELISA test); out of sample on GLORIA, 3 against 5 (2 fewer, 0–3, not established).
+  Sampling until the first alert-level result saves little, and the reports say so. Shown on
+  /verified.
 - **Go-aheads are ordinary GitLab actions.** Moving an Earth Truth evidence issue to *In progress*
   starts Science Triage; assigning the issue to Science Fix Proposal, then to Science Fix, is the
   go-ahead on the plan and on the proposal; marking a science merge request ready starts Drift

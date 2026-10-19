@@ -9,10 +9,14 @@ three matched stations and at least one at WHO alert level 1 (12 µg/L chlorophy
   would a station picked at random have done so;
 - would it have found **the worst station of that day** (highest lab chlorophyll-a), against the
   1-in-n chance of a random pick;
-- **how many samples** it takes, visiting the stations in AquaLens's order, to reach the worst
-  station and to reach an alert-level one, against the expected count in a random order. Fewer
-  samples to the same answer is what a sampling budget buys; at a lab price per sample (microcystin
-  by ELISA costs about US$100–140 a sample) it is money.
+- **with a budget of k samples a day**, visiting stations in AquaLens's order, on what share of days
+  the worst station is among them, against a random order; and how many samples a day each order
+  needs to catch the worst station on 8 days in 10. That is a budget a team can plan (the worst
+  station is only known once every station is sampled, so stopping at it is not); at a lab price per
+  sample (microcystin by ELISA costs about US$100–140) the difference is money;
+- **sampling until the first alert-level result** (recognisable on the spot): how many samples that
+  takes in AquaLens's order against a random one;
+- where the worst station comes in the visiting order, on average: a rank measure, not a saving.
 
 Ties in the score share the pick (the expected result over the tied stations), so ties are never
 counted as wins. For sample counts, stations with equal scores are visited in a random order: the
@@ -41,6 +45,31 @@ MIN_STATIONS = 3
 # (the analytical cost per sample reported by a Toronto Metropolitan University thesis on
 # microcystin methods; commercial and university labs list US$100–140). LC-MS/MS costs about US$365.
 ELISA_USD = 136.0
+BUDGET_COVERAGE = 0.8  # catch the day's worst station on 8 days in 10
+MAX_BUDGET = 8
+
+
+def within(score: np.ndarray, target: np.ndarray, k: int) -> float:
+    """Probability that a ``target`` station is among the first ``k`` sampled, visiting stations
+    from the highest score down with ties in a random order. A group of g tied stations holding t
+    targets, of which only m fit in the budget, misses them all with probability C(g−t, m)/C(g, m).
+    """
+    from math import comb
+
+    seen = 0
+    for value in np.unique(score)[::-1]:
+        group = score == value
+        size, hits = int(group.sum()), int(target[group].sum())
+        if seen + size <= k:
+            if hits:
+                return 1.0
+            seen += size
+            continue
+        room = k - seen
+        if room <= 0 or not hits:
+            return 0.0
+        return 1.0 - comb(size - hits, room) / comb(size, room)
+    return 0.0
 
 
 def expected_first(score: np.ndarray, target: np.ndarray) -> float:
@@ -56,6 +85,11 @@ def expected_first(score: np.ndarray, target: np.ndarray) -> float:
             return seen + (size + 1) / (hits + 1)
         seen += size
     raise ValueError("no target station")
+
+
+def _worst(group: list[MatchUp]) -> np.ndarray:
+    chla = np.array([m.chla for m in group])
+    return np.asarray(chla == chla.max())
 
 
 def _day_scores(group: list[MatchUp]) -> tuple[float, ...]:
@@ -95,10 +129,33 @@ def backtest(
     if not days:
         return {"days": 0}
     rows = np.array([_day_scores(g) for g in days])  # days x 8
+    budgets = range(1, MAX_BUDGET + 1)
+    scored = [(np.array([m.score for m in g]), _worst(g)) for g in days]
+    # Per day: is the worst station within a budget of k samples? days x budgets x (AquaLens, random)
+    hit = np.array(
+        [
+            [[within(score, worst, k), within(np.zeros(len(score)), worst, k)] for k in budgets]
+            for score, worst in scored
+        ]
+    )
+    curve = hit.mean(axis=0)  # budgets x 2
+
+    def first_k(cover: np.ndarray) -> np.ndarray:
+        """Smallest budget reaching the coverage, along the budget axis (MAX_BUDGET + 1 if none)."""
+        ok = cover >= BUDGET_COVERAGE
+        return np.where(ok.any(axis=-2), ok.argmax(axis=-2) + 1, MAX_BUDGET + 1)
+
+    need = first_k(curve)  # (AquaLens, random)
+
+    def needed(col: int) -> int | None:
+        return int(need[col]) if need[col] <= MAX_BUDGET else None
+
     rng = np.random.default_rng(SEED)
     picks = rng.integers(0, len(days), size=(BOOTSTRAP, len(days)))
     means = rows[picks].mean(axis=1)  # resamples x 8
     lo, hi = np.percentile(means, [2.5, 97.5], axis=0)
+    boot = first_k(hit[picks].mean(axis=1))  # resamples x 2
+    need_lo, need_hi = np.percentile(boot[:, 1] - boot[:, 0], [2.5, 97.5])
     # Samples saved per survey day (random order minus AquaLens order), resampled by day as well.
     saved = np.stack([rows[:, 5] - rows[:, 4], rows[:, 7] - rows[:, 6]], axis=1)
     saved_means = saved[picks].mean(axis=1)
@@ -127,6 +184,17 @@ def backtest(
         "random_pick_is_worst": round(float(rows[:, 3].mean()), 3),
         "samples_to_worst": samples(4, 5, 0),
         "samples_to_alert": samples(6, 7, 1),
+        "worst_within": {
+            "k": list(budgets),
+            "aqualens": [round(float(c), 3) for c in curve[:, 0]],
+            "random": [round(float(c), 3) for c in curve[:, 1]],
+        },
+        "budget": {
+            "coverage": BUDGET_COVERAGE,
+            "aqualens": needed(0),
+            "random": needed(1),
+            "saved_ci95": [float(need_lo), float(need_hi)],
+        },
         "usd_per_sample": ELISA_USD,
         "alert_ug_l": ALERT_UG_L,
     }
@@ -147,14 +215,22 @@ def markdown(name: str, result: dict[str, Any]) -> str:
 
 
 def samples_line(result: dict[str, Any]) -> str:
-    """The sample counts as one sentence (empty when the result predates them)."""
-    s = result.get("samples_to_worst")
-    if not s:
+    """The sampling budget as one or two sentences (empty when the result predates it)."""
+    b, a = result.get("budget"), result.get("samples_to_alert")
+    if not b or not a:
         return ""
-    usd = s["saved"] * result.get("usd_per_sample", ELISA_USD)
-    return (
-        f" Sampling in AquaLens's order reached the worst station in {s['aqualens']:.2f} samples on "
-        f"average, against {s['random']:.2f} in a random order: {s['saved']:.2f} fewer a survey day "
-        f"(95 % CI {s['saved_ci95'][0]:.2f} to {s['saved_ci95'][1]:.2f}), about US${usd:,.0f} at "
-        f"US${result.get('usd_per_sample', ELISA_USD):.0f} an ELISA test."
+    usd = result.get("usd_per_sample", ELISA_USD)
+    line = ""
+    if b["aqualens"] and b["random"]:
+        saved = b["random"] - b["aqualens"]
+        line = (
+            f" To catch the day's worst station on {b['coverage']:.0%} of days, AquaLens's order needs "
+            f"{b['aqualens']} sample(s) a day and a random order {b['random']}: {saved} fewer "
+            f"(95 % CI {b['saved_ci95'][0]:.0f} to {b['saved_ci95'][1]:.0f}), about "
+            f"US${saved * usd:,.0f} a survey day at US${usd:.0f} an ELISA test."
+        )
+    return line + (
+        f" Sampling until the first alert-level result took {a['aqualens']:.2f} samples against "
+        f"{a['random']:.2f} ({a['saved']:.2f} fewer, 95 % CI {a['saved_ci95'][0]:.2f} to "
+        f"{a['saved_ci95'][1]:.2f})."
     )

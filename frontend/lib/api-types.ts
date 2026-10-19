@@ -677,6 +677,15 @@ export type SampleFirst = {
   /** Mean samples per survey day to reach the worst station: AquaLens's order vs a random one. */
   samples_to_worst?: SampleCount | null;
   samples_to_alert?: SampleCount | null;
+  /** Share of survey days the worst station is among the first k samples (k = 1, 2, …). */
+  worst_within?: { k: number[]; aqualens: number[]; random: number[] } | null;
+  /** Samples a day each order needs to catch the worst station on `coverage` of days. */
+  budget?: {
+    coverage: number;
+    aqualens: number | null;
+    random: number | null;
+    saved_ci95?: [number, number] | null;
+  } | null;
   /** Lab price used to put samples saved in money (ELISA microcystin test, US$). */
   usd_per_sample?: number | null;
   alert_ug_l?: number | null;

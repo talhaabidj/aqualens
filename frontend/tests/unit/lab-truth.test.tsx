@@ -180,7 +180,7 @@ describe("SampleFirstCheck", () => {
     expect(screen.getByText(/28 survey days/)).toBeInTheDocument();
   });
 
-  it("puts the samples saved in samples and in money", () => {
+  it("puts the sampling budget in samples and in money", () => {
     render(
       <LabTruthSection
         lab={{
@@ -192,20 +192,15 @@ describe("SampleFirstCheck", () => {
             random_pick_at_alert_level: 0.71,
             top_pick_is_worst: { rate: 0.554, ci95: [0.375, 0.732] },
             random_pick_is_worst: 0.16,
-            samples_to_worst: {
-              aqualens: 1.68,
-              random: 3.88,
-              saved: 2.2,
-              saved_ci95: [1.75, 2.62],
-            },
+            budget: { coverage: 0.8, aqualens: 2, random: 6, saved_ci95: [2, 4] },
             usd_per_sample: 136,
           },
         }}
       />,
     );
-    expect(screen.getByText(/samples, against 3\.9 at random/)).toBeInTheDocument();
+    expect(screen.getByText(/samples a day, against 6 in a random order/)).toBeInTheDocument();
     expect(
-      screen.getByText(/2\.2 fewer \(95 % CI 1\.8–2\.6\), about US\$299 a survey day at US\$136/),
+      screen.getByText(/80 % of survey days: 4 fewer \(95 % CI 2–4\), about US\$544 a survey day/),
     ).toBeInTheDocument();
   });
 

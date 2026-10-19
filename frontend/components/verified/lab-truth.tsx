@@ -1,13 +1,7 @@
 import { FlaskConical } from "lucide-react";
 
 import { FadeIn } from "@/components/motion/fade-in";
-import type {
-  LabTruth,
-  LabTruthBlock,
-  OutOfSampleLabTruth,
-  SampleCount,
-  SampleFirst,
-} from "@/lib/api-types";
+import type { LabTruth, LabTruthBlock, OutOfSampleLabTruth, SampleFirst } from "@/lib/api-types";
 
 const NCEI = "https://doi.org/10.25921/11da-3x54";
 
@@ -126,8 +120,8 @@ export function SampleFirstCheck({
           </div>
         ))}
       </dl>
-      {result.samples_to_worst ? (
-        <SamplesSaved count={result.samples_to_worst} usd={result.usd_per_sample ?? null} />
+      {result.budget ? (
+        <SamplesSaved budget={result.budget} usd={result.usd_per_sample ?? null} />
       ) : null}
       <p className="mt-1 text-2xs text-muted-foreground">
         {result.days} survey days with at least three stations sampled ({result.stations_per_day} a
@@ -137,22 +131,31 @@ export function SampleFirstCheck({
   );
 }
 
-/** Samples to reach the day's worst station, in AquaLens's order against a random one. */
-function SamplesSaved({ count, usd }: { count: SampleCount; usd: number | null }) {
-  const money = usd ? Math.round(count.saved * usd) : null;
+/** The sampling budget: samples a day to catch the worst station on most days, each order. */
+function SamplesSaved({
+  budget,
+  usd,
+}: {
+  budget: NonNullable<SampleFirst["budget"]>;
+  usd: number | null;
+}) {
+  if (!budget.aqualens || !budget.random) return null;
+  const saved = budget.random - budget.aqualens;
+  const ci = budget.saved_ci95;
   return (
     <div className="mt-px rounded-md border border-border bg-card p-4">
       <p className="text-2xl font-semibold tracking-tight tabular-nums">
-        {count.aqualens.toFixed(1)}
+        {budget.aqualens}
         <span className="text-base font-normal text-muted-foreground">
           {" "}
-          samples, against {count.random.toFixed(1)} at random
+          samples a day, against {budget.random} in a random order
         </span>
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        to reach the worst station of a survey day: {count.saved.toFixed(1)} fewer (95 % CI{" "}
-        {count.saved_ci95[0].toFixed(1)}–{count.saved_ci95[1].toFixed(1)})
-        {money !== null ? `, about US$${money} a survey day at US$${usd} an ELISA test` : ""}
+        to catch the worst station on {Math.round(budget.coverage * 100)} % of survey days: {saved}{" "}
+        fewer
+        {ci ? ` (95 % CI ${ci[0]}–${ci[1]})` : ""}
+        {usd ? `, about US$${saved * usd} a survey day at US$${usd} an ELISA test` : ""}
       </p>
     </div>
   );
