@@ -193,6 +193,51 @@ times, backend and Earth Truth 16, e2e 10. The other 35 changed code every job r
 | **Render each PDF report once per version of what it shows.** It was re-rendered with WeasyPrint on every download. It is now cached under a SHA-256 of the renderer (code, template, logo) and every row the report reads, so a new template, a restatement or new field evidence still renders a fresh one; the key is also the ETag, so a browser holding the current version gets a 304 and no body. | Local stack, 7 assessments: first download 0.57 s median (0.50–0.71 s), every later one 0.009 s (−98 %). |
 | **Concurrent band reads and a satellite-search cache.** The six bands of a scene are read in parallel, and identical STAC searches are answered from a one-hour cache. | Cold band reads of one scene, 6 sites × 2 rounds in alternating order: median 7.96 s → 5.64 s (p90 9.36 → 7.26 s). The search cache was not measured separately. |
 
+## The lifecycle agents
+
+The agents that run AquaLens's lifecycle (Science Triage, the fix flows, Drift Explainer, Duo Code
+Review and the others) have a footprint too, and it belongs on this page. Following the Green
+Software Foundation's [SCI for AI](https://greensoftware.foundation/standards/sci-ai/) (consumer
+view: inference and orchestration; for an agentic workload the functional unit is one workflow
+execution), [`backend/app/green/agents.py`](../backend/app/green/agents.py) reads every agent run in
+the approval ledgers, opens its Duo session's checkpoints and counts each model reply with its
+usage. The runner is the `duo_workflow` pipeline that hosted the session, matched by start time,
+one pipeline per session (125 of 131 sessions matched).
+
+- **Calls and tokens are counted**, not estimated: 131 sessions since 5 October, 635 model calls,
+  47 million tokens (13.3 M uncached input, 18.3 M cache writes, 14.4 M cache reads, 1.3 M output),
+  `claude-sonnet-5-5` throughout. The data: [`agent_sessions.json`](../backend/app/green/data/agent_sessions.json).
+- **Energy, two methods, the higher published** (as for the Gemini calls): per call, Google's
+  median prompt (0.24 Wh, 0.06–1.0 Wh); per output token, EcoLogits 0.11.2 for the model, with the
+  session's wall time as its latency. Agent calls carry contexts of tens of thousands of tokens, so
+  EcoLogits is about twenty times higher here, and it is the one published.
+- **Grid, runner, water:** the provider grid range used for Gemini (125–450 g/kWh); the runner at
+  the power Eco CI measured on the same runner type (2.5–4.0 W) on us-east1 (579 g/kWh); water as
+  the published energy × 0.5–1.8 L/kWh. 10,000 Monte Carlo draws, median and 90 % interval; every
+  range is drawn once per fix (EcoLogits' too), so adding sessions never narrows the interval.
+
+| Science fix | Agent runs | Model calls | Energy | Carbon | Water |
+|---|---|---|---|---|---|
+| [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) → [!94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94) | 7 | 45 | 242 Wh | **69 g** (34–113) | 0.27 L |
+| [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7) → [!68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) | 7 | 45 | 196 Wh | **56 g** (28–92) | 0.22 L |
+| [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) → [!58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/58) | 4 | 29 | 126 Wh | **36 g** (17–59) | 0.14 L |
+| [#3](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/3) → [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) | 4 | 29 | 100 Wh | **29 g** (14–47) | 0.11 L |
+| [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) | 4 | 27 | 60 Wh | **17 g** (9–28) | 0.07 L |
+
+Every lifecycle session together: about **1.9 kWh (1.5–2.3), 0.54 kg CO₂e** (0.27–0.89 kg) and 2.1 L
+of water since 5 October; Duo Code Review is 87 of the 131 sessions. The model calls are 98 % of a fix's
+footprint, the runner the rest: a figure that counts only CI would miss almost all of it. One science
+fix costs about as much as 200–250 assessments (0.28 g each).
+
+**What a go-ahead saves.** On #9 the first proposal was not approved. Writing it (an exact diff,
+57,000 output tokens) cost 23 g, the most expensive step of the fix. Had it gone ahead, applying it,
+explaining it and reviewing it would have cost about 10 g more (Science Fix 6 g, Drift Explainer
+1.9 g, Duo Code Review 2.1 g, plus a pipeline), and then a revert. With a person deciding each step,
+a wrong change costs a proposal, not a merge request. The proposal is also where the next saving is:
+it writes complete diffs, and the revised one was 66,000 output tokens.
+
+The loop timeline on /verified shows each fix's figure.
+
 ## Making it visible
 
 - **On every assessment:** a footprint card with carbon (and its 90 % interval), water, energy, the

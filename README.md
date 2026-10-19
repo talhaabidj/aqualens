@@ -60,7 +60,7 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 | A science fix lands | scores change silently | governed re-baseline, manual **science gate**, **public restatement** of every past result |
 | Who approved what? | not recorded | an **approval ledger** per release, hashed and checked against GitLab: v1.1.0 has 63 merge requests, 53 agent runs, 9 agent commits, all four rules hold; the 26 merge requests since then (87 agent runs) have their own ledger |
 | Release, security, operations | manual, unscanned, a free host that slept | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency and container scans, licence gate; staging deploy with live checks; daily production check that opens an incident |
-| Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e); every pipeline measured (0.284 → 0.100 g after the setup cuts; 0.34 g today with far more verification, 0.60 g counting every job), main now re-runs only what changed (−24 % on 60 replayed pipelines); recomputed by the GSF Impact Framework |
+| Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e); every pipeline measured (0.284 → 0.100 g after the setup cuts; 0.34 g today with far more verification, 0.60 g counting every job), main now re-runs only what changed (−24 % on 60 replayed pipelines); the lifecycle agents measured too (one science fix: 17–69 g, counted from each Duo session); recomputed by the GSF Impact Framework |
 
 ## The loop
 
