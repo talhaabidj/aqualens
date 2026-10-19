@@ -814,7 +814,7 @@ approval-ledger:
     # Read-only use: label history is served to signed-in callers only.
     LEDGER_TOKEN: $CATALOG_SYNC_TOKEN
   script:
-    - python ci/approval_ledger.py verify backend/ledgers/v*.json
+    - python ci/approval_ledger.py verify backend/ledgers/*.json
   allow_failure:
     exit_codes: [3]
 
@@ -924,7 +924,7 @@ upstream-watch:
     - if: $CI_PIPELINE_SOURCE == "web" && $UPSTREAM_WATCH == "1"
   needs: []
   variables:
-    ECO_CI_LABEL: "upstream-watch (live Sentinel-2, 8 lakes)"
+    ECO_CI_LABEL: "upstream-watch (live Sentinel-2, watched lakes)"
     DATABASE_URL: sqlite:///./upstream.db
     GOOGLE_API_KEY: test-key
     GITLAB_TOKEN: $CATALOG_SYNC_TOKEN

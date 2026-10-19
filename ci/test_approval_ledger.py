@@ -507,3 +507,16 @@ def test_the_glab_transport_reads_the_status_not_digits_in_the_path():
         al.glab_get(run("glab: 401 Unauthorized (HTTP 401)"))(note)
     with pytest.raises(al.Gone):  # a long error body before the status
         al.glab_get(run("glab: 404 " + "x" * 500 + " (HTTP 404)"))(note)
+
+
+def test_an_unreleased_ledger_is_named_so_and_its_release_rule_waits():
+    assert al.tag_of("unreleased") == "unreleased" and al.tag_of("1.2.0") == "v1.2.0"
+    data = world()
+    data[f"{P}/releases"] = []
+    del data[f"{P}/releases/v1.0.0"]
+    data[f"{P}/pipelines/950/jobs"] = []
+    doc = al.build(
+        getter(data), "1", WEB, "main", "unreleased", RELEASE_SHA, {"owner"}, "2026-10-10T13:30:00Z"
+    )
+    assert doc["tag"] == "unreleased" and doc["ok"]
+    assert rules(doc)["released-by-person"] == "pending"

@@ -5,6 +5,21 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Badge } from "@/components/ui/badge";
 import type { LedgerRule, LedgerSummary } from "@/lib/api-types";
 
+/** "v1.1.0", or for the work merged since the last release (not released yet) its plain name. */
+export function ledgerName(version: string, previousTag?: string | null): string {
+  if (version === "unreleased") {
+    return previousTag ? `Since ${previousTag}, not released` : "Not released yet";
+  }
+  return `v${version}`;
+}
+
+/** The ledger's file in the repository. */
+export function ledgerFile(version: string): string {
+  return version === "unreleased"
+    ? "backend/ledgers/unreleased.json"
+    : `backend/ledgers/v${version}.json`;
+}
+
 /** "2026-10-17 06:33 UTC": the same on every screen, like the GitLab objects it points to. */
 export function utc(at: string): string {
   return `${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC`;
@@ -44,7 +59,9 @@ function LedgerCard({ ledger }: { ledger: LedgerSummary }) {
   return (
     <article className="rounded-md border border-border bg-card p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-xl font-semibold tracking-tight">{ledger.tag}</h3>
+        <h3 className="text-xl font-semibold tracking-tight">
+          {ledgerName(ledger.version, ledger.previous_tag)}
+        </h3>
         <Badge variant={ledger.ok ? "success" : "danger"}>
           {ledger.ok ? "Every rule holds" : "A rule is broken"}
         </Badge>
@@ -66,7 +83,9 @@ function LedgerCard({ ledger }: { ledger: LedgerSummary }) {
           href={`/verified/releases/${ledger.version}`}
           className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         >
-          Every step of {ledger.tag}
+          {ledger.version === "unreleased"
+            ? `Every step ${ledger.previous_tag ? `since ${ledger.previous_tag}` : "not released yet"}`
+            : `Every step of v${ledger.version}`}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       </div>

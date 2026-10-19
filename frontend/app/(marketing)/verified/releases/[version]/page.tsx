@@ -8,11 +8,16 @@ import { buildMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ version: string }> };
 
+/** "v1.1.0", or "the work since the last release" for the unreleased ledger. */
+function subject(version: string): string {
+  return version === "unreleased" ? "the work since the last release" : `v${version}`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { version } = await params;
   return buildMetadata({
-    title: `Approval ledger v${version}`,
-    description: `Every decision a person made and every step an agent took for AquaLens v${version}, read from GitLab and chained with SHA-256.`,
+    title: `Approval ledger, ${subject(version)}`,
+    description: `Every decision a person made and every step an agent took for ${subject(version)} of AquaLens, read from GitLab and chained with SHA-256.`,
     path: `/verified/releases/${version}`,
   });
 }
@@ -31,7 +36,7 @@ export default async function ReleaseLedgerPage({ params }: Props) {
         </Link>
         <p className="mt-6 eyebrow">Approval ledger</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
-          Who approved v{version}, step by step.
+          Who approved {subject(version)}, step by step.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           Agents read the evidence, proposed fixes, reviewed code and drafted the notes. Nothing

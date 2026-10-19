@@ -31,6 +31,8 @@ Rules (the ledger is ``ok`` only when none fails):
 
 Usage:
   python ci/approval_ledger.py build --version 1.1.0 [--commit SHA] --out ledger.json [--summary F]
+  python ci/approval_ledger.py build --version unreleased --commit SHA --out unreleased.json
+      (the work merged since the last version tag, up to SHA; no release rule can pass yet)
   python ci/approval_ledger.py verify ledger.json
 Auth: LEDGER_TOKEN (read_api) in CI, otherwise the local ``glab`` login. Label history needs a
 signed-in caller. Exit codes: 0 ok, 1 a rule failed or the ledger does not match GitLab, 3 GitLab
@@ -382,6 +384,15 @@ class Reader:
 
 
 # ---------------------------------------------------------------- build
+UNRELEASED = "unreleased"
+
+
+def tag_of(version: str) -> str:
+    """``v1.2.0`` for a release; ``unreleased`` for the work merged since the last version tag, a
+    ledger built at a commit of the default branch that no release has tagged yet."""
+    return version if version == UNRELEASED else f"v{version}"
+
+
 def release_window(get: Get, project: str, version: str, commit: str) -> dict[str, str]:
     """The release commit, its time, and the previous version tag (if any) with its commit."""
     p = f"projects/{project}"
@@ -636,7 +647,7 @@ def ledger(
     agents = [e for e in entries if e["actor_type"] == "agent"]
     return {
         "version": version,
-        "tag": f"v{version}",
+        "tag": tag_of(version),
         "window": window,
         "built_at": built_at,
         "science_owners": sorted(owners),
@@ -693,7 +704,7 @@ def build(
     window = release_window(get, project, version, commit)
     mrs = merged_in(get, project, branch, window)
     reader = Reader(get, project, web)
-    paths, links = collect_paths(get, project, mrs, window["commit"], f"v{version}")
+    paths, links = collect_paths(get, project, mrs, window["commit"], tag_of(version))
     entries = read_all(lambda api: {**reader.entry(api), "api": api}, paths)
     return ledger(version, window, entries, owners, now, links)
 

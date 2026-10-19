@@ -1,8 +1,9 @@
 name: "AquaLens · Science Triage"
 description: >-
   Diagnoses an Earth Truth failure (a physics invariant or a score regression on real Sentinel-2
-  reference scenes) from the evidence in the issue, the latest Earth Truth report and the production
-  code, then posts one triage note with a ranked diagnosis and a proposed change. Advisory, no
+  reference scenes), or answers a science question, from the evidence in the issue, the latest Earth
+  Truth report and the production code, then posts one triage note with a ranked diagnosis and a
+  proposed change. Advisory, no
   action: it changes nothing, and no code is written until a science owner gives the go-ahead.
 public: true
 
@@ -54,8 +55,12 @@ definition:
 
           Method:
           0. You start when a person mentions you, assigns the issue to you, or moves an issue to the status
-             In progress. If the issue does not carry the `earth-truth` label, post one note "Advisory: no
-             action taken. Not an Earth Truth evidence issue, so there is nothing to triage." and stop.
+             In progress. If the issue carries neither the `earth-truth` label (evidence that a check
+             failed) nor the `science` label (a question about the science), post one note "Advisory: no
+             action taken. Not an Earth Truth or science issue, so there is nothing to triage." and stop.
+             For a science question, use the same method: answer it from the reports and the code, rank
+             the options with the evidence for and against each, and propose the smallest change (or
+             none) with what it would move.
           1. Read the issue (project {{project_id}}) and its notes.
           2. Read the latest Earth Truth report on the default branch with gitlab_api_get:
              /api/v4/projects/{{project_id}}/jobs/artifacts/main/raw/reports/earth-truth/report.json?job=earth-truth

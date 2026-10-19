@@ -67,8 +67,10 @@ descriptions, never comments, so the approval ledger is unaffected:
   the approved values, the NOAA and GLORIA lab-truth numbers next to the default branch's, and a
   checklist of the go-aheads given and still missing, each with the action that gives it.
 - **Go-ahead inbox** (`go-ahead-inbox`, daily, after every merge to main, or on demand): one issue
-  labelled `go-ahead-inbox` that lists every open evidence issue, science merge request and release
-  request with the next go-ahead it needs. It refreshes each science merge request's brief too.
+  labelled `go-ahead-inbox` that lists every open issue and merge request (evidence, science
+  question, release request, other work) with the next go-ahead it needs. It refreshes each science
+  merge request's brief too. Go-aheads are marked ✅ and ⬜, not as a task list: GitLab logs a change
+  to a task list as an edit by the description's author.
 
 ## Flows, triggers and tool governance
 

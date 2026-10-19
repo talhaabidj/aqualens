@@ -191,3 +191,15 @@ def test_an_agents_own_step_keeps_its_stage_before_another_agent_starts():
     approval = next(s for s in loop["steps"] if s["kind"] == "approval")
     assert approval["stage"] == "secure"  # not pulled into Restatement Writer's stage
     assert loop["go_aheads"] == 1
+
+
+def test_the_work_since_the_last_release_is_shown_first_and_served_by_name(ledger_dir, client):
+    (ledger_dir / "v1.2.0.json").write_text(json.dumps(_chained("1.2.0", [_entry(1)])))
+    unreleased = _chained("unreleased", [_entry(2)])
+    unreleased["tag"] = "unreleased"
+    (ledger_dir / "unreleased.json").write_text(json.dumps(unreleased))
+    ledgers._load.cache_clear()
+    assert [s["version"] for s in ledgers.summaries()] == ["unreleased", "1.2.0"]
+    assert ledgers.ledger("unreleased")["tag"] == "unreleased"
+    body = client.get("/api/v1/verified/releases/unreleased").json()
+    assert body["version"] == "unreleased" and body["chain_intact"]

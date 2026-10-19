@@ -45,6 +45,8 @@ Api = Callable[[str, str, dict[str, Any] | None], Any]
 START, END = "<!-- decision-brief:start -->", "<!-- decision-brief:end -->"
 SCIENCE_PATHS = ("backend/app/services/", "backend/app/science/", "backend/truth/")
 INBOX_LABEL = "go-ahead-inbox"
+DONE, TODO = "✅", "⬜"
+SKIP_LABELS = {INBOX_LABEL, "dev-check"}
 INBOX_TITLE = "Go-ahead inbox: what waits for a person"
 MOVE = 0.1  # a reference score that moves less than this (points) is not listed
 DRIFT = "ai-aqualens-drift-explainer"
@@ -284,7 +286,9 @@ def render_brief(
     if lab:
         lines += ["", "**Lab truth:** " + " · ".join(lab)]
     lines += ["", "**Go-aheads:**", ""]
-    lines += [f"- [{'x' if s.done else ' '}] {s.text}" for s in steps]
+    # Plain marks, not a Markdown task list: GitLab records each box the job ticks as an action by
+    # the token's owner ("marked the checklist item ... as completed"), which a person did not take.
+    lines += [f"- {DONE if s.done else TODO} {s.text}" for s in steps]
     lines.append(END)
     return "\n".join(lines)
 
@@ -337,6 +341,28 @@ def evidence_step(notes: list[dict[str, Any]]) -> str:
     return "read the evidence, then **move the issue to In progress** (or close it)"
 
 
+def issue_kind(labels: list[str]) -> str | None:
+    """What an open issue is, for the inbox; None for issues the inbox leaves out."""
+    if SKIP_LABELS & set(labels):
+        return None
+    if "earth-truth" in labels:
+        return "Evidence"
+    if "release" in labels:
+        return "Release"
+    if "science" in labels:
+        return "Science question"
+    return "Issue"
+
+
+def mr_step(mr: dict[str, Any], brief_missing: list[str] | None) -> str:
+    """The next go-ahead on an open merge request (``brief_missing``: a science MR's open steps)."""
+    if brief_missing is not None:
+        return brief_missing[0] if brief_missing else "every go-ahead is given"
+    if mr.get("draft"):
+        return "**mark it ready** when it is ready for review"
+    return "review it, then merge or close"
+
+
 def release_step(notes: list[dict[str, Any]]) -> str:
     authors = [n["author"]["username"] for n in notes if not n.get("system")]
     if any(a.startswith(RELEASE) and not a.startswith(RELEASE_PROPOSAL) for a in authors):
@@ -375,6 +401,18 @@ class Project:  # pragma: no cover - network
 
     def get(self, path: str) -> Any:
         return self.api("GET", f"{self.p}/{path}", None)
+
+    def pages(self, path: str) -> list[Any]:
+        """Every row of a list endpoint, 100 a page."""
+        sep = "&" if "?" in path else "?"
+        rows: list[Any] = []
+        page = 1
+        while True:
+            batch = self.get(f"{path}{sep}per_page=100&page={page}")
+            rows += batch
+            if len(batch) < 100:
+                return rows
+            page += 1
 
     def artifact(self, job_id: int, path: str) -> str | None:
         try:
@@ -488,44 +526,35 @@ def main(
         done = "would change" if args.dry_run else "written"
         print(f"!{args.mr}: brief {done if changed else 'unchanged'}")
         return 0
-    rows: list[tuple[str, str, str]] = []
-    for issue in project.get("issues?state=opened&labels=earth-truth&per_page=50"):
-        notes = project.get(f"issues/{issue['iid']}/notes?per_page=100&sort=asc")
-        rows.append(
-            (
-                "Evidence",
-                f"[#{issue['iid']}]({issue['web_url']}) {issue['title']}",
-                evidence_step(notes),
-            )
-        )
     from datetime import UTC, datetime, timedelta
 
+    rows: list[tuple[str, str, str]] = []
+    # Everything open waits for a person: every issue (but the inbox itself and development
+    # checks) and every merge request, read page by page.
+    for issue in project.pages("issues?state=opened&sort=asc"):
+        kind = issue_kind(issue.get("labels") or [])
+        if kind is None:
+            continue
+        link = f"[#{issue['iid']}]({issue['web_url']}) {issue['title']}"
+        if kind == "Issue":
+            rows.append((kind, link, "read it, then assign, answer or close it"))
+            continue
+        notes = project.get(f"issues/{issue['iid']}/notes?per_page=100&sort=asc")
+        step = release_step(notes) if kind == "Release" else evidence_step(notes)
+        rows.append((kind, link, step))
     since = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
-    for mr in project.get(f"merge_requests?state=merged&updated_after={since}&per_page=50"):
+    for mr in project.pages(f"merge_requests?state=merged&updated_after={since}"):
         if is_science_change(project.paths(mr["iid"])):
             project.write_brief(mr["iid"], project.brief(mr["iid"], owners), args.dry_run)
-    for mr in project.get("merge_requests?state=opened&per_page=50"):
-        if not is_science_change(project.paths(mr["iid"])):
-            continue
-        block = project.brief(mr["iid"], owners)
-        project.write_brief(mr["iid"], block, args.dry_run)
-        missing = re.findall(r"^- \[ \] (.+)$", block, re.M)
-        rows.append(
-            (
-                "Science MR",
-                f"[!{mr['iid']}]({mr['web_url']}) {mr['title']}",
-                missing[0] if missing else "every go-ahead is given",
-            )
-        )
-    for issue in project.get("issues?state=opened&labels=release&per_page=20"):
-        notes = project.get(f"issues/{issue['iid']}/notes?per_page=100&sort=asc")
-        rows.append(
-            (
-                "Release",
-                f"[#{issue['iid']}]({issue['web_url']}) {issue['title']}",
-                release_step(notes),
-            )
-        )
+    for mr in project.pages("merge_requests?state=opened&sort=asc"):
+        link = f"[!{mr['iid']}]({mr['web_url']}) {mr['title']}"
+        if is_science_change(project.paths(mr["iid"])):
+            block = project.brief(mr["iid"], owners)
+            project.write_brief(mr["iid"], block, args.dry_run)
+            missing = re.findall(rf"^- {TODO} (.+)$", block, re.M)
+            rows.append(("Science MR", link, mr_step(mr, missing)))
+        else:
+            rows.append(("Merge request", link, mr_step(mr, None)))
     body = render_inbox(rows, datetime.now(UTC).isoformat(timespec="minutes"))
     if args.dry_run:
         print(body)
