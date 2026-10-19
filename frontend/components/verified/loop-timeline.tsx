@@ -12,9 +12,10 @@ import {
   GlyphUtility,
 } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
+import { fmt } from "@/components/session/footprint-card";
 import { Disclosure } from "@/components/ui/disclosure";
 import { agentName } from "@/components/verified/ledger-view";
-import type { LifecycleStage, LoopStep, ScienceLoop } from "@/lib/api-types";
+import type { AgentFootprint, LifecycleStage, LoopStep, ScienceLoop } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 const STAGES: { id: LifecycleStage; name: string; Glyph: ComponentType<{ className?: string }> }[] =
@@ -123,6 +124,12 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
         </dl>
       </FadeIn>
 
+      {loop.agent_footprint ? (
+        <FadeIn>
+          <AgentCost cost={loop.agent_footprint} />
+        </FadeIn>
+      ) : null}
+
       <FadeIn>
         <Disclosure
           title={`Every step (${loop.steps.length})`}
@@ -152,6 +159,7 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
                   <th className="px-3 py-2 font-medium">Evidence to merge</th>
                   <th className="px-3 py-2 font-medium">Go-aheads</th>
                   <th className="px-3 py-2 font-medium">Agent runs</th>
+                  <th className="px-3 py-2 font-medium">Agents' CO₂e</th>
                 </tr>
               </thead>
               <tbody>
@@ -166,6 +174,9 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
                     <td className="px-3 py-2 tabular-nums">{duration(o.hours_to_merge)}</td>
                     <td className="px-3 py-2 tabular-nums">{o.go_aheads}</td>
                     <td className="px-3 py-2 tabular-nums">{o.agent_runs}</td>
+                    <td className="px-3 py-2 tabular-nums">
+                      {o.agent_footprint ? fmt(o.agent_footprint.co2e_g.median, "g") : "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -174,6 +185,43 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
         </FadeIn>
       ) : null}
     </section>
+  );
+}
+
+/** "1.2 M": token counts at a glance. */
+export function tokens(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)} k`;
+  return String(n);
+}
+
+/** What this fix's own agents cost (SCI for AI), counted from each session's record. */
+export function AgentCost({ cost }: { cost: AgentFootprint }) {
+  const t = cost.tokens;
+  const all = t.input + t.cache_write + t.cache_read + t.output;
+  const cached = all ? Math.round((t.cache_read / all) * 100) : 0;
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 text-sm">
+      <p className="font-medium">What this fix&apos;s agents cost</p>
+      <p className="mt-1 text-muted-foreground">
+        <span className="font-semibold text-foreground tabular-nums">
+          {fmt(cost.co2e_g.median, "g")} CO₂e
+        </span>{" "}
+        ({fmt(cost.co2e_g.p5, "g")}–{fmt(cost.co2e_g.p95, "g")}),{" "}
+        <span className="tabular-nums">{fmt(cost.energy_wh.median, "Wh")}</span> and{" "}
+        <span className="tabular-nums">{fmt(cost.water_ml.median, "mL")}</span> of water, for{" "}
+        <span className="tabular-nums">{cost.calls}</span> model calls and{" "}
+        <span className="tabular-nums">{tokens(all)}</span> tokens ({cached} % read from cache) in{" "}
+        {cost.sessions} of its {cost.of_runs} agent runs. The model calls are{" "}
+        {Math.round(cost.model_share * 100)} % of it; the runner the rest.{" "}
+        <a
+          href="https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/green.md#the-lifecycle-agents"
+          className="text-primary underline underline-offset-4"
+        >
+          How it is counted
+        </a>
+      </p>
+    </div>
   );
 }
 

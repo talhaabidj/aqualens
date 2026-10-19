@@ -532,9 +532,23 @@ export type ScienceLoop = {
   hours_to_release?: number | null;
   go_aheads: number;
   agent_runs: number;
+  /** SCI for AI of the fix's agent sessions, when collected (app.green.agents). */
+  agent_footprint?: AgentFootprint | null;
   agent_commits: number;
   person_actions: number;
   steps: LoopStep[];
+};
+
+export type AgentFootprint = {
+  sessions: number;
+  of_runs: number;
+  calls: number;
+  tokens: { input: number; cache_write: number; cache_read: number; output: number };
+  runner_seconds: number;
+  energy_wh: Interval;
+  co2e_g: Interval;
+  water_ml: Interval;
+  model_share: number;
 };
 
 export type LedgerEntryKind =
