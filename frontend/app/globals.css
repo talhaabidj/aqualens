@@ -195,6 +195,38 @@
     }
   }
 
+  /* A highlight that travels node to node (marketing engine): each node runs the same cycle with
+     its own delay, so the glow moves along the lane. */
+  @keyframes node-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+      border-color: var(--border);
+    }
+
+    6% {
+      box-shadow: 0 0 0 4px color-mix(in oklch, var(--aqua-400) 35%, transparent);
+      border-color: var(--aqua-400);
+    }
+
+    18% {
+      box-shadow: 0 0 0 0 transparent;
+      border-color: var(--border);
+    }
+  }
+
+  /* A gentle float for the product preview frame. */
+  @keyframes float-y {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
   @keyframes page-in {
     from {
       opacity: 0;
@@ -412,6 +444,21 @@
     --art-panel: oklch(0.5 0.1 255);
     --art-ink: oklch(0.3 0.04 240);
     --art-paper: oklch(1 0 0);
+
+    /* Glyph tiles (components/art/glyphs.tsx): a soft two-stop gradient per tone. */
+    --glyph-aqua-a: oklch(0.96 0.04 200);
+    --glyph-aqua-b: oklch(0.88 0.08 205);
+    --glyph-sky-a: oklch(0.96 0.035 235);
+    --glyph-sky-b: oklch(0.87 0.07 240);
+    --glyph-green-a: oklch(0.96 0.045 155);
+    --glyph-green-b: oklch(0.88 0.09 155);
+    --glyph-amber-a: oklch(0.97 0.05 85);
+    --glyph-amber-b: oklch(0.9 0.1 80);
+    --glyph-violet-a: oklch(0.96 0.035 295);
+    --glyph-violet-b: oklch(0.87 0.08 295);
+    --glyph-rose-a: oklch(0.96 0.03 15);
+    --glyph-rose-b: oklch(0.88 0.07 20);
+    --glyph-edge: oklch(0.3 0.04 240 / 0.12);
   }
 
   .dark {
@@ -466,6 +513,20 @@
     --art-panel: oklch(0.55 0.12 255);
     --art-ink: oklch(0.93 0.01 240);
     --art-paper: oklch(0.26 0.02 240);
+
+    --glyph-aqua-a: oklch(0.32 0.06 205);
+    --glyph-aqua-b: oklch(0.22 0.045 215);
+    --glyph-sky-a: oklch(0.32 0.06 240);
+    --glyph-sky-b: oklch(0.22 0.045 245);
+    --glyph-green-a: oklch(0.32 0.06 155);
+    --glyph-green-b: oklch(0.22 0.045 160);
+    --glyph-amber-a: oklch(0.34 0.06 75);
+    --glyph-amber-b: oklch(0.23 0.045 70);
+    --glyph-violet-a: oklch(0.32 0.06 295);
+    --glyph-violet-b: oklch(0.22 0.045 295);
+    --glyph-rose-a: oklch(0.32 0.06 20);
+    --glyph-rose-b: oklch(0.22 0.045 20);
+    --glyph-edge: oklch(1 0 0 / 0.1);
   }
 
   * {

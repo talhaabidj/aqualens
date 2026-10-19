@@ -17,6 +17,7 @@ export function useSession(id: UUID, options?: { polling?: boolean }) {
   return useQuery({
     queryKey: queryKeys.session(id),
     queryFn: () => api.getSession(id),
+    enabled: Boolean(id), // callers that do not know the id yet pass ""
     refetchInterval: (query) => {
       if (!options?.polling) return false;
       const status = query.state.data?.status;

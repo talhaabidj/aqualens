@@ -1,100 +1,60 @@
-import {
-  BookOpenText,
-  FileText,
-  Gauge,
-  ListTree,
-  MapPin,
-  Microscope,
-  Network,
-  Newspaper,
-  Satellite,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  Waves,
-  type LucideIcon,
-} from "lucide-react";
 import Link from "next/link";
+import type { ComponentType } from "react";
 
+import {
+  GlyphAnalyst,
+  GlyphAnswer,
+  GlyphCoordinator,
+  GlyphGauge,
+  GlyphHistorian,
+  GlyphOpenData,
+  GlyphPdf,
+  GlyphReporter,
+  GlyphSatelliteImage,
+  GlyphScout,
+  GlyphSpectralBands,
+  GlyphTrace,
+  GlyphWaterMap,
+} from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
-import { Stagger, StaggerItem } from "@/components/motion/stagger";
-import { cn } from "@/lib/utils";
 
-type Node = { icon: LucideIcon; title: string; note: string; tint: string };
+type Glyph = ComponentType<{ className?: string }>;
+type Node = { Glyph: Glyph; title: string; note: string };
 
 /** The deterministic core: the same image always gives the same score. */
 const CORE: Node[] = [
+  { Glyph: GlyphWaterMap, title: "The water", note: "outline traced from the map" },
+  { Glyph: GlyphSatelliteImage, title: "Sentinel-2 image", note: "the clearest recent scene" },
   {
-    icon: MapPin,
-    title: "The water",
-    note: "outline traced from the map",
-    tint: "text-aqua-600 dark:text-aqua-300",
-  },
-  {
-    icon: Satellite,
-    title: "Sentinel-2 image",
-    note: "clearest recent scene",
-    tint: "text-sky-600 dark:text-sky-300",
-  },
-  {
-    icon: Waves,
+    Glyph: GlyphSpectralBands,
     title: "Six spectral indices",
     note: "NDWI · MNDWI · NDTI · NDCI · NDVI · WRI",
-    tint: "text-emerald-600 dark:text-emerald-300",
   },
-  {
-    icon: Gauge,
-    title: "Risk score",
-    note: "0–100, level and urgency",
-    tint: "text-emerald-600 dark:text-emerald-300",
-  },
+  { Glyph: GlyphGauge, title: "Risk score", note: "0–100, level and urgency" },
 ];
 
-/** The Gemini agent layer: explains the numbers, never changes them (colours as in the app's trace). */
+/** The Gemini agent layer: explains the numbers, never changes them. */
 const AGENTS: Node[] = [
-  {
-    icon: Network,
-    title: "Coordinator",
-    note: "plans the run",
-    tint: "text-aqua-600 dark:text-aqua-300",
-  },
-  {
-    icon: Satellite,
-    title: "Scout",
-    note: "confirms the scene, names the place",
-    tint: "text-sky-600 dark:text-sky-300",
-  },
-  {
-    icon: BookOpenText,
-    title: "Historian",
-    note: "trends, memory, local news",
-    tint: "text-amber-600 dark:text-amber-300",
-  },
-  {
-    icon: Microscope,
-    title: "Analyst",
-    note: "writes the brief, checks itself",
-    tint: "text-violet-600 dark:text-violet-300",
-  },
-  {
-    icon: Newspaper,
-    title: "Reporter",
-    note: "the plain-language summary",
-    tint: "text-emerald-600 dark:text-emerald-300",
-  },
+  { Glyph: GlyphCoordinator, title: "Coordinator", note: "plans the run" },
+  { Glyph: GlyphScout, title: "Scout", note: "confirms the scene, names the place" },
+  { Glyph: GlyphHistorian, title: "Historian", note: "trends, memory, local news" },
+  { Glyph: GlyphAnalyst, title: "Analyst", note: "writes the brief, checks itself" },
+  { Glyph: GlyphReporter, title: "Reporter", note: "the plain-language summary" },
 ];
 
-const OUTPUTS = [
-  { icon: ShieldCheck, label: "A clear answer for each use of the water" },
-  { icon: FileText, label: "A PDF report" },
-  { icon: ListTree, label: "Every agent step, on the record" },
-  { icon: Share2, label: "Open data: STAC, CSV, GeoJSON" },
+const OUTPUTS: { Glyph: Glyph; label: string }[] = [
+  { Glyph: GlyphAnswer, label: "A clear answer for each use of the water" },
+  { Glyph: GlyphPdf, label: "A PDF report to send" },
+  { Glyph: GlyphTrace, label: "Every agent step, on the record" },
+  { Glyph: GlyphOpenData, label: "Open data: STAC, CSV, GeoJSON" },
 ];
 
-/** An animated dashed connector between two nodes (horizontal on wide screens, vertical on phones). */
-function Flow({ className }: { className?: string }) {
+const STEP_S = 0.9; // seconds between one node's highlight and the next
+
+/** An animated connector: dashes flow along it (horizontal on wide screens, vertical on phones). */
+function Flow() {
   return (
-    <span aria-hidden className={cn("flex shrink-0 items-center justify-center", className)}>
+    <span aria-hidden className="flex shrink-0 items-center justify-center py-1 lg:px-1 lg:py-0">
       <svg viewBox="0 0 40 8" className="hidden h-2 w-8 lg:block" fill="none">
         <line x1="0" y1="4" x2="40" y2="4" stroke="var(--border)" strokeWidth="2" />
         <line
@@ -129,14 +89,18 @@ function Lane({
   title,
   badge,
   nodes,
+  offset = 0,
 }: {
   step: string;
   title: string;
   badge: string;
   nodes: Node[];
+  /** Start this lane's pulse after the other lane's (in nodes). */
+  offset?: number;
 }) {
+  const cycle = (CORE.length + AGENTS.length) * STEP_S;
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-elev-1 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold tracking-tight">
           <span className="mr-2 text-primary tabular-nums">{step}</span>
@@ -146,37 +110,43 @@ function Lane({
           {badge}
         </span>
       </div>
-      <Stagger className="mt-5 flex flex-col items-stretch lg:flex-row lg:items-center">
-        {nodes.map((node, i) => (
-          <StaggerItem
-            key={node.title}
-            className="flex flex-col items-stretch lg:flex-1 lg:flex-row lg:items-center"
+      <ol className="mt-5 flex flex-col items-stretch lg:flex-row lg:items-center">
+        {nodes.map(({ Glyph, title: name, note }, i) => (
+          <li
+            key={name}
+            className="group flex flex-col items-stretch lg:flex-1 lg:flex-row lg:items-center"
           >
-            <div className="flex flex-1 items-center gap-3 rounded-xl border border-border bg-background/60 px-3 py-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary">
-                <node.icon className={cn("size-4", node.tint)} aria-hidden />
-              </span>
+            <div
+              className="flex flex-1 items-center gap-3 rounded-xl border border-border bg-background/70 p-2.5 pr-3 motion-safe:animate-[node-pulse_var(--cycle)_ease-in-out_infinite]"
+              style={
+                {
+                  "--cycle": `${cycle}s`,
+                  animationDelay: `${(offset + i) * STEP_S}s`,
+                } as React.CSSProperties
+              }
+            >
+              <Glyph className="size-11" />
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">{node.title}</span>
-                <span className="block text-xs text-muted-foreground">{node.note}</span>
+                <span className="block text-sm font-semibold">{name}</span>
+                <span className="block text-xs leading-snug text-muted-foreground">{note}</span>
               </span>
             </div>
-            {i < nodes.length - 1 ? <Flow className="py-1 lg:px-1 lg:py-0" /> : null}
-          </StaggerItem>
+            {i < nodes.length - 1 ? <Flow /> : null}
+          </li>
         ))}
-      </Stagger>
+      </ol>
     </div>
   );
 }
 
 /**
- * The original AquaLens engine, as it runs on every assessment: a deterministic core makes the
- * numbers, and five Gemini agents explain them without being able to change them.
+ * The AquaLens engine, as it runs on every assessment: a deterministic core makes the numbers,
+ * and five Gemini agents explain them without being able to change them.
  */
 export function Engine() {
   return (
     <section aria-labelledby="engine-heading" className="border-t border-border bg-surface-1/50">
-      <div className="container py-16 sm:py-24">
+      <div className="container py-20 sm:py-28">
         <FadeIn>
           <p className="eyebrow">Inside every assessment</p>
           <h2
@@ -187,8 +157,8 @@ export function Engine() {
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">
             A deterministic pipeline turns the satellite image into a score that is the same every
-            time. Then five Gemini agents add context and write the explanation, and they cannot
-            change the score.
+            time. Then five Gemini agents add context and write the explanation; they cannot change
+            the score.
           </p>
         </FadeIn>
 
@@ -203,7 +173,10 @@ export function Engine() {
           </FadeIn>
           <FadeIn>
             <p className="flex items-center justify-center gap-2 py-1 text-xs text-muted-foreground">
-              <Sparkles className="size-3.5 text-primary" aria-hidden />
+              <span
+                className="size-1.5 rounded-full bg-primary motion-safe:animate-pulse"
+                aria-hidden
+              />
               The score is handed to the agents read-only
             </p>
           </FadeIn>
@@ -213,18 +186,20 @@ export function Engine() {
               title="The explanation"
               badge="Gemini · explains, never decides"
               nodes={AGENTS}
+              offset={CORE.length}
             />
           </FadeIn>
         </div>
 
-        <FadeIn className="mt-6">
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {OUTPUTS.map(({ icon: Icon, label }) => (
+        <FadeIn className="mt-8">
+          <h3 className="text-sm font-semibold">Every assessment gives you</h3>
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {OUTPUTS.map(({ Glyph, label }) => (
               <li
                 key={label}
-                className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-sm"
+                className="group flex lift items-center gap-3 rounded-xl border border-border bg-card p-2.5 pr-3 text-sm font-medium"
               >
-                <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                <Glyph className="size-11" />
                 {label}
               </li>
             ))}

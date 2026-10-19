@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Landing page, planned as one product with its update:** the open-data ticker sits right under
+  the hero again; then how it works, the engine every assessment runs (the deterministic core and
+  the five Gemini agents, with a light that travels node to node), a real assessment from the live
+  service in a browser frame, everything in AquaLens grouped by what you do (See, Understand, Act,
+  Trust) with the 1.1 additions marked in place, the 1.1 headline (science that checks itself),
+  who it is for, and the call to action. A set of 28 drawn glyphs (one style with the
+  illustrations, per-theme tiles) replaces every icon in the page's content. Fixes a lake named by
+  its coordinates showing as "—" on the landing page.
+
 - **Redesigned web app** after a full visual and accessibility QA (every page at three sizes, both
   themes): each page leads with the answer and keeps the detail one click away (an assessment went
   from 1,261 words on screen to 469, `/verified` from 3,149 to 748, the landing page from 1,373 to

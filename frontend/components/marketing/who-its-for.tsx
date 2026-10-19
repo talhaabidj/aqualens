@@ -1,24 +1,24 @@
 import { ExternalLink } from "lucide-react";
 
-import { ArtAgency, ArtReservoir, ArtUtility } from "@/components/art/illustrations";
+import { GlyphAgency, GlyphReservoir, GlyphUtility } from "@/components/art/glyphs";
 
 import { FadeIn } from "@/components/motion/fade-in";
 
 const AUDIENCES = [
   {
-    Art: ArtUtility,
+    Art: GlyphUtility,
     who: "Drinking-water utilities",
     need: "A warning between lab samples.",
     what: "Watch every source reservoir from space; its alerts stay on screen until someone acknowledges them.",
   },
   {
-    Art: ArtReservoir,
+    Art: GlyphReservoir,
     who: "Reservoir and lake managers",
     need: "A lab budget that goes where it counts.",
     what: "A ranked list of where a lab sample is most likely to change what the satellite says.",
   },
   {
-    Art: ArtAgency,
+    Art: GlyphAgency,
     who: "Agencies reporting water quality",
     need: "Coverage for lakes nobody samples.",
     what: "Every assessment is open data (STAC and CSV), with the image and the science version behind it.",
@@ -28,8 +28,8 @@ const AUDIENCES = [
 /** Who AquaLens is for, starting from the failure it exists to catch earlier. */
 export function WhoItsFor() {
   return (
-    <section aria-labelledby="who-heading" className="border-t border-border bg-surface-0">
-      <div className="container py-16 sm:py-24">
+    <section aria-labelledby="who-heading" className="border-t border-border bg-surface-1/50">
+      <div className="container py-20 sm:py-28">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
           <FadeIn>
             <p className="eyebrow">Why it matters</p>
@@ -81,8 +81,8 @@ export function WhoItsFor() {
           <div className="grid grid-cols-1 gap-3 self-start">
             {AUDIENCES.map(({ Art, who, need, what }, i) => (
               <FadeIn key={who} delay={i * 0.05}>
-                <article className="flex lift items-center gap-5 rounded-xl border border-border bg-card p-5">
-                  <Art className="size-16 shrink-0" />
+                <article className="group flex lift items-center gap-5 rounded-2xl border border-border bg-card p-5 shadow-elev-1">
+                  <Art className="size-14" />
                   <div>
                     <h3 className="font-semibold">{who}</h3>
                     <p className="text-sm text-foreground/80">{need}</p>
