@@ -39,10 +39,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.2.0",
-        "synced_at": "2026-10-16T20:10:37.326Z",
-        "definition_hash": "440fbb061ad0a9d2"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.3.0",
+        "synced_at": "2026-10-19T06:15:05.535Z",
+        "definition_hash": "4780cd47f9da263b"
       }
     },
     "flows/outcome-reporter.yml": {
@@ -67,10 +67,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.2.0",
-        "synced_at": "2026-10-16T20:10:39.825Z",
-        "definition_hash": "33a82e81d48208c8"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.3.0",
+        "synced_at": "2026-10-19T06:15:06.902Z",
+        "definition_hash": "c5fbd5f52808d219"
       }
     },
     "flows/science-fix.yml": {
@@ -81,10 +81,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.1.0",
-        "synced_at": "2026-10-16T20:10:41.688Z",
-        "definition_hash": "0f8dd914947a2f87"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.2.0",
+        "synced_at": "2026-10-19T06:15:08.146Z",
+        "definition_hash": "d0ec89d42386ef93"
       }
     },
     "flows/science-triage.yml": {
@@ -95,10 +95,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.1.0",
-        "synced_at": "2026-10-16T20:10:42.146Z",
-        "definition_hash": "61e036c1fe95f20e"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.2.0",
+        "synced_at": "2026-10-19T06:15:08.976Z",
+        "definition_hash": "01a6ad2922ee8ca6"
       }
     },
     "flows/release-scribe-proposal.yml": {
@@ -109,10 +109,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-10-16T20:10:39.378Z",
-        "definition_hash": "9804f7af7e815d12"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-10-19T06:15:06.405Z",
+        "definition_hash": "1d33705846a130dd"
       }
     },
     "flows/restatement-writer.yml": {
@@ -137,10 +137,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-10-16T20:10:41.018Z",
-        "definition_hash": "b21d168a72e39ebe"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-10-19T06:15:07.688Z",
+        "definition_hash": "4f247e4fd4868c68"
       }
     },
     "flows/upstream-analyst.yml": {
@@ -151,10 +151,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.4.0",
-        "catalog_version": "1.0.0",
-        "synced_at": "2026-10-16T20:10:42.753Z",
-        "definition_hash": "80db21a4741a3ca6"
+        "git_tag": "catalog-1.5.0",
+        "catalog_version": "1.1.0",
+        "synced_at": "2026-10-19T06:15:09.543Z",
+        "definition_hash": "9d6b264234042715"
       }
     }
   }

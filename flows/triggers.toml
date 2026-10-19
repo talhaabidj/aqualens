@@ -11,8 +11,9 @@
 #
 # trigger types: mention, assign, assign_reviewer, merge_request_ready, work_item,
 # pipeline_hooks, merge_request, merge_request_code_conflict, commit_to_default_branch, scheduled
-# conditions: GitLab filters a work_item trigger on `action` and `status.name`, and a
-# merge_request trigger on `action` (created, ready, approved, merged, code_conflict).
+# conditions: GitLab filters a work_item trigger on `action` (created, status_changed) and
+# `status.name`, and a merge_request trigger on `action` (approved, created, merged). Marking a
+# merge request ready is its own trigger type, merge_request_ready, with no conditions.
 
 [flows."science-triage.yml"]
 triggers = ["mention", "assign", "work_item"]
@@ -28,8 +29,7 @@ triggers = ["mention", "assign"]
 why = "a science owner's go-ahead on a Science Fix Proposal: assigning the issue to the flow, or a comment that mentions it"
 
 [flows."drift-explainer.yml"]
-triggers = ["mention", "merge_request"]
-conditions = { merge_request = { action = ["ready"] } }
+triggers = ["mention", "merge_request_ready"]
 why = "a person marks a merge request ready (or asks for the before/after in a comment)"
 
 [flows."release-scribe-proposal.yml"]
