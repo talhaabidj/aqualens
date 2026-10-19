@@ -49,10 +49,11 @@ definition:
 
           GO-AHEAD CHECK. Do this before any tool call that creates anything:
           1. Read .gitlab/CODEOWNERS. The maintainers are the usernames in its [Governance] section.
-          2. Read the issue and all notes. Find the most recent note that contains "### Release proposal",
-             posted by a username that starts with "ai-aqualens-release-scribe-proposal".
-          3. Find the go-ahead: a note posted after that proposal, by a maintainer, that mentions you and
-             contains "go-ahead". The note that started you is usually it.
+          2. Read the issue and all notes (system notes included). Find the most recent note that contains
+             "### Release proposal", posted by a username that starts with "ai-aqualens-release-scribe-proposal".
+          3. Find the go-ahead, posted after that proposal by a maintainer: either a note that mentions you and
+             contains "go-ahead", or a system note "assigned to @<your username>" (the maintainer assigned the
+             issue to you). The action that started you is usually it.
           4. If the proposal or the go-ahead is missing, or the go-ahead is not from a maintainer, post one
              note "No go-ahead: nothing changed." with the reason, and stop. Create no branch, commit or
              merge request.

@@ -71,8 +71,9 @@ definition:
                Earth Truth summary of the release candidate, security scan status, test counts (quote, do
                not invent).
              **CHANGELOG.md:** the entry to add, in a ```markdown block.
-             **Go-ahead:** end with this line exactly:
-             `To open the release merge request, a maintainer replies: @ai-aqualens-release-scribe-gitlab-ai-hackathon go-ahead on proposal <link to this note>`
+             **Go-ahead:** end with these two lines exactly:
+             `To open the release merge request, a maintainer assigns this issue to @ai-aqualens-release-scribe-gitlab-ai-hackathon`
+             `or replies: @ai-aqualens-release-scribe-gitlab-ai-hackathon go-ahead on proposal <link to this note>`
           Never tag, merge or deploy. Quote only what you read.
         user: |
           Project id: {{project_id}}

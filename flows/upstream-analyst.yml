@@ -71,7 +71,7 @@ definition:
              Table: lake | baseline | failing check (value vs limit) | most likely cause | confidence.
              Then the reasoning per lake, and "Next step": ask Science Triage only for causes A or B;
              for C, say a field sample is the right check, not a code change. For A or B end with:
-             `To start triage, a science owner replies: @ai-aqualens-science-triage-gitlab-ai-hackathon go-ahead on triage`
+             `To start triage, a science owner moves this issue to In progress (or replies: @ai-aqualens-science-triage-gitlab-ai-hackathon go-ahead on triage)`
           Quote only numbers you read. Never edit files, open merge requests or change labels.
         user: |
           Project id: {{project_id}}

@@ -13,9 +13,11 @@ person's go-ahead (AGENTS.md rule 6).
 
 1. **Evidence issue**: Upstream Watch, Earth Truth or a person files it (template "Science issue").
 2. **Triage** (advisory): ranked physical hypotheses with the numbers, smallest fix plan.
-   Go-ahead: a science owner mentions Science Fix Proposal with `go-ahead on triage <link>`.
+   Go-ahead: a science owner assigns the issue to Science Fix Proposal (or mentions it with
+   `go-ahead on triage <link>`).
 3. **Proposal** (advisory): the exact unified diff, tests that fail on the old code, expected effect
-   on public scores, commit message. Go-ahead: `go-ahead on proposal <link>` to Science Fix.
+   on public scores, commit message. Go-ahead: the science owner assigns the issue to Science Fix (or replies
+   `go-ahead on proposal <link>` to it).
 4. **Fix**: Science Fix commits exactly the proposal and opens a draft merge request.
 5. **Verify**: the merge request pipeline (tests, Earth Truth, NOAA lab truth); Drift Explainer
    before/after when asked; Duo Code Review once.

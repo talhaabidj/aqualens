@@ -7,6 +7,10 @@ what to read before giving the go-ahead, and the exact go-ahead. The
 
 A go-ahead is always something a person does in GitLab:
 
+- a **status change** (an evidence issue moved to In progress starts Science Triage);
+- an **assignment** of the issue to the next flow (Science Fix Proposal, Science Fix, the release
+  scribes), after the proposal it approves;
+- marking a merge request **ready** (Drift Explainer starts);
 - a **comment** that mentions the next flow and contains `go-ahead`, posted after the proposal it
   approves (the flows check that it comes from a science owner or maintainer in
   [`.gitlab/CODEOWNERS`](../.gitlab/CODEOWNERS), and otherwise stop with "No go-ahead: nothing changed");
@@ -19,24 +23,23 @@ Notes from advisory flows start with "Advisory: no action taken." and never star
 
 | # | Stage | What proposes | Read before you act | Your go-ahead |
 |---|---|---|---|---|
-| 1 | Plan | Upstream Watch files an evidence issue (or a person files one from the Earth Truth template) | The failing checks, values and limits in the issue | Optional: `@ai-aqualens-upstream-analyst-gitlab-ai-hackathon` to classify it (advisory) |
-| 2 | Plan | Upstream Analyst, advisory: provider change, science defect or real water change | Its table and "Next step" | `@ai-aqualens-science-triage-gitlab-ai-hackathon go-ahead on triage`, or close the issue |
-| 3 | Create | Science Triage, advisory: diagnosis, ranked hypotheses, plan | The evidence table and the proposed change | `@ai-aqualens-science-fix-proposal-gitlab-ai-hackathon go-ahead on triage <link to the triage note>` |
-| 4 | Create | Science Fix Proposal, advisory: the exact diff, tests and commit message | Every hunk of the diff; that nothing under `backend/truth/` or the invariant thresholds changes | `@ai-aqualens-science-fix-gitlab-ai-hackathon go-ahead on proposal <link to the proposal note>` |
-| 5 | Create | Science Fix commits exactly the proposal and opens a draft MR | That the MR diff equals the proposal | Mark the MR ready when you want the pipeline results reviewed |
-| 6 | Verify | MR pipeline: tests, Earth Truth (20 scenes), NOAA lab truth, benchmark | The pipeline and the Earth Truth summary | `@ai-aqualens-drift-explainer-gitlab-ai-hackathon explain the before/after` |
-| 7 | Verify | Drift Explainer, advisory: which public scores move and why | The before/after table and its sign-off checklist | Add `duo-code-review-gitlab-ai-hackathon` as a reviewer (once per MR) |
-| 8 | Secure | Duo Code Review, advisory; SAST, secrets and dependency scans | Each finding | Resolve or dismiss each finding |
+| 1 | Plan | Upstream Watch files an evidence issue with the satellite picture of each failing lake, and starts Upstream Analyst on it (or a person files one from the Earth Truth template) | The failing checks, values, limits and pictures in the issue | Nothing yet: the analyst runs on its own and only posts a note |
+| 2 | Plan | Upstream Analyst, advisory: provider change, science defect or real water change | Its table and "Next step" | Move the issue to **In progress** (Science Triage starts), or close it |
+| 3 | Create | Science Triage, advisory: diagnosis, ranked hypotheses, plan | The evidence table and the proposed change | **Assign the issue** to `@ai-aqualens-science-fix-proposal-gitlab-ai-hackathon` (or reply `go-ahead on triage <link>` to it) |
+| 4 | Create | Science Fix Proposal, advisory: the exact diff, tests and commit message | Every hunk of the diff; that nothing under `backend/truth/` or the invariant thresholds changes | **Assign the issue** to `@ai-aqualens-science-fix-gitlab-ai-hackathon` (or reply `go-ahead on proposal <link>` to it) |
+| 5 | Create | Science Fix commits exactly the proposal and opens a draft MR | That the MR diff equals the proposal | **Mark the MR ready** (Drift Explainer starts) |
+| 6 | Verify | MR pipeline: tests, Earth Truth (20 scenes), NOAA lab truth, benchmark; Drift Explainer, advisory: which public scores move and why | The pipeline, the Earth Truth summary, the before/after table and its sign-off checklist | Add `duo-code-review-gitlab-ai-hackathon` as a reviewer (once per MR) |
+| 7 | Secure | Duo Code Review, advisory; SAST, secrets and dependency scans | Each finding | Resolve or dismiss each finding |
+| 8 | Govern | Restatement Writer, advisory: the public notice | Every sentence and number | `@ai-aqualens-restatement-writer-gitlab-ai-hackathon` to draft it; you approve the text you will publish at deploy time |
 | 9 | Govern | Re-baseline: the manual `earth-truth-rebaseline` job regenerates `expectations.json` with the Earth Truth tool and commits only that file to the MR branch, authored as you (it refuses if the MR changes `.gitlab-ci.yml`, `ci/` or `.gitlab/`) | The Drift Explainer before/after; after the job, that its commit changes only `backend/truth/expectations.json` | Run the manual `earth-truth-rebaseline` job on the MR pipeline |
 | 10 | Govern | The science gate waits for the owner's sign-off after the latest push | The new pipeline after the re-baseline commit: Earth Truth passes | Add `science-signoff`, then run the manual `science-gate` job, then merge |
-| 11 | Govern | Restatement Writer, advisory: the public notice | Every sentence and number | `@ai-aqualens-restatement-writer-gitlab-ai-hackathon` to draft it; you approve the text you will publish |
-| 12 | Release | Release Scribe Proposal, advisory: release notes and changelog | The notes against the merged MRs | `@ai-aqualens-release-scribe-gitlab-ai-hackathon go-ahead on proposal <link>` |
-| 13 | Release | Release Scribe opens the release MR with exactly that text | That the MR equals the proposal | Merge the release MR |
-| 14 | Package | Candidate images by commit SHA, scans, SBOMs, evidence bundle | The container scan and the bundle | (nothing is promoted yet) |
-| 15 | Release | The `release` job waits | The evidence bundle | Run the manual `release` job (tag and release page) |
-| 16 | Release | `deploy-production` waits | The release page | Run the manual `deploy-production` job |
-| 17 | Monitor | monitor-production checks health and live physics | Its job log | Decide: keep, roll back, or ask for triage |
-| 18 | Monitor | Outcome Reporter, advisory: closing summary | The timeline | `@ai-aqualens-outcome-reporter-gitlab-ai-hackathon`; you close the issue |
+| 11 | Release | Release Scribe Proposal, advisory: release notes and changelog (started by assigning the release-request issue to it) | The notes against the merged MRs | **Assign the issue** to `@ai-aqualens-release-scribe-gitlab-ai-hackathon` (or reply `go-ahead on proposal <link>` to it) |
+| 12 | Release | Release Scribe opens the release MR with exactly that text | That the MR equals the proposal | Merge the release MR |
+| 13 | Package | Candidate images by commit SHA, scans, SBOMs, evidence bundle | The container scan and the bundle | (nothing is promoted yet) |
+| 14 | Release | The `release` job waits | The evidence bundle | Run the manual `release` job (tag and release page) |
+| 15 | Release | `deploy-production` waits | The release page | Run the manual `deploy-production` job |
+| 16 | Monitor | monitor-production checks health and live physics | Its job log | Decide: keep, roll back, or ask for triage |
+| 17 | Monitor | Outcome Reporter, advisory: closing summary | The timeline | `@ai-aqualens-outcome-reporter-gitlab-ai-hackathon`; you close the issue |
 
 ## Approval ledger
 
@@ -102,7 +105,7 @@ personally. Each row links the GitLab object that records it.
 
 | # | Go-ahead | By | When (UTC) | Link |
 |---|---|---|---|---|
-| 1–18 | not run yet | | | |
+| 1–17 | not run yet | | | |
 
 ## Development run
 

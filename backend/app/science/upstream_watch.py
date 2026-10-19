@@ -7,9 +7,13 @@ baseline seen in the catalog, because a new baseline is exactly the kind of
 upstream change that silently broke AquaLens in 2022.
 
 When something fails it files (or updates) ONE GitLab issue labelled
-``earth-truth`` containing evidence only: numbers, scene ids, baselines, links.
-It does not diagnose and does not start an agent; a person decides whether to
-assign the issue to the Science Triage flow (Assisted autonomy).
+``earth-truth`` containing evidence only: numbers, scene ids, baselines, links,
+and the true-colour picture of each failing lake from the scene that was read.
+It does not diagnose. On a new issue it asks Upstream Analyst, an advisory flow
+that only posts a note, to classify the evidence (provider change, science
+defect or real water change) through GitLab's flows API, so the issue arrives
+analysed. A person decides what happens next: moving the issue to In progress
+starts Science Triage (Assisted autonomy).
 
 Usage (from ``backend/``)::
 
@@ -43,6 +47,7 @@ from app.science.scene import SceneCut
 from app.services.confidence import Confidence
 from app.services.indices import IndexBundle
 from app.services.satellite.base import BandStack, NoClearViewError
+from app.utils.scene_image import scene_image
 
 KNOWN_BASELINES = {
     "02.12",
@@ -65,6 +70,7 @@ KNOWN_BASELINES = {
 
 ISSUE_LABEL = "earth-truth"
 ISSUE_TITLE = "Earth Truth: upstream check failing on live Sentinel-2 imagery"
+ANALYST = "AquaLens · Upstream Analyst"
 EXPECTATIONS_FILE = TRUTH_DIR / "expectations.json"
 CONFIDENCE_FIELDS = (
     "level",
@@ -358,11 +364,22 @@ def fingerprint(results: list[LiveResult], new_baselines: list[str]) -> str:
     return hashlib.sha256("|".join(keys).encode()).hexdigest()[:12]
 
 
-def issue_body(report: dict[str, Any]) -> str:
+def picture_sites(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """The sites whose picture belongs in the issue: those with a failing invariant."""
+    return [
+        s
+        for s in report["sites"]
+        if s.get("item_id") and any(not i["passed"] for i in s["invariants"])
+    ]
+
+
+def issue_body(report: dict[str, Any], pictures: dict[str, str] | None = None) -> str:
+    """The evidence issue. ``pictures`` maps a site to the Markdown of its picture."""
     lines = [
         "Upstream Watch ran the **production** AquaLens science on the newest Sentinel-2 scene of each watched",
         "site and checked the Earth Truth physics invariants. This issue contains evidence only; it does not",
-        "diagnose. Assign it to the Science Triage flow if you want an analysis.",
+        "diagnose. Upstream Analyst (advisory) is asked to classify it. To start Science Triage, a science",
+        "owner moves this issue to **In progress**.",
         "",
         f"Checked at: `{report['checked_at']}` · fingerprint: `{report['fingerprint']}`",
         "",
@@ -379,6 +396,16 @@ def issue_body(report: dict[str, Any]) -> str:
             f"| {s['site']} | `{s['item_id']}` | {str(s['acquired'])[:10]} | {s['processing_baseline']} | "
             f"{s['score']} | {s['level']} | {cell} |"
         )
+    if pictures:
+        lines += ["", "What the satellite saw (true colour, the scene that was checked):", ""]
+        for s in report["sites"]:
+            if markdown := pictures.get(s["site"]):
+                lines += [
+                    f"**{s['site']}** · {str(s['acquired'])[:10]} · baseline {s['processing_baseline']}",
+                    "",
+                    markdown,
+                    "",
+                ]
     lines += [
         "",
         f"Processing baselines seen in the last window: `{json.dumps(report['baselines_seen'], sort_keys=True)}`",
@@ -426,8 +453,107 @@ def _api(
         return json.loads(resp.read() or b"null")
 
 
+def multipart(field_name: str, filename: str, content: bytes, mime: str) -> tuple[bytes, str]:
+    """A multipart/form-data body with one file, and its Content-Type header."""
+    boundary = "aqualens-" + hashlib.sha256(content).hexdigest()[:24]
+    head = (
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{field_name}"; '
+        f'filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n'
+    ).encode()
+    return (
+        head + content + f"\r\n--{boundary}--\r\n".encode(),
+        f"multipart/form-data; boundary={boundary}",
+    )
+
+
+def picture_markdown(
+    site: dict[str, Any], geometry: dict[str, Any]
+) -> str | None:  # pragma: no cover - network
+    """The site's picture uploaded to the project (so the issue keeps it), or the render URL."""
+    image = scene_image(site["item_id"], geometry)
+    if image is None:
+        return None
+    alt = f"{site['site']}, Sentinel-2 true colour, {str(site['acquired'])[:10]}"
+    try:
+        with urllib.request.urlopen(image.url, timeout=60) as resp:
+            jpg = resp.read()
+        body, ctype = multipart(
+            "file", f"{site['site']}-{str(site['acquired'])[:10]}.jpg", jpg, "image/jpeg"
+        )
+        base = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
+        req = urllib.request.Request(
+            f"{base}/projects/{os.environ['CI_PROJECT_ID']}/uploads",
+            data=body,
+            method="POST",
+            headers={"PRIVATE-TOKEN": os.environ["GITLAB_TOKEN"], "Content-Type": ctype},
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            url = json.loads(resp.read())["url"]
+        return f"![{alt}]({url})"
+    except Exception as exc:  # the evidence still stands without a stored copy of the picture
+        print(f"picture upload failed for {site['site']}: {exc}", file=sys.stderr)
+        return f"![{alt}]({image.url})"
+
+
+def analyst_consumer(configured: list[dict[str, Any]]) -> int | None:
+    """The project's consumer id of Upstream Analyst in an ``aiCatalogConfiguredItems`` result."""
+    for node in configured:
+        if (node.get("item") or {}).get("name") == ANALYST:
+            return int(str(node["id"]).rsplit("/", 1)[-1])
+    return None
+
+
+def start_analyst(pid: str, iid: int) -> str:  # pragma: no cover - network
+    """Ask Upstream Analyst (advisory: it only posts a note) to classify a new evidence issue."""
+    query = (
+        f'query {{ aiCatalogConfiguredItems(projectId: "gid://gitlab/Project/{pid}") '
+        "{ nodes { id item { name } } } }"
+    )
+    base = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
+    req = urllib.request.Request(
+        base.removesuffix("/api/v4") + "/api/graphql",
+        data=json.dumps({"query": query}).encode(),
+        method="POST",
+        headers={"PRIVATE-TOKEN": os.environ["GITLAB_TOKEN"], "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        nodes = json.loads(resp.read())["data"]["aiCatalogConfiguredItems"]["nodes"]
+    consumer = analyst_consumer(nodes)
+    if consumer is None:
+        return "Upstream Analyst is not enabled in this project"
+    session = _api_json(
+        "POST",
+        "/ai/duo_workflows/workflows",
+        {
+            "project_id": pid,
+            "issue_id": iid,
+            "ai_catalog_item_consumer_id": consumer,
+            "goal": (
+                f"Upstream Watch filed evidence issue #{iid}. Classify each failing lake "
+                "(provider change, science defect or real water change). Advisory only."
+            ),
+            "environment": "ambient",
+            "start_workflow": True,
+        },
+    )
+    return str(session.get("web_url") or session.get("id"))
+
+
+def _api_json(method: str, path: str, data: dict[str, Any]) -> Any:  # pragma: no cover - network
+    base = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
+    req = urllib.request.Request(
+        f"{base}{path}",
+        data=json.dumps(data).encode(),
+        method=method,
+        headers={"PRIVATE-TOKEN": os.environ["GITLAB_TOKEN"], "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read() or b"null")
+
+
 def file_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
-    """Create the evidence issue, or add a note to the open one with the same fingerprint."""
+    """Create the evidence issue (with pictures, then Upstream Analyst on it), or add a note to the
+    open one with the same fingerprint."""
     pid = os.environ["CI_PROJECT_ID"]
     open_issues = _api(
         "GET", f"/projects/{pid}/issues?state=opened&labels={ISSUE_LABEL}&per_page=50"
@@ -441,11 +567,25 @@ def file_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
                 {"body": "Still failing.\n\n" + body},
             )
             return str(issue["web_url"])
+    geometry = {s.id: s.geometry for s in watched_sites()}
+    pictures = {
+        s["site"]: md
+        for s in picture_sites(report)
+        if s["site"] in geometry and (md := picture_markdown(s, geometry[s["site"]]))
+    }
     created = _api(
         "POST",
         f"/projects/{pid}/issues",
-        {"title": ISSUE_TITLE, "description": body, "labels": f"{ISSUE_LABEL},science"},
+        {
+            "title": ISSUE_TITLE,
+            "description": issue_body(report, pictures),
+            "labels": f"{ISSUE_LABEL},science",
+        },
     )
+    try:
+        print("Upstream Analyst:", start_analyst(pid, int(created["iid"])))
+    except Exception as exc:  # the issue is the signal; a person can still mention the analyst
+        print(f"could not start Upstream Analyst: {exc}", file=sys.stderr)
     return str(created["web_url"])
 
 
