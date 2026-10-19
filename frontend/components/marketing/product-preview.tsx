@@ -44,7 +44,8 @@ export function ProductPreview() {
   const pick = usable.find((s) => hasName(s.water_body_name)) ?? usable[0];
   const detail = useSession(pick?.id ?? "", { polling: false });
   const session = pick ? detail.data : undefined;
-  if (!pick) return null;
+  // Left out, not a skeleton forever, when the assessment cannot be loaded.
+  if (!pick || detail.isError) return null;
 
   return (
     <section aria-labelledby="preview-heading" className="border-t border-border">

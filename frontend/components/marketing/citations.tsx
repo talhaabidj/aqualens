@@ -14,7 +14,8 @@ const SOURCES = [
 
 /**
  * The open data and free services AquaLens is built on, as a moving ticker right under the hero.
- * It pauses while the pointer is over it, and stands still with reduced motion.
+ * Each item carries its own trailing space, so one set is exactly half the track and the loop has
+ * no seam. It pauses while the pointer is over it; with reduced motion it wraps and stands still.
  */
 export function CitationsMarquee() {
   return (
@@ -26,12 +27,12 @@ export function CitationsMarquee() {
         Built on open data and free infrastructure
       </p>
       <div className="group mt-5 overflow-hidden mask-fade-r">
-        <ul className="flex w-max animate-marquee items-center gap-10 will-change-transform group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+        <ul className="flex w-max animate-marquee items-center will-change-transform group-hover:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-3">
           {[...SOURCES, ...SOURCES].map((s, i) => (
             <li
               key={`${s}-${i}`}
               aria-hidden={i >= SOURCES.length}
-              className="flex items-center gap-10 font-mono text-sm tracking-wider whitespace-nowrap text-foreground/70 uppercase"
+              className={`flex items-center gap-10 pr-10 font-mono text-sm tracking-wider whitespace-nowrap text-foreground/70 uppercase ${i >= SOURCES.length ? "motion-reduce:hidden" : ""}`}
             >
               {s}
               <span className="size-1.5 rotate-45 rounded-[1px] bg-primary/60" aria-hidden />
