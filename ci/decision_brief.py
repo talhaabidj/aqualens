@@ -149,6 +149,7 @@ def go_aheads(
     owners: set[str],
     needs_rebaseline: bool,
     rebaselined: bool = False,
+    scores_moved: bool | None = None,
 ) -> list[Step]:
     """The go-aheads a science merge request needs, in order, done or with the action to take."""
     by = {n["author"]["username"] for n in notes if not n.get("system")}
@@ -213,17 +214,20 @@ def go_aheads(
         Step(gate, "`science-gate` passed" if gate else "Run the manual `science-gate` job")
     )
     steps.append(Step(mr.get("state") == "merged", "Merge"))
-    steps.append(
-        Step(
-            restated,
-            (
-                "Restatement drafted"
-                if restated
-                else "After the merge: ask `@ai-aqualens-restatement-writer-gitlab-ai-hackathon` "
-                "for the public notice"
-            ),
+    # Only a change that moves public scores is restated. After the merge, main holds the new
+    # values, so the caller says whether scores moved from the MR's own diff.
+    if (needs_rebaseline if scores_moved is None else scores_moved) or restated:
+        steps.append(
+            Step(
+                restated,
+                (
+                    "Restatement drafted"
+                    if restated
+                    else "After the merge: ask `@ai-aqualens-restatement-writer-gitlab-ai-hackathon` "
+                    "for the public notice"
+                ),
+            )
         )
-    )
     return steps
 
 
@@ -427,7 +431,9 @@ class Project:  # pragma: no cover - network
         labels = self.get(f"merge_requests/{iid}/resource_label_events?per_page=100")
         summary = (report or {}).get("summary")
         needs = bool(summary and summary.get("exit_code") == 4) or bool(moved)
-        steps = go_aheads(mr, notes, jobs, labels, owners, needs, rebaselined)
+        # A governed re-baseline commits the moved values in this MR: that survives the merge.
+        moved_scores = needs or "backend/truth/expectations.json" in self.paths(iid)
+        steps = go_aheads(mr, notes, jobs, labels, owners, needs, rebaselined, moved_scores)
         return render_brief(pipeline, summary, moved, metrics, main_metrics, steps, self.now())
 
     def now(self) -> str:

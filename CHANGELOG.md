@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A README a judge can check in a minute.** It opens with four links that need no login (a failure
+  the satellite watch caught, one fix from evidence to release, what waits for a person, the science on
+  every change), then the before and after, the loop, and a compact go-ahead table; 4,081 words became
+  about 1,500. Settings, failure modes, tests, the footprint and the deployment moved, unchanged, to
+  [docs/operations.md](docs/operations.md). The decision brief asks for a restatement only when a
+  change moves public scores.
+
 - **A sampling budget, checked against the lab.** The sample-first backtest now asks how many lab
   samples a day each order needs to catch the survey day's worst station on 8 days in 10: on NOAA, 2
   in AquaLens's order against 6 in a random order (4 fewer, 95 % CI 2–4, about US$544 a survey day
