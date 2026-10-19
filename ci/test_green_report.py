@@ -101,6 +101,16 @@ def test_small_jobs_and_a_missing_previous_report_never_alarm(tmp_path):
     assert gr.compare(gr.summarise(gr.collect(eco)), None, 30.0) == []
 
 
+def test_runner_noise_on_a_short_job_is_not_an_alarm(tmp_path):
+    # Main pipeline 2962771388 against its predecessor: earth-truth 56.3 -> 79.0 J, +40 % but 23 J.
+    summary = {"jobs": [{"job": "earth-truth", "joules": 79.0}]}
+    previous = {"jobs": [{"job": "earth-truth", "joules": 56.3}]}
+    row = gr.compare(summary, previous, 30.0)[0]
+    assert row["change_pct"] > 30 and not row["regressed"]
+    previous = {"jobs": [{"job": "earth-truth", "joules": 40.0}]}  # +39 J: an alarm
+    assert gr.compare(summary, previous, 30.0)[0]["regressed"]
+
+
 def test_fetching_outside_ci_gives_no_previous_report(monkeypatch):
     monkeypatch.delenv("CI_API_V4_URL", raising=False)
     assert gr.fetch_previous() is None

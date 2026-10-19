@@ -13,10 +13,13 @@ merge requests show the change against the target branch in the widget).
 
 Regression alarm: with ``--fetch-previous`` (CI) or ``--previous FILE``, each job's energy is compared
 with the same job in the last report on the default branch. A job that grew by more than
-``--warn-pct`` (default 30 %) makes the script exit 3, which CI shows as a warning: Eco CI estimates
-move with runner load, so the alarm asks a person to look rather than blocking a merge. Jobs under
-20 J are not compared (their energy is mostly noise). Without a previous report there is no
-comparison and no alarm.
+``--warn-pct`` (default 30 %) and by more than ``MIN_DELTA_J`` makes the script exit 3, which CI shows
+as a warning: Eco CI estimates move with runner load, so the alarm asks a person to look rather than
+blocking a merge. Jobs under 20 J are not compared (their energy is mostly noise), and growth under
+``MIN_DELTA_J`` is not an alarm: replayed over 220 reports from 13 to 19 October, all 14 alarms it
+removes were the short Earth Truth job moving by 11 to 23 J, and the 51 it keeps are real growth
+(e2e from about 105 J to 870 J as the keyboard, Lighthouse and accessibility suites were added).
+Without a previous report there is no comparison and no alarm.
 
 Usage: python ci/green_report.py [--eco-dir eco] [--out reports/green] [--fetch-previous]
 """
@@ -41,6 +44,7 @@ _INTENSITY = re.compile(r"for this location:\s*(?:<b>)?([0-9.]+)\s*gCO₂eq/kWh"
 
 EXIT_REGRESSED = 3
 MIN_COMPARABLE_J = 20.0
+MIN_DELTA_J = 25.0  # growth smaller than this is runner noise on a short job, never an alarm
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +138,8 @@ def compare(
             continue
         change = (j["joules"] - prev) / prev * 100.0
         rows.append({"job": j["job"], "joules": j["joules"], "previous_joules": prev,
-                     "change_pct": round(change, 1), "regressed": change > warn_pct})  # fmt: skip
+                     "change_pct": round(change, 1),
+                     "regressed": change > warn_pct and j["joules"] - prev > MIN_DELTA_J})  # fmt: skip
     return rows
 
 
