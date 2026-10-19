@@ -98,6 +98,11 @@ variables:
 
 default:
   interruptible: true
+  # A job that failed for a reason outside it (a registry 502 while pulling an image, a lost runner,
+  # an API hiccup) runs again; a failing script never does.
+  retry:
+    max: 2
+    when: [runner_system_failure, api_failure, scheduler_failure, data_integrity_failure]
 
 # P3: what each job depends on. A merge request pipeline runs a job only when one of these changed.
 .ci-image-files: &ci-image-files
@@ -1080,9 +1085,6 @@ impact-framework:
     IF_RESOLVED_BEFORE: "2026-10-01"
   # An informational cross-check: a registry or mirror outage, or an Impact Framework failure, ends
   # as a warning (exit 3), never as a failed pipeline.
-  retry:
-    max: 2
-    when: [runner_system_failure, stuck_or_timeout_failure]
   script:
     - if [ ! -f reports/green/impact.yml ]; then echo "nothing measured in this pipeline"; exit 0; fi
     # Impact Framework records the environment with lsb_release.

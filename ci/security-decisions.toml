@@ -9,3 +9,33 @@
 # kind = "used in tests"            # false positive | used in tests | not applicable | accepted risk
 # reason = "Placeholder for the local database, not a credential."
 # decided = "#13, Security Triage note 4043612263"
+
+[[decision]]
+ids = [407414790, 407414794, 407414792, 407414793, 410743262, 407787662, 407414795]
+kind = "used in tests"
+reason = "Placeholder database URL for a local, CI, staging or archived-workflow database (host db, localhost or postgres), not a credential."
+decided = "#13, Security Triage note 4044229994"
+
+[[decision]]
+ids = [407414791, 407414797]
+kind = "false positive"
+reason = "Format template with literal HOST/DB placeholders; the real value is pasted into Secret Manager."
+decided = "#13, Security Triage note 4044229994"
+
+[[decision]]
+ids = [407414796]
+kind = "not applicable"
+reason = "The file .github/workflows/ci.yml no longer exists on the default branch."
+decided = "#13, Security Triage note 4044229994"
+
+[[decision]]
+ids = [407786319]
+kind = "false positive"
+reason = "Browser-side fetch of the API's own URL (origin fixed at build time); it cannot make a server send a request."
+decided = "#13, Security Triage note 4044229994"
+
+[[decision]]
+ids = [410200479]
+kind = "false positive"
+reason = "Service-worker fetch of the visitor's own intercepted GET in the browser; it cannot make a server send a request."
+decided = "#13, Security Triage note 4044229994"
