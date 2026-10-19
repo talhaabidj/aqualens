@@ -87,7 +87,26 @@ def test_the_inbox_waits_on_a_rate_limit_and_paces_itself(monkeypatch):
 
     answers[:] = [urllib.error.HTTPError("https://g/api/v4/x", 500, "error", {}, None)]
     with pytest.raises(urllib.error.HTTPError):
-        api("GET", "projects/1")
+        api("POST", "projects/1/issues", {"title": "x"})  # not safe to repeat
     answers[:] = [_limited()] * gr.RATE_LIMITED_ATTEMPTS
     with pytest.raises(urllib.error.HTTPError):
         api("GET", "projects/1")
+
+
+def test_the_inbox_retries_a_timeout_or_5xx_only_where_repeating_is_safe(monkeypatch):
+    answers: list[Any] = [TimeoutError("slow"), urllib.error.HTTPError("u", 502, "bad", {}, None),
+                          _Answer({"ok": 1})]  # fmt: skip
+    _serve(monkeypatch, answers)
+    waits: list[float] = []
+    api = db.token_api("https://g/api/v4", "t", sleep=waits.append)
+    assert api("GET", "projects/1") == {"ok": 1} and waits == [2.0, 4.0]
+    answers[:] = [TimeoutError("slow")] * db.TRANSIENT_ATTEMPTS
+    with pytest.raises(TimeoutError):
+        api("PUT", "projects/1/issues/11", {"description": "x"})
+    # A POST may have been applied before the connection dropped: never sent twice.
+    answers[:] = [TimeoutError("slow"), _Answer({"id": 2})]
+    with pytest.raises(TimeoutError):
+        api("POST", "projects/1/issues/11/notes", {"body": "x"})
+    answers[:] = [urllib.error.HTTPError("u", 502, "bad", {}, None)]
+    with pytest.raises(urllib.error.HTTPError):
+        api("POST", "projects/1/issues", {"title": "x"})
