@@ -1,0 +1,11 @@
+# Findings a person decided cannot be exploited where AquaLens runs, read by ci/security_watch.py.
+#
+# This project's roles cannot dismiss findings in GitLab's vulnerability report, so the decision is
+# recorded here instead: public, versioned, and merged by a person (CODEOWNERS [Governance]). The
+# scanners keep reporting every finding; Security Watch lists these apart, with the reason.
+#
+# [[decision]]
+# ids = [407414790]                 # vulnerability ids, from the links in the Security Watch issue
+# kind = "used in tests"            # false positive | used in tests | not applicable | accepted risk
+# reason = "Placeholder for the local database, not a credential."
+# decided = "#13, Security Triage note 4043612263"

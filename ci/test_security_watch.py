@@ -154,3 +154,46 @@ def test_the_triage_consumer_is_found_by_its_catalog_name():
         {"id": "gid://gitlab/Ai::Catalog::ItemConsumer/9", "item": {"name": sw.TRIAGE}},
     ]
     assert sw.triage_consumer(nodes) == 9 and sw.triage_consumer(nodes[:1]) is None
+
+
+DECISIONS = """
+[[decision]]
+ids = [4, 5]
+kind = "used in tests"
+reason = "Placeholder for the local database."
+decided = "#13"
+"""
+
+
+def test_a_decision_needs_ids_a_known_kind_a_reason_and_where_it_was_made():
+    d = sw.load_decisions(DECISIONS)
+    assert set(d) == {4, 5} and d[4].kind == "used in tests" and d[5].decided == "#13"
+    assert sw.load_decisions("") == {}
+    import pytest
+
+    for bad in (
+        DECISIONS.replace('kind = "used in tests"', 'kind = "fine"'),
+        DECISIONS.replace('reason = "Placeholder for the local database."', 'reason = ""'),
+        DECISIONS.replace('decided = "#13"', ""),
+        DECISIONS.replace("ids = [4, 5]", "ids = []"),
+    ):
+        with pytest.raises(ValueError):
+            sw.load_decisions(bad)
+    # The shipped file holds only reviewed entries (or none).
+    sw.load_decisions(sw.DECISIONS.read_text())
+
+
+def test_decided_findings_leave_the_open_list_and_are_shown_with_their_reason():
+    found = [sw.finding(node(i, "SECRET_DETECTION", "CRITICAL")) for i in (4, 5)]
+    found.append(sw.finding(node(6, sev="CRITICAL")))
+    decisions = sw.load_decisions(DECISIONS)
+    watched = {"iid": 13, "web_url": "u", "description": sw.body(found, "c" * 40, "t")}
+    project = FakeProject([watched])
+    sw.run(project, found, "c" * 40, "t", False, lambda iid: "s", decisions)
+    method, _, payload = project.calls[0]
+    text = payload["description"]
+    assert method == "PUT" and "**1 Critical and 0 High findings are open**" in text
+    assert "2 more are decided (below)" in text and "#### Decided (2)" in text
+    assert "used in tests: Placeholder for the local database. (#13)" in text
+    assert sw.reported_ids(text) == {6}
+    assert len(project.calls) == 1  # fewer open findings: description only, no note

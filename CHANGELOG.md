@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Security decisions are recorded where a person can make them.** This project's roles cannot
+  dismiss findings in GitLab's vulnerability report (`admin_vulnerability` is not granted), so the
+  Security loop's dismissal step could not happen. A finding Security Triage shows cannot be
+  exploited here is now recorded in `ci/security-decisions.toml` (finding ids, kind, reason, where
+  it was decided), written by the same fix flows and merged by a person, like the licence
+  exceptions. Security Watch lists decided findings apart, with their reason; the scanners keep
+  reporting everything.
+
 - **Security findings get the same Assisted loop as the science.** GitLab's vulnerability report
   for main held 17 Critical and 95 High findings that nobody had triaged. `security-watch` (after
   every merge to main, daily, or on demand) keeps one issue labelled `security` with the open

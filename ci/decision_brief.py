@@ -372,7 +372,7 @@ def security_step(notes: list[dict[str, Any]]) -> str:
     if any(a.startswith(SECURITY_TRIAGE) for a in authors):
         return (
             f"read the triage, then **assign the issue to** `@{PROPOSAL}-gitlab-ai-hackathon` "
-            "and dismiss what it shows cannot be exploited"
+            "(for a fix, or for the decisions it records)"
         )
     return f"Security Triage reads it first (or mention `@{SECURITY_TRIAGE}-gitlab-ai-hackathon`)"
 

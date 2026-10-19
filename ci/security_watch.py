@@ -1,12 +1,16 @@
 """Security Watch: the open Critical and High findings on the default branch, as one evidence issue.
 
 GitLab's vulnerability report holds every finding of the scanners (dependency, container, SAST,
-secret detection) on the default branch, and whether a person has dismissed it. Security Watch
-reads that report, groups what is still open by where it comes from (a lockfile, an image, a source
-file), and keeps one issue labelled ``security`` up to date with it. When it files the issue it
-starts Security Triage (advisory: it only posts a note) through the flows API, the way Upstream
-Watch starts Upstream Analyst. The decisions stay with a person: assigning the issue to Science Fix
-Proposal to have a fix written, or dismissing a finding in the vulnerability report with a reason.
+secret detection) on the default branch. Security Watch reads that report, groups what is still
+open by where it comes from (a lockfile, an image, a source file), and keeps one issue labelled
+``security`` up to date with it. When it files the issue it starts Security Triage (advisory: it
+only posts a note) through the flows API, the way Upstream Watch starts Upstream Analyst. The
+decisions stay with a person: assigning the issue to Science Fix Proposal to have a fix written, or
+merging a decision for a finding that cannot be exploited here into ``ci/security-decisions.toml``.
+
+Why a file and not a dismissal: this project's roles cannot dismiss findings in the vulnerability
+report (``admin_vulnerability`` is not granted). A decision in a reviewed file is public, versioned
+and merged by a person, like ``ci/licence-exceptions.toml``; the scanners keep reporting everything.
 
 It only reads, and writes that one issue: its description, a note when new findings appear or when
 none remain, and nothing else. The report reflects the last finished pipeline on the default branch.
@@ -22,6 +26,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -38,6 +43,8 @@ TRIAGE = "AquaLens · Security Triage"
 SEVERITIES = ("CRITICAL", "HIGH")
 MARK = "security-watch ids:"  # hidden in the description: which findings it already reported
 ROWS_PER_SOURCE = 12
+DECISIONS = Path(__file__).resolve().parent / "security-decisions.toml"
+KINDS = {"false positive", "used in tests", "not applicable", "accepted risk"}
 
 QUERY = """
 query($path: ID!, $after: String) {
@@ -174,22 +181,61 @@ def _cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
-def body(findings: list[Finding], commit: str, at: str) -> str:
-    """The issue description: a summary table by source, then the findings of each source."""
+@dataclass(frozen=True)
+class Decision:
+    kind: str
+    reason: str
+    decided: str
+
+
+def load_decisions(text: str) -> dict[int, Decision]:
+    """Finding id → the person's decision, from ``ci/security-decisions.toml``.
+
+    Each ``[[decision]]`` names its finding ``ids``, a ``kind`` (false positive, used in tests, not
+    applicable, accepted risk), the ``reason`` and where it was ``decided``. Raises ValueError on an
+    entry a reviewer could not check.
+    """
+    out: dict[int, Decision] = {}
+    for i, entry in enumerate(tomllib.loads(text).get("decision", []), 1):
+        kind, reason, decided = (
+            str(entry.get(k) or "").strip() for k in ("kind", "reason", "decided")
+        )
+        ids = entry.get("ids") or []
+        if kind not in KINDS or not reason or not decided or not ids:
+            raise ValueError(
+                f"decision {i}: needs ids, a kind in {sorted(KINDS)}, a reason and decided"
+            )
+        for fid in ids:
+            out[int(fid)] = Decision(kind, reason, decided)
+    return out
+
+
+def body(
+    findings: list[Finding],
+    commit: str,
+    at: str,
+    decided: list[tuple[Finding, Decision]] | None = None,
+) -> str:
+    """The issue description: a summary table by source, the findings of each source, and the
+    findings a person decided."""
+    decided = decided or []
     sources = group(findings)
     total = Counter(f.severity for f in findings)
     lines = [
         f"Security Watch read GitLab's vulnerability report for the default branch "
         f"(head `{commit[:8]}`, read `{at}`; the report reflects its last finished pipeline): "
         f"**{total['Critical']} Critical and {total['High']} High findings are open**, "
-        f"from {len(sources)} sources. Dismissed findings are not listed.",
+        f"from {len(sources)} sources."
+        + (f" {len(decided)} more are decided (below)." if decided else ""),
         "",
         "Security Triage (advisory) reads this issue and posts what each source is and what to do"
         " about it. The decisions are yours: **assign this issue to**"
         " `@ai-aqualens-science-fix-proposal-gitlab-ai-hackathon` to have the proposed fix written"
         " as an exact diff (then to `@ai-aqualens-science-fix-gitlab-ai-hackathon` to have it"
-        " committed in a draft merge request), and dismiss a finding in the vulnerability report"
-        " with its reason when Security Triage shows it cannot be exploited here.",
+        " committed in a draft merge request). For a finding Security Triage shows cannot be"
+        " exploited here, the same flows write a decision into `ci/security-decisions.toml`, and"
+        " your merge is the decision (this project's roles cannot dismiss findings in the"
+        " vulnerability report).",
         "",
         "| Source | Scanner | Critical | High | Fix known |",
         "|---|---|---|---|---|",
@@ -207,6 +253,19 @@ def body(findings: list[Finding], commit: str, at: str) -> str:
             lines.append(f"| {f.severity} | `{_cell(f.what)}` | [{_cell(f.title)}]({f.url}) |")
         if len(s.findings) > ROWS_PER_SOURCE:
             lines.append(f"| | | and {len(s.findings) - ROWS_PER_SOURCE} more in the report |")
+    if decided:
+        lines += [
+            "",
+            f"#### Decided ({len(decided)})",
+            "",
+            "| Severity | Where | Finding | Decision |",
+        ]
+        lines.append("|---|---|---|---|")
+        for f, d in sorted(decided, key=lambda fd: (fd[0].severity != "Critical", fd[0].what)):
+            lines.append(
+                f"| {f.severity} | `{_cell(f.what)}` | [{_cell(f.title)}]({f.url}) "
+                f"| {d.kind}: {_cell(d.reason)} ({_cell(d.decided)}) |"
+            )
     ids = ",".join(str(i) for i in sorted(f.id for f in findings))
     lines += ["", f"Fingerprint: `{fingerprint(findings)}`", f"<!-- {MARK} {ids} -->"]
     return "\n".join(lines) + "\n"
@@ -286,14 +345,18 @@ def run(
     at: str,
     dry_run: bool,
     start: Callable[[int], str],
+    decisions: dict[int, Decision] | None = None,
 ) -> str:
+    decisions = decisions or {}
+    decided = [(f, decisions[f.id]) for f in findings if f.id in decisions]
+    findings = [f for f in findings if f.id not in decisions]
     issues = project.pages(f"issues?state=opened&labels={LABEL}")
     mine = [i for i in issues if MARK in (i.get("description") or "")]
     open_issue = mine[0] if mine else None
     step = plan(findings, open_issue)
     if step.action == "none":
-        return f"nothing to do ({len(findings)} open findings)"
-    text = body(findings, commit, at)
+        return f"nothing to do ({len(findings)} open findings, {len(decided)} decided)"
+    text = body(findings, commit, at, decided)
     if dry_run:
         print(text)
         return f"would {step.action}" + (f" and note: {step.note[:80]}" if step.note else "")
@@ -331,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - environmen
     branch = env.get("CI_DEFAULT_BRANCH", "main")
     commit = project.get(f"repository/branches/{branch}")["commit"]["id"]
     findings = read_findings(gql, path)
+    decisions = load_decisions(DECISIONS.read_text()) if DECISIONS.exists() else {}
     at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M+00:00")
     print(
         run(
@@ -340,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - environmen
             at,
             args.dry_run,
             lambda iid: start_triage(gql, api, pid, iid),
+            decisions,
         )
     )
     return 0
