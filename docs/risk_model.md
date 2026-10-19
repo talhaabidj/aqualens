@@ -89,6 +89,25 @@ Out of sample the alert-level hit says little (most stations on those days were 
 alert level, so a random pick usually is too); picking the worst station is the harder test, and
 there AquaLens is above chance but well short of the NOAA result.
 
+**A sampling budget.** The worst station of a day is only known once every station is sampled, so
+"stop when you reach it" is not a plan a team can follow. A budget is: a fixed number of samples a
+day, taken in AquaLens's order (equal scores in a random order). On the same survey days, how many
+samples a day does each order need to catch the lab's worst station on 8 days in 10? A group of g
+tied stations holding t worst ones, of which only m fit in the budget, misses them with probability
+C(g − t, m)/C(g, m); a random order is one tied group. The interval is a bootstrap over days. At
+US$136 a sample (total microcystins by ELISA, the analytical cost reported in a Toronto Metropolitan
+University thesis; labs list US$100–140) the difference is money.
+
+| Lab data | Samples a day, AquaLens order | Random order | Fewer (95 % CI) | About |
+|---|---|---|---|---|
+| NOAA, western Lake Erie | 2 (worst caught on 88 % of days) | 6 (85 %) | 4 (2–4) | US$544 a survey day |
+| GLORIA, out of sample | 3 (80 %) | 5 (83 %) | 2 (0–3) | US$272 a survey day |
+
+Out of sample the interval reaches zero, so the saving there is not established. Sampling until the
+first alert-level result (recognisable on the spot) saves little: 0.28 samples a day on NOAA
+(0.03–0.50) and 0.07 on GLORIA (−0.11 to 0.24), because most stations on those days are already
+above the level.
+
 ### Step 3 — Evidence bonus
 
 If at least one field-evidence record is present, the latest one is

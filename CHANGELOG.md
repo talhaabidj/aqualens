@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A sampling budget, checked against the lab.** The sample-first backtest now asks how many lab
+  samples a day each order needs to catch the survey day's worst station on 8 days in 10: on NOAA, 2
+  in AquaLens's order against 6 in a random order (4 fewer, 95 % CI 2–4, about US$544 a survey day
+  at US$136 an ELISA test); out of sample on GLORIA, 3 against 5 (2 fewer, 0–3, not established).
+  Sampling until the first alert-level result saves little, and the reports say so. Shown on
+  /verified.
 - **Decision brief and go-ahead inbox.** Each science merge request carries a brief in its
   description, refreshed by its pipeline: the Earth Truth verdict, which public reference scores move
   against the approved values, the lab-truth numbers next to main's, and the go-aheads given and still
