@@ -24,11 +24,13 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 
 ## Check it yourself: no login, 60 seconds
 
-1. **A failure the satellite watch caught on its own.** Every day Upstream Watch runs the production
-   science on the newest Sentinel-2 scene of eight lakes and checks the physics. When a check fails it
-   files evidence, with the picture of each failing lake, and an advisory agent classifies it:
-   [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) is open now
-   (filed on 17 October, before the pictures and the analysis were added).
+1. **A failure the satellite watch caught, taken to a fix with clicks.** Upstream Watch runs the
+   production science every day on the newest Sentinel-2 scene of eight lakes. It flagged Winam Gulf
+   on [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9). An advisory agent classified it; moving the issue to **In progress**
+   started triage; assigning it to the proposal flow (one proposal rejected, one revised) and then to
+   Science Fix produced [!94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94); marking it **ready** started Drift Explainer;
+   Duo reviewed; the science gate passed; merged. 45 minutes, every go-ahead linked
+   ([step by step](docs/assisted_loop.md#development-run-2-native-go-aheads-19-october-2026)).
 2. **One science fix from evidence to release, every go-ahead linked.** [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7)
    → triage, proposal, a rejected proposal, a revised one → [!68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68)
    (Drift Explainer before/after, Duo Code Review, re-baseline, sign-off, science gate) →
