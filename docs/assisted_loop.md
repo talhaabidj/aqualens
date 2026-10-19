@@ -109,6 +109,21 @@ among them the run on #9. Three rules hold (26 merges by a person, 1 of 1 agent 
 science gates passed before the merge); the release rule is pending. Every entry matched GitLab on
 19 October 2026.
 
+## Refusals on record
+
+A go-ahead only means something if its absence stops the work. On record so far (19 October 2026):
+
+| What refused | Where | Why |
+|---|---|---|
+| The science gate, 4 runs | [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42): jobs [17180510951](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17180510951), [17181204158](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17181204158), [17181367642](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17181367642), [17181567708](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17181567708) | Science Fix's merge request had no science owner's sign-off after its latest push |
+| The science gate, 4 runs | [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53): jobs [17182882480](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17182882480) (started by Science Fix itself), [17182963341](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17182963341), [17183175930](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17183175930), [17183227377](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17183227377) | the same |
+| Science Fix Proposal | [#10](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/10#note_4040010655) | assigned without a go-ahead on a triage plan: "nothing to propose" |
+| The science owner | [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4032470614), [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9#note_4040736714) | a proposal not approved; a revised one was |
+| The maintainer | [#8](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/8#note_4034119936) | release notes not approved until they were corrected |
+
+The approval ledger records the go-aheads and the proposals; failed gate runs are in each merge
+request's pipelines.
+
 ## Reference run
 
 The reference run is one full loop in which the science owner makes every go-ahead above

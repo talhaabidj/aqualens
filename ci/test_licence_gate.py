@@ -44,7 +44,7 @@ def test_normalise_maps_every_term():
 def _write(tmp_path, py, npm):
     (tmp_path / "py.json").write_text(json.dumps(py))
     (tmp_path / "npm.json").write_text(json.dumps(npm))
-    return [tmp_path / "py.json", tmp_path / "npm.json", tmp_path / "missing.json"]
+    return [tmp_path / "py.json", tmp_path / "npm.json"]
 
 
 def test_gate_passes_with_reviewed_exceptions_and_fails_otherwise(tmp_path):
@@ -65,6 +65,13 @@ def test_gate_passes_with_reviewed_exceptions_and_fails_otherwise(tmp_path):
     npm["WTFPL"] = [{"name": "odd-package", "versions": ["0.1"]}]
     assert lg.main([*map(str, _write(tmp_path, py, npm)), *args]) == 1
     assert "`npm:odd-package` 0.1: WTFPL" in out.read_text()
+
+
+def test_a_gate_that_could_check_nothing_fails(tmp_path, capsys):
+    # The licence lists come from the backend and frontend jobs; without them nothing was checked.
+    args = ["--exceptions", str(EXCEPTIONS), "--out", str(tmp_path / "r.md")]
+    assert lg.main([str(tmp_path / "licences-python.json"), *args]) == 2
+    assert "licence lists missing" in capsys.readouterr().err
 
 
 class _Meta:
