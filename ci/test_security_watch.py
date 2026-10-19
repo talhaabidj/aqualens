@@ -176,6 +176,10 @@ def test_a_decision_needs_ids_a_known_kind_a_reason_and_where_it_was_made():
         DECISIONS.replace('reason = "Placeholder for the local database."', 'reason = ""'),
         DECISIONS.replace('decided = "#13"', ""),
         DECISIONS.replace("ids = [4, 5]", "ids = []"),
+        DECISIONS.replace("ids = [4, 5]", 'ids = "407414790"'),
+        DECISIONS.replace("ids = [4, 5]", "ids = 5"),
+        DECISIONS.replace("ids = [4, 5]", 'ids = [4, "5"]'),
+        DECISIONS.replace("ids = [4, 5]", "ids = [true]"),
     ):
         with pytest.raises(ValueError):
             sw.load_decisions(bad)

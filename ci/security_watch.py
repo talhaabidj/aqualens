@@ -200,8 +200,14 @@ def load_decisions(text: str) -> dict[int, Decision]:
         kind, reason, decided = (
             str(entry.get(k) or "").strip() for k in ("kind", "reason", "decided")
         )
-        ids = entry.get("ids") or []
-        if kind not in KINDS or not reason or not decided or not ids:
+        ids = entry.get("ids")
+        # A list of integers only: a string would iterate its digits and hide unrelated findings.
+        well_formed = (
+            isinstance(ids, list)
+            and bool(ids)
+            and all(isinstance(x, int) and not isinstance(x, bool) for x in ids)
+        )
+        if kind not in KINDS or not reason or not decided or not well_formed:
             raise ValueError(
                 f"decision {i}: needs ids, a kind in {sorted(KINDS)}, a reason and decided"
             )
