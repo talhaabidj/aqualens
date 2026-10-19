@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.parse
 from typing import Any
 
 import numpy as np
@@ -263,3 +264,191 @@ def test_the_analyst_is_found_by_its_catalog_name():
     ]  # fmt: skip
     assert uw.analyst_consumer(nodes) == 12
     assert uw.analyst_consumer(nodes[:1]) is None
+
+
+def _winam(item_id: str, value: float = 0.0402) -> LiveResult:
+    failing = [_fail("dark_water_nir_p10", value)]
+    return LiveResult("winam_gulf", item_id, "2026-10-14", "05.13", 46.2, "medium", failing)
+
+
+def _winam_report(item_id: str, value: float = 0.0402) -> dict[str, Any]:
+    return build_report([_winam(item_id, value)], {"05.13": 1})
+
+
+def _errors_only() -> list[LiveResult]:
+    """One site that errored and one that passes: unhealthy, but no failing check."""
+    ok = [_ok("dark_water_nir_p10")]
+    return [
+        LiveResult("rawal", None, None, None, error="RuntimeError: boom"),
+        LiveResult("taihu", "S2_T", "2026-10-14", "05.13", 25.1, "low", ok),
+    ]
+
+
+def _issue(iid: int, state: str, report: dict[str, Any]) -> dict[str, Any]:
+    url = f"https://gitlab.example/issues/{iid}"
+    return {"iid": iid, "state": state, "web_url": url, "description": issue_body(report)}
+
+
+class _FakeGitLab:
+    """Stands in for ``uw._api``: serves issues and notes page by page, records the requests."""
+
+    def __init__(
+        self, issues: list[dict[str, Any]], notes: dict[int, list[dict[str, Any]]] | None = None
+    ) -> None:
+        self.issues, self.notes = issues, notes or {}
+        self.gets: list[str] = []
+        self.posts: list[tuple[str, dict[str, Any]]] = []
+
+    def __call__(self, method: str, path: str, data: dict[str, Any] | None = None) -> Any:
+        if method == "POST":
+            self.posts.append((path, data or {}))
+            return {"iid": 99, "web_url": "https://gitlab.example/issues/99"}
+        self.gets.append(path)
+        url = urllib.parse.urlsplit(path)
+        query = urllib.parse.parse_qs(url.query)
+        if url.path.endswith("/notes"):
+            rows = self.notes.get(int(url.path.split("/issues/")[1].split("/")[0]), [])
+        else:
+            state = query["state"][0]
+            rows = [i for i in self.issues if state == "all" or i["state"] == state]
+        per, page = int(query["per_page"][0]), int(query.get("page", ["1"])[0])
+        return rows[(page - 1) * per : page * per]
+
+
+def _wire(monkeypatch: pytest.MonkeyPatch, fake: _FakeGitLab) -> list[tuple[str, int]]:
+    """Point ``file_issue`` at ``fake``; returns the (project, iid) analyst starts."""
+    started: list[tuple[str, int]] = []
+    monkeypatch.setenv("CI_PROJECT_ID", "42")
+    monkeypatch.setattr(uw, "_api", fake)
+    monkeypatch.setattr(uw, "picture_markdown", lambda site, geometry: "![p](/uploads/p.jpg)")
+
+    def start(pid: str, iid: int) -> str:
+        started.append((pid, iid))
+        return "session"
+
+    monkeypatch.setattr(uw, "start_analyst", start)
+    return started
+
+
+def test_scene_key_names_the_failing_scene_and_ignores_values_and_passing_sites():
+    passing = [_ok("dark_water_nir_p10")]
+    rawal_a = LiveResult("rawal", "S2_A", "d", "05.13", 12.0, "low", passing)
+    rawal_b = LiveResult("rawal", "S2_B", "d2", "05.13", 13.0, "low", passing)
+    swir = [_fail("water_swir_p50", 0.04)]
+    other = LiveResult("winam_gulf", "S2_OLD", "d", "05.13", 1.0, "low", swir)
+    base = uw.scene_key([_winam("S2_OLD"), rawal_a], [])
+    assert uw.scene_key([_winam("S2_OLD", 0.0451), rawal_b], []) == base
+    assert uw.scene_key([_winam("S2_NEW"), rawal_a], []) != base
+    assert uw.scene_key([other, rawal_a], []) != base
+    assert uw.scene_key([_winam("S2_OLD"), rawal_a], ["05.14"]) != base
+
+
+def test_scene_key_is_empty_when_nothing_fails_and_no_baseline_is_new():
+    results = _errors_only()
+    assert uw.scene_key(results, []) == ""
+    assert uw.scene_key([], []) == ""
+    assert uw.scene_key(results, ["05.14"]) != ""
+    assert uw.scene_key([_winam("S2_OLD"), *results], []) != ""
+
+
+def test_an_error_only_report_has_an_empty_scene_key_and_the_body_has_no_scene_key_part():
+    report = build_report(_errors_only(), {"05.13": 2})
+    assert not report["healthy"] and report["new_baselines"] == []
+    assert report["scene_key"] == ""
+    body = issue_body(report)
+    assert f"fingerprint: `{report['fingerprint']}`" in body and "scene key" not in body
+    assert "RuntimeError: boom" in body
+
+
+def test_the_report_carries_the_scene_key_next_to_the_unchanged_fingerprint():
+    old, new = _winam_report("S2_OLD"), _winam_report("S2_NEW")
+    assert old["fingerprint"] == new["fingerprint"] == fingerprint([_winam("S2_OLD")], [])
+    assert old["scene_key"] != new["scene_key"] and len(old["scene_key"]) == 12
+    marker = f"fingerprint: `{old['fingerprint']}` · scene key: `{old['scene_key']}`"
+    assert marker in issue_body(old)
+
+
+def test_already_reported_finds_the_scene_key_in_any_text():
+    report = _winam_report("S2_OLD")
+    body, other = issue_body(report), issue_body(_winam_report("S2_NEW"))
+    assert uw.already_reported(report["scene_key"], ["unrelated", body])
+    assert uw.already_reported(report["scene_key"], ["Still failing.\n\n" + body])
+    assert not uw.already_reported(report["scene_key"], ["unrelated", other, ""])
+    assert not uw.already_reported(report["scene_key"], [])
+    assert not uw.already_reported("", ["scene key: ``", body])
+
+
+def test_file_issue_posts_nothing_for_a_scene_already_filed_in_a_closed_issue(monkeypatch):
+    fake = _FakeGitLab([_issue(9, "closed", _winam_report("S2_OLD"))])
+    started = _wire(monkeypatch, fake)
+    assert uw.file_issue(_winam_report("S2_OLD", 0.0451)) == "https://gitlab.example/issues/9"
+    assert fake.posts == [] and started == []
+    assert all("state=all" in g for g in fake.gets if "/notes" not in g)
+
+
+def test_file_issue_posts_nothing_when_a_note_of_the_open_issue_has_the_scene(monkeypatch):
+    first, again = _winam_report("S2_OLD"), _winam_report("S2_NEW")
+    note = {"body": "Still failing.\n\n" + issue_body(again)}
+    fake = _FakeGitLab([_issue(9, "opened", first)], {9: [{"body": "set status"}, note]})
+    _wire(monkeypatch, fake)
+    assert uw.file_issue(again) == "https://gitlab.example/issues/9"
+    assert fake.posts == []
+
+
+def test_file_issue_notes_a_new_failing_scene_on_the_open_issue(monkeypatch):
+    new = _winam_report("S2_NEW")
+    fake = _FakeGitLab([_issue(9, "opened", _winam_report("S2_OLD"))])
+    started = _wire(monkeypatch, fake)
+    assert uw.file_issue(new) == "https://gitlab.example/issues/9"
+    assert [p for p, _ in fake.posts] == ["/projects/42/issues/9/notes"]
+    body = fake.posts[0][1]["body"]
+    assert body.startswith("Still failing.\n\n") and f"scene key: `{new['scene_key']}`" in body
+    assert started == []
+
+
+def test_file_issue_notes_an_error_only_report_on_the_open_issue_every_time(monkeypatch):
+    report = build_report(_errors_only(), {"05.13": 2})
+    earlier = {"body": "Still failing.\n\n" + issue_body(report)}
+    fake = _FakeGitLab([_issue(9, "opened", report)], {9: [earlier]})
+    started = _wire(monkeypatch, fake)
+    assert uw.file_issue(report) == "https://gitlab.example/issues/9"
+    assert [p for p, _ in fake.posts] == ["/projects/42/issues/9/notes"]
+    assert fake.posts[0][1]["body"].startswith("Still failing.\n\n")
+    assert not any("/notes" in g for g in fake.gets) and started == []
+
+
+def test_file_issue_files_an_error_only_report_anew_once_its_issue_is_closed(monkeypatch):
+    report = build_report(_errors_only(), {"05.13": 2})
+    fake = _FakeGitLab([_issue(9, "closed", report)])
+    started = _wire(monkeypatch, fake)
+    assert uw.file_issue(report) == "https://gitlab.example/issues/99"
+    assert [p for p, _ in fake.posts] == ["/projects/42/issues"] and started == [("42", 99)]
+    assert not any("/notes" in g for g in fake.gets)
+
+
+def test_file_issue_opens_a_new_issue_for_a_new_scene_when_only_a_closed_one_matches(monkeypatch):
+    fake = _FakeGitLab([_issue(9, "closed", _winam_report("S2_OLD"))])
+    started = _wire(monkeypatch, fake)
+    assert uw.file_issue(_winam_report("S2_NEW")) == "https://gitlab.example/issues/99"
+    assert [p for p, _ in fake.posts] == ["/projects/42/issues"]
+    assert fake.posts[0][1]["title"] == uw.ISSUE_TITLE
+    assert started == [("42", 99)]
+
+
+def test_file_issue_opens_an_issue_when_no_fingerprint_matches(monkeypatch):
+    unrelated = _issue(3, "opened", _winam_report("S2_OLD"))
+    unrelated["description"] = "no fingerprint here"
+    fake = _FakeGitLab([unrelated])
+    started = _wire(monkeypatch, fake)
+    assert uw.file_issue(_winam_report("S2_OLD")) == "https://gitlab.example/issues/99"
+    assert [p for p, _ in fake.posts] == ["/projects/42/issues"] and started == [("42", 99)]
+
+
+def test_file_issue_reads_every_page_of_the_issue_list(monkeypatch):
+    row = {"state": "closed", "web_url": "https://gitlab.example/issues/0", "description": "x"}
+    filler = [{**row, "iid": 100 + n} for n in range(100)]
+    fake = _FakeGitLab([*filler, _issue(9, "closed", _winam_report("S2_OLD"))])
+    _wire(monkeypatch, fake)
+    assert uw.file_issue(_winam_report("S2_OLD")) == "https://gitlab.example/issues/9"
+    assert fake.posts == []
+    assert sum("/issues?" in g for g in fake.gets) == 2
