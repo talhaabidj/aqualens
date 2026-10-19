@@ -133,7 +133,7 @@ def test_a_security_issue_moves_from_triage_to_proposal_to_fix():
     assert "assign the issue to** `@ai-aqualens-science-fix-gitlab" in db.security_step(
         [triage, proposal]
     )
-    assert db.security_step([triage, proposal, fix]).startswith("a draft MR is open")
+    assert db.security_step([triage, proposal, fix]).startswith("a fix MR was opened")
 
 
 def test_release_requests_and_an_empty_inbox():

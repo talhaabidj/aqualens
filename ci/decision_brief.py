@@ -361,7 +361,10 @@ def security_step(notes: list[dict[str, Any]]) -> str:
     authors = [n["author"]["username"] for n in notes if not n.get("system")]
     bodies = [n["body"] for n in notes if not n.get("system")]
     if any(a.startswith(FIX) and not a.startswith(PROPOSAL) for a in authors):
-        return "a draft MR is open: read its pipeline, mark it ready, review and merge"
+        return (
+            "a fix MR was opened: review and merge it; Security Watch then updates this issue, "
+            "and you close it when no finding is left"
+        )
     if any(a.startswith(PROPOSAL) for a in authors) and any(
         "### Science fix proposal" in b for b in bodies
     ):

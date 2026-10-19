@@ -85,7 +85,8 @@ definition:
              For a security fix: Next go-aheads: the maintainer reads the pipeline (the scanners run
              again on it), marks this merge request ready, asks for Duo Code Review and merges. Security
              Watch updates the issue after the next pipeline on the default branch.
-             Closes #<issue-iid>
+             Closes #<issue-iid> (for a `security` issue write `Related to #<issue-iid>` instead: one
+             issue holds every open finding, so a person closes it when none is left)
           9. Post one note on the issue linking the merge request.
 
           If any step fails, stop and post the exact error on the issue. Never claim tests pass; the
