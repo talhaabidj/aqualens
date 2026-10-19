@@ -49,6 +49,11 @@ workflow:
   # deleted the source branch their remaining jobs failed to fetch it (exit 128).
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A main pipeline is never cancelled by the next push: main runs a job only when its inputs
+    # changed since the commit before, so a cancelled pipeline would leave its change unverified.
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      auto_cancel:
+        on_new_commit: none
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(web|api|schedule)$/
     # AI Catalog sync runs on catalog-* tags. Release tags (v*) need no pipeline of their own: the
@@ -203,8 +208,15 @@ backend:
       when: never
     - changes: *ci-image-files
       variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *backend-files
+    # The licence gate reads the list this job writes.
+    - changes: *dependency-files
   script:
     - cd backend
     - ruff check .
@@ -256,8 +268,15 @@ frontend:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *frontend-files
+    # The licence gate reads the list this job writes.
+    - changes: *dependency-files
   script:
     - corepack enable && corepack prepare pnpm@12.11.2 --activate
     - pnpm config set store-dir "$PNPM_STORE_DIR"
@@ -297,7 +316,12 @@ earth-truth:
       when: never
     - changes: *ci-image-files
       variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *science-files
   script:
     - cd backend
@@ -359,7 +383,12 @@ e2e:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # On main, as in a merge request, the job runs only when its inputs changed (replayed over 60
+    # main pushes: 24 % of the measured pipeline carbon was jobs whose inputs had not changed). A
+    # release merge, a tag and a manual run still run it: the release evidence needs its reports.
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *backend-files
     - changes: *frontend-files
   variables:
@@ -496,7 +525,10 @@ licence-gate:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+    # Scoped on main like backend and frontend, whose licence lists it reads (it fails without them).
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/ || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      changes: *release-notes
     - changes: *dependency-files
   script:
     - python ci/licence_gate.py --exceptions ci/licence-exceptions.toml --out reports/licences.md reports/licences-python.json reports/licences-npm.json
@@ -1023,7 +1055,7 @@ green-report:
     # A scoped merge request pipeline may measure nothing (e.g. docs only); that is not a failure.
     # Each job's energy is compared with the last default-branch report; growth past 30 % exits 3,
     # shown as a warning (Eco CI moves with runner load, so a person looks; nothing is blocked).
-    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty --fetch-previous
+    - python ci/green_report.py --eco-dir eco --out reports/green --allow-empty --fetch-previous --full-boundary
   allow_failure:
     exit_codes: [3]
   artifacts:
