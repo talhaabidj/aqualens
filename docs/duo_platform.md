@@ -49,6 +49,21 @@ Upstream Watch ── evidence issue                                    (you dec
   └─ Outcome Reporter, advisory ── closing summary                   (you decide to close)
 ```
 
+## What waits for you, in one place
+
+A go-ahead on a science change used to mean reading the issue, the merge request, its pipeline, the
+Earth Truth job, the Drift Explainer note, the Duo review and the approval ledger. Two CI jobs
+gather them ([`ci/decision_brief.py`](../ci/decision_brief.py)); both only read, and write
+descriptions, never comments, so the approval ledger is unaffected:
+
+- **Decision brief** (`decision-brief`, every science merge request pipeline): a block in the merge
+  request description with the Earth Truth verdict, the public reference scores that move against
+  the approved values, the NOAA and GLORIA lab-truth numbers next to the default branch's, and a
+  checklist of the go-aheads given and still missing, each with the action that gives it.
+- **Go-ahead inbox** (`go-ahead-inbox`, daily, after every merge to main, or on demand): one issue
+  labelled `go-ahead-inbox` that lists every open evidence issue, science merge request and release
+  request with the next go-ahead it needs. It refreshes each science merge request's brief too.
+
 ## Flows, triggers and tool governance
 
 Every flow is published to the AI Catalog from [`flows/`](../flows/) by the `catalog-sync` job and

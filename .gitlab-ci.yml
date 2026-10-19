@@ -941,6 +941,46 @@ upstream-watch:
       - reports/upstream-watch/
       - eco/
 
+# ---------------------------------------------------------------- What waits for a person
+# A science merge request's decision brief: the Earth Truth verdict, the public reference scores that
+# move, the lab-truth numbers next to main's, and the go-aheads given and still missing, written into
+# a block of the MR description (never a comment, so the approval ledger is untouched). Reads only;
+# decides nothing. Needs CATALOG_SYNC_TOKEN to write; without it the job is skipped.
+decision-brief:
+  stage: report
+  image: $PYTHON_IMAGE
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CATALOG_SYNC_TOKEN
+      changes: *science-files
+  needs:
+    - { job: earth-truth, optional: true, artifacts: false }
+  variables:
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/decision_brief.py brief --mr "$CI_MERGE_REQUEST_IID"
+  allow_failure: true
+
+# The go-ahead inbox: one issue (label go-ahead-inbox) listing everything open that waits for a
+# person and the action that moves it on; it also refreshes each open science MR's decision brief.
+# Daily with the Upstream Watch schedule, after every merge to main, or from the Run pipeline page.
+go-ahead-inbox:
+  stage: report
+  image: $PYTHON_IMAGE
+  interruptible: true
+  rules:
+    - if: $CATALOG_SYNC_TOKEN == null || $CATALOG_SYNC_TOKEN == ""
+      when: never
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web)$/
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+  needs:
+    - { job: upstream-watch, optional: true, artifacts: false }
+  variables:
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/decision_brief.py inbox
+  allow_failure: true
+
 # ---------------------------------------------------------------- Sustainability report
 # Aggregates every job's Eco CI measurement into SCI per pipeline run (ISO/IEC 21031:2024) and publishes
 # it as a GitLab metrics report, so each merge request shows its energy/carbon change against main.

@@ -1,0 +1,135 @@
+"""Unit tests for ci/decision_brief.py (offline)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import decision_brief as db  # noqa: E402
+
+OWNER = {"username": "owner"}
+
+
+def note(author: str, body: str, system: bool = False, at: str = "2026-10-10T10:00:00Z"):
+    return {"author": {"username": author}, "body": body, "system": system, "created_at": at}
+
+
+def test_metrics_and_moved_sites_come_from_the_reports():
+    assert db.parse_metrics("noaa_spearman_rho 0.81\nbad line here\nx y\n") == {
+        "noaa_spearman_rho": 0.81
+    }
+    report = {
+        "sites": {
+            "erie": {"outputs": {"score": 30.0, "level": "low"}},
+            "rawal": {"outputs": {"score": 70.0, "level": "high"}},
+            "taihu": {"outputs": {"score": 25.04, "level": "low"}},
+            "new_site": {"outputs": {"score": 10.0, "level": "low"}},
+        }
+    }
+    approved = {
+        "sites": {
+            "erie": {"score": 31.0, "level": "low"},
+            "rawal": {"score": 60.0, "level": "medium"},
+            "taihu": {"score": 25.0, "level": "low"},
+        }
+    }
+    moved = db.moved_sites(report, approved)
+    assert [m["site"] for m in moved] == ["rawal", "erie"]  # largest move first; taihu < 0.1
+    assert (moved[0]["was_level"], moved[0]["now_level"]) == ("medium", "high")
+
+
+def test_the_brief_block_replaces_itself_and_keeps_the_rest():
+    first = db.with_block("What and why.", f"{db.START}\nold\n{db.END}")
+    assert first.startswith("What and why.\n\n") and "old" in first
+    again = db.with_block(first + "\nFooter", f"{db.START}\nnew\n{db.END}")
+    assert "new" in again and "old" not in again and again.endswith("Footer")
+
+
+def test_go_aheads_name_the_action_that_gives_each_one():
+    mr = {"draft": True, "state": "opened", "updated_at": "2026-10-10T09:00:00Z",
+          "latest_push_at": "2026-10-10T09:00:00Z"}  # fmt: skip
+    steps = db.go_aheads(mr, [], {}, [], {"owner"}, needs_rebaseline=True)
+    assert [s.done for s in steps] == [False] * 7
+    assert steps[0].text.startswith("**Mark this MR ready**")
+    assert "earth-truth-rebaseline" in steps[2].text
+
+    notes = [
+        note("ai-aqualens-drift-explainer-gitlab-ai-hackathon", "### Earth Truth: ..."),
+        note("owner", "requested review from @duo-code-review-gitlab-ai-hackathon", system=True),
+    ]
+    events = [
+        {"label": {"name": "science-signoff"}, "action": "add", "user": OWNER,
+         "created_at": "2026-10-10T11:00:00Z"},
+    ]  # fmt: skip
+    jobs = {"science-gate": "success", "earth-truth-rebaseline": "success"}
+    steps = db.go_aheads({**mr, "draft": False}, notes, jobs, events, {"owner"}, True)
+    assert [s.done for s in steps] == [True, True, True, True, True, False, False]
+
+
+def test_a_signoff_before_the_latest_push_does_not_count():
+    mr = {
+        "draft": False,
+        "state": "opened",
+        "updated_at": "x",
+        "latest_push_at": "2026-10-10T12:00:00Z",
+    }
+    events = [{"label": {"name": "science-signoff"}, "action": "add", "user": OWNER,
+               "created_at": "2026-10-10T11:00:00Z"}]  # fmt: skip
+    signoff = db.go_aheads(mr, [], {}, events, {"owner"}, False)[2]
+    assert not signoff.done and "after the latest push" in signoff.text
+
+
+def test_an_mr_already_out_of_draft_asks_for_drift_explainer_by_name():
+    mr = {"draft": False, "state": "opened", "updated_at": "x", "latest_push_at": "x"}
+    first = db.go_aheads(mr, [], {}, [], set(), False)[0]
+    assert "@ai-aqualens-drift-explainer-gitlab-ai-hackathon" in first.text
+
+
+def test_the_brief_quotes_only_what_the_reports_hold():
+    moved = [{"site": "rawal", "was": 60.0, "now": 70.0, "was_level": "medium",
+              "now_level": "high", "delta": 10.0}]  # fmt: skip
+    text = db.render_brief(
+        {"id": 5, "web_url": "https://p/5", "sha": "abcdef1234"},
+        {"sites": 20, "new_violations": []},
+        moved,
+        {"noaa_spearman_rho": 0.79},
+        {"noaa_spearman_rho": 0.81},
+        [db.Step(False, "Run the manual `science-gate` job")],
+    )
+    assert "| rawal | 60.0 | 70.0 | **medium → high** |" in text
+    assert "NOAA ρ 0.79 (main 0.81)" in text and "GLORIA" not in text
+    assert "- [ ] Run the manual `science-gate` job" in text
+    assert text.startswith(db.START) and text.endswith(db.END)
+    assert "no report yet" in db.render_brief(None, None, [], {}, {}, [])
+
+
+def test_the_inbox_reads_the_next_step_from_the_issue():
+    triage = note("ai-aqualens-science-triage-gitlab-ai-hackathon", "### Science triage")
+    proposal = note(
+        "ai-aqualens-science-fix-proposal-gitlab-ai-hackathon", "### Science fix proposal"
+    )
+    analyst = note("ai-aqualens-upstream-analyst-gitlab-ai-hackathon", "### Upstream analysis")
+    status = note("owner", "set status to **In progress**", system=True)
+    assert "move the issue to In progress" in db.evidence_step([])
+    assert "read the analysis" in db.evidence_step([analyst])
+    assert "was started" in db.evidence_step([analyst, status])
+    assert "ai-aqualens-science-fix-proposal-gitlab" in db.evidence_step([analyst, status, triage])
+    assert "assign the issue to** `@ai-aqualens-science-fix-gitlab" in db.evidence_step(
+        [triage, proposal]
+    )
+    assert db.current_status([status, note("owner", "set status to **Done**", True)]) == "Done"
+
+
+def test_release_requests_and_an_empty_inbox():
+    scribe = note("ai-aqualens-release-scribe-proposal-gitlab-ai-hackathon", "### Release proposal")
+    assert "release-scribe-proposal" in db.release_step([])
+    assert "@ai-aqualens-release-scribe-gitlab" in db.release_step([scribe])
+    assert "Nothing waits" in db.render_inbox([], "2026-10-19T06:00+00:00")
+    body = db.render_inbox([("Evidence", "[#9](u) t", "move it")], "now")
+    assert "| Evidence | [#9](u) t | move it |" in body
+
+
+def test_only_science_paths_get_a_brief():
+    assert db.is_science_change(["backend/app/science/noaa.py", "README.md"])
+    assert not db.is_science_change(["frontend/app/page.tsx", "docs/green.md"])

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Decision brief and go-ahead inbox.** Each science merge request carries a brief in its
+  description, refreshed by its pipeline: the Earth Truth verdict, which public reference scores move
+  against the approved values, the lab-truth numbers next to main's, and the go-aheads given and still
+  missing. A `go-ahead-inbox` issue, refreshed daily and after every merge, lists everything open that
+  waits for a person and the action that moves it on. Both only read, and write descriptions, never
+  comments.
+
 - **New artwork and the app pages redesigned to match the landing page:** all 40 glyphs and the
   spot illustrations were redrawn in one soft 3D style (saturated gradient tiles, glossy objects,
   no outlines, soft shadows), painted from one set of shared gradients so they look the same in
