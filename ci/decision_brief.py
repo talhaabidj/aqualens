@@ -413,9 +413,8 @@ class Project:  # pragma: no cover - network
         )
         approved = json.loads(self._raw_file("backend/truth/expectations.json") or "{}")
         moved = moved_sites(report or {}, approved)
-        on_branch = json.loads(
-            self._raw_file("backend/truth/expectations.json", mr["source_branch"]) or "{}"
-        )
+        # At the MR head commit: it outlives a deleted source branch and is what the report used.
+        on_branch = json.loads(self._raw_file("backend/truth/expectations.json", mr["sha"]) or "{}")
         rebaselined = bool(report and moved and on_branch and not moved_sites(report, on_branch))
         metrics: dict[str, float] = {}
         if et_job:
