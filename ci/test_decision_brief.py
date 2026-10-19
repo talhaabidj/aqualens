@@ -163,3 +163,13 @@ def test_a_change_that_moves_no_score_needs_no_restatement():
     texts = [s.text for s in db.go_aheads(mr, [], {}, [], set(), needs_rebaseline=False)]
     assert not any("restatement" in t.lower() or "re-baseline" in t for t in texts)
     assert texts[-1] == "Merge"
+
+
+def test_a_merged_change_that_moved_scores_still_asks_for_its_restatement():
+    mr = {"draft": False, "state": "merged", "updated_at": "x", "latest_push_at": "x"}
+    # after the merge main holds the new values, so nothing "needs" a re-baseline any more
+    steps = db.go_aheads(mr, [], {}, [], set(), False, scores_moved=True)
+    assert steps[-1].text.startswith("After the merge: ask") and not steps[-1].done
+    drafted = [note("ai-aqualens-restatement-writer", "### Restatement draft: science 1.2.0")]
+    steps = db.go_aheads(mr, drafted, {}, [], set(), False)
+    assert steps[-1].text == "Restatement drafted" and steps[-1].done
