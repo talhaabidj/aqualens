@@ -10,6 +10,11 @@
   answered an old triage note although a newer one was there, and proposed nothing. The acting
   flows now read every page of notes, judge "most recent" by date, and use the note a go-ahead
   links when it links one.
+- **Development run 3, on a real security finding.** docs/assisted_loop.md records #13 step by step:
+  Security Watch filed 17 Critical and 95 High findings, Security Triage traced most of them to a
+  stale lockfile, and two assignments and a merge removed it (!100); the 12 placeholders and false
+  positives were recorded as decisions (!106); an unused dependency went too (!104). The README links
+  it as the third "check it yourself" item.
 
 - **Security decisions are recorded where a person can make them.** This project's roles cannot
   dismiss findings in GitLab's vulnerability report (`admin_vulnerability` is not granted), so the
