@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **What the lifecycle agents cost, measured.** Every agent run in the approval ledgers is matched
+  to its Duo session; the session's checkpoints give each model call with its tokens (input, cache
+  writes and reads, output), and its `duo_workflow` pipeline gives the runner time
+  (`app/green/agents.py`, data in `app/green/data/agent_sessions.json`). Under SCI for AI the energy
+  is estimated per call (Google's median prompt) and per output token (EcoLogits), and the higher is
+  published. 131 sessions since 5 October: 635 calls, 47 M tokens, about 0.55 kg CO₂e. One science
+  fix: 17 to 70 g (#9 to !94: 45 calls, 70 g, 35–107). /verified shows the figure on each fix's
+  timeline; docs/green.md explains the method and shows that the rejected first proposal on #9 was
+  that fix's most expensive step.
+
 - **Security findings get the same Assisted loop as the science.** GitLab's vulnerability report
   for main held 17 Critical and 95 High findings that nobody had triaged. `security-watch` (after
   every merge to main, daily, or on demand) keeps one issue labelled `security` with the open
