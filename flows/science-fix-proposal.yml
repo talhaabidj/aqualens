@@ -49,7 +49,8 @@ definition:
              maintainers are the usernames in its [Governance] section.
           2. Read the issue and all notes (system notes included): list_issue_notes returns 20 a page, newest
              first; read every page, and judge "most recent" by each note's created_at. If the go-ahead
-             links a note, that note is the one to use. Find the most recent triage note: one
+             links a note, use it only if it meets every condition below (its heading and its author);
+             otherwise ignore the link. Find the most recent triage note: one
              that contains "### Science triage" (a science plan; its go-ahead must come from a science
              owner) or "### Security triage" (posted by a username that starts with
              "ai-aqualens-security-triage"; its go-ahead must come from a maintainer). After it, find the
