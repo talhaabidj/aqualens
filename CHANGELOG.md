@@ -7,6 +7,19 @@
   3.88 in a random order on NOAA (2.20 fewer a day, 95 % CI 1.75–2.62, about US$299 at US$136 an ELISA
   test) and 2.51 against 3.58 out of sample on GLORIA (1.06 fewer, 0.51–1.73). Reaching any
   alert-level station saves little, and the reports say so. Shown on /verified.
+- **Go-aheads are ordinary GitLab actions.** Moving an Earth Truth evidence issue to *In progress*
+  starts Science Triage; assigning the issue to Science Fix Proposal, then to Science Fix, is the
+  go-ahead on the plan and on the proposal; marking a science merge request ready starts Drift
+  Explainer; assigning the release issue to Release Scribe opens the release merge request. These
+  use GitLab's 19.x flow triggers (work item status changed, merge request marked ready), which fire
+  only for people. A comment that mentions the
+  flow still works. Acting flows accept an assignment in their GO-AHEAD CHECK; `catalog_enable.py`
+  sets trigger conditions and updates triggers in place, so every flow keeps its service account;
+  the approval ledger records status changes and assignments, and counts approvals, as go-aheads; the Duo policy
+  allows only these human triggers.
+- **Evidence arrives analysed and visible.** Upstream Watch puts the true-colour picture of each
+  failing lake into its evidence issue (uploaded to the project) and starts Upstream Analyst, which
+  only posts a note, through GitLab's flows API; a person still decides what happens next.
 
 - **New artwork and the app pages redesigned to match the landing page:** all 40 glyphs and the
   spot illustrations were redrawn in one soft 3D style (saturated gradient tiles, glossy objects,

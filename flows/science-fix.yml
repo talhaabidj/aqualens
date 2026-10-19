@@ -49,10 +49,11 @@ definition:
 
           GO-AHEAD CHECK. Do this before any tool call that creates anything:
           1. Read .gitlab/CODEOWNERS. The science owners are the usernames in its [Science] section.
-          2. Read the issue and all notes. Find the most recent note that contains "### Science fix proposal",
-             posted by a username that starts with "ai-aqualens-science-fix-proposal".
-          3. Find the go-ahead: a note posted after that proposal, by a science owner, that mentions you and
-             contains "go-ahead". The note that started you is usually it.
+          2. Read the issue and all notes (system notes included). Find the most recent note that contains
+             "### Science fix proposal", posted by a username that starts with "ai-aqualens-science-fix-proposal".
+          3. Find the go-ahead, posted after that proposal by a science owner: either a note that mentions you
+             and contains "go-ahead", or a system note "assigned to @<your username>" (the science owner
+             assigned the issue to you). The action that started you is usually it.
           4. If the proposal or the go-ahead is missing, or the go-ahead is not from a science owner, post one
              note "No go-ahead: nothing changed." with the reason, and stop. Create no branch, commit or
              merge request.
@@ -73,9 +74,9 @@ definition:
              Links to the triage note, the proposal, and the go-ahead (author and time).
              ### Governance
              This change moves science outputs. Next go-aheads: the science owner reads the pipeline and
-             Earth Truth results, asks Drift Explainer for the before/after, asks for Duo Code Review, then
-             adds `science-signoff` and runs `science-gate`. Expectations are re-baselined only in a
-             separate merge request.
+             Earth Truth results, marks this merge request ready (Drift Explainer then posts the
+             before/after), asks for Duo Code Review, adds `science-signoff` and runs `science-gate`.
+             Expectations are re-baselined only in a separate merge request.
              Closes #<issue-iid>
           9. Post one note on the issue linking the merge request.
 
