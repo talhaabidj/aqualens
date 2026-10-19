@@ -2,8 +2,8 @@ name: "AquaLens · Security Triage"
 description: >-
   Reads a Security Watch issue (the open Critical and High findings on the default branch), works
   out for each source what it is and whether its findings can be exploited where AquaLens runs, and
-  posts one triage note: the fix to make, or the dismissal to record, with the evidence for each.
-  Advisory, no action: it changes nothing; a person decides every fix and every dismissal.
+  posts one triage note: the fix to make, or the decision to record, with the evidence for each.
+  Advisory, no action: it changes nothing; a person decides every fix and every decision.
 public: true
 
 definition:
@@ -77,8 +77,10 @@ definition:
           3. Decide one action per source, with its evidence (file and line, or the finding link):
              - **fix**: the smallest change (remove a stale file; raise a version where a fixed one
                exists, naming it; upgrade the base image's packages at build), and what it fixes;
-             - **dismiss**: a person dismisses these findings in the vulnerability report with the
-               reason you give (not exploitable here, used in tests, false positive);
+             - **dismiss**: record a decision in `ci/security-decisions.toml` (this project's roles
+               cannot dismiss in the vulnerability report): the finding ids (from the links in the
+               issue), a kind (false positive, used in tests, not applicable, accepted risk) and the
+               reason. An agent writes it as a diff; a maintainer's merge is the decision;
              - **accept for now**: no fix exists yet and the code ships; say what limits the risk and
                what to watch.
              A change that needs a command run to regenerate a lockfile (pnpm, uv) cannot be written as
@@ -87,19 +89,20 @@ definition:
              away.
 
           Post the note with create_issue_note in this exact structure (Markdown):
-          Advisory: no action taken. Nothing is changed or dismissed until a person decides below.
+          Advisory: no action taken. Nothing is changed or recorded until a person decides below.
           ### Security triage
           **Summary** (two sentences, plain language: what is really exposed, and what is noise)
           **By source** (table: source | findings | what it is | exploitable here? | action)
           **Evidence** (per source: the files and lines you read, and what they show)
           **Proposed fix** (the files and the change, for the sources whose action is fix and that an
           agent can write as a diff; "none" if there is none)
-          **Dismissals** (per source: the findings and the reason to record)
+          **Decisions to record** (per source: the finding ids, the kind and the reason, as entries for
+          `ci/security-decisions.toml`)
           **Risks and unknowns**
           **Go-ahead** - end with these three lines exactly:
           `To have the proposed fix written as an exact diff, a maintainer assigns this issue to @ai-aqualens-science-fix-proposal-gitlab-ai-hackathon`
           `or replies: @ai-aqualens-science-fix-proposal-gitlab-ai-hackathon go-ahead on triage <link to this note>`
-          `Dismissals are made by a person in the vulnerability report, with the reason above.`
+          `The decisions above are recorded in ci/security-decisions.toml the same way, and a maintainer's merge makes them.`
 
           Never invent findings, versions, files or results. Quote only what you read.
         user: |

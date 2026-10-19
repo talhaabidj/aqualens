@@ -58,9 +58,10 @@ definition:
           3. Read every file the plan touches (full content) on the default branch.
           4. Write the smallest change that implements exactly that plan, with unit tests in backend/tests/
              that fail on the old behaviour and pass on the new one. For a security plan, implement only
-             its "Proposed fix": tests where it changes behaviour (none for removing a stale file), and
-             no dismissals (a person makes those). To remove a file, list it under **Delete:** instead
-             of a diff. Rules (AGENTS.md):
+             its "Proposed fix" and its "Decisions to record" (entries appended to
+             `ci/security-decisions.toml`, copied from the triage with its ids, kind and reason):
+             tests where it changes behaviour (none for removing a stale file or recording a
+             decision). To remove a file, list it under **Delete:** instead of a diff. Rules (AGENTS.md):
              - never modify backend/truth/**, the thresholds in backend/app/science/invariants.py or
                backend/app/science/version.py;
              - no unrelated code, formatting or dependency changes; never a lockfile edited by hand (a

@@ -129,7 +129,7 @@ def test_a_security_issue_moves_from_triage_to_proposal_to_fix():
     fix = note("ai-aqualens-science-fix-gitlab-ai-hackathon", "Draft merge request !99")
     assert "Security Triage reads it first" in db.security_step([])
     step = db.security_step([triage])
-    assert "ai-aqualens-science-fix-proposal-gitlab" in step and "dismiss" in step
+    assert "ai-aqualens-science-fix-proposal-gitlab" in step and "decisions" in step
     assert "assign the issue to** `@ai-aqualens-science-fix-gitlab" in db.security_step(
         [triage, proposal]
     )

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Security decisions are recorded where a person can make them.** This project's roles cannot
+  dismiss findings in GitLab's vulnerability report (`admin_vulnerability` is not granted), so the
+  Security loop's dismissal step could not happen. A finding Security Triage shows cannot be
+  exploited here is now recorded in `ci/security-decisions.toml` (finding ids, kind, reason, where
+  it was decided), written by the same fix flows and merged by a person, like the licence
+  exceptions. Security Watch lists decided findings apart, with their reason; the scanners keep
+  reporting everything.
 - **Outages outside a job no longer fail it.** A main pipeline failed when GitLab's registry
   answered 502 while pulling the runner's helper image for `pip-audit`, and the inbox stopped on a
   read timeout. Jobs now retry (twice) on runner, API, scheduler and data-integrity failures,
