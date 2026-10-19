@@ -187,7 +187,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function StepRow({ step }: { step: LoopStep }) {
   const person = step.actor_type === "person";
-  const who = person ? "Science owner" : (step.agent ?? agentName(step.actor));
+  // The account the ledger recorded: a scheduled job files evidence with the owner's token too.
+  const who = person ? `@${step.actor}` : (step.agent ?? agentName(step.actor));
   return (
     <li className="relative">
       <span

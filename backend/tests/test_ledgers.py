@@ -168,3 +168,26 @@ def test_status_and_assignment_go_aheads_count_and_get_a_stage():
         "create",
     ]
     assert loop["released_at"] is None and loop["hours_to_release"] is None
+
+
+def test_an_agents_own_step_keeps_its_stage_before_another_agent_starts():
+    entries = [
+        _entry(1, kind="issue-opened", subject="#1", url="u1"),
+        _entry(1, kind="assignment", subject="#1", summary="assigned to @ai-aqualens-science-fix"),
+        _entry(1, kind="agent-started", subject="#1", actor="ai-fix", actor_type="agent",
+               agent="Science Fix"),
+        _entry(2, kind="commits", subject="!2", actor="Science Fix", actor_type="agent",
+               commits=[{"id": "a", "at": "x", "agent": "Science Fix"}]),
+        _entry(2, kind="approval", subject="!2", actor="GitLabDuo", actor_type="agent"),
+        _entry(2, kind="agent-started", subject="!2", actor="ai-rw", actor_type="agent",
+               agent="Restatement Writer"),
+        _entry(2, kind="merged", subject="!2"),
+    ]  # fmt: skip
+    for i, e in enumerate(entries):
+        e["at"] = f"2026-10-12T10:{i:02d}:00Z"
+    doc = _chained("1.2.0", entries)
+    doc["links"] = {"!2": ["#1"]}
+    [loop] = ledgers.loops(doc)
+    approval = next(s for s in loop["steps"] if s["kind"] == "approval")
+    assert approval["stage"] == "secure"  # not pulled into Restatement Writer's stage
+    assert loop["go_aheads"] == 1

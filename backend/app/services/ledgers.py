@@ -148,7 +148,11 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
         # A person's go-ahead belongs to the stage of the agent it started.
         stages = [_stage(e) for e in steps]
         for i in range(len(steps) - 1):
-            if steps[i]["kind"] in DECISIONS and steps[i + 1]["kind"] == "agent-started":
+            if (
+                steps[i]["kind"] in DECISIONS
+                and steps[i]["actor_type"] == "person"
+                and steps[i + 1]["kind"] == "agent-started"
+            ):
                 stages[i] = stages[i + 1]
         opened = next((e for e in steps if e["kind"] == "issue-opened"), None)
         start = opened["at"] if opened else steps[0]["at"]

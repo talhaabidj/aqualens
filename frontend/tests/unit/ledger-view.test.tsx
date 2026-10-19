@@ -195,6 +195,7 @@ describe("LoopTimeline", () => {
     expect(screen.getByText("9.8 h")).toBeInTheDocument();
     expect(screen.getByText("30 min").closest("div")).toHaveTextContent("from merge to release");
     fireEvent.click(screen.getByRole("button", { name: /every step \(2\)/i }));
+    expect(screen.getByText("@owner")).toBeInTheDocument(); // the recorded account, not a role
     expect(screen.getByRole("link", { name: /science triage started/i })).toHaveAttribute(
       "href",
       "https://gitlab.example/issues/7#note_2",
