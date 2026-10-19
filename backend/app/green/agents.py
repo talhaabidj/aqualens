@@ -15,9 +15,8 @@ usage (input, output, cache write and cache read tokens, model). Its runner is t
 - The runner is measured time × the power and embodied rate Eco CI measured on the same runner type,
   on the us-east1 grid.
 - Water is the published energy × the data-centre water range the API receipt uses (0.5–1.8 L/kWh).
-- 10,000 Monte Carlo draws give the median and 90 % interval; every range (the EcoLogits one too) is
-  drawn once and shared by the sessions of a set, so a
-  loop's interval is not narrowed by adding sessions.
+- 10,000 Monte Carlo draws give the median and 90 % interval. Every range, the EcoLogits one too, is
+  drawn once and shared by the sessions of a set, so adding sessions never narrows the interval.
 
 ``python -m app.green.agents collect --ledger ../backend/ledgers/*.json`` reads the sessions behind
 every agent run in the ledgers from GitLab (glab login, or GITLAB_TOKEN) and writes
