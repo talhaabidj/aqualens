@@ -500,6 +500,41 @@ export type LedgerSummary = {
   previous_tag: string | null;
   /** The API re-checked every entry's hash and the chain when it loaded the ledger. */
   chain_intact: boolean;
+  /** Each science fix of the release, from its evidence issue to the release, newest first. */
+  loops?: ScienceLoop[];
+};
+
+export type LifecycleStage =
+  "plan" | "create" | "verify" | "secure" | "govern" | "release" | "deploy" | "monitor";
+
+export type LoopStep = {
+  stage: LifecycleStage | string;
+  kind: string;
+  at: string;
+  actor: string;
+  actor_type: "person" | "agent";
+  agent?: string | null;
+  summary: string;
+  url: string;
+};
+
+/** One science fix from its evidence issue to the release (app.services.ledgers.loops). */
+export type ScienceLoop = {
+  mr: string;
+  mr_url: string;
+  issue?: string | null;
+  issue_url?: string | null;
+  title: string;
+  opened_at: string;
+  merged_at: string;
+  released_at?: string | null;
+  hours_to_merge?: number | null;
+  hours_to_release?: number | null;
+  go_aheads: number;
+  agent_runs: number;
+  agent_commits: number;
+  person_actions: number;
+  steps: LoopStep[];
 };
 
 export type LedgerEntryKind =
@@ -512,6 +547,8 @@ export type LedgerEntryKind =
   | "ready"
   | "review-request"
   | "approval"
+  | "status"
+  | "assignment"
   | "label"
   | "job"
   | "merged"

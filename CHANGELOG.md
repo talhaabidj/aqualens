@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Each science fix, drawn from its approval ledger.** `/verified` shows the latest science fix of
+  the release as it travelled through GitLab: the lifecycle stages it touched, the hours from the
+  evidence issue to the merge and from the merge to the release, the go-aheads a person gave and the
+  agent runs, then every step with a link to it; earlier fixes are listed with the same numbers. For
+  v1.1.0: #7 to !68 in 9.8 hours, 7 go-aheads, 7 agent runs, released 30 minutes after the merge. The
+  API accepts the new ledger kinds (status change, assignment).
 - **A README a judge can check in a minute.** It opens with four links that need no login (a failure
   the satellite watch caught, one fix from evidence to release, what waits for a person, the science on
   every change), then the before and after, the loop, and a compact go-ahead table; 4,081 words became

@@ -23,6 +23,8 @@ const KIND: Record<LedgerEntryKind, string> = {
   ready: "Marked ready",
   "review-request": "Requested a review",
   approval: "Approved",
+  status: "Changed the status",
+  assignment: "Assigned",
   label: "Label",
   job: "Pipeline job",
   merged: "Merged",

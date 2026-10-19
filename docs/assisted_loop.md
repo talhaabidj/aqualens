@@ -43,6 +43,14 @@ Notes from advisory flows start with "Advisory: no action taken." and never star
 
 ## Approval ledger
 
+`/verified` draws each release's science fixes from its ledger
+([`app/services/ledgers.py`](../backend/app/services/ledgers.py), `loops`): the lifecycle stages a fix
+went through, the hours from the evidence issue to the merge and from the merge to the release, the
+go-aheads a person gave (a person's action followed at once by an agent starting) and the agent runs,
+then every step with a link to it in GitLab. For v1.1.0 the last fix, #7 to !68, took 9.8 hours
+from evidence to merge (overnight included), with 7 go-aheads and 7 agent runs, and was released 30
+minutes after the merge.
+
 Every release has a ledger of the go-aheads behind it, built by
 [`ci/approval_ledger.py`](../ci/approval_ledger.py) from the GitLab API. It covers the merge
 requests merged since the previous version tag and the issues they close or that mention them,

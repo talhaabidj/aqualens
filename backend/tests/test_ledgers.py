@@ -117,3 +117,77 @@ def test_verified_lists_the_ledgers_and_serves_one_with_an_etag(client, ledger_d
 @pytest.mark.parametrize("version", ["9.9.9", "latest", "..%2F..%2Fapp"])
 def test_an_unknown_release_is_404(client, ledger_dir, version):
     assert client.get(f"/api/v1/verified/releases/{version}").status_code == 404
+
+
+def test_the_science_loops_of_a_release_are_read_from_its_ledger():
+    ledgers._load.cache_clear()
+    doc = ledgers.ledger("1.1.0")
+    assert doc is not None
+    loops = ledgers.loops(doc)
+    # every loop is a merge request Science Fix committed to, newest first, ending in a merge
+    assert loops and all(loop["agent_commits"] >= 1 for loop in loops)
+    assert [loop["merged_at"] for loop in loops] == sorted(
+        (loop["merged_at"] for loop in loops), reverse=True
+    )
+    latest = loops[0]
+    assert latest["mr"] == "!68" and latest["issue"] == "#7"
+    assert latest["go_aheads"] >= 4 and latest["agent_runs"] >= latest["go_aheads"]
+    assert 0 < latest["hours_to_merge"] < 48 and latest["released_at"]
+    stages = {step["stage"] for step in latest["steps"]}
+    assert {"plan", "create", "verify", "secure", "govern", "release"} <= stages
+    # a person's action right before an agent started is what the go-ahead count counts
+    kinds = [step["kind"] for step in latest["steps"]]
+    assert kinds[0] == "issue-opened" and "merged" in kinds and kinds[-1] == "published"
+
+
+def test_status_and_assignment_go_aheads_count_and_get_a_stage():
+    entries = [
+        _entry(1, kind="issue-opened", subject="#1", url="u1"),
+        _entry(1, kind="status", subject="#1", summary="set status to **In progress**"),
+        _entry(1, kind="agent-started", subject="#1", actor="ai-triage", actor_type="agent",
+               agent="Science Triage"),
+        _entry(1, kind="assignment", subject="#1", summary="assigned to @ai-aqualens-science-fix"),
+        _entry(1, kind="agent-started", subject="#1", actor="ai-fix", actor_type="agent",
+               agent="Science Fix"),
+        _entry(2, kind="commits", subject="!2", actor="Science Fix", actor_type="agent",
+               commits=[{"id": "a", "at": "2026-10-12T10:00:00Z", "agent": "Science Fix"}]),
+        _entry(2, kind="merged", subject="!2"),
+    ]  # fmt: skip
+    for i, e in enumerate(entries):
+        e["at"] = f"2026-10-12T10:{i:02d}:00Z"
+    doc = _chained("1.2.0", entries)
+    doc["links"] = {"!2": ["#1"]}
+    [loop] = ledgers.loops(doc)
+    assert loop["go_aheads"] == 2 and loop["agent_runs"] == 2
+    # the status change started Science Triage, so it takes Triage's stage
+    assert [s["stage"] for s in loop["steps"][:5]] == [
+        "plan",
+        "create",
+        "create",
+        "create",
+        "create",
+    ]
+    assert loop["released_at"] is None and loop["hours_to_release"] is None
+
+
+def test_an_agents_own_step_keeps_its_stage_before_another_agent_starts():
+    entries = [
+        _entry(1, kind="issue-opened", subject="#1", url="u1"),
+        _entry(1, kind="assignment", subject="#1", summary="assigned to @ai-aqualens-science-fix"),
+        _entry(1, kind="agent-started", subject="#1", actor="ai-fix", actor_type="agent",
+               agent="Science Fix"),
+        _entry(2, kind="commits", subject="!2", actor="Science Fix", actor_type="agent",
+               commits=[{"id": "a", "at": "x", "agent": "Science Fix"}]),
+        _entry(2, kind="approval", subject="!2", actor="GitLabDuo", actor_type="agent"),
+        _entry(2, kind="agent-started", subject="!2", actor="ai-rw", actor_type="agent",
+               agent="Restatement Writer"),
+        _entry(2, kind="merged", subject="!2"),
+    ]  # fmt: skip
+    for i, e in enumerate(entries):
+        e["at"] = f"2026-10-12T10:{i:02d}:00Z"
+    doc = _chained("1.2.0", entries)
+    doc["links"] = {"!2": ["#1"]}
+    [loop] = ledgers.loops(doc)
+    approval = next(s for s in loop["steps"] if s["kind"] == "approval")
+    assert approval["stage"] == "secure"  # not pulled into Restatement Writer's stage
+    assert loop["go_aheads"] == 1

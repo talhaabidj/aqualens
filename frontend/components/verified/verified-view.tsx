@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApprovalsSection } from "@/components/verified/approvals";
+import { LoopTimeline } from "@/components/verified/loop-timeline";
 import { FootprintDigestSection } from "@/components/verified/footprint-digest";
 import { LabTruthSection, OutOfSampleSection } from "@/components/verified/lab-truth";
 import { api } from "@/lib/api-client";
@@ -92,6 +93,8 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
   const checks = [...run.sites.flatMap((s) => s.invariants), ...run.cross_baseline];
   const passed = checks.filter((c) => c.passed).length;
   const reasons = [...new Set(checks.filter((c) => c.known && c.reason).map((c) => c.reason))];
+  // The newest release's science fixes, newest first (from its approval ledger).
+  const loops = report.approvals[0]?.loops ?? [];
 
   return (
     <div className="space-y-16">
@@ -217,6 +220,8 @@ export function VerifiedReportView({ report }: { report: VerifiedReport }) {
           <RestatementLog total={report.restatements.total} rows={report.restatements.latest} />
         </FadeIn>
       </section>
+
+      {loops.length > 0 ? <LoopTimeline loop={loops[0]!} others={loops.slice(1)} /> : null}
 
       {report.approvals.length > 0 ? <ApprovalsSection ledgers={report.approvals} /> : null}
 

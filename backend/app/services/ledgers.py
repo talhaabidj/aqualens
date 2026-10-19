@@ -12,7 +12,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import datetime
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +42,162 @@ def chain_intact(doc: dict[str, Any]) -> bool:
     return head == doc["head"]
 
 
+# The lifecycle stage of each step of a science loop, for the timeline on /verified.
+AGENT_STAGE = {
+    "Upstream Analyst": "plan",
+    "Science Triage": "create",
+    "Science Fix Proposal": "create",
+    "Science Fix": "create",
+    "Drift Explainer": "verify",
+    "Duo Code Review": "secure",
+    "Restatement Writer": "govern",
+    "Release Scribe Proposal": "release",
+    "Release Scribe": "release",
+    "Outcome Reporter": "monitor",
+}
+KIND_STAGE = {
+    "issue-opened": "plan",
+    "status": "plan",
+    "assignment": "create",
+    "commits": "create",
+    "mr-opened": "create",
+    "ready": "verify",
+    "review-request": "secure",
+    "label": "govern",
+    "merged": "govern",
+    "published": "release",
+}
+JOB_STAGE = {"earth-truth-rebaseline": "govern", "science-gate": "govern", "release": "release",
+             "deploy-production": "deploy", "monitor-production": "monitor"}  # fmt: skip
+# A person's action that can start an agent (as in ci/approval_ledger.py).
+DECISIONS = {"person-note", "ready", "review-request", "approval", "status", "assignment"}
+STEP_KINDS = DECISIONS | {"issue-opened", "agent-started", "commits", "mr-opened", "label", "job",
+                          "merged", "published"}  # fmt: skip
+
+
+def _ts(iso: str) -> datetime:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def _hours(start: str | None, end: str | None) -> float | None:
+    if not start or not end:
+        return None
+    return round((_ts(end) - _ts(start)).total_seconds() / 3600, 1)
+
+
+def _stage(entry: dict[str, Any]) -> str:
+    if entry["kind"] == "agent-started":
+        return AGENT_STAGE.get(entry.get("agent") or "", "create")
+    if entry["kind"] == "job":
+        return JOB_STAGE.get(entry.get("job") or "", "verify")
+    if entry["kind"] == "approval":
+        return "secure" if entry["actor_type"] == "agent" else "govern"
+    return KIND_STAGE.get(entry["kind"], "plan" if entry["subject"].startswith("#") else "verify")
+
+
+def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each science loop of a release: an evidence issue, the merge request an agent committed to
+    after a person's go-ahead, and the release, as timeline steps with lifecycle numbers. Newest
+    first. A loop is a merge request with agent commits; its evidence issue is the linked issue on
+    which Science Fix was started."""
+    entries = doc["entries"]
+    by_subject: dict[str, list[dict[str, Any]]] = {}
+    for e in entries:
+        by_subject.setdefault(e["subject"], []).append(e)
+    release_steps = [
+        e
+        for e in entries
+        if (e["kind"] == "job" and e["subject"] == "release") or e["kind"] == "published"
+    ]
+    published = next((e["at"] for e in release_steps if e["kind"] == "published"), None)
+    out = []
+    for c in (e for e in entries if e["kind"] == "commits"):
+        if not any(r.get("agent") == "Science Fix" for r in c.get("commits") or []):
+            continue
+        mr = c["subject"]
+        issues = [
+            i
+            for i in doc.get("links", {}).get(mr, [])
+            if any(
+                e["kind"] == "agent-started" and e.get("agent") == "Science Fix"
+                for e in by_subject.get(i, [])
+            )
+        ]
+        issue = issues[0] if issues else None
+        mr_entries = by_subject.get(mr, [])
+        merged = next((e for e in mr_entries if e["kind"] == "merged"), None)
+        if merged is None:
+            continue
+        own = sorted(
+            [
+                e
+                for e in [*by_subject.get(issue or "", []), *mr_entries]
+                if e["kind"] in STEP_KINDS and _ts(e["at"]) <= _ts(merged["at"])
+            ],
+            key=lambda e: e["at"],
+        )
+        steps = [*own, *(e for e in release_steps if _ts(e["at"]) >= _ts(merged["at"]))]
+        pairs = 0
+        for prev, cur in pairwise(steps):
+            if (
+                prev["kind"] in DECISIONS
+                and prev["actor_type"] == "person"
+                and cur["kind"] == "agent-started"
+            ):
+                pairs += 1
+        # A person's go-ahead belongs to the stage of the agent it started.
+        stages = [_stage(e) for e in steps]
+        for i in range(len(steps) - 1):
+            if (
+                steps[i]["kind"] in DECISIONS
+                and steps[i]["actor_type"] == "person"
+                and steps[i + 1]["kind"] == "agent-started"
+            ):
+                stages[i] = stages[i + 1]
+        opened = next((e for e in steps if e["kind"] == "issue-opened"), None)
+        start = opened["at"] if opened else steps[0]["at"]
+        out.append(
+            {
+                "mr": mr,
+                "mr_url": merged["url"],
+                "issue": issue,
+                "issue_url": opened["url"] if opened else None,
+                "title": merged["summary"],
+                "opened_at": start,
+                "merged_at": merged["at"],
+                "released_at": (
+                    published if published and _ts(published) >= _ts(merged["at"]) else None
+                ),
+                "hours_to_merge": _hours(start, merged["at"]),
+                "hours_to_release": (
+                    _hours(merged["at"], published)
+                    if published and _ts(published) >= _ts(merged["at"])
+                    else None
+                ),
+                "go_aheads": pairs,
+                "agent_runs": sum(1 for e in steps if e["kind"] == "agent-started"),
+                "agent_commits": sum(1 for r in c["commits"] if r.get("agent")),
+                "person_actions": sum(
+                    1 for e in steps if e["actor_type"] == "person" and e["kind"] != "commits"
+                ),
+                "steps": [
+                    {
+                        "stage": stages[i],
+                        "kind": e["kind"],
+                        "at": e["at"],
+                        "actor": e["actor"],
+                        "actor_type": e["actor_type"],
+                        "agent": e.get("agent"),
+                        "summary": e["summary"],
+                        "url": e["url"],
+                    }
+                    for i, e in enumerate(steps)
+                ],
+            }
+        )
+    return sorted(out, key=lambda loop: loop["merged_at"], reverse=True)
+
+
 def _key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
@@ -50,7 +208,11 @@ def _load() -> dict[str, dict[str, Any]]:
     for path in LEDGER_DIR.glob("v*.json"):
         doc = json.loads(path.read_text())
         if VERSION.match(doc.get("version", "")):
-            ledgers[doc["version"]] = {**doc, "chain_intact": chain_intact(doc)}
+            ledgers[doc["version"]] = {
+                **doc,
+                "chain_intact": chain_intact(doc),
+                "loops": loops(doc),  # once per process, like the chain check
+            }
     return ledgers
 
 
@@ -63,6 +225,7 @@ def summaries() -> list[dict[str, Any]]:
             "commit": d["window"]["commit"],
             "previous_tag": d["window"]["previous_tag"] or None,
             "chain_intact": d["chain_intact"],
+            "loops": d["loops"],
         }
         for d in docs
     ]
