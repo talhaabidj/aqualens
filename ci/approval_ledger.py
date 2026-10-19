@@ -60,6 +60,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gitlab_rate import RATE_LIMITED_ATTEMPTS, pace, retry_after  # noqa: E402
 from science_gate import CODEOWNERS, SIGNOFF_LABEL, is_service_account, science_owners  # noqa: E402
 
 Get = Callable[[str], Any]
@@ -102,25 +103,32 @@ class Refused(PermissionError):
 
 
 ATTEMPTS = 4  # transient errors are retried after 2, 4 and 8 seconds
+# A 429 is retried up to gitlab_rate.RATE_LIMITED_ATTEMPTS times, each after the wait GitLab asks for.
 
 
 # ---------------------------------------------------------------- transport
 def token_get(api_v4: str, token: str, sleep: Callable[[float], None] = time.sleep) -> Get:
     """REST reads with a token (or anonymously). 404 is ``Gone``; 401/403 is ``Refused`` with a
     token and ``LedgerError`` without one (a fork's pipeline cannot read label history); timeouts,
-    network errors, 429 and 5xx are retried, then ``LedgerError``."""
+    network errors and 5xx are retried, then ``LedgerError``. A 429 waits as long as GitLab asks
+    (``Retry-After``), and a reader pauses when GitLab says few requests are left."""
 
     def get(path: str) -> Any:
         where = path.split("?")[0]
         headers = {"PRIVATE-TOKEN": token} if token else {}
         last: Exception | None = None
-        for attempt in range(ATTEMPTS):
+        wait = 0.0
+        attempt = failures = 0
+        while failures < ATTEMPTS and attempt < RATE_LIMITED_ATTEMPTS:
             if attempt:
-                sleep(2**attempt)
+                sleep(wait)
+            attempt += 1
             request = urllib.request.Request(f"{api_v4}/{path}", headers=headers)
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:
-                    return json.load(response)
+                    body = json.load(response)
+                    pace(getattr(response, "headers", None) or {}, sleep)
+                    return body
             except urllib.error.HTTPError as exc:
                 if exc.code == 404:
                     raise Gone(where) from exc
@@ -133,9 +141,14 @@ def token_get(api_v4: str, token: str, sleep: Callable[[float], None] = time.sle
                 if exc.code != 429 and exc.code < 500:
                     raise
                 last = exc
+                if exc.code == 429:
+                    wait = retry_after(exc.headers or {}, attempt)
+                    continue
             except (urllib.error.URLError, TimeoutError) as exc:
                 last = exc
-        raise LedgerError(f"GitLab did not answer {where} after {ATTEMPTS} tries: {last}")
+            failures += 1
+            wait = float(2**failures)
+        raise LedgerError(f"GitLab did not answer {where} after {attempt} tries: {last}")
 
     return get
 
