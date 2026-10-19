@@ -63,6 +63,13 @@ LLM_ML_PER_CALL = LogNormal(
 # market-based 125 g/kWh (0.03 g / 0.24 Wh) up to ~450 g/kWh for a fossil-heavier grid.
 LLM_GRID_G_PER_KWH = Uniform(125.0, 450.0, "implied by Google 2025 (0.03 g/0.24 Wh) to 450 g/kWh")
 
+# --- The CI runner that hosts a Duo flow session (GitLab hosted saas-linux-small-amd64) ----------
+# Eco CI measured a median 3.13 W on this runner type across one main pipeline's jobs (19 October
+# 2026, pipeline 2962840099; 2.7–3.6 W per job), and an embodied share of about 1.45e-4 g/s.
+RUNNER_W = Uniform(2.5, 4.0, "Eco CI on GitLab saas-linux-small-amd64, median 3.13 W (2.7-3.6 W)")
+RUNNER_EMBODIED_G_PER_S = Uniform(1.0e-4, 1.8e-4, "Eco CI embodied share, ~1.45e-4 g/s")
+RUNNER_GRID_G_PER_KWH = 579.0  # GitLab hosted runners, GCP us-east1 (Google Cloud 2025)
+
 # --- Data-centre water for the API itself ------------------------------------------------------
 # On-site water usage effectiveness of hyperscale data centres (The Green Grid WUE metric). No
 # per-region figure is published for the deployment region, so a wide typical range is used.

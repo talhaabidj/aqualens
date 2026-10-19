@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-from app.schemas.footprint import FootprintDigest
+from app.schemas.footprint import FootprintDigest, IntervalRead
 from app.schemas.restatement import RestatementRead
 
 
@@ -224,6 +224,29 @@ class LoopStep(BaseModel):
     url: str
 
 
+class AgentTokens(BaseModel):
+    input: int
+    cache_write: int
+    cache_read: int
+    output: int
+
+
+class AgentFootprint(BaseModel):
+    """SCI for AI of one fix's agent sessions (app.green.agents): calls and tokens counted from
+    each session's checkpoints, carbon, energy and water as a Monte Carlo median and 90 % interval.
+    """
+
+    sessions: int
+    of_runs: int
+    calls: int
+    tokens: AgentTokens
+    runner_seconds: float
+    energy_wh: IntervalRead
+    co2e_g: IntervalRead
+    water_ml: IntervalRead
+    model_share: float
+
+
 class ScienceLoop(BaseModel):
     """One science fix from its evidence issue to the release, read from the approval ledger
     (app.services.ledgers.loops)."""
@@ -240,6 +263,7 @@ class ScienceLoop(BaseModel):
     hours_to_release: float | None = None
     go_aheads: int
     agent_runs: int
+    agent_footprint: AgentFootprint | None = None
     agent_commits: int
     person_actions: int
     steps: list[LoopStep]

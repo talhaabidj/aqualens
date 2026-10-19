@@ -1,0 +1,3279 @@
+{
+ "method": "calls and tokens from each Duo session's checkpoints; runner from its duo_workflow pipeline, one per session (see app/green/agents.py)",
+ "sessions": [
+  {
+   "entry": "projects/87574631/merge_requests/15/notes/4010996099",
+   "session": 9438825,
+   "agent": "Drift Explainer",
+   "subject": "!15",
+   "at": "2026-10-14T09:13:09.033Z",
+   "calls": 2,
+   "tokens": {
+    "input": 6,
+    "cache_write": 23136,
+    "cache_read": 5839,
+    "output": 386
+   },
+   "models": {
+    "claude-sonnet-5-5": 2
+   },
+   "started_at": "2026-10-14T09:13:51.654258+00:00",
+   "finished_at": "2026-10-14T09:13:57.451635+00:00",
+   "pipeline": 2946084320,
+   "runner_seconds": 47.0,
+   "ecologits_wh": [
+    0.4498,
+    0.707
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/1/notes/4014622618",
+   "session": 9488623,
+   "agent": "Science Triage",
+   "subject": "#1",
+   "at": "2026-10-14T18:42:47.211Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 81207,
+    "cache_read": 183547,
+    "output": 11170
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-14T18:44:53.102824+00:00",
+   "finished_at": "2026-10-14T18:46:46.358880+00:00",
+   "pipeline": null,
+   "runner_seconds": null,
+   "ecologits_wh": [
+    12.398,
+    19.8115
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/1/notes/4014659656",
+   "session": 9488888,
+   "agent": "Science Fix",
+   "subject": "#1",
+   "at": "2026-10-14T18:48:02.059Z",
+   "calls": 11,
+   "tokens": {
+    "input": 24,
+    "cache_write": 88277,
+    "cache_read": 470627,
+    "output": 16093
+   },
+   "models": {
+    "claude-sonnet-5-5": 11
+   },
+   "started_at": "2026-10-14T18:49:15.567282+00:00",
+   "finished_at": "2026-10-14T18:56:01.332129+00:00",
+   "pipeline": 2947907440,
+   "runner_seconds": 444.0,
+   "ecologits_wh": [
+    18.0556,
+    28.7453
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/42/notes/4014803423",
+   "session": 9489876,
+   "agent": "Drift Explainer",
+   "subject": "!42",
+   "at": "2026-10-14T19:05:26.771Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 57299,
+    "cache_read": 111513,
+    "output": 5673
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-14T19:06:16.753511+00:00",
+   "finished_at": "2026-10-14T19:07:06.205394+00:00",
+   "pipeline": 2947967535,
+   "runner_seconds": 95.0,
+   "ecologits_wh": [
+    6.2051,
+    9.966
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/42/notes/4014938026",
+   "session": 9490834,
+   "agent": "Duo Code Review",
+   "subject": "!42",
+   "at": "2026-10-14T19:24:31.137Z",
+   "calls": 4,
+   "tokens": {
+    "input": 44620,
+    "cache_write": 26032,
+    "cache_read": 0,
+    "output": 8166
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-14T19:26:50.323423+00:00",
+   "finished_at": "2026-10-14T19:28:32.984550+00:00",
+   "pipeline": 2948039712,
+   "runner_seconds": 124.0,
+   "ecologits_wh": [
+    9.1806,
+    14.6057
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/45/notes/4014952824",
+   "session": 9490935,
+   "agent": "Duo Code Review",
+   "subject": "!45",
+   "at": "2026-10-14T19:26:40.898Z",
+   "calls": 4,
+   "tokens": {
+    "input": 26325,
+    "cache_write": 16055,
+    "cache_read": 0,
+    "output": 5128
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-14T19:32:01.944710+00:00",
+   "finished_at": "2026-10-14T19:33:22.994772+00:00",
+   "pipeline": null,
+   "runner_seconds": null,
+   "ecologits_wh": [
+    5.7793,
+    9.1867
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/47/notes/4014994485",
+   "session": 9491229,
+   "agent": "Duo Code Review",
+   "subject": "!47",
+   "at": "2026-10-14T19:33:30.910Z",
+   "calls": 4,
+   "tokens": {
+    "input": 35765,
+    "cache_write": 18226,
+    "cache_read": 0,
+    "output": 7414
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-14T19:34:12.847091+00:00",
+   "finished_at": "2026-10-14T19:35:25.357651+00:00",
+   "pipeline": 2948058675,
+   "runner_seconds": 115.0,
+   "ecologits_wh": [
+    8.1989,
+    13.1181
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/48/notes/4015008605",
+   "session": 9491323,
+   "agent": "Duo Code Review",
+   "subject": "!48",
+   "at": "2026-10-14T19:35:40.983Z",
+   "calls": 2,
+   "tokens": {
+    "input": 8,
+    "cache_write": 18830,
+    "cache_read": 0,
+    "output": 546
+   },
+   "models": {
+    "claude-sonnet-5-5": 2
+   },
+   "started_at": "2026-10-14T19:45:20.959401+00:00",
+   "finished_at": "2026-10-14T19:45:50.059792+00:00",
+   "pipeline": null,
+   "runner_seconds": null,
+   "ecologits_wh": [
+    0.6493,
+    1.0137
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/2/notes/4015385801",
+   "session": 9494412,
+   "agent": "Release Scribe",
+   "subject": "#2",
+   "at": "2026-10-14T20:33:13.276Z",
+   "calls": 12,
+   "tokens": {
+    "input": 26,
+    "cache_write": 202268,
+    "cache_read": 1350764,
+    "output": 29109
+   },
+   "models": {
+    "claude-sonnet-5-5": 12
+   },
+   "started_at": "2026-10-14T20:33:57.559004+00:00",
+   "finished_at": "2026-10-14T20:42:05.128713+00:00",
+   "pipeline": 2948246138,
+   "runner_seconds": 533.0,
+   "ecologits_wh": [
+    32.6281,
+    51.9623
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/3/notes/4015391905",
+   "session": 9494474,
+   "agent": "Science Triage",
+   "subject": "#3",
+   "at": "2026-10-14T20:34:11.682Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 89582,
+    "cache_read": 193001,
+    "output": 10546
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-14T20:34:54.688974+00:00",
+   "finished_at": "2026-10-14T20:39:19.962033+00:00",
+   "pipeline": 2948249466,
+   "runner_seconds": 309.0,
+   "ecologits_wh": [
+    11.8452,
+    18.851
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/3/notes/4015435282",
+   "session": 9494841,
+   "agent": "Science Fix",
+   "subject": "#3",
+   "at": "2026-10-14T20:40:59.216Z",
+   "calls": 13,
+   "tokens": {
+    "input": 28,
+    "cache_write": 124162,
+    "cache_read": 971637,
+    "output": 43294
+   },
+   "models": {
+    "claude-sonnet-5-5": 13
+   },
+   "started_at": "2026-10-14T20:42:43.903272+00:00",
+   "finished_at": "2026-10-14T20:48:15.211407+00:00",
+   "pipeline": 2948271905,
+   "runner_seconds": 376.0,
+   "ecologits_wh": [
+    46.8314,
+    75.5093
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/53/notes/4015524429",
+   "session": 9495500,
+   "agent": "Drift Explainer",
+   "subject": "!53",
+   "at": "2026-10-14T20:51:23.340Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 57633,
+    "cache_read": 124544,
+    "output": 5077
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-14T20:54:57.595629+00:00",
+   "finished_at": "2026-10-14T20:55:53.979993+00:00",
+   "pipeline": null,
+   "runner_seconds": null,
+   "ecologits_wh": [
+    5.6909,
+    9.063
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/53/notes/4015525409",
+   "session": 9495506,
+   "agent": "Duo Code Review",
+   "subject": "!53",
+   "at": "2026-10-14T20:51:29.671Z",
+   "calls": 4,
+   "tokens": {
+    "input": 69425,
+    "cache_write": 41395,
+    "cache_read": 0,
+    "output": 11063
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-14T20:54:58.168193+00:00",
+   "finished_at": "2026-10-14T20:56:28.399169+00:00",
+   "pipeline": null,
+   "runner_seconds": null,
+   "ecologits_wh": [
+    12.0302,
+    19.3612
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/5/notes/4016295368",
+   "session": 9499628,
+   "agent": "Science Triage",
+   "subject": "#5",
+   "at": "2026-10-14T23:01:27.897Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 71029,
+    "cache_read": 129213,
+    "output": 10878
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-14T23:02:14.475980+00:00",
+   "finished_at": "2026-10-14T23:03:44.073696+00:00",
+   "pipeline": 2948645046,
+   "runner_seconds": 132.0,
+   "ecologits_wh": [
+    11.8389,
+    19.0478
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/5/notes/4016308164",
+   "session": 9499686,
+   "agent": "Science Fix",
+   "subject": "#5",
+   "at": "2026-10-14T23:05:04.998Z",
+   "calls": 14,
+   "tokens": {
+    "input": 30,
+    "cache_write": 115332,
+    "cache_read": 913430,
+    "output": 65087
+   },
+   "models": {
+    "claude-sonnet-5-5": 14
+   },
+   "started_at": "2026-10-14T23:05:47.343739+00:00",
+   "finished_at": "2026-10-14T23:13:45.621525+00:00",
+   "pipeline": 2948661436,
+   "runner_seconds": 521.0,
+   "ecologits_wh": [
+    70.1801,
+    113.2834
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/58/notes/4016347387",
+   "session": 9499867,
+   "agent": "Drift Explainer",
+   "subject": "!58",
+   "at": "2026-10-14T23:15:14.719Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 59035,
+    "cache_read": 127382,
+    "output": 5899
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-14T23:15:55.969709+00:00",
+   "finished_at": "2026-10-14T23:16:44.581481+00:00",
+   "pipeline": 2948688476,
+   "runner_seconds": 98.0,
+   "ecologits_wh": [
+    6.4204,
+    10.3297
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/58/notes/4016347404",
+   "session": 9499868,
+   "agent": "Duo Code Review",
+   "subject": "!58",
+   "at": "2026-10-14T23:15:14.891Z",
+   "calls": 4,
+   "tokens": {
+    "input": 57831,
+    "cache_write": 44826,
+    "cache_read": 0,
+    "output": 6684
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-14T23:15:53.979409+00:00",
+   "finished_at": "2026-10-14T23:16:52.300221+00:00",
+   "pipeline": 2948688516,
+   "runner_seconds": 89.0,
+   "ecologits_wh": [
+    7.3115,
+    11.7428
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/6/notes/4016458052",
+   "session": 9500359,
+   "agent": "Release Scribe",
+   "subject": "#6",
+   "at": "2026-10-14T23:38:59.472Z",
+   "calls": 11,
+   "tokens": {
+    "input": 24,
+    "cache_write": 295578,
+    "cache_read": 822439,
+    "output": 21077
+   },
+   "models": {
+    "claude-sonnet-5-5": 11
+   },
+   "started_at": "2026-10-14T23:39:45.369644+00:00",
+   "finished_at": "2026-10-14T23:48:10.653938+00:00",
+   "pipeline": 2948753209,
+   "runner_seconds": 549.0,
+   "ecologits_wh": [
+    23.6356,
+    37.6354
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/61/notes/4028502620",
+   "session": 9598532,
+   "agent": "Drift Explainer",
+   "subject": "!61",
+   "at": "2026-10-16T11:56:47.205Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 85514,
+    "cache_read": 212374,
+    "output": 9244
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-16T11:57:28.092481+00:00",
+   "finished_at": "2026-10-16T11:58:53.697197+00:00",
+   "pipeline": 2954988150,
+   "runner_seconds": 126.0,
+   "ecologits_wh": [
+    10.1681,
+    16.299
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/61/notes/4028703096",
+   "session": 9600021,
+   "agent": "Duo Code Review",
+   "subject": "!61",
+   "at": "2026-10-16T12:23:14.123Z",
+   "calls": 4,
+   "tokens": {
+    "input": 315742,
+    "cache_write": 321405,
+    "cache_read": 0,
+    "output": 16983
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T12:23:57.774215+00:00",
+   "finished_at": "2026-10-16T12:27:46.470618+00:00",
+   "pipeline": 2955096210,
+   "runner_seconds": 272.0,
+   "ecologits_wh": [
+    19.052,
+    30.3328
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/61/notes/4029244394",
+   "session": 9603489,
+   "agent": "Duo Code Review",
+   "subject": "!61",
+   "at": "2026-10-16T13:16:48.301Z",
+   "calls": 4,
+   "tokens": {
+    "input": 338365,
+    "cache_write": 339215,
+    "cache_read": 0,
+    "output": 8380
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T13:17:32.045112+00:00",
+   "finished_at": "2026-10-16T13:19:14.445340+00:00",
+   "pipeline": 2955360359,
+   "runner_seconds": 147.0,
+   "ecologits_wh": [
+    9.4202,
+    14.9874
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/61/notes/4029501983",
+   "session": 9605151,
+   "agent": "Duo Code Review",
+   "subject": "!61",
+   "at": "2026-10-16T13:43:23.714Z",
+   "calls": 4,
+   "tokens": {
+    "input": 342461,
+    "cache_write": 339655,
+    "cache_read": 0,
+    "output": 6727
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T13:44:10.451210+00:00",
+   "finished_at": "2026-10-16T13:45:40.701826+00:00",
+   "pipeline": 2955485683,
+   "runner_seconds": 136.0,
+   "ecologits_wh": [
+    7.5695,
+    12.0389
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/62/notes/4029888324",
+   "session": 9607168,
+   "agent": "Drift Explainer",
+   "subject": "!62",
+   "at": "2026-10-16T14:16:04.764Z",
+   "calls": 8,
+   "tokens": {
+    "input": 18,
+    "cache_write": 178880,
+    "cache_read": 608320,
+    "output": 9152
+   },
+   "models": {
+    "claude-sonnet-5-5": 8
+   },
+   "started_at": "2026-10-16T14:16:46.900554+00:00",
+   "finished_at": "2026-10-16T14:18:32.869231+00:00",
+   "pipeline": 2955667958,
+   "runner_seconds": 328.0,
+   "ecologits_wh": [
+    10.2845,
+    16.3644
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/62/notes/4029888607",
+   "session": 9607172,
+   "agent": "Duo Code Review",
+   "subject": "!62",
+   "at": "2026-10-16T14:16:06.898Z",
+   "calls": 4,
+   "tokens": {
+    "input": 407490,
+    "cache_write": 480693,
+    "cache_read": 0,
+    "output": 21032
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T14:16:50.317648+00:00",
+   "finished_at": "2026-10-16T14:20:33.541490+00:00",
+   "pipeline": 2955667566,
+   "runner_seconds": 149.0,
+   "ecologits_wh": [
+    23.4575,
+    37.4216
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/62/notes/4030294297",
+   "session": 9609601,
+   "agent": "Duo Code Review",
+   "subject": "!62",
+   "at": "2026-10-16T14:56:43.407Z",
+   "calls": 5,
+   "tokens": {
+    "input": 853286,
+    "cache_write": 502671,
+    "cache_read": 0,
+    "output": 13025
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-16T14:57:26.922218+00:00",
+   "finished_at": "2026-10-16T15:00:19.664384+00:00",
+   "pipeline": 2955879685,
+   "runner_seconds": 218.0,
+   "ecologits_wh": [
+    14.6207,
+    23.2728
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/62/notes/4030357744",
+   "session": 9610039,
+   "agent": "Duo Code Review",
+   "subject": "!62",
+   "at": "2026-10-16T15:03:27.264Z",
+   "calls": 4,
+   "tokens": {
+    "input": 441127,
+    "cache_write": 505428,
+    "cache_read": 0,
+    "output": 11766
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T15:04:00.934313+00:00",
+   "finished_at": "2026-10-16T15:06:30.313583+00:00",
+   "pipeline": 2955907422,
+   "runner_seconds": 183.0,
+   "ecologits_wh": [
+    13.2111,
+    21.0271
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/63/notes/4031265926",
+   "session": 9616125,
+   "agent": "Drift Explainer",
+   "subject": "!63",
+   "at": "2026-10-16T17:09:51.185Z",
+   "calls": 4,
+   "tokens": {
+    "input": 10,
+    "cache_write": 67552,
+    "cache_read": 90051,
+    "output": 973
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T17:10:31.961721+00:00",
+   "finished_at": "2026-10-16T17:10:48.668235+00:00",
+   "pipeline": 2956391487,
+   "runner_seconds": 184.0,
+   "ecologits_wh": [
+    1.1274,
+    1.7753
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/63/notes/4031266149",
+   "session": 9616128,
+   "agent": "Duo Code Review",
+   "subject": "!63",
+   "at": "2026-10-16T17:09:53.798Z",
+   "calls": 4,
+   "tokens": {
+    "input": 186001,
+    "cache_write": 74920,
+    "cache_read": 69181,
+    "output": 13870
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T17:10:34.662516+00:00",
+   "finished_at": "2026-10-16T17:12:57.764939+00:00",
+   "pipeline": 2956391395,
+   "runner_seconds": 64.0,
+   "ecologits_wh": [
+    15.4229,
+    24.6297
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/63/notes/4031442808",
+   "session": 9617517,
+   "agent": "Drift Explainer",
+   "subject": "!63",
+   "at": "2026-10-16T17:39:10.902Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 101880,
+    "cache_read": 253838,
+    "output": 4646
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-16T17:39:52.006989+00:00",
+   "finished_at": "2026-10-16T17:42:40.368631+00:00",
+   "pipeline": 2956468583,
+   "runner_seconds": 210.0,
+   "ecologits_wh": [
+    5.2396,
+    8.327
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/63/notes/4031479128",
+   "session": 9617785,
+   "agent": "Duo Code Review",
+   "subject": "!63",
+   "at": "2026-10-16T17:45:36.760Z",
+   "calls": 4,
+   "tokens": {
+    "input": 195799,
+    "cache_write": 154300,
+    "cache_read": 0,
+    "output": 7023
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T17:46:21.583679+00:00",
+   "finished_at": "2026-10-16T17:49:10.624570+00:00",
+   "pipeline": 2956485385,
+   "runner_seconds": 215.0,
+   "ecologits_wh": [
+    7.9009,
+    12.5669
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/64/notes/4031508441",
+   "session": 9618007,
+   "agent": "Duo Code Review",
+   "subject": "!64",
+   "at": "2026-10-16T17:50:44.916Z",
+   "calls": 4,
+   "tokens": {
+    "input": 131108,
+    "cache_write": 126436,
+    "cache_read": 0,
+    "output": 10831
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T17:51:30.731703+00:00",
+   "finished_at": "2026-10-16T17:55:05.158414+00:00",
+   "pipeline": 2956497457,
+   "runner_seconds": 263.0,
+   "ecologits_wh": [
+    12.1643,
+    19.3593
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/64/notes/4031565556",
+   "session": 9618480,
+   "agent": "Duo Code Review",
+   "subject": "!64",
+   "at": "2026-10-16T18:01:38.481Z",
+   "calls": 4,
+   "tokens": {
+    "input": 139958,
+    "cache_write": 130610,
+    "cache_read": 0,
+    "output": 6215
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T18:02:16.572008+00:00",
+   "finished_at": "2026-10-16T18:03:30.272013+00:00",
+   "pipeline": 2956523812,
+   "runner_seconds": 113.0,
+   "ecologits_wh": [
+    6.9963,
+    11.1256
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/65/notes/4031768134",
+   "session": 9620215,
+   "agent": "Drift Explainer",
+   "subject": "!65",
+   "at": "2026-10-16T18:38:40.048Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 85454,
+    "cache_read": 183628,
+    "output": 4680
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-16T18:39:22.953413+00:00",
+   "finished_at": "2026-10-16T18:40:10.728396+00:00",
+   "pipeline": 2956631974,
+   "runner_seconds": 91.0,
+   "ecologits_wh": [
+    5.1982,
+    8.3045
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/65/notes/4031776113",
+   "session": 9620297,
+   "agent": "Duo Code Review",
+   "subject": "!65",
+   "at": "2026-10-16T18:40:25.288Z",
+   "calls": 4,
+   "tokens": {
+    "input": 353311,
+    "cache_write": 458370,
+    "cache_read": 0,
+    "output": 15840
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T18:41:06.921722+00:00",
+   "finished_at": "2026-10-16T18:44:13.486766+00:00",
+   "pipeline": 2956636719,
+   "runner_seconds": 228.0,
+   "ecologits_wh": [
+    17.7723,
+    28.294
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/65/notes/4031881742",
+   "session": 9621289,
+   "agent": "Duo Code Review",
+   "subject": "!65",
+   "at": "2026-10-16T19:00:05.058Z",
+   "calls": 4,
+   "tokens": {
+    "input": 353691,
+    "cache_write": 462350,
+    "cache_read": 0,
+    "output": 5595
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T19:00:45.378370+00:00",
+   "finished_at": "2026-10-16T19:02:28.518026+00:00",
+   "pipeline": 2956683875,
+   "runner_seconds": 143.0,
+   "ecologits_wh": [
+    6.3021,
+    10.0197
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/66/notes/4032003366",
+   "session": 9622268,
+   "agent": "Duo Code Review",
+   "subject": "!66",
+   "at": "2026-10-16T19:22:16.058Z",
+   "calls": 4,
+   "tokens": {
+    "input": 160147,
+    "cache_write": 184591,
+    "cache_read": 0,
+    "output": 15458
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T19:22:59.761277+00:00",
+   "finished_at": "2026-10-16T19:25:22.216483+00:00",
+   "pipeline": 2956747652,
+   "runner_seconds": 188.0,
+   "ecologits_wh": [
+    16.9953,
+    27.2473
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/66/notes/4032090985",
+   "session": 9622950,
+   "agent": "Duo Code Review",
+   "subject": "!66",
+   "at": "2026-10-16T19:38:28.766Z",
+   "calls": 4,
+   "tokens": {
+    "input": 165372,
+    "cache_write": 189905,
+    "cache_read": 0,
+    "output": 6538
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T19:39:08.836622+00:00",
+   "finished_at": "2026-10-16T19:40:27.752387+00:00",
+   "pipeline": 2956794141,
+   "runner_seconds": 120.0,
+   "ecologits_wh": [
+    7.3579,
+    11.7018
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/66/notes/4032158142",
+   "session": 9623351,
+   "agent": "Duo Code Review",
+   "subject": "!66",
+   "at": "2026-10-16T19:49:36.978Z",
+   "calls": 4,
+   "tokens": {
+    "input": 165044,
+    "cache_write": 190478,
+    "cache_read": 0,
+    "output": 5854
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T19:50:20.150030+00:00",
+   "finished_at": "2026-10-16T19:51:24.153851+00:00",
+   "pipeline": 2956825044,
+   "runner_seconds": 106.0,
+   "ecologits_wh": [
+    6.5504,
+    10.4381
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/67/notes/4032309795",
+   "session": 9624276,
+   "agent": "Duo Code Review",
+   "subject": "!67",
+   "at": "2026-10-16T20:15:33.686Z",
+   "calls": 4,
+   "tokens": {
+    "input": 82606,
+    "cache_write": 63018,
+    "cache_read": 0,
+    "output": 6632
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T20:16:18.264726+00:00",
+   "finished_at": "2026-10-16T20:17:32.750261+00:00",
+   "pipeline": 2956907393,
+   "runner_seconds": 120.0,
+   "ecologits_wh": [
+    7.4434,
+    11.8487
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/7/notes/4032340727",
+   "session": 9624482,
+   "agent": "Upstream Analyst",
+   "subject": "#7",
+   "at": "2026-10-16T20:20:50.443Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 167350,
+    "cache_read": 423710,
+    "output": 6100
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-16T20:21:31.797085+00:00",
+   "finished_at": "2026-10-16T20:23:41.486507+00:00",
+   "pipeline": 2956924870,
+   "runner_seconds": 107.0,
+   "ecologits_wh": [
+    6.8675,
+    10.9205
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/67/notes/4032342543",
+   "session": 9624493,
+   "agent": "Duo Code Review",
+   "subject": "!67",
+   "at": "2026-10-16T20:21:15.621Z",
+   "calls": 4,
+   "tokens": {
+    "input": 83440,
+    "cache_write": 63088,
+    "cache_read": 0,
+    "output": 4108
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-16T20:21:55.259381+00:00",
+   "finished_at": "2026-10-16T20:23:01.696979+00:00",
+   "pipeline": 2956923788,
+   "runner_seconds": 173.0,
+   "ecologits_wh": [
+    4.6373,
+    7.3673
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/7/notes/4032358533",
+   "session": 9624622,
+   "agent": "Science Triage",
+   "subject": "#7",
+   "at": "2026-10-16T20:24:32.633Z",
+   "calls": 9,
+   "tokens": {
+    "input": 20,
+    "cache_write": 118791,
+    "cache_read": 381702,
+    "output": 12949
+   },
+   "models": {
+    "claude-sonnet-5-5": 9
+   },
+   "started_at": "2026-10-16T20:25:17.191953+00:00",
+   "finished_at": "2026-10-16T20:27:09.702949+00:00",
+   "pipeline": 2956933990,
+   "runner_seconds": 157.0,
+   "ecologits_wh": [
+    14.1594,
+    22.7438
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/7/notes/4032378665",
+   "session": 9624753,
+   "agent": "Science Fix Proposal",
+   "subject": "#7",
+   "at": "2026-10-16T20:28:02.561Z",
+   "calls": 7,
+   "tokens": {
+    "input": 18,
+    "cache_write": 191278,
+    "cache_read": 226796,
+    "output": 49618
+   },
+   "models": {
+    "claude-sonnet-5-5": 7
+   },
+   "started_at": "2026-10-16T20:28:45.047786+00:00",
+   "finished_at": "2026-10-16T20:40:30.788922+00:00",
+   "pipeline": 2956944439,
+   "runner_seconds": 746.0,
+   "ecologits_wh": [
+    55.5898,
+    88.5447
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/7/notes/4032470744",
+   "session": 9625280,
+   "agent": "Science Fix Proposal",
+   "subject": "#7",
+   "at": "2026-10-16T20:45:18.030Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 114889,
+    "cache_read": 266360,
+    "output": 34764
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-16T20:46:00.326618+00:00",
+   "finished_at": "2026-10-16T20:52:28.071162+00:00",
+   "pipeline": 2956986029,
+   "runner_seconds": 432.0,
+   "ecologits_wh": [
+    38.9594,
+    62.0492
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/7/notes/4034081662",
+   "session": 9633130,
+   "agent": "Science Fix",
+   "subject": "#7",
+   "at": "2026-10-17T05:48:43.314Z",
+   "calls": 8,
+   "tokens": {
+    "input": 18,
+    "cache_write": 107815,
+    "cache_read": 446218,
+    "output": 19482
+   },
+   "models": {
+    "claude-sonnet-5-5": 8
+   },
+   "started_at": "2026-10-17T05:49:16.711516+00:00",
+   "finished_at": "2026-10-17T05:51:16.866752+00:00",
+   "pipeline": 2957953588,
+   "runner_seconds": 153.0,
+   "ecologits_wh": [
+    20.7453,
+    33.6351
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/68/notes/4034096410",
+   "session": 9633201,
+   "agent": "Drift Explainer",
+   "subject": "!68",
+   "at": "2026-10-17T05:58:30.419Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 68902,
+    "cache_read": 113470,
+    "output": 4604
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-17T05:59:09.920504+00:00",
+   "finished_at": "2026-10-17T05:59:48.826428+00:00",
+   "pipeline": 2957962591,
+   "runner_seconds": 79.0,
+   "ecologits_wh": [
+    5.0219,
+    8.0735
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/68/notes/4034098817",
+   "session": 9633214,
+   "agent": "Duo Code Review",
+   "subject": "!68",
+   "at": "2026-10-17T06:00:13.397Z",
+   "calls": 4,
+   "tokens": {
+    "input": 53009,
+    "cache_write": 38013,
+    "cache_read": 0,
+    "output": 7200
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T06:00:56.112325+00:00",
+   "finished_at": "2026-10-17T06:01:59.069909+00:00",
+   "pipeline": 2957963850,
+   "runner_seconds": 105.0,
+   "ecologits_wh": [
+    7.8775,
+    12.6509
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/8/notes/4034106841",
+   "session": 9633245,
+   "agent": "Release Scribe Proposal",
+   "subject": "#8",
+   "at": "2026-10-17T06:04:51.272Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 186388,
+    "cache_read": 405774,
+    "output": 23144
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-17T06:05:32.919643+00:00",
+   "finished_at": "2026-10-17T06:08:23.955521+00:00",
+   "pipeline": 2957970745,
+   "runner_seconds": 213.0,
+   "ecologits_wh": [
+    24.966,
+    40.2934
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/8/notes/4034119974",
+   "session": 9633321,
+   "agent": "Release Scribe Proposal",
+   "subject": "#8",
+   "at": "2026-10-17T06:12:43.848Z",
+   "calls": 7,
+   "tokens": {
+    "input": 16,
+    "cache_write": 178279,
+    "cache_read": 482983,
+    "output": 25972
+   },
+   "models": {
+    "claude-sonnet-5-5": 7
+   },
+   "started_at": "2026-10-17T06:13:22.175467+00:00",
+   "finished_at": "2026-10-17T06:16:18.841272+00:00",
+   "pipeline": 2957987485,
+   "runner_seconds": 215.0,
+   "ecologits_wh": [
+    27.8433,
+    45.0356
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/8/notes/4034126229",
+   "session": 9633352,
+   "agent": "Release Scribe",
+   "subject": "#8",
+   "at": "2026-10-17T06:16:48.242Z",
+   "calls": 9,
+   "tokens": {
+    "input": 20,
+    "cache_write": 105685,
+    "cache_read": 529220,
+    "output": 10266
+   },
+   "models": {
+    "claude-sonnet-5-5": 9
+   },
+   "started_at": "2026-10-17T06:17:36.593114+00:00",
+   "finished_at": "2026-10-17T06:19:01.553781+00:00",
+   "pipeline": 2957995784,
+   "runner_seconds": 134.0,
+   "ecologits_wh": [
+    11.1775,
+    17.981
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/69/notes/4034132898",
+   "session": 9633379,
+   "agent": "Duo Code Review",
+   "subject": "!69",
+   "at": "2026-10-17T06:20:45.752Z",
+   "calls": 4,
+   "tokens": {
+    "input": 41807,
+    "cache_write": 18780,
+    "cache_read": 0,
+    "output": 6082
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T06:21:28.388485+00:00",
+   "finished_at": "2026-10-17T06:22:17.455965+00:00",
+   "pipeline": 2958000719,
+   "runner_seconds": 92.0,
+   "ecologits_wh": [
+    6.6076,
+    10.6376
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/69/notes/4034136517",
+   "session": 9633398,
+   "agent": "Duo Code Review",
+   "subject": "!69",
+   "at": "2026-10-17T06:23:43.402Z",
+   "calls": 4,
+   "tokens": {
+    "input": 33996,
+    "cache_write": 19353,
+    "cache_read": 0,
+    "output": 3541
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T06:24:24.108139+00:00",
+   "finished_at": "2026-10-17T06:24:57.340132+00:00",
+   "pipeline": 2958003174,
+   "runner_seconds": 75.0,
+   "ecologits_wh": [
+    3.9,
+    6.2487
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/7/notes/4034151236",
+   "session": 9633482,
+   "agent": "Outcome Reporter",
+   "subject": "#7",
+   "at": "2026-10-17T06:33:57.038Z",
+   "calls": 4,
+   "tokens": {
+    "input": 10,
+    "cache_write": 125013,
+    "cache_read": 202087,
+    "output": 2331
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T06:34:38.727571+00:00",
+   "finished_at": "2026-10-17T06:35:04.995617+00:00",
+   "pipeline": 2958013915,
+   "runner_seconds": 69.0,
+   "ecologits_wh": [
+    2.6172,
+    4.1656
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/70/notes/4034156599",
+   "session": 9633524,
+   "agent": "Duo Code Review",
+   "subject": "!70",
+   "at": "2026-10-17T06:37:52.325Z",
+   "calls": 4,
+   "tokens": {
+    "input": 63810,
+    "cache_write": 38584,
+    "cache_read": 0,
+    "output": 6099
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T06:38:33.185244+00:00",
+   "finished_at": "2026-10-17T06:39:24.209987+00:00",
+   "pipeline": 2958019624,
+   "runner_seconds": 92.0,
+   "ecologits_wh": [
+    6.6467,
+    10.689
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/70/notes/4034160323",
+   "session": 9633560,
+   "agent": "Duo Code Review",
+   "subject": "!70",
+   "at": "2026-10-17T06:40:36.016Z",
+   "calls": 4,
+   "tokens": {
+    "input": 65766,
+    "cache_write": 39033,
+    "cache_read": 0,
+    "output": 5558
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T06:41:20.401248+00:00",
+   "finished_at": "2026-10-17T06:42:11.941335+00:00",
+   "pipeline": 2958022362,
+   "runner_seconds": 96.0,
+   "ecologits_wh": [
+    6.1144,
+    9.8007
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/71/notes/4034248653",
+   "session": 9634150,
+   "agent": "Duo Code Review",
+   "subject": "!71",
+   "at": "2026-10-17T07:37:42.284Z",
+   "calls": 4,
+   "tokens": {
+    "input": 41156,
+    "cache_write": 6700,
+    "cache_read": 0,
+    "output": 5836
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T07:38:22.742416+00:00",
+   "finished_at": "2026-10-17T07:39:09.715642+00:00",
+   "pipeline": 2958085764,
+   "runner_seconds": 88.0,
+   "ecologits_wh": [
+    6.3391,
+    10.2061
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/72/notes/4034279545",
+   "session": 9634299,
+   "agent": "Duo Code Review",
+   "subject": "!72",
+   "at": "2026-10-17T07:57:35.455Z",
+   "calls": 4,
+   "tokens": {
+    "input": 54281,
+    "cache_write": 23942,
+    "cache_read": 0,
+    "output": 7050
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T07:58:16.051564+00:00",
+   "finished_at": "2026-10-17T07:59:16.564436+00:00",
+   "pipeline": 2958107770,
+   "runner_seconds": 102.0,
+   "ecologits_wh": [
+    7.7005,
+    12.3739
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/72/notes/4034296586",
+   "session": 9634392,
+   "agent": "Duo Code Review",
+   "subject": "!72",
+   "at": "2026-10-17T08:10:13.286Z",
+   "calls": 4,
+   "tokens": {
+    "input": 56733,
+    "cache_write": 24910,
+    "cache_read": 0,
+    "output": 5086
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T08:10:52.482055+00:00",
+   "finished_at": "2026-10-17T08:11:38.373494+00:00",
+   "pipeline": 2958128929,
+   "runner_seconds": 85.0,
+   "ecologits_wh": [
+    5.5807,
+    8.9533
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/73/notes/4034630902",
+   "session": 9635969,
+   "agent": "Duo Code Review",
+   "subject": "!73",
+   "at": "2026-10-17T11:20:49.461Z",
+   "calls": 4,
+   "tokens": {
+    "input": 27317,
+    "cache_write": 17579,
+    "cache_read": 0,
+    "output": 7458
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T11:21:27.992539+00:00",
+   "finished_at": "2026-10-17T11:22:31.252354+00:00",
+   "pipeline": 2958372682,
+   "runner_seconds": 102.0,
+   "ecologits_wh": [
+    8.1376,
+    13.081
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/73/notes/4034645419",
+   "session": 9636056,
+   "agent": "Duo Code Review",
+   "subject": "!73",
+   "at": "2026-10-17T11:29:56.134Z",
+   "calls": 4,
+   "tokens": {
+    "input": 32218,
+    "cache_write": 18018,
+    "cache_read": 0,
+    "output": 4237
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T11:30:37.556096+00:00",
+   "finished_at": "2026-10-17T11:31:16.967931+00:00",
+   "pipeline": 2958381613,
+   "runner_seconds": 81.0,
+   "ecologits_wh": [
+    4.6625,
+    7.4728
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/73/notes/4034674896",
+   "session": 9636256,
+   "agent": "Duo Code Review",
+   "subject": "!73",
+   "at": "2026-10-17T11:49:29.869Z",
+   "calls": 4,
+   "tokens": {
+    "input": 58032,
+    "cache_write": 22098,
+    "cache_read": 0,
+    "output": 5584
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T11:50:03.074459+00:00",
+   "finished_at": "2026-10-17T11:50:52.637682+00:00",
+   "pipeline": 2958402450,
+   "runner_seconds": 83.0,
+   "ecologits_wh": [
+    6.1178,
+    9.8202
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/74/notes/4035020428",
+   "session": 9638250,
+   "agent": "Duo Code Review",
+   "subject": "!74",
+   "at": "2026-10-17T14:32:42.667Z",
+   "calls": 4,
+   "tokens": {
+    "input": 197333,
+    "cache_write": 206367,
+    "cache_read": 0,
+    "output": 10887
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T14:33:23.145462+00:00",
+   "finished_at": "2026-10-17T14:35:13.729276+00:00",
+   "pipeline": 2958611929,
+   "runner_seconds": 152.0,
+   "ecologits_wh": [
+    12.0862,
+    19.3119
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/74/notes/4035045349",
+   "session": 9638354,
+   "agent": "Duo Code Review",
+   "subject": "!74",
+   "at": "2026-10-17T14:45:24.857Z",
+   "calls": 4,
+   "tokens": {
+    "input": 206544,
+    "cache_write": 216034,
+    "cache_read": 0,
+    "output": 6031
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T14:46:02.547243+00:00",
+   "finished_at": "2026-10-17T14:47:08.812214+00:00",
+   "pipeline": 2958625928,
+   "runner_seconds": 104.0,
+   "ecologits_wh": [
+    6.7521,
+    10.7575
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/74/notes/4035090287",
+   "session": 9638649,
+   "agent": "Duo Code Review",
+   "subject": "!74",
+   "at": "2026-10-17T15:06:48.796Z",
+   "calls": 4,
+   "tokens": {
+    "input": 207345,
+    "cache_write": 217408,
+    "cache_read": 0,
+    "output": 6259
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T15:07:27.972385+00:00",
+   "finished_at": "2026-10-17T15:08:51.444132+00:00",
+   "pipeline": 2958652634,
+   "runner_seconds": 123.0,
+   "ecologits_wh": [
+    7.0455,
+    11.2041
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/74/notes/4035113405",
+   "session": 9638799,
+   "agent": "Duo Code Review",
+   "subject": "!74",
+   "at": "2026-10-17T15:17:45.643Z",
+   "calls": 4,
+   "tokens": {
+    "input": 207976,
+    "cache_write": 217571,
+    "cache_read": 0,
+    "output": 5005
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T15:18:41.848632+00:00",
+   "finished_at": "2026-10-17T15:19:37.357934+00:00",
+   "pipeline": 2958671111,
+   "runner_seconds": 97.0,
+   "ecologits_wh": [
+    5.6093,
+    8.9336
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/75/notes/4035328239",
+   "session": 9639862,
+   "agent": "Drift Explainer",
+   "subject": "!75",
+   "at": "2026-10-17T16:41:27.334Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 133630,
+    "cache_read": 292736,
+    "output": 4751
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-17T16:42:35.053210+00:00",
+   "finished_at": "2026-10-17T16:43:18.451997+00:00",
+   "pipeline": 2958770442,
+   "runner_seconds": 110.0,
+   "ecologits_wh": [
+    5.2191,
+    8.3699
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/75/notes/4035334834",
+   "session": 9639881,
+   "agent": "Duo Code Review",
+   "subject": "!75",
+   "at": "2026-10-17T16:43:57.410Z",
+   "calls": 4,
+   "tokens": {
+    "input": 453166,
+    "cache_write": 820238,
+    "cache_read": 0,
+    "output": 11065
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T16:44:35.668863+00:00",
+   "finished_at": "2026-10-17T16:47:45.318770+00:00",
+   "pipeline": 2958772779,
+   "runner_seconds": 228.0,
+   "ecologits_wh": [
+    12.4263,
+    19.7767
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/75/notes/4035421908",
+   "session": 9640185,
+   "agent": "Duo Code Review",
+   "subject": "!75",
+   "at": "2026-10-17T17:06:37.235Z",
+   "calls": 4,
+   "tokens": {
+    "input": 453565,
+    "cache_write": 819410,
+    "cache_read": 0,
+    "output": 8526
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T17:07:17.078107+00:00",
+   "finished_at": "2026-10-17T17:09:58.018433+00:00",
+   "pipeline": 2958809993,
+   "runner_seconds": 201.0,
+   "ecologits_wh": [
+    9.5836,
+    15.2478
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/76/notes/4035837435",
+   "session": 9642486,
+   "agent": "Duo Code Review",
+   "subject": "!76",
+   "at": "2026-10-17T19:57:25.358Z",
+   "calls": 4,
+   "tokens": {
+    "input": 121284,
+    "cache_write": 81346,
+    "cache_read": 0,
+    "output": 10632
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T19:58:05.619005+00:00",
+   "finished_at": "2026-10-17T19:59:35.879402+00:00",
+   "pipeline": 2959032767,
+   "runner_seconds": 131.0,
+   "ecologits_wh": [
+    11.6017,
+    18.649
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/76/notes/4035915829",
+   "session": 9642979,
+   "agent": "Duo Code Review",
+   "subject": "!76",
+   "at": "2026-10-17T20:28:22.797Z",
+   "calls": 4,
+   "tokens": {
+    "input": 133444,
+    "cache_write": 91822,
+    "cache_read": 0,
+    "output": 7043
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T20:29:03.636617+00:00",
+   "finished_at": "2026-10-17T20:30:08.917839+00:00",
+   "pipeline": 2959073565,
+   "runner_seconds": 107.0,
+   "ecologits_wh": [
+    7.7477,
+    12.4189
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/76/notes/4035922614",
+   "session": 9643014,
+   "agent": "Duo Code Review",
+   "subject": "!76",
+   "at": "2026-10-17T20:32:08.893Z",
+   "calls": 4,
+   "tokens": {
+    "input": 133499,
+    "cache_write": 94204,
+    "cache_read": 0,
+    "output": 7544
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T20:32:47.237880+00:00",
+   "finished_at": "2026-10-17T20:33:55.018158+00:00",
+   "pipeline": 2959077450,
+   "runner_seconds": 106.0,
+   "ecologits_wh": [
+    8.2745,
+    13.2769
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/76/notes/4035953571",
+   "session": 9643210,
+   "agent": "Duo Code Review",
+   "subject": "!76",
+   "at": "2026-10-17T20:47:14.962Z",
+   "calls": 4,
+   "tokens": {
+    "input": 133586,
+    "cache_write": 94340,
+    "cache_read": 0,
+    "output": 5737
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-17T20:47:57.312306+00:00",
+   "finished_at": "2026-10-17T20:48:53.701955+00:00",
+   "pipeline": 2959093176,
+   "runner_seconds": 99.0,
+   "ecologits_wh": [
+    6.3475,
+    10.1542
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/77/notes/4036366509",
+   "session": 9644779,
+   "agent": "Duo Code Review",
+   "subject": "!77",
+   "at": "2026-10-18T00:02:12.887Z",
+   "calls": 5,
+   "tokens": {
+    "input": 174275,
+    "cache_write": 54761,
+    "cache_read": 0,
+    "output": 11204
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T00:02:53.977213+00:00",
+   "finished_at": "2026-10-18T00:04:39.361520+00:00",
+   "pipeline": 2959319041,
+   "runner_seconds": 147.0,
+   "ecologits_wh": [
+    12.3425,
+    19.7742
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/77/notes/4036424433",
+   "session": 9645021,
+   "agent": "Duo Code Review",
+   "subject": "!77",
+   "at": "2026-10-18T00:31:20.028Z",
+   "calls": 5,
+   "tokens": {
+    "input": 180716,
+    "cache_write": 58551,
+    "cache_read": 0,
+    "output": 7313
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T00:32:05.085178+00:00",
+   "finished_at": "2026-10-18T00:33:15.281542+00:00",
+   "pipeline": 2959365374,
+   "runner_seconds": 116.0,
+   "ecologits_wh": [
+    8.0721,
+    12.9237
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/78/notes/4036427194",
+   "session": 9645042,
+   "agent": "Drift Explainer",
+   "subject": "!78",
+   "at": "2026-10-18T00:33:08.385Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 171897,
+    "cache_read": 410295,
+    "output": 5536
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T00:33:48.706482+00:00",
+   "finished_at": "2026-10-18T00:34:35.836568+00:00",
+   "pipeline": 2959367243,
+   "runner_seconds": 87.0,
+   "ecologits_wh": [
+    6.0424,
+    9.712
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/78/notes/4036429361",
+   "session": 9645056,
+   "agent": "Duo Code Review",
+   "subject": "!78",
+   "at": "2026-10-18T00:34:51.369Z",
+   "calls": 4,
+   "tokens": {
+    "input": 228196,
+    "cache_write": 257954,
+    "cache_read": 0,
+    "output": 11455
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T00:35:38.642841+00:00",
+   "finished_at": "2026-10-18T00:37:17.926831+00:00",
+   "pipeline": 2959369881,
+   "runner_seconds": 147.0,
+   "ecologits_wh": [
+    12.5229,
+    20.1168
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/77/notes/4036458497",
+   "session": 9645359,
+   "agent": "Duo Code Review",
+   "subject": "!77",
+   "at": "2026-10-18T00:54:49.595Z",
+   "calls": 4,
+   "tokens": {
+    "input": 98194,
+    "cache_write": 61757,
+    "cache_read": 0,
+    "output": 5384
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T00:55:32.230542+00:00",
+   "finished_at": "2026-10-18T00:56:24.223944+00:00",
+   "pipeline": 2959392606,
+   "runner_seconds": 95.0,
+   "ecologits_wh": [
+    5.9464,
+    9.5184
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/78/notes/4036463480",
+   "session": 9645406,
+   "agent": "Duo Code Review",
+   "subject": "!78",
+   "at": "2026-10-18T00:59:01.398Z",
+   "calls": 4,
+   "tokens": {
+    "input": 229468,
+    "cache_write": 262721,
+    "cache_read": 0,
+    "output": 7275
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T00:59:42.750356+00:00",
+   "finished_at": "2026-10-18T01:00:52.850214+00:00",
+   "pipeline": 2959396714,
+   "runner_seconds": 112.0,
+   "ecologits_wh": [
+    8.0332,
+    12.8597
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/78/notes/4036491637",
+   "session": 9645585,
+   "agent": "Duo Code Review",
+   "subject": "!78",
+   "at": "2026-10-18T01:14:30.863Z",
+   "calls": 4,
+   "tokens": {
+    "input": 230774,
+    "cache_write": 263887,
+    "cache_read": 0,
+    "output": 5557
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T01:15:12.025547+00:00",
+   "finished_at": "2026-10-18T01:16:09.415241+00:00",
+   "pipeline": 2959413558,
+   "runner_seconds": 98.0,
+   "ecologits_wh": [
+    6.1798,
+    9.8685
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/79/notes/4036804453",
+   "session": 9647060,
+   "agent": "Drift Explainer",
+   "subject": "!79",
+   "at": "2026-10-18T04:26:56.045Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 90601,
+    "cache_read": 166637,
+    "output": 4541
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T04:27:41.310046+00:00",
+   "finished_at": "2026-10-18T04:28:21.748609+00:00",
+   "pipeline": 2959669309,
+   "runner_seconds": 86.0,
+   "ecologits_wh": [
+    4.9766,
+    7.9875
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/79/notes/4036807273",
+   "session": 9647072,
+   "agent": "Duo Code Review",
+   "subject": "!79",
+   "at": "2026-10-18T04:28:39.649Z",
+   "calls": 4,
+   "tokens": {
+    "input": 135413,
+    "cache_write": 69878,
+    "cache_read": 0,
+    "output": 10417
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T04:29:23.216623+00:00",
+   "finished_at": "2026-10-18T04:30:48.804789+00:00",
+   "pipeline": 2959670567,
+   "runner_seconds": 127.0,
+   "ecologits_wh": [
+    11.3348,
+    18.2381
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/79/notes/4036828207",
+   "session": 9647148,
+   "agent": "Duo Code Review",
+   "subject": "!79",
+   "at": "2026-10-18T04:42:04.277Z",
+   "calls": 4,
+   "tokens": {
+    "input": 137743,
+    "cache_write": 70513,
+    "cache_read": 0,
+    "output": 4583
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T04:42:43.971639+00:00",
+   "finished_at": "2026-10-18T04:43:31.166406+00:00",
+   "pipeline": 2959680689,
+   "runner_seconds": 88.0,
+   "ecologits_wh": [
+    5.0951,
+    8.1372
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/80/notes/4036846361",
+   "session": 9647188,
+   "agent": "Duo Code Review",
+   "subject": "!80",
+   "at": "2026-10-18T04:56:09.796Z",
+   "calls": 5,
+   "tokens": {
+    "input": 36918,
+    "cache_write": 7444,
+    "cache_read": 2853,
+    "output": 4567
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T04:56:49.219113+00:00",
+   "finished_at": "2026-10-18T04:57:29.622869+00:00",
+   "pipeline": 2959694833,
+   "runner_seconds": 80.0,
+   "ecologits_wh": [
+    5.0021,
+    8.0301
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/81/notes/4036859641",
+   "session": 9647217,
+   "agent": "Duo Code Review",
+   "subject": "!81",
+   "at": "2026-10-18T05:03:48.269Z",
+   "calls": 4,
+   "tokens": {
+    "input": 31143,
+    "cache_write": 13765,
+    "cache_read": 0,
+    "output": 2784
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T05:04:24.019197+00:00",
+   "finished_at": "2026-10-18T05:04:52.492528+00:00",
+   "pipeline": 2959704021,
+   "runner_seconds": 64.0,
+   "ecologits_wh": [
+    3.0929,
+    4.9407
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/81/notes/4036864714",
+   "session": 9647234,
+   "agent": "Duo Code Review",
+   "subject": "!81",
+   "at": "2026-10-18T05:07:03.567Z",
+   "calls": 5,
+   "tokens": {
+    "input": 35169,
+    "cache_write": 20585,
+    "cache_read": 0,
+    "output": 4437
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T05:07:42.225534+00:00",
+   "finished_at": "2026-10-18T05:08:21.460619+00:00",
+   "pipeline": 2959711815,
+   "runner_seconds": 78.0,
+   "ecologits_wh": [
+    4.8595,
+    7.8013
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/81/notes/4036869445",
+   "session": 9647246,
+   "agent": "Duo Code Review",
+   "subject": "!81",
+   "at": "2026-10-18T05:10:19.966Z",
+   "calls": 5,
+   "tokens": {
+    "input": 39665,
+    "cache_write": 20720,
+    "cache_read": 0,
+    "output": 3693
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-18T05:11:02.850816+00:00",
+   "finished_at": "2026-10-18T05:11:38.627360+00:00",
+   "pipeline": 2959717644,
+   "runner_seconds": 79.0,
+   "ecologits_wh": [
+    4.0801,
+    6.5302
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/82/notes/4037821274",
+   "session": 9652299,
+   "agent": "Duo Code Review",
+   "subject": "!82",
+   "at": "2026-10-18T15:06:39.500Z",
+   "calls": 4,
+   "tokens": {
+    "input": 79508,
+    "cache_write": 47210,
+    "cache_read": 0,
+    "output": 7114
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T15:07:22.148991+00:00",
+   "finished_at": "2026-10-18T15:08:23.359892+00:00",
+   "pipeline": 2960424795,
+   "runner_seconds": 104.0,
+   "ecologits_wh": [
+    7.7721,
+    12.488
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/82/notes/4037884732",
+   "session": 9652668,
+   "agent": "Duo Code Review",
+   "subject": "!82",
+   "at": "2026-10-18T15:41:01.661Z",
+   "calls": 4,
+   "tokens": {
+    "input": 83997,
+    "cache_write": 50927,
+    "cache_read": 0,
+    "output": 5679
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T15:41:52.121720+00:00",
+   "finished_at": "2026-10-18T15:42:42.918278+00:00",
+   "pipeline": 2960465425,
+   "runner_seconds": 101.0,
+   "ecologits_wh": [
+    6.2263,
+    9.9919
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/83/notes/4038020707",
+   "session": 9653494,
+   "agent": "Duo Code Review",
+   "subject": "!83",
+   "at": "2026-10-18T16:57:09.141Z",
+   "calls": 4,
+   "tokens": {
+    "input": 340868,
+    "cache_write": 591041,
+    "cache_read": 0,
+    "output": 16844
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T16:57:48.006986+00:00",
+   "finished_at": "2026-10-18T17:00:34.268349+00:00",
+   "pipeline": 2960557447,
+   "runner_seconds": 205.0,
+   "ecologits_wh": [
+    18.6445,
+    29.8214
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/83/notes/4038045526",
+   "session": 9653651,
+   "agent": "Duo Code Review",
+   "subject": "!83",
+   "at": "2026-10-18T17:12:07.642Z",
+   "calls": 4,
+   "tokens": {
+    "input": 340906,
+    "cache_write": 658153,
+    "cache_read": 0,
+    "output": 8145
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T17:12:50.504599+00:00",
+   "finished_at": "2026-10-18T17:14:34.504904+00:00",
+   "pipeline": 2960580541,
+   "runner_seconds": 147.0,
+   "ecologits_wh": [
+    9.1571,
+    14.5682
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/83/notes/4038069719",
+   "session": 9653807,
+   "agent": "Duo Code Review",
+   "subject": "!83",
+   "at": "2026-10-18T17:25:13.022Z",
+   "calls": 4,
+   "tokens": {
+    "input": 346109,
+    "cache_write": 599379,
+    "cache_read": 0,
+    "output": 7110
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T17:25:50.856168+00:00",
+   "finished_at": "2026-10-18T17:27:27.913551+00:00",
+   "pipeline": 2960593184,
+   "runner_seconds": 135.0,
+   "ecologits_wh": [
+    7.9983,
+    12.7221
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/84/notes/4038525383",
+   "session": 9656829,
+   "agent": "Duo Code Review",
+   "subject": "!84",
+   "at": "2026-10-18T21:21:47.595Z",
+   "calls": 4,
+   "tokens": {
+    "input": 44989,
+    "cache_write": 36993,
+    "cache_read": 0,
+    "output": 7059
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T21:22:29.899840+00:00",
+   "finished_at": "2026-10-18T21:23:26.550321+00:00",
+   "pipeline": 2960890389,
+   "runner_seconds": 99.0,
+   "ecologits_wh": [
+    7.6656,
+    12.3429
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/84/notes/4038548635",
+   "session": 9657014,
+   "agent": "Duo Code Review",
+   "subject": "!84",
+   "at": "2026-10-18T21:34:26.808Z",
+   "calls": 4,
+   "tokens": {
+    "input": 41938,
+    "cache_write": 37131,
+    "cache_read": 0,
+    "output": 3823
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-18T21:35:07.069831+00:00",
+   "finished_at": "2026-10-18T21:35:42.962347+00:00",
+   "pipeline": 2960904253,
+   "runner_seconds": 76.0,
+   "ecologits_wh": [
+    4.2107,
+    6.7465
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/85/notes/4039252094",
+   "session": 9661576,
+   "agent": "Duo Code Review",
+   "subject": "!85",
+   "at": "2026-10-19T03:04:08.783Z",
+   "calls": 4,
+   "tokens": {
+    "input": 129304,
+    "cache_write": 165327,
+    "cache_read": 0,
+    "output": 12435
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T03:04:54.050976+00:00",
+   "finished_at": "2026-10-19T03:06:37.984728+00:00",
+   "pipeline": 2961404113,
+   "runner_seconds": 150.0,
+   "ecologits_wh": [
+    13.5506,
+    21.7921
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/85/notes/4039289100",
+   "session": 9661737,
+   "agent": "Duo Code Review",
+   "subject": "!85",
+   "at": "2026-10-19T03:17:18.555Z",
+   "calls": 4,
+   "tokens": {
+    "input": 136401,
+    "cache_write": 165658,
+    "cache_read": 0,
+    "output": 5796
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T03:17:59.247557+00:00",
+   "finished_at": "2026-10-19T03:19:14.429727+00:00",
+   "pipeline": 2961436464,
+   "runner_seconds": 116.0,
+   "ecologits_wh": [
+    6.5272,
+    10.3783
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/86/notes/4039392384",
+   "session": 9662411,
+   "agent": "Duo Code Review",
+   "subject": "!86",
+   "at": "2026-10-19T04:01:53.059Z",
+   "calls": 4,
+   "tokens": {
+    "input": 281763,
+    "cache_write": 336898,
+    "cache_read": 0,
+    "output": 10046
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T04:02:32.952032+00:00",
+   "finished_at": "2026-10-19T04:04:13.879062+00:00",
+   "pipeline": 2961522964,
+   "runner_seconds": 141.0,
+   "ecologits_wh": [
+    11.1399,
+    17.8069
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/86/notes/4039466335",
+   "session": 9662749,
+   "agent": "Duo Code Review",
+   "subject": "!86",
+   "at": "2026-10-19T04:21:56.063Z",
+   "calls": 4,
+   "tokens": {
+    "input": 283984,
+    "cache_write": 338402,
+    "cache_read": 0,
+    "output": 5841
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T04:22:40.644276+00:00",
+   "finished_at": "2026-10-19T04:23:44.082676+00:00",
+   "pipeline": 2961574514,
+   "runner_seconds": 108.0,
+   "ecologits_wh": [
+    6.531,
+    10.4099
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/10/notes/4039524358",
+   "session": 9663001,
+   "agent": "Upstream Analyst",
+   "subject": "#10",
+   "at": "2026-10-19T04:40:01.125Z",
+   "calls": 3,
+   "tokens": {
+    "input": 8,
+    "cache_write": 38203,
+    "cache_read": 0,
+    "output": 1113
+   },
+   "models": {
+    "claude-sonnet-5-5": 3
+   },
+   "started_at": "2026-10-19T04:40:43.188173+00:00",
+   "finished_at": "2026-10-19T04:46:49.563165+00:00",
+   "pipeline": 2961608931,
+   "runner_seconds": 448.0,
+   "ecologits_wh": [
+    1.2841,
+    2.0251
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/87/notes/4039672712",
+   "session": 9663840,
+   "agent": "Drift Explainer",
+   "subject": "!87",
+   "at": "2026-10-19T05:24:30.526Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 96380,
+    "cache_read": 226412,
+    "output": 4618
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T05:25:10.876533+00:00",
+   "finished_at": "2026-10-19T05:25:51.347620+00:00",
+   "pipeline": 2961707419,
+   "runner_seconds": 82.0,
+   "ecologits_wh": [
+    5.0536,
+    8.1152
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/87/notes/4039678037",
+   "session": 9663884,
+   "agent": "Duo Code Review",
+   "subject": "!87",
+   "at": "2026-10-19T05:26:13.290Z",
+   "calls": 4,
+   "tokens": {
+    "input": 178128,
+    "cache_write": 139886,
+    "cache_read": 0,
+    "output": 16825
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T05:26:55.001182+00:00",
+   "finished_at": "2026-10-19T05:29:18.125962+00:00",
+   "pipeline": 2961711507,
+   "runner_seconds": 184.0,
+   "ecologits_wh": [
+    18.3629,
+    29.5152
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/87/notes/4039724308",
+   "session": 9664220,
+   "agent": "Duo Code Review",
+   "subject": "!87",
+   "at": "2026-10-19T05:40:42.490Z",
+   "calls": 0,
+   "tokens": {
+    "input": 0,
+    "cache_write": 0,
+    "cache_read": 0,
+    "output": 0
+   },
+   "models": {},
+   "started_at": null,
+   "finished_at": null,
+   "pipeline": null,
+   "runner_seconds": null,
+   "ecologits_wh": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/87/notes/4039741819",
+   "session": 9664318,
+   "agent": "Duo Code Review",
+   "subject": "!87",
+   "at": "2026-10-19T05:44:26.594Z",
+   "calls": 4,
+   "tokens": {
+    "input": 177956,
+    "cache_write": 139054,
+    "cache_read": 0,
+    "output": 14301
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T05:45:06.778613+00:00",
+   "finished_at": "2026-10-19T05:47:10.763198+00:00",
+   "pipeline": 2961744914,
+   "runner_seconds": 165.0,
+   "ecologits_wh": [
+    15.6346,
+    25.1152
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/87/notes/4039796363",
+   "session": 9664639,
+   "agent": "Duo Code Review",
+   "subject": "!87",
+   "at": "2026-10-19T05:59:43.119Z",
+   "calls": 4,
+   "tokens": {
+    "input": 182721,
+    "cache_write": 145888,
+    "cache_read": 0,
+    "output": 6349
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:00:19.852855+00:00",
+   "finished_at": "2026-10-19T06:01:33.786912+00:00",
+   "pipeline": 2961769919,
+   "runner_seconds": 112.0,
+   "ecologits_wh": [
+    7.1463,
+    11.3647
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/88/notes/4039852263",
+   "session": 9664982,
+   "agent": "Duo Code Review",
+   "subject": "!88",
+   "at": "2026-10-19T06:13:58.114Z",
+   "calls": 4,
+   "tokens": {
+    "input": 91616,
+    "cache_write": 62847,
+    "cache_read": 0,
+    "output": 10358
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:14:39.978440+00:00",
+   "finished_at": "2026-10-19T06:16:02.088649+00:00",
+   "pipeline": 2961811839,
+   "runner_seconds": 124.0,
+   "ecologits_wh": [
+    11.2366,
+    18.0992
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/88/notes/4039916312",
+   "session": 9665438,
+   "agent": "Duo Code Review",
+   "subject": "!88",
+   "at": "2026-10-19T06:29:04.003Z",
+   "calls": 4,
+   "tokens": {
+    "input": 101581,
+    "cache_write": 67331,
+    "cache_read": 0,
+    "output": 5994
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:29:43.948085+00:00",
+   "finished_at": "2026-10-19T06:30:36.408792+00:00",
+   "pipeline": 2961847174,
+   "runner_seconds": 93.0,
+   "ecologits_wh": [
+    6.5586,
+    10.5324
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/89/notes/4039931482",
+   "session": 9665533,
+   "agent": "Duo Code Review",
+   "subject": "!89",
+   "at": "2026-10-19T06:32:24.397Z",
+   "calls": 4,
+   "tokens": {
+    "input": 38477,
+    "cache_write": 11359,
+    "cache_read": 0,
+    "output": 5101
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:33:04.996890+00:00",
+   "finished_at": "2026-10-19T06:33:47.704748+00:00",
+   "pipeline": 2961855824,
+   "runner_seconds": 83.0,
+   "ecologits_wh": [
+    5.5595,
+    8.9403
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/88/notes/4039995473",
+   "session": 9665887,
+   "agent": "Duo Code Review",
+   "subject": "!88",
+   "at": "2026-10-19T06:45:41.936Z",
+   "calls": 4,
+   "tokens": {
+    "input": 96645,
+    "cache_write": 67470,
+    "cache_read": 0,
+    "output": 4640
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:46:20.332767+00:00",
+   "finished_at": "2026-10-19T06:47:11.263054+00:00",
+   "pipeline": 2961892710,
+   "runner_seconds": 90.0,
+   "ecologits_wh": [
+    5.1942,
+    8.2758
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/90/notes/4040007718",
+   "session": 9665963,
+   "agent": "Drift Explainer",
+   "subject": "!90",
+   "at": "2026-10-19T06:48:34.195Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 73372,
+    "cache_read": 128842,
+    "output": 4563
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T06:49:09.297109+00:00",
+   "finished_at": "2026-10-19T06:49:48.796649+00:00",
+   "pipeline": 2961900726,
+   "runner_seconds": 85.0,
+   "ecologits_wh": [
+    4.9878,
+    8.0128
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/10/notes/4040007783",
+   "session": 9665967,
+   "agent": "Science Fix Proposal",
+   "subject": "#10",
+   "at": "2026-10-19T06:48:35.310Z",
+   "calls": 3,
+   "tokens": {
+    "input": 8,
+    "cache_write": 31971,
+    "cache_read": 21413,
+    "output": 943
+   },
+   "models": {
+    "claude-sonnet-5-5": 3
+   },
+   "started_at": "2026-10-19T06:49:15.039614+00:00",
+   "finished_at": "2026-10-19T06:49:27.535560+00:00",
+   "pipeline": 2961899417,
+   "runner_seconds": 53.0,
+   "ecologits_wh": [
+    1.08,
+    1.7074
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/91/notes/4040009417",
+   "session": 9665972,
+   "agent": "Drift Explainer",
+   "subject": "!91",
+   "at": "2026-10-19T06:49:02.367Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 74323,
+    "cache_read": 130197,
+    "output": 4830
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T06:49:43.325531+00:00",
+   "finished_at": "2026-10-19T06:50:27.480820+00:00",
+   "pipeline": 2961899383,
+   "runner_seconds": 75.0,
+   "ecologits_wh": [
+    5.3063,
+    8.5095
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/90/notes/4040019247",
+   "session": 9666028,
+   "agent": "Duo Code Review",
+   "subject": "!90",
+   "at": "2026-10-19T06:50:45.777Z",
+   "calls": 4,
+   "tokens": {
+    "input": 78030,
+    "cache_write": 39651,
+    "cache_read": 0,
+    "output": 6281
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:51:26.086471+00:00",
+   "finished_at": "2026-10-19T06:52:23.587068+00:00",
+   "pipeline": 2961905587,
+   "runner_seconds": 98.0,
+   "ecologits_wh": [
+    6.9013,
+    11.0668
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/91/notes/4040037279",
+   "session": 9666119,
+   "agent": "Drift Explainer",
+   "subject": "!91",
+   "at": "2026-10-19T06:54:00.775Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 74439,
+    "cache_read": 130608,
+    "output": 4662
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T06:54:39.547120+00:00",
+   "finished_at": "2026-10-19T06:55:23.289716+00:00",
+   "pipeline": 2961912466,
+   "runner_seconds": 83.0,
+   "ecologits_wh": [
+    5.1345,
+    8.2268
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/91/notes/4040044943",
+   "session": 9666171,
+   "agent": "Duo Code Review",
+   "subject": "!91",
+   "at": "2026-10-19T06:55:42.661Z",
+   "calls": 4,
+   "tokens": {
+    "input": 97595,
+    "cache_write": 60266,
+    "cache_read": 0,
+    "output": 8419
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T06:56:22.627116+00:00",
+   "finished_at": "2026-10-19T06:57:37.166983+00:00",
+   "pipeline": 2961916804,
+   "runner_seconds": 115.0,
+   "ecologits_wh": [
+    9.2217,
+    14.8037
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/90/notes/4040176911",
+   "session": 9667015,
+   "agent": "Duo Code Review",
+   "subject": "!90",
+   "at": "2026-10-19T07:19:05.769Z",
+   "calls": 4,
+   "tokens": {
+    "input": 92057,
+    "cache_write": 48856,
+    "cache_read": 0,
+    "output": 7579
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T07:19:45.480093+00:00",
+   "finished_at": "2026-10-19T07:20:53.487080+00:00",
+   "pipeline": 2961988081,
+   "runner_seconds": 108.0,
+   "ecologits_wh": [
+    8.3119,
+    13.3374
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/91/notes/4040194340",
+   "session": 9667182,
+   "agent": "Duo Code Review",
+   "subject": "!91",
+   "at": "2026-10-19T07:22:26.746Z",
+   "calls": 4,
+   "tokens": {
+    "input": 87303,
+    "cache_write": 62715,
+    "cache_read": 0,
+    "output": 4812
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T07:23:05.892132+00:00",
+   "finished_at": "2026-10-19T07:23:55.599212+00:00",
+   "pipeline": 2961997575,
+   "runner_seconds": 89.0,
+   "ecologits_wh": [
+    5.3514,
+    8.5456
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/90/notes/4040294373",
+   "session": 9667989,
+   "agent": "Duo Code Review",
+   "subject": "!90",
+   "at": "2026-10-19T07:41:18.343Z",
+   "calls": 4,
+   "tokens": {
+    "input": 90890,
+    "cache_write": 50792,
+    "cache_read": 0,
+    "output": 6928
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T07:41:58.291244+00:00",
+   "finished_at": "2026-10-19T07:43:02.977798+00:00",
+   "pipeline": 2962052567,
+   "runner_seconds": 105.0,
+   "ecologits_wh": [
+    7.6266,
+    12.2217
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/91/notes/4040314564",
+   "session": 9668188,
+   "agent": "Duo Code Review",
+   "subject": "!91",
+   "at": "2026-10-19T07:45:17.121Z",
+   "calls": 4,
+   "tokens": {
+    "input": 93564,
+    "cache_write": 63815,
+    "cache_read": 0,
+    "output": 8145
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T07:46:02.216308+00:00",
+   "finished_at": "2026-10-19T07:47:18.752072+00:00",
+   "pipeline": 2962064904,
+   "runner_seconds": 122.0,
+   "ecologits_wh": [
+    8.9718,
+    14.3744
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/92/notes/4040345977",
+   "session": 9668460,
+   "agent": "Duo Code Review",
+   "subject": "!92",
+   "at": "2026-10-19T07:51:31.484Z",
+   "calls": 4,
+   "tokens": {
+    "input": 103752,
+    "cache_write": 76059,
+    "cache_read": 0,
+    "output": 7690
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T07:52:08.517657+00:00",
+   "finished_at": "2026-10-19T07:53:13.833642+00:00",
+   "pipeline": 2962083671,
+   "runner_seconds": 103.0,
+   "ecologits_wh": [
+    8.3918,
+    13.489
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/92/notes/4040368590",
+   "session": 9668671,
+   "agent": "Duo Code Review",
+   "subject": "!92",
+   "at": "2026-10-19T07:55:46.229Z",
+   "calls": 4,
+   "tokens": {
+    "input": 101290,
+    "cache_write": 78838,
+    "cache_read": 0,
+    "output": 5702
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T07:56:28.201800+00:00",
+   "finished_at": "2026-10-19T07:57:27.108407+00:00",
+   "pipeline": 2962097450,
+   "runner_seconds": 102.0,
+   "ecologits_wh": [
+    6.3413,
+    10.1262
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/9/notes/4040610211",
+   "session": 9670469,
+   "agent": "Upstream Analyst",
+   "subject": "#9",
+   "at": "2026-10-19T08:32:33.618Z",
+   "calls": 8,
+   "tokens": {
+    "input": 18,
+    "cache_write": 161533,
+    "cache_read": 606190,
+    "output": 12163
+   },
+   "models": {
+    "claude-sonnet-5-5": 8
+   },
+   "started_at": "2026-10-19T08:33:14.950326+00:00",
+   "finished_at": "2026-10-19T08:38:32.137856+00:00",
+   "pipeline": 2962228560,
+   "runner_seconds": 359.0,
+   "ecologits_wh": [
+    13.6556,
+    21.7352
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/9/notes/4040647987",
+   "session": 9670744,
+   "agent": "Science Triage",
+   "subject": "#9",
+   "at": "2026-10-19T08:38:37.101Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 107611,
+    "cache_read": 248218,
+    "output": 10773
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-19T08:39:19.440948+00:00",
+   "finished_at": "2026-10-19T08:41:03.602250+00:00",
+   "pipeline": 2962249725,
+   "runner_seconds": 147.0,
+   "ecologits_wh": [
+    11.8998,
+    19.0472
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/9/notes/4040664750",
+   "session": 9670886,
+   "agent": "Science Fix Proposal",
+   "subject": "#9",
+   "at": "2026-10-19T08:41:22.076Z",
+   "calls": 7,
+   "tokens": {
+    "input": 16,
+    "cache_write": 96410,
+    "cache_read": 300763,
+    "output": 57249
+   },
+   "models": {
+    "claude-sonnet-5-5": 7
+   },
+   "started_at": "2026-10-19T08:41:55.921258+00:00",
+   "finished_at": "2026-10-19T08:48:27.798791+00:00",
+   "pipeline": 2962258410,
+   "runner_seconds": 426.0,
+   "ecologits_wh": [
+    61.4017,
+    99.2994
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/9/notes/4040736811",
+   "session": 9671419,
+   "agent": "Science Fix Proposal",
+   "subject": "#9",
+   "at": "2026-10-19T08:52:10.943Z",
+   "calls": 6,
+   "tokens": {
+    "input": 14,
+    "cache_write": 118275,
+    "cache_read": 237416,
+    "output": 66443
+   },
+   "models": {
+    "claude-sonnet-5-5": 6
+   },
+   "started_at": "2026-10-19T08:52:55.258338+00:00",
+   "finished_at": "2026-10-19T09:00:05.252259+00:00",
+   "pipeline": 2962298822,
+   "runner_seconds": 477.0,
+   "ecologits_wh": [
+    70.9809,
+    114.9519
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/9/notes/4040793112",
+   "session": 9671824,
+   "agent": "Science Fix",
+   "subject": "#9",
+   "at": "2026-10-19T09:00:24.718Z",
+   "calls": 9,
+   "tokens": {
+    "input": 20,
+    "cache_write": 120114,
+    "cache_read": 580870,
+    "output": 14712
+   },
+   "models": {
+    "claude-sonnet-5-5": 9
+   },
+   "started_at": "2026-10-19T09:01:07.834448+00:00",
+   "finished_at": "2026-10-19T09:02:56.261552+00:00",
+   "pipeline": 2962330721,
+   "runner_seconds": 154.0,
+   "ecologits_wh": [
+    15.8669,
+    25.6099
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/93/notes/4040813751",
+   "session": 9672002,
+   "agent": "Drift Explainer",
+   "subject": "!93",
+   "at": "2026-10-19T09:03:28.901Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 84046,
+    "cache_read": 165027,
+    "output": 4019
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T09:04:06.533082+00:00",
+   "finished_at": "2026-10-19T09:04:50.877557+00:00",
+   "pipeline": 2962343614,
+   "runner_seconds": 86.0,
+   "ecologits_wh": [
+    4.5017,
+    7.1709
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/94/notes/4040815050",
+   "session": 9672011,
+   "agent": "Drift Explainer",
+   "subject": "!94",
+   "at": "2026-10-19T09:03:37.622Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 73862,
+    "cache_read": 123704,
+    "output": 4391
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T09:04:17.007728+00:00",
+   "finished_at": "2026-10-19T09:05:06.611710+00:00",
+   "pipeline": 2962342865,
+   "runner_seconds": 83.0,
+   "ecologits_wh": [
+    4.9315,
+    7.8484
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/93/notes/4040828787",
+   "session": 9672126,
+   "agent": "Duo Code Review",
+   "subject": "!93",
+   "at": "2026-10-19T09:05:42.147Z",
+   "calls": 4,
+   "tokens": {
+    "input": 107871,
+    "cache_write": 93182,
+    "cache_read": 0,
+    "output": 8755
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T09:06:22.608074+00:00",
+   "finished_at": "2026-10-19T09:07:35.535105+00:00",
+   "pipeline": 2962352833,
+   "runner_seconds": 113.0,
+   "ecologits_wh": [
+    9.5377,
+    15.3401
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/94/notes/4040878778",
+   "session": 9672534,
+   "agent": "Duo Code Review",
+   "subject": "!94",
+   "at": "2026-10-19T09:13:19.796Z",
+   "calls": 4,
+   "tokens": {
+    "input": 42176,
+    "cache_write": 35778,
+    "cache_read": 0,
+    "output": 4720
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T09:14:00.768680+00:00",
+   "finished_at": "2026-10-19T09:14:43.802066+00:00",
+   "pipeline": 2962387085,
+   "runner_seconds": 218.0,
+   "ecologits_wh": [
+    5.1841,
+    8.3143
+   ]
+  },
+  {
+   "entry": "projects/87574631/issues/9/notes/4040915414",
+   "session": 9672787,
+   "agent": "Outcome Reporter",
+   "subject": "#9",
+   "at": "2026-10-19T09:18:16.823Z",
+   "calls": 5,
+   "tokens": {
+    "input": 12,
+    "cache_write": 156436,
+    "cache_read": 310489,
+    "output": 3416
+   },
+   "models": {
+    "claude-sonnet-5-5": 5
+   },
+   "started_at": "2026-10-19T09:18:51.745515+00:00",
+   "finished_at": "2026-10-19T09:19:25.636259+00:00",
+   "pipeline": 2962405150,
+   "runner_seconds": 70.0,
+   "ecologits_wh": [
+    3.7831,
+    6.0499
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/93/notes/4040934743",
+   "session": 9672911,
+   "agent": "Duo Code Review",
+   "subject": "!93",
+   "at": "2026-10-19T09:20:50.874Z",
+   "calls": 4,
+   "tokens": {
+    "input": 124249,
+    "cache_write": 97123,
+    "cache_read": 0,
+    "output": 5712
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T09:21:31.998087+00:00",
+   "finished_at": "2026-10-19T09:22:32.340534+00:00",
+   "pipeline": 2962416335,
+   "runner_seconds": 102.0,
+   "ecologits_wh": [
+    6.3675,
+    10.1598
+   ]
+  },
+  {
+   "entry": "projects/87574631/merge_requests/95/notes/4040940760",
+   "session": 9672961,
+   "agent": "Duo Code Review",
+   "subject": "!95",
+   "at": "2026-10-19T09:21:48.924Z",
+   "calls": 4,
+   "tokens": {
+    "input": 37433,
+    "cache_write": 13961,
+    "cache_read": 0,
+    "output": 5212
+   },
+   "models": {
+    "claude-sonnet-5-5": 4
+   },
+   "started_at": "2026-10-19T09:22:30.367107+00:00",
+   "finished_at": "2026-10-19T09:23:32.334314+00:00",
+   "pipeline": 2962419551,
+   "runner_seconds": 104.0,
+   "ecologits_wh": [
+    5.8733,
+    9.3366
+   ]
+  }
+ ],
+ "ecologits": "EcoLogits 0.11.2, provider anthropic, output tokens and session wall time"
+}

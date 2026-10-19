@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { agentName, groupEntries, LedgerDetail } from "@/components/verified/ledger-view";
-import { duration, LoopTimeline } from "@/components/verified/loop-timeline";
+import { duration, LoopTimeline, tokens } from "@/components/verified/loop-timeline";
 import type { Ledger, LedgerEntry } from "@/lib/api-types";
 
 let n = 0;
@@ -204,6 +204,30 @@ describe("LoopTimeline", () => {
       "https://gitlab.example/issues/7#note_2",
     );
     expect(screen.getByRole("region", { name: /earlier science fixes/i })).toHaveTextContent("!42");
+  });
+
+  it("shows what the fix's agents cost when their sessions were counted", () => {
+    const cost = {
+      sessions: 6,
+      of_runs: 7,
+      calls: 120,
+      tokens: { input: 2_000, cache_write: 300_000, cache_read: 1_500_000, output: 40_000 },
+      runner_seconds: 900,
+      energy_wh: { median: 29.5, p5: 8.1, p95: 120.2 },
+      co2e_g: { median: 8.4, p5: 2.2, p95: 38.0 },
+      water_ml: { median: 31.2, p5: 12.0, p95: 120.0 },
+      model_share: 0.97,
+    };
+    const { rerender } = render(<LoopTimeline loop={{ ...loop, agent_footprint: cost }} />);
+    const panel = screen.getByText(/what this fix's agents cost/i).closest("div")!;
+    expect(panel).toHaveTextContent("8.40 g CO₂e");
+    expect(panel).toHaveTextContent("120 model calls");
+    expect(panel).toHaveTextContent("1.8 M tokens (81 % read from cache) in 6 of its 7 agent runs");
+    expect(within(panel).getByRole("link", { name: /how it is counted/i })).toBeInTheDocument();
+    rerender(<LoopTimeline loop={loop} />);
+    expect(screen.queryByText(/what this fix's agents cost/i)).not.toBeInTheDocument();
+    expect(tokens(950)).toBe("950");
+    expect(tokens(12_400)).toBe("12 k");
   });
 
   it("writes durations a person reads at a glance", () => {

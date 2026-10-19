@@ -18,6 +18,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from app.green import agents
+
 LEDGER_DIR = Path(__file__).resolve().parents[2] / "ledgers"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 # The work merged since the last release, not yet in one (ci/approval_ledger.py --version unreleased).
@@ -97,6 +99,12 @@ def _stage(entry: dict[str, Any]) -> str:
     return KIND_STAGE.get(entry["kind"], "plan" if entry["subject"].startswith("#") else "verify")
 
 
+@lru_cache(maxsize=1)
+def _sessions() -> dict[str, dict[str, Any]]:
+    """The lifecycle agents' sessions, by the ledger entry that recorded their start."""
+    return agents.load()
+
+
 def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
     """Each science loop of a release: an evidence issue, the merge request an agent committed to
     after a person's go-ahead, and the release, as timeline steps with lifecycle numbers. Newest
@@ -158,6 +166,8 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
                 stages[i] = stages[i + 1]
         opened = next((e for e in steps if e["kind"] == "issue-opened"), None)
         start = opened["at"] if opened else steps[0]["at"]
+        runs = [e for e in steps if e["kind"] == "agent-started"]
+        counted = [_sessions()[e["api"]] for e in runs if e["api"] in _sessions()]
         out.append(
             {
                 "mr": mr,
@@ -177,7 +187,11 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
                     else None
                 ),
                 "go_aheads": pairs,
-                "agent_runs": sum(1 for e in steps if e["kind"] == "agent-started"),
+                "agent_runs": len(runs),
+                # SCI for AI of this fix's agent sessions (app/green/agents.py), when collected.
+                "agent_footprint": (
+                    agents.footprint(counted, mr) | {"of_runs": len(runs)} if counted else None
+                ),
                 "agent_commits": sum(1 for r in c["commits"] if r.get("agent")),
                 "person_actions": sum(
                     1 for e in steps if e["actor_type"] == "person" and e["kind"] != "commits"
