@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { SectionCard } from "@/components/app/section-card";
 import { GlyphCalendar, GlyphTheme } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
+import { ApiKeysCard } from "@/components/settings/api-keys-card";
 import { OperatorKeyCard } from "@/components/settings/operator-key-card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -99,6 +100,10 @@ export default function SettingsPage() {
 
         <FadeIn>
           <OperatorKeyCard />
+        </FadeIn>
+
+        <FadeIn>
+          <ApiKeysCard />
         </FadeIn>
       </div>
     </div>

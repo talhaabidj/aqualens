@@ -32,6 +32,11 @@ def science(response: Response, db: Session = Depends(get_session)) -> dict[str,
     fails on ``degraded``."""
     response.headers["Cache-Control"] = "no-store"
     # Public, so repeated calls within a minute reuse one answer instead of querying again.
+    return cached_science(db)
+
+
+def cached_science(db: Session) -> dict[str, Any]:
+    """``science_health.summary`` reused for a minute (also shown on /verified)."""
     with _CACHE_LOCK:
         cached = _CACHE.get("science")
         if cached and cached[0] > _now():
@@ -53,6 +58,11 @@ def models(response: Response) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
     # Its own lock: a slow Gemini answer never holds up /health/science. One caller checks while
     # others wait for that answer; an "unknown" answer is kept only briefly.
+    return cached_models()
+
+
+def cached_models() -> dict[str, Any]:
+    """``model_health.check`` reused for an hour (also shown on /verified)."""
     with _MODELS_LOCK:
         cached = _CACHE.get("models")
         if cached and cached[0] > _now():

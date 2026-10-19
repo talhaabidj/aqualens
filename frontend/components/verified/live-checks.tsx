@@ -1,0 +1,246 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
+
+import { GlyphAgents, GlyphGauge, GlyphSatelliteImage } from "@/components/art/glyphs";
+import { FadeIn } from "@/components/motion/fade-in";
+import { api } from "@/lib/api-client";
+import type { LiveLake, LiveReport } from "@/lib/api-types";
+import { queryKeys } from "@/lib/query-keys";
+import { cn } from "@/lib/utils";
+
+function failingCount(lakes: LiveLake[]): string {
+  const n = lakes.filter((l) => l.failing.length).length;
+  return n === 1 ? "1 lake fails" : `${n} lakes fail`;
+}
+
+/** "winam_gulf" → "Winam Gulf". */
+export function placeName(site: string): string {
+  return site
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+function utcTime(at?: string | null): string {
+  return at ? `${new Date(at).toISOString().slice(0, 16).replace("T", " ")} UTC` : "–";
+}
+
+/**
+ * The service checking itself, as the daily production check sees it: today's Upstream Watch on
+ * the newest live Sentinel-2 scene of each watched lake, this week's assessments against the week
+ * before, and whether the AI models are still served.
+ */
+export function LiveChecks() {
+  const query = useQuery({
+    queryKey: queryKeys.live,
+    queryFn: api.getLive,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+  return (
+    <section aria-labelledby="live-heading">
+      <FadeIn>
+        <p className="eyebrow">Monitor, every day</p>
+        <h2 id="live-heading" className="mt-1 text-2xl font-semibold tracking-tight">
+          It checks itself on live imagery
+        </h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Every morning the production science runs on the newest clear Sentinel-2 scene of each
+          watched lake. A failed check opens an evidence issue on GitLab; a person decides what
+          happens next.
+        </p>
+      </FadeIn>
+      {query.isPending ? (
+        <div
+          className="mt-6 h-48 animate-pulse rounded-2xl bg-surface-2"
+          role="status"
+          aria-label="Loading"
+        />
+      ) : query.isError || !query.data ? (
+        <p className="mt-6 text-sm text-muted-foreground">The live checks could not be read now.</p>
+      ) : (
+        <LiveChecksView live={query.data} />
+      )}
+    </section>
+  );
+}
+
+export function LiveChecksView({ live }: { live: LiveReport }) {
+  const up = live.upstream;
+  const s = live.science;
+  const available = live.models.models.filter((m) => m.available).length;
+  return (
+    <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <Card
+        glyph={GlyphSatelliteImage}
+        title="Newest satellite scenes"
+        className="lg:col-span-2"
+        note={
+          up ? (
+            <>
+              Upstream Watch, {utcTime(up.checked_at)} ·{" "}
+              <a href={up.job_url} className="underline underline-offset-4">
+                the job
+              </a>
+              {up.inbox_url ? (
+                <>
+                  {" "}
+                  ·{" "}
+                  <a href={up.inbox_url} className="underline underline-offset-4">
+                    what waits for a person
+                  </a>
+                </>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        {up ? (
+          <>
+            <p className={cn("font-medium", up.healthy ? "text-foreground" : "text-risk-high-fg")}>
+              {up.healthy
+                ? "Every watched lake passes the physics checks."
+                : `${failingCount(up.lakes)} a physics check${
+                    up.new_baselines.length
+                      ? `; new processing baseline ${up.new_baselines.join(", ")}`
+                      : ""
+                  }.`}
+              {up.issue ? (
+                <>
+                  {" "}
+                  <a
+                    href={up.issue.url}
+                    className="inline-flex items-center gap-0.5 underline underline-offset-4"
+                  >
+                    Evidence: #{up.issue.iid}
+                    <ArrowUpRight className="size-3.5" aria-hidden />
+                  </a>
+                </>
+              ) : null}
+            </p>
+            <ul
+              className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2"
+              aria-label="Watched lakes"
+            >
+              {up.lakes.map((lake) => (
+                <LakeRow key={lake.site} lake={lake} />
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Today&rsquo;s run could not be read from GitLab.
+          </p>
+        )}
+      </Card>
+      <div className="grid grid-cols-1 gap-4">
+        <Card
+          glyph={GlyphGauge}
+          title={`Assessments, last ${s.window_days} days`}
+          note={
+            s.status === "too_few"
+              ? "Too few to compare with the week before."
+              : s.status === "degraded"
+                ? "More looks without enough clear water than the week before."
+                : "Steady against the week before."
+          }
+        >
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">{s.recent.n}</p>
+          <p className="text-xs text-muted-foreground">
+            {["low", "medium", "high"].map((l) => `${s.recent.by_level[l] ?? 0} ${l}`).join(" · ")}
+          </p>
+        </Card>
+        <Card
+          glyph={GlyphAgents}
+          title="AI models"
+          note={live.models.status === "not_checked" ? "Not checked on this deployment." : null}
+        >
+          <p className="text-3xl font-semibold tracking-tight tabular-nums">
+            {available}
+            <span className="text-base font-normal text-muted-foreground">
+              {" "}
+              of {live.models.models.length} served
+            </span>
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/** The physics checks in words; the code name stays in the tooltip. */
+const CHECK_WORDS: Record<string, string> = {
+  dark_water_nir_p10: "water too bright in near-infrared",
+  dark_water_swir: "water too bright in short-wave infrared",
+  water_swir_p50: "water too bright in short-wave infrared",
+  reflectance_in_range: "reflectance out of range",
+  reflectance_bounds: "reflectance out of range",
+};
+
+function LakeRow({ lake }: { lake: LiveLake }) {
+  const failing = lake.failing.length > 0;
+  return (
+    <li className="border-b border-border/60 py-1 text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0">
+          <span
+            aria-hidden
+            className={cn(
+              "me-2 inline-block size-2 rounded-full",
+              failing
+                ? "bg-risk-high"
+                : lake.skipped || lake.error
+                  ? "bg-muted-foreground/50"
+                  : "bg-risk-low",
+            )}
+          />
+          {placeName(lake.site)}
+        </span>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {failing
+            ? `fails · ${lake.acquired ?? ""}`
+            : lake.skipped
+              ? "cloud: no clear scene"
+              : lake.error
+                ? "not read"
+                : `passes · ${lake.acquired ?? ""}`}
+        </span>
+      </div>
+      {lake.failing.map((f) => (
+        <p key={f.check} className="ms-4 text-xs text-risk-high-fg" title={f.check}>
+          {CHECK_WORDS[f.check] ?? f.check}: {f.value.toFixed(3)}, limit {f.limit.toFixed(3)}
+        </p>
+      ))}
+    </li>
+  );
+}
+
+function Card({
+  glyph: Glyph,
+  title,
+  note,
+  className,
+  children,
+}: {
+  glyph: ComponentType<{ className?: string }>;
+  title: string;
+  note?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <FadeIn className={className}>
+      <div className="group h-full rounded-2xl border border-border bg-card p-5 shadow-elev-1">
+        <div className="flex items-center gap-3">
+          <Glyph className="size-10" />
+          <h3 className="font-semibold tracking-tight">{title}</h3>
+        </div>
+        <div className="mt-4">{children}</div>
+        {note ? <p className="mt-3 text-xs text-muted-foreground">{note}</p> : null}
+      </div>
+    </FadeIn>
+  );
+}

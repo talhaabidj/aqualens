@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -321,3 +321,46 @@ class VerifiedRead(BaseModel):
     lab_truth_out_of_sample: OutOfSampleLabTruth | None = None
     approvals: list[LedgerSummary] = []
     sources: list[DataSource]
+
+
+class LiveCheck(BaseModel):
+    check: str
+    value: float
+    limit: float
+
+
+class LiveLake(BaseModel):
+    site: str
+    acquired: str | None = None
+    baseline: str | None = None
+    level: str | None = None
+    skipped: str | None = None
+    error: str | None = None
+    failing: list[LiveCheck] = []
+
+
+class LiveIssue(BaseModel):
+    iid: int
+    title: str
+    url: str
+
+
+class UpstreamToday(BaseModel):
+    """The newest Upstream Watch report (app.services.upstream_status)."""
+
+    checked_at: str | None = None
+    healthy: bool
+    new_baselines: list[str] = []
+    lakes: list[LiveLake]
+    job_url: str
+    issue: LiveIssue | None = None
+    inbox_url: str | None = None
+    """The go-ahead inbox issue: everything that waits for a person."""
+
+
+class LiveRead(BaseModel):
+    """The service watching itself (GET /api/v1/verified/live)."""
+
+    upstream: UpstreamToday | None = None
+    science: dict[str, Any]
+    models: dict[str, Any]

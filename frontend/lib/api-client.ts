@@ -20,6 +20,9 @@ import type {
   UUID,
   SamplingPlan,
   VerifiedReport,
+  LiveReport,
+  ApiKey,
+  ApiKeyIssued,
   WatchConfig,
   WaterBody,
   WaterBodyCreate,
@@ -141,6 +144,17 @@ export const api = {
   listEvidence: (id: UUID) => request<FieldEvidence[]>(`/api/v1/sessions/${id}/evidence`),
 
   getVerified: () => request<VerifiedReport>("/api/v1/verified"),
+  getLive: () => request<LiveReport>("/api/v1/verified/live"),
+  // Organisation API keys: operator only, so the list sends the operator key too.
+  listApiKeys: (operatorKey: string) =>
+    request<ApiKey[]>("/api/v1/api-keys", { headers: { authorization: `Bearer ${operatorKey}` } }),
+  issueApiKey: (organisation: string, assessmentsPerHour: number) =>
+    request<ApiKeyIssued>("/api/v1/api-keys", {
+      method: "POST",
+      json: { organisation, assessments_per_hour: assessmentsPerHour },
+    }),
+  revokeApiKey: (id: string) =>
+    request<ApiKey>(`/api/v1/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" }),
   getLedger: (version: string) =>
     request<Ledger>(`/api/v1/verified/releases/${encodeURIComponent(version)}`),
   /** Outline of the water body under (or within 1 km of) a point; null when there is none. */

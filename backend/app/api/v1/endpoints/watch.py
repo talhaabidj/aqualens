@@ -113,8 +113,31 @@ def watch_by_email(
     return {"status": "check_your_inbox"}
 
 
+PAGE_STYLE = (
+    ":root{color-scheme:light dark;--bg:#f7fbfc;--card:#fff;--ink:#0f172a;--muted:#5b6b7f;"
+    "--line:#dbe4ea;--primary:#0f766e;--on-primary:#fff}"
+    "@media (prefers-color-scheme:dark){:root{--bg:#0b0e14;--card:#121821;--ink:#e6edf3;"
+    "--muted:#9aa7b4;--line:#243040;--primary:#2dd4bf;--on-primary:#04201c}}"
+    "*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;"
+    "background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;"
+    "padding:1.5rem}main{width:100%;max-width:30rem;background:var(--card);border:1px solid var(--line);"
+    "border-radius:1.25rem;padding:2rem;box-shadow:0 10px 30px rgba(15,23,42,.08)}"
+    ".brand{display:flex;align-items:center;gap:.5rem;font-weight:600;color:var(--primary);"
+    "text-decoration:none;margin-bottom:1.5rem}h1{font-size:1.45rem;line-height:1.25;margin:0 0 .5rem}"
+    "p{color:var(--muted);margin:0 0 1.25rem}button{font:inherit;font-weight:600;border:0;"
+    "border-radius:.75rem;padding:.7rem 1.2rem;background:var(--primary);color:var(--on-primary);"
+    "cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--primary);"
+    "outline-offset:3px}.foot{margin:1.5rem 0 0;font-size:.85rem}.foot a{color:var(--primary)}"
+)
+DROP = (
+    '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
+    'd="M12 2.5c-3.4 4.3-6.5 8-6.5 11.6a6.5 6.5 0 0 0 13 0C18.5 10.5 15.4 6.8 12 2.5Z"/></svg>'
+)
+
+
 def _page(title: str, text: str, form_action: str | None = None, button: str = "") -> HTMLResponse:
-    """A minimal page; a button posts the action, because mail scanners follow GET links."""
+    """A small page in the product's look; a button posts the action, because mail scanners
+    follow GET links."""
     site = watchlist._site_url() or "/"
     form = (
         f'<form method="post" action="{escape(form_action)}"><button type="submit">'
@@ -125,10 +148,11 @@ def _page(title: str, text: str, form_action: str | None = None, button: str = "
     return HTMLResponse(
         "<!doctype html><html lang=en><meta charset=utf-8>"
         '<meta name=viewport content="width=device-width,initial-scale=1">'
-        f"<title>{escape(title)} · AquaLens</title>"
-        '<body style="font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem">'
-        f"<h1 style=font-size:1.4rem>{escape(title)}</h1><p>{escape(text)}</p>{form}"
-        f'<p><a href="{escape(site)}">AquaLens</a></p></body></html>'
+        f"<title>{escape(title)} · AquaLens</title><style>{PAGE_STYLE}</style>"
+        f'<body><main><a class=brand href="{escape(site)}">{DROP}AquaLens</a>'
+        f"<h1>{escape(title)}</h1><p>{escape(text)}</p>{form}"
+        f'<p class=foot>Satellite screening of lakes and reservoirs · <a href="{escape(site)}">'
+        "Open AquaLens</a></p></main></body></html>"
     )
 
 

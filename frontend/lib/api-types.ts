@@ -789,3 +789,46 @@ export type SatelliteTrend = {
   };
   method: string;
 };
+
+/** The service watching itself (GET /api/v1/verified/live). */
+export type LiveLake = {
+  site: string;
+  acquired?: string | null;
+  baseline?: string | null;
+  level?: string | null;
+  skipped?: string | null;
+  error?: string | null;
+  failing: { check: string; value: number; limit: number }[];
+};
+
+export type LiveReport = {
+  upstream: {
+    checked_at?: string | null;
+    healthy: boolean;
+    new_baselines: string[];
+    lakes: LiveLake[];
+    job_url: string;
+    issue?: { iid: number; title: string; url: string } | null;
+    inbox_url?: string | null;
+  } | null;
+  science: {
+    window_days: number;
+    recent: { n: number; by_level: Record<string, number>; insufficient_share: number | null };
+    previous: { n: number; by_level: Record<string, number>; insufficient_share: number | null };
+    status: "ok" | "degraded" | "too_few" | string;
+  };
+  models: { status: string; models: { name: string; available: boolean | null }[] };
+};
+
+/** An organisation's API key (operator only; the key itself is shown once, when issued). */
+export type ApiKey = {
+  id: string;
+  organisation: string;
+  key_prefix: string;
+  assessments_per_hour: number;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+export type ApiKeyIssued = ApiKey & { key: string };
