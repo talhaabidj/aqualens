@@ -63,6 +63,14 @@ def save_photo(session_id: str, upload: UploadFile) -> str:
     return f"/uploads/{session_id}/{filename}"
 
 
+def delete_photo(photo_url: str) -> None:
+    """Remove a stored photo given its ``/uploads/...`` URL; a path outside the folder is ignored."""
+    root = get_settings().upload_dir.resolve()
+    target = (root / photo_url.removeprefix("/uploads/")).resolve()
+    if target.is_relative_to(root) and target.is_file():
+        target.unlink()
+
+
 class _BytesReader:
     """Tiny adapter so PIL can read from a bytes buffer with .read/.seek."""
 

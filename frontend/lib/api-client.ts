@@ -151,6 +151,13 @@ export const api = {
     });
   },
   listEvidence: (id: UUID) => request<FieldEvidence[]>(`/api/v1/sessions/${id}/evidence`),
+  // Operator only: count an unverified observation in the score, or remove one.
+  confirmEvidence: (id: UUID, evidenceId: UUID) =>
+    request<FieldEvidence>(`/api/v1/sessions/${id}/evidence/${evidenceId}/confirm`, {
+      method: "POST",
+    }),
+  deleteEvidence: (id: UUID, evidenceId: UUID) =>
+    request<void>(`/api/v1/sessions/${id}/evidence/${evidenceId}`, { method: "DELETE" }),
 
   getVerified: () => request<VerifiedReport>("/api/v1/verified"),
   getLive: () => request<LiveReport>("/api/v1/verified/live"),

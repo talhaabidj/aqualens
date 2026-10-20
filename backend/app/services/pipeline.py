@@ -165,10 +165,11 @@ def store_indices(
 
 
 def _existing_evidence(db: DBSession, sess: MonitoringSession) -> list[FieldEvidence]:
+    """The verified observations, newest first: only these change the score and the narrative."""
     return list(
         db.exec(
             select(FieldEvidence)
-            .where(FieldEvidence.session_id == sess.id)
+            .where(FieldEvidence.session_id == sess.id, FieldEvidence.verified.is_(True))
             .order_by(FieldEvidence.created_at.desc())
         ).all()
     )

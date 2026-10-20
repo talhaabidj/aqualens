@@ -111,6 +111,8 @@ export type FieldEvidence = {
   latitude: number | null;
   longitude: number | null;
   reporter_name: string | null;
+  /** Counts in the score: sent with the operator key or an organisation key, or confirmed. */
+  verified: boolean;
   created_at: ISODateTime;
 };
 

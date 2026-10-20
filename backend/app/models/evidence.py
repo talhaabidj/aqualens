@@ -79,3 +79,6 @@ class FieldEvidence(IDMixin, TimestampMixin, SQLModel, table=True):
     latitude: float | None = Field(default=None)
     longitude: float | None = Field(default=None)
     reporter_name: str | None = Field(default=None, sa_column=Column(String(120)))
+    # Only verified observations change the score (sent with the operator key or an organisation
+    # API key, or confirmed by the operator); others are kept and shown as unverified.
+    verified: bool = Field(default=False, nullable=False)

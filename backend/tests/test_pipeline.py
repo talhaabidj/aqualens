@@ -99,6 +99,7 @@ def test_rescore_uses_new_evidence(db_engine, sample_polygon):
             dead_fish_count=12,
             rainfall_mm=18.0,
             complaints_count=4,
+            verified=True,
         )
         db.add(ev)
         db.commit()
