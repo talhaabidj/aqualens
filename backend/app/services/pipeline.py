@@ -745,6 +745,7 @@ RESCORE_FAILED = (
     "The observation was saved, but scoring the assessment again failed; the result shown is the "
     "one from before it."
 )
+RESCORED_NO_PDF = "Assessment updated with the observation; the PDF could not be written"
 
 
 def rescore_with_new_evidence(session_id: UUID) -> None:
@@ -769,9 +770,7 @@ def _rescore_with_new_evidence(session_id: UUID) -> None:
 
         _set_status(db, sess, SessionStatus.PROCESSING, "Re-scoring with new evidence")
         try:
-            risk = score_and_explain(db, sess, water_body, indices)
-            evidence = _existing_evidence(db, sess)
-            generate_and_store_report(db, sess, water_body, indices, evidence, risk)
+            risk = score_and_explain(db, sess, water_body, indices)  # commits the new score
         except Exception as exc:
             if isinstance(exc, DELETED_DURING_RUN) and _deleted(db, session_id):
                 return
@@ -779,4 +778,14 @@ def _rescore_with_new_evidence(session_id: UUID) -> None:
             db.rollback()
             _set_status(db, sess, SessionStatus.COMPLETE, RESCORE_FAILED)
             return
-        _set_status(db, sess, SessionStatus.COMPLETE, "Updated report ready")
+        done_message = "Updated report ready"
+        try:
+            evidence = _existing_evidence(db, sess)
+            generate_and_store_report(db, sess, water_body, indices, evidence, risk)
+        except Exception as exc:  # the PDF is a copy of the new result, which is already stored
+            if isinstance(exc, DELETED_DURING_RUN) and _deleted(db, session_id):
+                return
+            LOGGER.exception("Report PDF failed for session %s", session_id)
+            db.rollback()
+            done_message = RESCORED_NO_PDF
+        _set_status(db, sess, SessionStatus.COMPLETE, done_message)

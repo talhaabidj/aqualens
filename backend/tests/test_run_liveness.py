@@ -146,3 +146,20 @@ def test_the_sweeper_runs_at_start_and_stops(db_engine, sample_polygon, stop_aft
     thread.join(timeout=2)
     assert not thread.is_alive()
     assert _get(session_id).status is SessionStatus.FAILED
+
+
+def test_a_rescore_whose_pdf_fails_keeps_the_new_score_and_says_so(
+    db_engine, sample_polygon, monkeypatch
+):
+    session_id = _seed(sample_polygon, SessionStatus.PENDING, 0)
+    pipeline.run_full(session_id)
+
+    def boom(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pipeline, "generate_and_store_report", boom)
+    pipeline.rescore_with_new_evidence(session_id)
+    row = _get(session_id)
+    assert row.status is SessionStatus.COMPLETE
+    assert row.status_message == pipeline.RESCORED_NO_PDF
+    assert row.status_message != pipeline.RESCORE_FAILED
