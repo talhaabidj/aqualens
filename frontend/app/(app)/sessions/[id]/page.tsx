@@ -107,7 +107,10 @@ export default function SessionDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <WatchButton waterBodyId={data.water_body.id} />
             <EmailWatch waterBodyId={data.water_body.id} />
-            <AssessAgainButton waterBodyId={data.water_body.id} variant="outline" size="sm" />
+            {data.status === "failed" ? null : (
+              // a stopped run offers the same action in its notice
+              <AssessAgainButton waterBodyId={data.water_body.id} variant="outline" size="sm" />
+            )}
             {data.report_id ? (
               <DownloadReportButton sessionId={data.id} className="h-9 px-3 text-sm" />
             ) : null}
@@ -152,7 +155,11 @@ export default function SessionDetailPage() {
           <>
             {isFailed ? (
               <FadeIn>
-                <FailureNotice sessionId={data.id} message={data.status_message} />
+                <FailureNotice
+                  sessionId={data.id}
+                  waterBodyId={data.water_body.id}
+                  message={data.status_message}
+                />
               </FadeIn>
             ) : null}
             {data.aoi_type && data.aoi_type !== "water" ? (
@@ -319,7 +326,15 @@ function AssessmentLoading() {
   );
 }
 
-function FailureNotice({ sessionId, message }: { sessionId: string; message: string | null }) {
+function FailureNotice({
+  sessionId,
+  waterBodyId,
+  message,
+}: {
+  sessionId: string;
+  waterBodyId: string;
+  message: string | null;
+}) {
   const router = useRouter();
   const qc = useQueryClient();
   const remove = useMutation({
@@ -335,6 +350,7 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
       }),
   });
   const cloudy = /cloud|no sentinel-2 image|haze/i.test(message ?? "");
+  const interrupted = /interrupted/i.test(message ?? "");
   return (
     <section
       aria-label="Assessment stopped"
@@ -344,15 +360,27 @@ function FailureNotice({ sessionId, message }: { sessionId: string; message: str
       <div className="space-y-3">
         <p className="eyebrow text-risk-high-fg dark:text-risk-high">This assessment stopped</p>
         <h2 className="text-xl font-semibold tracking-tight">
-          {cloudy ? "The satellite could not see the water" : "Something went wrong"}
+          {cloudy
+            ? "The satellite could not see the water"
+            : interrupted
+              ? "The assessment was interrupted"
+              : "Something went wrong"}
         </h2>
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-          {message?.trim() || "No reason was recorded. Try again with a longer window."}
+          {message?.trim() || "No reason was recorded. Run it again."}
         </p>
         <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-          <Button asChild size="sm">
-            <Link href="/monitor">Try a longer window</Link>
-          </Button>
+          {cloudy ? (
+            <AssessAgainButton
+              waterBodyId={waterBodyId}
+              label="Try 3 months, more cloud"
+              lookbackDays={90}
+              minCloud={60}
+              size="sm"
+            />
+          ) : (
+            <AssessAgainButton waterBodyId={waterBodyId} label="Run it again" size="sm" />
+          )}
           <Button
             variant="outline"
             size="sm"
