@@ -61,7 +61,9 @@ def read(get: Fetch = _get) -> dict[str, Any] | None:
 def _refresh(get: Fetch) -> None:
     try:
         value = read(get)
-        _cache["refresh"] = (_now() + (CACHE_S if value else RETRY_S), value)
+        previous = _cache.get("refresh")
+        kept = value or (previous[1] if previous else None)  # a failed read keeps the last good one
+        _cache["refresh"] = (_now() + (CACHE_S if value else RETRY_S), kept)
     finally:
         _lock.release()
 
@@ -79,5 +81,8 @@ def latest(get: Fetch = _get) -> dict[str, Any] | None:
     if hit and hit[0] > _now():
         return hit[1]
     if _lock.acquire(blocking=False):  # released by the refresh
-        _spawn(lambda: _refresh(get))
+        try:
+            _spawn(lambda: _refresh(get))
+        except Exception:  # no thread: try again on a later request
+            _lock.release()
     return hit[1] if hit else None

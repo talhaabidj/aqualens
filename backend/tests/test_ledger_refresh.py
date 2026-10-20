@@ -61,3 +61,26 @@ def test_a_request_never_waits_for_the_refresh(monkeypatch):
     )  # one at a time
     started[0]()  # the refresh lands
     assert lr.latest(lambda p: {"version": "unreleased"})["ledger"] == {"version": "unreleased"}
+
+
+def test_a_failed_refresh_keeps_the_last_good_value_and_a_failed_start_frees_the_lock(monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr(lr, "_enabled", True)
+    monkeypatch.setattr(lr, "_now", lambda: clock[0])
+    monkeypatch.setattr(lr, "_spawn", lambda target: target())
+    lr._cache.clear()
+    good = {"version": "unreleased", "head": "h"}
+    lr.latest(lambda p: good)
+    assert lr.latest(lambda p: good)["ledger"] == good
+    clock[0] = lr.CACHE_S + 1
+    lr.latest(lambda p: (_ for _ in ()).throw(OSError("GitLab is slow")))
+    assert lr.latest(lambda p: good)["ledger"] == good  # still the last good one
+
+    def no_thread(target):
+        raise RuntimeError("can't start new thread")
+
+    clock[0] = 10 * lr.CACHE_S
+    monkeypatch.setattr(lr, "_spawn", no_thread)
+    lr.latest(lambda p: good)
+    assert lr._lock.acquire(blocking=False)  # the lock was released
+    lr._lock.release()
