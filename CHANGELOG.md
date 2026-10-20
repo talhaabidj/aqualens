@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **What /verified and the inbox show now follows the work by itself.** A strict test pass found
+  figures that went stale without a person; each is fixed at its cause:
+  - the "since v1.1.0" ledger and the agents' footprint are rebuilt every day by a new
+    `ledger-refresh` job, and /verified serves the newest build after checking its hash chain
+    (the committed files are the fallback);
+  - a timeline names a security fix as one, not as a science fix;
+  - the inbox reads whether a security fix MR has merged, not only that one was opened;
+  - a pipeline that ran none of the measured jobs (a documentation change) still reports the energy
+    of every job it ran, modelled from the last measured power, and keeps the energy baseline;
+  - the drivers panel keeps an answer whose only gap is final (no clear Landsat view once its
+    window has passed) instead of searching Landsat again on every visit (3.4 s each);
+  - the local ledger check retries a network timeout, as CI does.
+
 - **An unused dependency, and its High finding, removed.** Security Triage traced the `fflate` 0.7.3
   finding (#13) to `@vercel/og`, which nothing in the frontend imports; its chain pins `fflate`
   exactly, so `pnpm update` could not move it. `@vercel/og` is removed (with `satori` and `fflate`);

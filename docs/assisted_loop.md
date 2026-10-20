@@ -86,9 +86,11 @@ Where it runs:
   anything from before the ledger was built is missing. Later comments, and issues that mention an
   old merge request later, are not part of that release and are reported only as notes.
 - **Work since the last release:** `build --version unreleased --commit <main>` builds the same
-  ledger for the merge requests after the last tag and writes `backend/ledgers/unreleased.json`.
-  /verified shows it first, as "Since v1.1.0, not released", with the release rule pending. It is
-  rebuilt by hand when the work it shows changes; the next release replaces it.
+  ledger for the merge requests after the last tag. The `ledger-refresh` job rebuilds it every day
+  (and on demand) with the footprint of every agent session behind it, and /verified serves the
+  newest build once its hash chain checks out, as "Since v1.1.0, not released", with the release
+  rule pending; `backend/ledgers/unreleased.json` is the committed fallback. The next release
+  replaces it.
 
 Check one yourself (read access to the project; `glab` signed in, or `LEDGER_TOKEN` with `read_api`):
 
@@ -102,11 +104,12 @@ Release Scribe in !51 and !69). All four rules hold: 63 merges by a person, 9 of
 after a science owner's go-ahead, 12 of 12 science gates passed before the merge, and the release
 job started by a person. Every entry matched GitLab when it was verified on 17 October 2026.
 
-**Since v1.1.0, not released** ([ledger](../backend/ledgers/unreleased.json), up to `62e17ec` on
-main): 26 merge requests, 521 entries, 87 agent runs and 1 agent commit (Science Fix in !94). It
-records the native go-aheads (12 status changes, 3 assignments, 2 merge requests marked ready),
-among them the run on #9. Three rules hold (26 merges by a person, 1 of 1 agent commits after a go-ahead, 6 of 6
-science gates passed before the merge); the release rule is pending. Every entry matched GitLab on
+**Since v1.1.0, not released** ([ledger](../backend/ledgers/unreleased.json), up to `fd01476` on
+main; the `ledger-refresh` job rebuilds it daily): 38 merge requests, 710 entries, 123 agent runs and
+3 agent commits (Science Fix in !94, !100 and !106). It records the native go-aheads (19 status
+changes, 7 assignments, 4 merge requests marked ready), among them the runs on #9 and #13. Three
+rules hold (38 merges by a person, 3 of 3 agent commits after a go-ahead, 6 of 6 science gates
+passed before the merge); the release rule is pending. Every entry was read from GitLab on
 19 October 2026.
 
 ## Refusals on record

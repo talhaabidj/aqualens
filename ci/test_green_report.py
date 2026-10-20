@@ -136,7 +136,36 @@ def test_every_other_finished_job_is_modelled_from_the_measured_power(tmp_path):
     assert gr.main(args) == 0
     assert "pipeline_sci_full_gco2e" in (out / "metrics.txt").read_text()
     assert "every job" in (out / "summary.md").read_text()
-    assert gr.full_boundary({"jobs": []}, listed) == {}
+    nothing = {"jobs": [], "sci_g_per_pipeline": 0, "energy_joules": 0}
+    assert gr.full_boundary(nothing, listed)["power_source"] == "the runner coefficient"
+
+
+def test_a_pipeline_that_measured_nothing_still_reports_every_job(tmp_path):
+    # A documentation-only merge runs none of the Eco CI jobs: the other jobs are still counted.
+    empty = tmp_path / "eco"
+    empty.mkdir()
+    listed = [{"name": "semgrep-sast", "status": "success", "duration": 40.0}]
+    jobs_file = tmp_path / "jobs.json"
+    jobs_file.write_text(json.dumps(listed))
+    previous = {
+        "jobs": [{"job": "backend", "seconds": 100.0, "joules": 300.0, "co2_embodied_g": 0.01}]
+    }
+    prev_file = tmp_path / "prev.json"
+    prev_file.write_text(json.dumps(previous))
+    out = tmp_path / "out"
+    args = ["--eco-dir", str(empty), "--out", str(out), "--pipeline-jobs", str(jobs_file)]
+    assert gr.main([*args, "--previous", str(prev_file)]) == 0
+    report = json.loads((out / "report.json").read_text())
+    assert report["sci_g_per_pipeline"] == 0 and report["sci_g_full"] > 0
+    assert (
+        report["modelled_watts"] == 3.0 and report["power_source"] == "the last measured pipeline"
+    )
+    assert report["baseline_jobs"] == previous["jobs"]  # carried forward
+    later = gr.compare({"jobs": [{"job": "backend", "joules": 310.0}]}, report, 30.0)
+    assert later and later[0]["previous_joules"] == 300.0  # the next pipeline keeps its baseline
+    assert gr.main(args) == 0  # no earlier report: the runner coefficient
+    assert json.loads((out / "report.json").read_text())["power_source"] == "the runner coefficient"
+    assert gr.main(["--eco-dir", str(empty), "--out", str(out), "--allow-empty"]) == 0
 
 
 def test_fetching_outside_ci_gives_no_previous_report(monkeypatch):

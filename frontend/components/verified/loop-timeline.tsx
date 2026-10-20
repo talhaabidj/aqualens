@@ -55,8 +55,15 @@ export function stepText(step: LoopStep): string {
   return step.summary;
 }
 
+/** "One science fix, from the satellite to the release", or the security equivalent. */
+export function loopHeading(loop: Pick<ScienceLoop, "kind">): string {
+  return loop.kind === "security"
+    ? "One security fix, from the vulnerability report to the merge"
+    : "One science fix, from the satellite to the release";
+}
+
 /**
- * One science fix as it travelled through GitLab, read from the release's approval ledger: the
+ * One fix (science or security) as it travelled through GitLab, read from the release's approval ledger: the
  * lifecycle stages it touched, how long it took, how many go-aheads a person gave and how many
  * agent runs followed, then every step with a link to it in GitLab.
  */
@@ -67,7 +74,7 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
       <FadeIn>
         <p className="eyebrow">From the approval ledger</p>
         <h2 id="loop-heading" className="mt-1 text-2xl font-semibold tracking-tight">
-          One science fix, from the satellite to the release
+          {loopHeading(loop)}
         </h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           <a
@@ -149,10 +156,10 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
             className="overflow-x-auto rounded-2xl border border-border"
             tabIndex={0}
             role="region"
-            aria-label="Earlier science fixes"
+            aria-label="Earlier fixes"
           >
             <table className="w-full min-w-[34rem] text-sm">
-              <caption className="sr-only">Earlier science fixes in this release</caption>
+              <caption className="sr-only">Earlier fixes in this ledger</caption>
               <thead className="bg-surface-1 text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">Earlier fix</th>
@@ -169,6 +176,7 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
                       <a href={o.mr_url} className="text-primary underline underline-offset-4">
                         {o.mr}
                       </a>{" "}
+                      {o.kind === "security" ? "Security: " : ""}
                       {o.title}
                     </td>
                     <td className="px-3 py-2 tabular-nums">{duration(o.hours_to_merge)}</td>

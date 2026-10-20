@@ -202,10 +202,11 @@ view: inference and orchestration; for an agentic workload the functional unit i
 execution), [`backend/app/green/agents.py`](../backend/app/green/agents.py) reads every agent run in
 the approval ledgers, opens its Duo session's checkpoints and counts each model reply with its
 usage. The runner is the `duo_workflow` pipeline that hosted the session, matched by start time,
-one pipeline per session (125 of 131 sessions matched).
+one pipeline per session (155 of 161 sessions matched).
 
-- **Calls and tokens are counted**, not estimated: 131 sessions since 5 October, 635 model calls,
-  47 million tokens (13.3 M uncached input, 18.3 M cache writes, 14.4 M cache reads, 1.3 M output),
+- **Calls and tokens are counted**, not estimated: 161 sessions from 5 to 19 October, 814 model
+  calls, 58 million tokens (15.4 M uncached input, 20.6 M cache writes, 20.2 M cache reads, 1.5 M
+  output),
   `claude-sonnet-5-5` throughout. The data: [`agent_sessions.json`](../backend/app/green/data/agent_sessions.json).
 - **Energy, two methods, the higher published** (as for the Gemini calls): per call, Google's
   median prompt (0.24 Wh, 0.06–1.0 Wh); per output token, EcoLogits 0.11.2 for the model, with the
@@ -223,9 +224,11 @@ one pipeline per session (125 of 131 sessions matched).
 | [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) → [!58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/58) | 4 | 29 | 126 Wh | **36 g** (17–59) | 0.14 L |
 | [#3](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/3) → [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) | 4 | 29 | 100 Wh | **29 g** (14–47) | 0.11 L |
 | [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) | 4 | 27 | 60 Wh | **17 g** (9–28) | 0.07 L |
+| Security: [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) → [!100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100) | 5 | 44 | 67 Wh | **20 g** (10–31) | 0.08 L |
+| Security: [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) → [!106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106) | 6 | 55 | 74 Wh | **21 g** (10–35) | 0.08 L |
 
-Every lifecycle session together: about **1.9 kWh (1.5–2.3), 0.54 kg CO₂e** (0.27–0.89 kg) and 2.1 L
-of water since 5 October; Duo Code Review is 87 of the 131 sessions. The model calls are 98 % of a fix's
+Every lifecycle session together: about **2.2 kWh (1.8–2.7), 0.63 kg CO₂e** (0.32–1.04 kg) and 2.5 L
+of water from 5 to 19 October; Duo Code Review is 106 of the 161 sessions. The model calls are 98 % of a fix's
 footprint, the runner the rest: a figure that counts only CI would miss almost all of it. One science
 fix costs about as much as 200–250 assessments (0.28 g each).
 
@@ -236,7 +239,8 @@ explaining it and reviewing it would have cost about 10 g more (Science Fix 6 g,
 a wrong change costs a proposal, not a merge request. The proposal is also where the next saving is:
 it writes complete diffs, and the revised one was 66,000 output tokens.
 
-The loop timeline on /verified shows each fix's figure.
+The loop timeline on /verified shows each fix's figure; the `ledger-refresh` job collects the
+sessions again every day, so new fixes appear without a commit.
 
 ## Making it visible
 

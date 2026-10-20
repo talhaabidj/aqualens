@@ -499,14 +499,21 @@ def test_the_glab_transport_reads_the_status_not_digits_in_the_path():
         return lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr=stderr)
 
     note = "projects/1/issues/2/notes/4034040312"  # a real-looking id with 403 and 404 in it
+    waits: list[float] = []
     with pytest.raises(al.LedgerError):
-        al.glab_get(run(f"glab: 502 Bad Gateway {note} (HTTP 502)"))(note)
+        al.glab_get(run(f"glab: 502 Bad Gateway {note} (HTTP 502)"), waits.append)(note)
+    assert waits == [2, 4, 8]  # a 5xx is tried again, then reported
     with pytest.raises(al.Gone):
         al.glab_get(run("glab: 404 Not found (HTTP 404)"))(note)
     with pytest.raises(al.Refused):
         al.glab_get(run("glab: 401 Unauthorized (HTTP 401)"))(note)
     with pytest.raises(al.Gone):  # a long error body before the status
         al.glab_get(run("glab: 404 " + "x" * 500 + " (HTTP 404)"))(note)
+    answers = [
+        SimpleNamespace(returncode=1, stdout="", stderr="dial tcp 172.65.251.78:443: i/o timeout"),
+        SimpleNamespace(returncode=0, stdout='{"ok": 1}', stderr=""),
+    ]
+    assert al.glab_get(lambda *a, **k: answers.pop(0), lambda s: None)(note) == {"ok": 1}
 
 
 def test_an_unreleased_ledger_is_named_so_and_its_release_rule_waits():

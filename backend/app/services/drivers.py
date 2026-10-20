@@ -116,6 +116,12 @@ class Drivers:
     land_use: LandUse | None = None
     notes: list[Note] = field(default_factory=list)
     unavailable: dict[str, str] = field(default_factory=dict)
+    # Unavailable drivers whose answer is final ("no clear Landsat view" once the window has
+    # passed, "no land pixels"): an answer missing only these can be kept. An outage or NASA
+    # POWER's lag is never final, so the next request tries again.
+    settled: set[str] = field(default_factory=set)
+    # Drivers whose source could not be reached: an answer with an outage is never kept.
+    outages: set[str] = field(default_factory=set)
 
 
 # --------------------------------------------------------------------------------------------
@@ -342,12 +348,27 @@ def land_use_around(geometry: dict[str, Any], lon: float, lat: float) -> LandUse
     return land_use_shares(classes, inside)
 
 
-def gather(geometry: dict[str, Any], lon: float, lat: float, reference: date) -> Drivers:
+# Landsat scenes reach the archive within about a day; two days of margin after the window.
+THERMAL_WINDOW_DAYS = 16
+ARCHIVE_LAG_DAYS = 2
+
+
+def thermal_window_closed(reference: date, today: date) -> bool:
+    """True once no Landsat scene can still arrive for the ±16-day window around ``reference``."""
+    return today > reference + timedelta(days=THERMAL_WINDOW_DAYS + ARCHIVE_LAG_DAYS)
+
+
+def gather(
+    geometry: dict[str, Any], lon: float, lat: float, reference: date, today: date | None = None
+) -> Drivers:
     """The drivers for one assessment, fetched concurrently; each source fails independently."""
+    today = today or date.today()
     drivers = Drivers(reference_date=reference)
     with ThreadPoolExecutor(max_workers=3) as pool:
         rain_job = pool.submit(rainfall_before, lon, lat, reference)
-        temp_job = pool.submit(water_temperature_near, geometry, reference)
+        temp_job = pool.submit(
+            water_temperature_near, geometry, reference, max_days=THERMAL_WINDOW_DAYS
+        )
         land_job = pool.submit(land_use_around, geometry, lon, lat)
         try:
             drivers.rainfall = rain_job.result()
@@ -358,21 +379,27 @@ def gather(geometry: dict[str, Any], lon: float, lat: float, reference: date) ->
         except Exception as exc:  # network or upstream format
             LOGGER.warning("rainfall driver unavailable: %s", exc)
             drivers.unavailable["rainfall"] = "rainfall service unreachable"
+            drivers.outages.add("rainfall")
         try:
             drivers.water_temperature = temp_job.result()
             if drivers.water_temperature is None:
                 drivers.unavailable["temperature"] = (
                     "no clear Landsat thermal view of enough open water within 16 days"
                 )
+                if thermal_window_closed(reference, today):
+                    drivers.settled.add("temperature")
         except Exception as exc:
             LOGGER.warning("temperature driver unavailable: %s", exc)
             drivers.unavailable["temperature"] = "Landsat thermal data unreachable"
+            drivers.outages.add("temperature")
         try:
             drivers.land_use = land_job.result()
             if drivers.land_use is None:
                 drivers.unavailable["land_use"] = "no WorldCover land pixels around this water body"
+                drivers.settled.add("land_use")  # WorldCover 2021 does not change
         except Exception as exc:
             LOGGER.warning("land-use driver unavailable: %s", exc)
             drivers.unavailable["land_use"] = "ESA WorldCover unreachable"
+            drivers.outages.add("land_use")
     drivers.notes = interpret(drivers.rainfall, drivers.water_temperature, drivers.land_use)
     return drivers

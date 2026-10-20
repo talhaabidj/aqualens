@@ -252,6 +252,7 @@ class ScienceLoop(BaseModel):
     (app.services.ledgers.loops)."""
 
     mr: str
+    kind: Literal["science", "security"] = "science"
     mr_url: str
     issue: str | None = None
     issue_url: str | None = None

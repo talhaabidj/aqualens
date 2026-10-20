@@ -126,14 +126,22 @@ def test_a_security_issue_moves_from_triage_to_proposal_to_fix():
     proposal = note(
         "ai-aqualens-science-fix-proposal-gitlab-ai-hackathon", "### Science fix proposal"
     )
-    fix = note("ai-aqualens-science-fix-gitlab-ai-hackathon", "Draft merge request !99")
+    fix = note(
+        "ai-aqualens-science-fix-gitlab-ai-hackathon", "Draft merge request opened: !99 (https://x)"
+    )
     assert "Security Triage reads it first" in db.security_step([])
     step = db.security_step([triage])
     assert "ai-aqualens-science-fix-proposal-gitlab" in step and "decisions" in step
     assert "assign the issue to** `@ai-aqualens-science-fix-gitlab" in db.security_step(
         [triage, proposal]
     )
-    assert db.security_step([triage, proposal, fix]).startswith("a fix MR was opened")
+    assert db.security_step([triage, proposal, fix]) == "review and merge !99"
+    fix2 = note("ai-aqualens-science-fix-gitlab-ai-hackathon", "Draft merge request opened: !106")
+    merged = db.security_step([triage, proposal, fix, fix2], lambda iid: "merged")
+    assert merged.startswith("fixed in !99, !106") and "close the issue" in merged
+    assert db.security_step([fix, fix2], lambda iid: "opened" if iid == 106 else "merged") == (
+        "review and merge !106"
+    )
 
 
 def test_release_requests_and_an_empty_inbox():
