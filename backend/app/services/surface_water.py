@@ -44,7 +44,7 @@ from shapely.geometry import MultiPolygon, Point, Polygon, box, mapping, shape
 
 from app.core.config import get_settings
 from app.science.fetch import GDAL_CLOUD_ENV
-from app.utils.geo import reproject
+from app.utils.geo import MIN_AREA_KM2, reproject
 
 COLLECTION = "jrc-gsw"
 ASSET = "occurrence"
@@ -137,6 +137,12 @@ def _nearest_region(
     return best
 
 
+def _approx_area_km2(region: Polygon, lat: float) -> float:
+    """Area of a lon/lat polygon from its degree area at ``lat`` (enough to drop slivers). O(1)."""
+    m_per_deg_lon = _M_PER_DEG_LON_EQUATOR * max(math.cos(math.radians(lat)), 0.05)
+    return region.area * m_per_deg_lon * _M_PER_DEG_LON_EQUATOR / 1e6
+
+
 def _regions(mask: np.ndarray, transform: Affine) -> list[Polygon]:
     if not mask.any():
         return []
@@ -207,7 +213,8 @@ def snap_from_occurrence(
     eroded = False
     masks = [(erode(water, params.erode_px), True)] if params.erode_px > 0 else []
     for mask, is_eroded in [*masks, (water, False)]:
-        picked = _nearest_region(_regions(mask, transform), tap, params.max_distance_m, to_metric)
+        regions = [r for r in _regions(mask, transform) if _approx_area_km2(r, lat) >= MIN_AREA_KM2]
+        picked = _nearest_region(regions, tap, params.max_distance_m, to_metric)
         if picked is not None:
             eroded = is_eroded
             break
@@ -232,6 +239,11 @@ def snap_from_occurrence(
     inside = geometry_mask([poly], out_shape=water.shape, transform=transform, invert=True) & water
     permanent = float((occurrence[inside] >= PERMANENT_OCCURRENCE).mean()) if inside.any() else 0.0
     area_m2, _ = _GEOD.geometry_area_perimeter(poly)
+    if abs(area_m2) / 1e6 < MIN_AREA_KM2:  # tidying (30 m back from the shore) can shrink a pond
+        raise NoSurfaceWaterError(
+            f"only a patch of water smaller than {MIN_AREA_KM2 * 1e6:,.0f} m² near "
+            f"{lat:.5f}, {lon:.5f}; too small to assess"
+        )
 
     return SnapResult(
         geometry=_rounded(poly),

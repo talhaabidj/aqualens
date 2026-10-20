@@ -34,7 +34,9 @@ async def mcp_post(request: Request, db: Session = Depends(get_session)) -> Resp
     try:
         payload: Any = json.loads(await request.body())
     except (json.JSONDecodeError, UnicodeDecodeError):
-        return JSONResponse(mcp_server._error(None, mcp_server.PARSE_ERROR, "invalid JSON"))
+        return JSONResponse(  # Streamable HTTP: a body that is not JSON-RPC is a 400
+            mcp_server._error(None, mcp_server.PARSE_ERROR, "invalid JSON"), status_code=400
+        )
     # The tools run database queries, so they run in a worker thread, never on the event loop.
     if isinstance(payload, list):
         if len(payload) > MAX_BATCH:

@@ -12,6 +12,11 @@ from shapely.geometry.base import BaseGeometry
 
 G = TypeVar("G", bound=BaseGeometry)
 
+# One assessment reads every pixel inside the outline: 2,500 km² (about 50 km by 50 km) holds any lake
+# or reservoir basin a person samples, and keeps one request from reading a continent.
+MAX_AREA_KM2 = 2500.0
+MIN_AREA_KM2 = 0.001  # 1,000 m²: ten Sentinel-2 pixels
+
 
 def reproject(transformer: Transformer, geom: G) -> G:
     """``geom`` with every coordinate passed through ``transformer`` (pyproj, always_xy).

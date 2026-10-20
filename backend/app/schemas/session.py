@@ -14,6 +14,7 @@ from app.schemas.footprint import FootprintRead
 from app.schemas.indices import SpectralIndexRead
 from app.schemas.restatement import RestatementRead
 from app.schemas.risk import RiskAssessmentRead
+from app.schemas.text import Line, Prose
 from app.schemas.water_body import GeoJSONPolygon, WaterBodyRead
 from app.utils.scene_image import SceneImage
 
@@ -41,10 +42,10 @@ class SessionCreate(BaseModel):
 
 
 class NewWaterBody(BaseModel):
-    name: str = Field(..., min_length=1, max_length=160)
-    description: str | None = Field(default=None, max_length=1000)
+    name: Line = Field(..., min_length=1, max_length=160)
+    description: Prose | None = Field(default=None, max_length=1000)
     geometry: GeoJSONPolygon
-    source: str = Field(default="user_drawn", max_length=80)
+    source: Line = Field(default="user_drawn", max_length=80)
     drinking_water_source: bool = False
 
 

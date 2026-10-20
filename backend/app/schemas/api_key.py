@@ -7,9 +7,11 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.text import Line
+
 
 class ApiKeyCreate(BaseModel):
-    organisation: str = Field(min_length=2, max_length=120)
+    organisation: Line = Field(min_length=2, max_length=120)
     assessments_per_hour: int = Field(default=60, ge=1, le=10_000)
 
 

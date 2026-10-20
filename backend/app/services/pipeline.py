@@ -719,7 +719,9 @@ def failure_message(exc: Exception, sess: MonitoringSession, stage: str | None =
     itself goes to the log (and the trace), not to the page.
     """
     window = f"{sess.start_date:%d %b %Y} and {sess.end_date:%d %b %Y}"
-    cloud = f"{sess.max_cloud_cover:g} %"
+    cloud = (
+        f"cloud under {sess.max_cloud_cover:g} %" if sess.max_cloud_cover > 0 else "no cloud at all"
+    )
     if isinstance(exc, NoClearViewError):
         return (
             f"The satellite passed between {window}, but cloud, shadow or haze covered the water "
@@ -727,7 +729,7 @@ def failure_message(exc: Exception, sess: MonitoringSession, stage: str | None =
         )
     if isinstance(exc, SceneNotFoundError):
         return (
-            f"No Sentinel-2 image of this water between {window} had cloud under {cloud}. "
+            f"No Sentinel-2 image of this water between {window} had {cloud}. "
             "Try a longer window or allow more cloud."
         )
     if stage == IMAGERY_STAGE and isinstance(exc, NETWORK_ERRORS):
