@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The landing page shows the water near the visitor.** The four lakes under the headline were the
+  newest anywhere, so a visitor in Lahore saw Lake Titicaca. With the visitor's location they are
+  now the nearest lakes this service watches, each with how far away it is, and an offer to assess
+  one when none is within 300 km. The page never asks on its own: if the visitor already allowed
+  location for AquaLens it is read at once, otherwise a "Show water near me" button asks. Distances
+  are computed in the browser; the position is never sent anywhere.
+
 - **One more outage outside a job is retried.** !108's pipeline failed when the runner could not pull
   GitLab's own helper image ("unauthorized"), reported as `runner_configuration_error`, which the
   retry list did not include. It does now.
