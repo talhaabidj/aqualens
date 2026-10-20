@@ -389,11 +389,18 @@ def security_step(
             for m in re.findall(r"merge request opened: !(\d+)", n["body"])
         }
     )
-    open_mrs = [m for m in fix_mrs if mr_state(m) == "opened"]
+    states = {m: mr_state(m) for m in fix_mrs}
+    open_mrs = [m for m, st in states.items() if st == "opened"]
     if open_mrs:
         return f"review and merge {', '.join(f'!{m}' for m in open_mrs)}"
+    closed = [m for m, st in states.items() if st == "closed"]
+    if closed and not any(st == "merged" for st in states.values()):
+        return (
+            f"{', '.join(f'!{m}' for m in closed)} was closed without merging: ask Security "
+            "Triage or Science Fix Proposal for a new fix, or record a decision"
+        )
     if fix_mrs:
-        done = ", ".join(f"!{m}" for m in fix_mrs)
+        done = ", ".join(f"!{m}" for m, st in states.items() if st == "merged")
         return (
             f"fixed in {done}; Security Watch shows what is left: close the issue when nothing "
             "is, or ask Security Triage again when a fix is released"

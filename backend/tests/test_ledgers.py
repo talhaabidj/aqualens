@@ -232,6 +232,13 @@ def test_a_fresher_unreleased_ledger_from_the_refresh_job_is_served(
     assert ledgers.ledger("unreleased")["head"] == committed["head"]  # back to the committed one
     monkeypatch.setattr(ledger_refresh, "latest", lambda: None)
     assert ledgers.ledger("unreleased")["head"] == committed["head"]
+    for bad in ({"version": "unreleased"}, {**newer, "window": {}}, {**newer, "entries": [{}]}):
+        monkeypatch.setattr(
+            ledger_refresh, "latest", lambda bad=bad: {"ledger": bad, "sessions": 7}
+        )
+        ledgers._FRESH.clear()
+        assert ledgers.ledger("unreleased")["head"] == committed["head"]  # never a 500
+        assert client.get("/api/v1/verified").status_code == 200
 
 
 def test_two_fixes_on_one_issue_do_not_count_the_same_steps_twice():

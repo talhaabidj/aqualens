@@ -32,6 +32,7 @@ def test_the_read_is_cached_and_retried_sooner_after_a_failure(monkeypatch):
     clock = [0.0]
     monkeypatch.setattr(lr, "_enabled", True)
     monkeypatch.setattr(lr, "_now", lambda: clock[0])
+    monkeypatch.setattr(lr, "_spawn", lambda target: target())  # the refresh, inline
     lr._cache.clear()
 
     def get(path: str):
@@ -46,3 +47,17 @@ def test_the_read_is_cached_and_retried_sooner_after_a_failure(monkeypatch):
     assert len(calls) == 2
     monkeypatch.setattr(lr, "_enabled", False)
     assert lr.latest(get) is None and len(calls) == 2  # switched off: never reads
+
+
+def test_a_request_never_waits_for_the_refresh(monkeypatch):
+    started = []
+    monkeypatch.setattr(lr, "_enabled", True)
+    monkeypatch.setattr(lr, "_spawn", lambda target: started.append(target))  # not run yet
+    lr._cache.clear()
+    assert lr.latest(lambda p: {"version": "unreleased"}) is None  # served the fallback at once
+    assert len(started) == 1
+    assert (
+        lr.latest(lambda p: {"version": "unreleased"}) is None and len(started) == 1
+    )  # one at a time
+    started[0]()  # the refresh lands
+    assert lr.latest(lambda p: {"version": "unreleased"})["ledger"] == {"version": "unreleased"}

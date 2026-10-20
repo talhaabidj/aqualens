@@ -142,6 +142,10 @@ def test_a_security_issue_moves_from_triage_to_proposal_to_fix():
     assert db.security_step([fix, fix2], lambda iid: "opened" if iid == 106 else "merged") == (
         "review and merge !106"
     )
+    closed = db.security_step([fix], lambda iid: "closed")
+    assert "!99 was closed without merging" in closed and "fixed" not in closed
+    partly = db.security_step([fix, fix2], lambda iid: "closed" if iid == 99 else "merged")
+    assert partly.startswith("fixed in !106;")
 
 
 def test_release_requests_and_an_empty_inbox():

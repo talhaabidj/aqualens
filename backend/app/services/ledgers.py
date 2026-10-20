@@ -270,28 +270,45 @@ def _load() -> dict[str, dict[str, Any]]:
     return ledgers
 
 
-_FRESH: dict[tuple[str, int], dict[str, Any]] = {}
+_FRESH: dict[tuple[str, int], dict[str, Any] | None] = {}
+NEEDED = ("version", "head", "entries", "window", "counts", "rules", "built_at", "tag", "ok")
+
+
+def _prepare(doc: dict[str, Any], sessions: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """A refreshed ledger ready to serve, or None if it is incomplete, malformed or its chain is
+    broken: the committed one is served instead, never an error."""
+    try:
+        if any(k not in doc for k in NEEDED) or not {"commit", "previous_tag"} <= set(
+            doc["window"]
+        ):
+            return None
+        if not chain_intact(doc):
+            return None
+        return {**doc, "chain_intact": True, "loops": loops(doc, sessions)}
+    except Exception:
+        return None
 
 
 def _fresh_unreleased() -> dict[str, Any] | None:
-    """The refresh job's unreleased ledger, prepared like a committed one, if its chain holds.
-    Prepared once per (head, sessions) pair."""
+    """The refresh job's unreleased ledger, prepared like a committed one, once per (head, sessions)
+    pair. Safe across request threads: the value returned is the one found or built here."""
     fresh = ledger_refresh.latest()
     doc = (fresh or {}).get("ledger")
-    if not doc:
+    if not isinstance(doc, dict):
         return None
-    sessions = agents.index(fresh["sessions"]) if fresh.get("sessions") else _committed_sessions()
+    try:
+        sessions = (
+            agents.index(fresh["sessions"]) if fresh.get("sessions") else _committed_sessions()
+        )
+    except Exception:
+        sessions = _committed_sessions()
     key = (str(doc.get("head")), len(sessions))
-    if key not in _FRESH:
-        intact = chain_intact(doc)
-        _FRESH.clear()
-        _FRESH[key] = {
-            **doc,
-            "chain_intact": intact,
-            "loops": loops(doc, sessions) if intact else [],
-        }
-    prepared = _FRESH[key]
-    return prepared if prepared["chain_intact"] else None
+    if key in _FRESH:
+        return _FRESH.get(key)
+    prepared = _prepare(doc, sessions)
+    _FRESH.clear()
+    _FRESH[key] = prepared
+    return prepared
 
 
 def _all() -> dict[str, dict[str, Any]]:

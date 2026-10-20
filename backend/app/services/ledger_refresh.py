@@ -7,7 +7,8 @@ unreleased`` and ``python -m app.green.agents collect``) and publishes them as j
 public project, so this reads them without a token from the newest successful job on the default
 branch. The ledger is used only if it is the unreleased one and its SHA-256 chain is intact (checked
 by the caller); anything else, or any error, falls back to the committed files. Cached for an hour,
-five minutes after a failed read; one caller refreshes while the others get the last value at once.
+five minutes after a failed read. A refresh runs in a background thread, so no request waits for
+GitLab: until the first read lands, the committed files are served.
 """
 
 from __future__ import annotations
@@ -57,18 +58,26 @@ def read(get: Fetch = _get) -> dict[str, Any] | None:
         return None
 
 
+def _refresh(get: Fetch) -> None:
+    try:
+        value = read(get)
+        _cache["refresh"] = (_now() + (CACHE_S if value else RETRY_S), value)
+    finally:
+        _lock.release()
+
+
+def _spawn(target: Callable[[], None]) -> None:  # patched in tests to run inline
+    threading.Thread(target=target, daemon=True, name="ledger-refresh").start()
+
+
 def latest(get: Fetch = _get) -> dict[str, Any] | None:
-    """``read`` cached for an hour (five minutes after a failed read), never blocking a request."""
+    """The last value read (an hour old at most, five minutes after a failed read). When it is due,
+    one caller starts a background refresh and every caller gets the last value at once."""
     if not _enabled:
         return None
     hit = _cache.get("refresh")
     if hit and hit[0] > _now():
         return hit[1]
-    if not _lock.acquire(blocking=False):
-        return hit[1] if hit else None
-    try:
-        value = read(get)
-        _cache["refresh"] = (_now() + (CACHE_S if value else RETRY_S), value)
-        return value
-    finally:
-        _lock.release()
+    if _lock.acquire(blocking=False):  # released by the refresh
+        _spawn(lambda: _refresh(get))
+    return hit[1] if hit else None
