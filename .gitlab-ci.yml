@@ -102,7 +102,7 @@ default:
   # an API hiccup) runs again; a failing script never does.
   retry:
     max: 2
-    when: [runner_system_failure, api_failure, scheduler_failure, data_integrity_failure]
+    when: [runner_system_failure, runner_configuration_error, api_failure, scheduler_failure, data_integrity_failure]
 
 # P3: what each job depends on. A merge request pipeline runs a job only when one of these changed.
 .ci-image-files: &ci-image-files
