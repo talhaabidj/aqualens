@@ -44,6 +44,8 @@ from app.utils.scene_image import scene_image
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 # A year and a day: the 12-month view on a water body is the longest window anything asks for.
 MAX_WINDOW_DAYS = 366
+# The first Sentinel-2 L2A images in the Planetary Computer catalogue (Sentinel-2A, June 2015).
+SENTINEL2_FIRST_DAY = date(2015, 6, 27)
 
 
 def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
@@ -109,6 +111,11 @@ def create_session(
     if start_date > date.today():
         raise HTTPException(
             status_code=422, detail="The window starts in the future; there is no imagery yet."
+        )
+    if end_date < SENTINEL2_FIRST_DAY:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Sentinel-2 images start on {SENTINEL2_FIRST_DAY:%d %b %Y}; choose a later window.",
         )
     if (end_date - start_date).days > MAX_WINDOW_DAYS:
         raise HTTPException(
@@ -227,8 +234,17 @@ def get_session_detail(session_id: UUID, db: Session = Depends(get_session)) -> 
     return _build_detail(db, sess, wb, indices, evidence, risk, report)
 
 
+def _require_session(db: Session, session_id: UUID) -> MonitoringSession:
+    """The session, or 404: an unknown id is not the same as a session with nothing yet."""
+    sess = db.get(MonitoringSession, session_id)
+    if sess is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return sess
+
+
 @router.get("/{session_id}/indices", response_model=list[SpectralIndexRead])
 def list_indices(session_id: UUID, db: Session = Depends(get_session)) -> list[SpectralIndex]:
+    _require_session(db, session_id)
     rows = list(
         db.exec(
             select(SpectralIndex)
@@ -241,6 +257,7 @@ def list_indices(session_id: UUID, db: Session = Depends(get_session)) -> list[S
 
 @router.get("/{session_id}/risk", response_model=RiskAssessmentRead | None)
 def get_risk(session_id: UUID, db: Session = Depends(get_session)) -> RiskAssessment | None:
+    _require_session(db, session_id)
     return db.exec(
         select(RiskAssessment).where(RiskAssessment.session_id == session_id)
     ).one_or_none()

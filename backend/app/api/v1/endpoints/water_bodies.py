@@ -26,8 +26,8 @@ router = APIRouter(prefix="/water-bodies", tags=["water-bodies"])
 @router.get("", response_model=list[WaterBodyRead])
 def list_water_bodies(
     db: Session = Depends(get_session),
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
 ) -> list[WaterBody]:
     statement = select(WaterBody).order_by(WaterBody.created_at.desc()).offset(offset).limit(limit)
     return list(db.exec(statement).all())

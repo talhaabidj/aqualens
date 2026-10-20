@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.core.database import get_session
+from app.core.errors import public_errors
 from app.core.guard import limit_assessments
 from app.core.tasks import InProcessJobRunner
 from app.models.evidence import FieldEvidence, Odor, WaterColor
@@ -42,7 +43,7 @@ def _parse_payload(payload_json: str | None, fields: dict[str, str | None]) -> E
     try:
         return EvidenceCreate.model_validate(data)
     except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+        raise HTTPException(status_code=422, detail=public_errors(exc.errors())) from exc
 
 
 @router.post(
@@ -121,6 +122,8 @@ async def submit_evidence(
 
 @router.get("", response_model=list[EvidenceRead])
 def list_evidence(session_id: UUID, db: Session = Depends(get_session)) -> list[FieldEvidence]:
+    if db.get(MonitoringSession, session_id) is None:
+        raise HTTPException(status_code=404, detail="Session not found")
     rows = list(
         db.exec(
             select(FieldEvidence)

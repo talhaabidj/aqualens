@@ -29,6 +29,19 @@ import type {
   WaterBodyUpdate,
 } from "@/lib/api-types";
 
+/** A readable sentence for an API error body: its text, or the first rule a field broke. */
+export function describeDetail(detail: BackendErrorBody["detail"] | undefined): string | null {
+  if (typeof detail === "string") return detail;
+  if (detail && !Array.isArray(detail) && typeof detail.message === "string") return detail.message;
+  const first = Array.isArray(detail) ? detail[0] : undefined;
+  if (!first?.msg) return null;
+  const field = first.loc
+    .filter((part) => part !== "body" && part !== "query" && part !== "path")
+    .join(" ")
+    .replaceAll("_", " ");
+  return field ? `${field}: ${first.msg}` : first.msg;
+}
+
 export class BackendError extends Error {
   readonly status: number;
   readonly detail: BackendErrorBody["detail"] | undefined;
@@ -75,11 +88,7 @@ async function request<T>(
     } catch {
       parsed = undefined;
     }
-    const message = parsed
-      ? typeof parsed.detail === "string"
-        ? parsed.detail
-        : `${response.statusText} (${response.status})`
-      : `${response.statusText} (${response.status})`;
+    const message = describeDetail(parsed?.detail) ?? `${response.statusText} (${response.status})`;
     throw new BackendError(response.status, parsed?.detail, message);
   }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BackendError, api } from "@/lib/api-client";
+import { BackendError, api, describeDetail } from "@/lib/api-client";
 
 const originalFetch = globalThis.fetch;
 
@@ -35,5 +35,34 @@ describe("api-client", () => {
 
   it("builds the correct report URL", () => {
     expect(api.reportUrl("abc-123")).toMatch(/\/api\/v1\/sessions\/abc-123\/report$/);
+  });
+});
+
+describe("describeDetail", () => {
+  it("keeps a plain message", () => {
+    expect(describeDetail("Session not found")).toBe("Session not found");
+  });
+
+  it("names the field and the rule of a validation error", () => {
+    expect(
+      describeDetail([
+        {
+          loc: ["body", "dead_fish_count"],
+          msg: "Input should be less than or equal to 100000",
+          type: "x",
+        },
+      ]),
+    ).toBe("dead fish count: Input should be less than or equal to 100000");
+  });
+
+  it("reads an object with a message", () => {
+    expect(
+      describeDetail({ message: "One or more water bodies were not found", missing_ids: [] }),
+    ).toBe("One or more water bodies were not found");
+  });
+
+  it("gives up on an empty body", () => {
+    expect(describeDetail(undefined)).toBeNull();
+    expect(describeDetail([])).toBeNull();
   });
 });

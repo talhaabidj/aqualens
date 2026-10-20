@@ -350,7 +350,10 @@ export type SessionCreatePayload = {
 };
 
 export type BackendErrorBody = {
-  detail: string | Array<{ loc: (string | number)[]; msg: string; type: string }>;
+  detail:
+    | string
+    | Array<{ loc: (string | number)[]; msg: string; type: string }>
+    | { message: string; [key: string]: unknown };
 };
 
 // --- Physical drivers around an assessment -----------------------------------------------
