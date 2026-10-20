@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **One more outage outside a job is retried.** !108's pipeline failed when the runner could not pull
+  GitLab's own helper image ("unauthorized"), reported as `runner_configuration_error`, which the
+  retry list did not include. It does now.
+
 - **What /verified and the inbox show now follows the work by itself.** A strict test pass found
   figures that went stale without a person; each is fixed at its cause:
   - the "since v1.1.0" ledger and the agents' footprint are rebuilt every day by a new
