@@ -12,13 +12,23 @@ import { queryKeys } from "@/lib/query-keys";
 
 /**
  * A new assessment of a water body that is already monitored: the same outline, the window and
- * cloud limit from Settings, no wizard. Opens the new assessment, which shows its progress.
+ * cloud limit from Settings (or the ones given), no wizard. Opens the new assessment, which shows
+ * its progress.
  */
 export function AssessAgainButton({
   waterBodyId,
   label = "Assess again",
+  lookbackDays,
+  minCloud,
   ...props
-}: { waterBodyId: string; label?: string } & Omit<ButtonProps, "onClick">) {
+}: {
+  waterBodyId: string;
+  label?: string;
+  /** Look back this many days instead of the Settings window. */
+  lookbackDays?: number;
+  /** Allow at least this much cloud (%), whatever Settings says. */
+  minCloud?: number;
+} & Omit<ButtonProps, "onClick">) {
   const router = useRouter();
   const qc = useQueryClient();
   const start = useMutation({
@@ -26,8 +36,8 @@ export function AssessAgainButton({
       const prefs = readPrefs();
       return api.createSession({
         water_body_id: waterBodyId,
-        ...windowEndingToday(prefs.defaultLookbackDays),
-        max_cloud_cover: prefs.defaultCloud,
+        ...windowEndingToday(lookbackDays ?? prefs.defaultLookbackDays),
+        max_cloud_cover: Math.max(prefs.defaultCloud, minCloud ?? 0),
       });
     },
     onSuccess: (session) => {
