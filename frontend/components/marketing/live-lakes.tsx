@@ -86,7 +86,7 @@ export function LiveLakes() {
 
   const bodies = useQuery({
     queryKey: queryKeys.waterBodies,
-    queryFn: api.listWaterBodies,
+    queryFn: () => api.listWaterBodies(),
     enabled: Boolean(found),
   });
   const near =
@@ -184,7 +184,10 @@ export function LiveLakes() {
         ) : (
           <span>Live from this service: the latest Sentinel-2 image of each lake it watches</span>
         )}
-        {position.kind === "unknown" || position.kind === "locating" ? (
+        {position.kind === "unavailable" ? <span>· your location could not be read</span> : null}
+        {position.kind === "unknown" ||
+        position.kind === "locating" ||
+        position.kind === "unavailable" ? (
           <button
             type="button"
             onClick={locate}
@@ -192,9 +195,13 @@ export function LiveLakes() {
             className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-medium text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-70"
           >
             <LocateFixed className="size-3" aria-hidden />
-            {position.kind === "locating" ? "Locating…" : "Show water near me"}
+            {position.kind === "locating"
+              ? "Locating…"
+              : position.kind === "unavailable"
+                ? "Try again"
+                : "Show water near me"}
           </button>
-        ) : position.kind === "denied" || position.kind === "unavailable" ? (
+        ) : position.kind === "denied" ? (
           <span>· location not shared, so these are the newest</span>
         ) : null}
       </figcaption>

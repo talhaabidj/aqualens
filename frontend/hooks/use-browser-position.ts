@@ -6,8 +6,8 @@ export type BrowserPosition =
   | { kind: "unknown" } // not asked yet (or the browser has no Permissions API)
   | { kind: "locating" }
   | { kind: "found"; lat: number; lon: number }
-  | { kind: "denied" }
-  | { kind: "unavailable" };
+  | { kind: "denied" } // the browser blocks location for this site: asking again cannot help
+  | { kind: "unavailable" }; // no position this time (a timeout, a dismissed prompt): try again
 
 /**
  * The visitor's position, from the browser's Geolocation API. It never prompts on its own: when
@@ -25,7 +25,25 @@ export function useBrowserPosition(): { position: BrowserPosition; locate: () =>
     setPosition({ kind: "locating" });
     navigator.geolocation.getCurrentPosition(
       (pos) => setPosition({ kind: "found", lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      (err) => setPosition({ kind: err.code === err.PERMISSION_DENIED ? "denied" : "unavailable" }),
+      (err) => {
+        // Chrome reports a dismissed prompt as PERMISSION_DENIED too: only a permission that is
+        // really "denied" means blocked; anything else can be tried again.
+        if (err.code !== err.PERMISSION_DENIED) {
+          setPosition({ kind: "unavailable" });
+          return;
+        }
+        const permissions = navigator.permissions;
+        if (!permissions) {
+          setPosition({ kind: "denied" });
+          return;
+        }
+        permissions
+          .query({ name: "geolocation" })
+          .then((status) =>
+            setPosition({ kind: status.state === "denied" ? "denied" : "unavailable" }),
+          )
+          .catch(() => setPosition({ kind: "denied" }));
+      },
       { maximumAge: 600_000, timeout: 15_000 },
     );
   }, []);

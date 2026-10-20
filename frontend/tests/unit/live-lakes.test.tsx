@@ -58,15 +58,17 @@ describe("nearest lakes", () => {
 describe("LiveLakes", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  function renderWith(permission: PermissionState) {
+  function renderWith(permission: PermissionState, fail?: number) {
     vi.spyOn(api, "listSessions").mockImplementation(async (params) =>
       params?.water_body_id
         ? (SESSIONS[params.water_body_id] ?? [])
         : [look("s-geneva", "geneva", "Lake Geneva")],
     );
     vi.spyOn(api, "listWaterBodies").mockResolvedValue(BODIES);
-    const getCurrentPosition = vi.fn((ok: PositionCallback) =>
-      ok({ coords: { latitude: 33.69, longitude: 73.05 } } as GeolocationPosition),
+    const getCurrentPosition = vi.fn((ok: PositionCallback, err?: PositionErrorCallback | null) =>
+      fail
+        ? err?.({ code: fail, PERMISSION_DENIED: 1, TIMEOUT: 3 } as GeolocationPositionError)
+        : ok({ coords: { latitude: 33.69, longitude: 73.05 } } as GeolocationPosition),
     );
     Object.defineProperty(navigator, "geolocation", {
       configurable: true,
@@ -108,5 +110,19 @@ describe("LiveLakes", () => {
     expect(await screen.findByText(/location not shared/i)).toBeInTheDocument();
     expect(ask).not.toHaveBeenCalled();
     expect(screen.getByText("Lake Geneva")).toBeInTheDocument();
+  });
+
+  it("lets the visitor try again after a timeout or a dismissed prompt", async () => {
+    renderWith("prompt", 3); // TIMEOUT
+    fireEvent.click(await screen.findByRole("button", { name: /show water near me/i }));
+    expect(await screen.findByText(/could not be read/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
+    expect(screen.queryByText(/location not shared/i)).not.toBeInTheDocument();
+  });
+
+  it("treats a dismissed prompt as try-again, not as blocked", async () => {
+    renderWith("prompt", 1); // PERMISSION_DENIED, while the permission is still "prompt"
+    fireEvent.click(await screen.findByRole("button", { name: /show water near me/i }));
+    expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
   });
 });
