@@ -1,13 +1,19 @@
 "use client";
 
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { LocateFixed } from "lucide-react";
 import Link from "next/link";
 
 import { ArtSatelliteReads } from "@/components/art/illustrations";
 import { ScenePicture } from "@/components/session/scene-picture";
+import { useBrowserPosition } from "@/hooks/use-browser-position";
 import { useSessions } from "@/hooks/use-sessions";
-import type { MonitoringSessionListItem, RiskLevel } from "@/lib/api-types";
+import { api } from "@/lib/api-client";
+import type { MonitoringSessionListItem, RiskLevel, WaterBody } from "@/lib/api-types";
+import { distanceKm, formatKm } from "@/lib/distance";
 import { formatRelative } from "@/lib/format";
 import { waterBodyTitle } from "@/lib/location";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 const LEVEL: Record<RiskLevel, { label: string; chip: string }> = {
@@ -33,15 +39,73 @@ export function latestLooks(sessions: MonitoringSessionListItem[], count: number
   return out.sort((a, b) => score(a) - score(b)).slice(0, count);
 }
 
+/** How many of the nearest water bodies are checked for a satellite look. */
+const NEAR_CANDIDATES = 8;
+/** Beyond this, the nearest look is not "near you": the page offers to assess one instead. */
+const FAR_KM = 300;
+
+type Look = MonitoringSessionListItem & { km?: number };
+
+/** The water bodies closest to a point, nearest first (those without a centroid are skipped). */
+export function nearestBodies(bodies: WaterBody[], lat: number, lon: number, count: number) {
+  return bodies
+    .filter((b) => b.centroid)
+    .map((b) => {
+      const [bLon, bLat] = b.centroid!.coordinates;
+      return { body: b, km: distanceKm(lat, lon, bLat, bLon) };
+    })
+    .sort((a, b) => a.km - b.km)
+    .slice(0, count);
+}
+
+/** The latest look of each of the nearest water bodies that has one, nearest first. */
+export function nearestLooks(
+  near: { body: WaterBody; km: number }[],
+  sessionsOf: (id: string) => MonitoringSessionListItem[] | undefined,
+  count: number,
+): Look[] {
+  const out: Look[] = [];
+  for (const { body, km } of near) {
+    const [look] = latestLooks(sessionsOf(body.id) ?? [], 1);
+    if (look) out.push({ ...look, km });
+    if (out.length === count) break;
+  }
+  return out;
+}
+
 /**
  * The hero's picture: lakes this service has assessed, as the satellite saw them, with their
- * levels. Real data, live; an illustration when the service has nothing to show yet.
+ * levels. Real data, live; an illustration when the service has nothing to show yet. When the
+ * visitor shares a position (asked only on a click, or read at once if this site is already
+ * allowed), the lakes nearest to them, with how far each is; the position stays in the browser.
  */
 export function LiveLakes() {
   const sessions = useSessions({ limit: 40 });
-  const looks = latestLooks(sessions.data ?? [], 4);
+  const { position, locate } = useBrowserPosition();
+  const found = position.kind === "found" ? position : null;
 
-  if (sessions.isPending) {
+  const bodies = useQuery({
+    queryKey: queryKeys.waterBodies,
+    queryFn: () => api.listWaterBodies(),
+    enabled: Boolean(found),
+  });
+  const near =
+    found && bodies.data ? nearestBodies(bodies.data, found.lat, found.lon, NEAR_CANDIDATES) : [];
+  const nearSessions = useQueries({
+    queries: near.map(({ body }) => ({
+      queryKey: [...queryKeys.sessions({ water_body_id: body.id }), "latest"],
+      queryFn: () => api.listSessions({ water_body_id: body.id, limit: 5 }),
+    })),
+  });
+  const nearReady = near.length > 0 && nearSessions.every((q) => !q.isPending);
+  const byBody = new Map(near.map(({ body }, i) => [body.id, nearSessions[i]?.data]));
+  const nearby = nearReady ? nearestLooks(near, (id) => byBody.get(id), 4) : [];
+
+  const looks: Look[] = nearby.length > 0 ? nearby : latestLooks(sessions.data ?? [], 4);
+  const showingNear = nearby.length > 0;
+  const far = showingNear && (nearby[0]?.km ?? 0) > FAR_KM;
+
+  if (sessions.isPending && !showingNear) {
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
@@ -55,7 +119,7 @@ export function LiveLakes() {
   }
   return (
     <figure>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-live="polite">
         {looks.map((s, i) => {
           const level = LEVEL[s.risk_level!];
           return (
@@ -87,20 +151,59 @@ export function LiveLakes() {
                   <p className="truncate text-sm font-medium group-hover:text-primary">
                     {waterBodyTitle({ name: s.water_body_name })}
                   </p>
-                  {s.scene_capture_date ? (
-                    <p className="text-xs text-muted-foreground">
-                      Seen {formatRelative(s.scene_capture_date)}
-                    </p>
-                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    {s.km !== undefined ? `${formatKm(s.km)} away` : null}
+                    {s.km !== undefined && s.scene_capture_date ? " · " : null}
+                    {s.scene_capture_date
+                      ? `${s.km !== undefined ? "seen" : "Seen"} ${formatRelative(s.scene_capture_date)}`
+                      : null}
+                  </p>
                 </div>
               </Link>
             </li>
           );
         })}
       </ul>
-      <figcaption className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+      <figcaption className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className="size-1.5 animate-pulse rounded-full bg-risk-low" aria-hidden />
-        Live from this service: the latest Sentinel-2 image of each lake it watches
+        {showingNear ? (
+          <span>
+            Nearest to you: the latest Sentinel-2 image of each lake this service watches. Your
+            position stays in this browser.
+            {far ? (
+              <>
+                {" "}
+                None is close to you yet:{" "}
+                <Link href="/monitor" className="text-primary underline underline-offset-4">
+                  assess a water body near you
+                </Link>
+                .
+              </>
+            ) : null}
+          </span>
+        ) : (
+          <span>Live from this service: the latest Sentinel-2 image of each lake it watches</span>
+        )}
+        {position.kind === "unavailable" ? <span>· your location could not be read</span> : null}
+        {position.kind === "unknown" ||
+        position.kind === "locating" ||
+        position.kind === "unavailable" ? (
+          <button
+            type="button"
+            onClick={locate}
+            disabled={position.kind === "locating"}
+            className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-medium text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-70"
+          >
+            <LocateFixed className="size-3" aria-hidden />
+            {position.kind === "locating"
+              ? "Locating…"
+              : position.kind === "unavailable"
+                ? "Try again"
+                : "Show water near me"}
+          </button>
+        ) : position.kind === "denied" ? (
+          <span>· location not shared, so these are the newest</span>
+        ) : null}
       </figcaption>
     </figure>
   );
