@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from app.green import agents
+from app.services import ledger_refresh
 
 LEDGER_DIR = Path(__file__).resolve().parents[2] / "ledgers"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
@@ -100,17 +101,28 @@ def _stage(entry: dict[str, Any]) -> str:
 
 
 @lru_cache(maxsize=1)
-def _sessions() -> dict[str, dict[str, Any]]:
-    """The lifecycle agents' sessions, by the ledger entry that recorded their start."""
+def _committed_sessions() -> dict[str, dict[str, Any]]:
     return agents.load()
 
 
-def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
+def _sessions() -> dict[str, dict[str, Any]]:
+    """The lifecycle agents' sessions, by the ledger entry that recorded their start: the daily
+    refresh job's when it can be read, else the committed snapshot."""
+    fresh = ledger_refresh.latest()
+    if fresh and fresh.get("sessions"):
+        return agents.index(fresh["sessions"])
+    return _committed_sessions()
+
+
+def loops(
+    doc: dict[str, Any], sessions: dict[str, dict[str, Any]] | None = None
+) -> list[dict[str, Any]]:
     """Each science loop of a release: an evidence issue, the merge request an agent committed to
     after a person's go-ahead, and the release, as timeline steps with lifecycle numbers. Newest
     first. A loop is a merge request with agent commits; its evidence issue is the linked issue on
     which Science Fix was started."""
     entries = doc["entries"]
+    known = _sessions() if sessions is None else sessions
     by_subject: dict[str, list[dict[str, Any]]] = {}
     for e in entries:
         by_subject.setdefault(e["subject"], []).append(e)
@@ -120,7 +132,8 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
         if (e["kind"] == "job" and e["subject"] == "release") or e["kind"] == "published"
     ]
     published = next((e["at"] for e in release_steps if e["kind"] == "published"), None)
-    out = []
+    # A loop is a merge request with Science Fix commits, its evidence issue and its merge.
+    candidates = []
     for c in (e for e in entries if e["kind"] == "commits"):
         if not any(r.get("agent") == "Science Fix" for r in c.get("commits") or []):
             continue
@@ -133,16 +146,29 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
                 for e in by_subject.get(i, [])
             )
         ]
-        issue = issues[0] if issues else None
+        merged = next((e for e in by_subject.get(mr, []) if e["kind"] == "merged"), None)
+        if merged is not None:
+            candidates.append((c, mr, issues[0] if issues else None, merged))
+    out = []
+    for c, mr, issue, merged in candidates:
         mr_entries = by_subject.get(mr, [])
-        merged = next((e for e in mr_entries if e["kind"] == "merged"), None)
-        if merged is None:
-            continue
+        # Several fixes on one issue (a security issue holds every finding): each loop starts
+        # after the previous fix on that issue merged, so no step is counted twice.
+        since = max(
+            (
+                _ts(m["at"])
+                for _, other, i, m in candidates
+                if other != mr and i == issue and issue and _ts(m["at"]) < _ts(merged["at"])
+            ),
+            default=None,
+        )
         own = sorted(
             [
                 e
                 for e in [*by_subject.get(issue or "", []), *mr_entries]
-                if e["kind"] in STEP_KINDS and _ts(e["at"]) <= _ts(merged["at"])
+                if e["kind"] in STEP_KINDS
+                and _ts(e["at"]) <= _ts(merged["at"])
+                and (e["subject"] == mr or since is None or _ts(e["at"]) > since)
             ],
             key=lambda e: e["at"],
         )
@@ -165,15 +191,21 @@ def loops(doc: dict[str, Any]) -> list[dict[str, Any]]:
             ):
                 stages[i] = stages[i + 1]
         opened = next((e for e in steps if e["kind"] == "issue-opened"), None)
+        first = next(
+            (e for e in by_subject.get(issue or "", []) if e["kind"] == "issue-opened"), None
+        )
         start = opened["at"] if opened else steps[0]["at"]
         runs = [e for e in steps if e["kind"] == "agent-started"]
-        counted = [_sessions()[e["api"]] for e in runs if e["api"] in _sessions()]
+        # What the loop fixed: Security Triage starts on security findings, Science Triage on science.
+        kind = "security" if any(e.get("agent") == "Security Triage" for e in runs) else "science"
+        counted = [known[e["api"]] for e in runs if e["api"] in known]
         out.append(
             {
                 "mr": mr,
+                "kind": kind,
                 "mr_url": merged["url"],
                 "issue": issue,
-                "issue_url": opened["url"] if opened else None,
+                "issue_url": (opened or first or {}).get("url"),
                 "title": merged["summary"],
                 "opened_at": start,
                 "merged_at": merged["at"],
@@ -232,14 +264,64 @@ def _load() -> dict[str, dict[str, Any]]:
             ledgers[doc["version"]] = {
                 **doc,
                 "chain_intact": chain_intact(doc),
-                "loops": loops(doc),  # once per process, like the chain check
+                # once per process, like the chain check
+                "loops": loops(doc, _committed_sessions()),
             }
     return ledgers
 
 
+_FRESH: dict[tuple[str, int], dict[str, Any] | None] = {}
+NEEDED = ("version", "head", "entries", "window", "counts", "rules", "built_at", "tag", "ok")
+
+
+def _prepare(doc: dict[str, Any], sessions: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """A refreshed ledger ready to serve, or None if it is incomplete, malformed or its chain is
+    broken: the committed one is served instead, never an error."""
+    try:
+        if any(k not in doc for k in NEEDED) or not {"commit", "previous_tag"} <= set(
+            doc["window"]
+        ):
+            return None
+        if not chain_intact(doc):
+            return None
+        return {**doc, "chain_intact": True, "loops": loops(doc, sessions)}
+    except Exception:
+        return None
+
+
+def _fresh_unreleased() -> dict[str, Any] | None:
+    """The refresh job's unreleased ledger, prepared like a committed one, once per (head, sessions)
+    pair. Safe across request threads: the value returned is the one found or built here."""
+    fresh = ledger_refresh.latest()
+    doc = (fresh or {}).get("ledger")
+    if not isinstance(doc, dict):
+        return None
+    try:
+        sessions = (
+            agents.index(fresh["sessions"]) if fresh.get("sessions") else _committed_sessions()
+        )
+    except Exception:
+        sessions = _committed_sessions()
+    key = (str(doc.get("head")), len(sessions))
+    if key in _FRESH:
+        return _FRESH.get(key)
+    prepared = _prepare(doc, sessions)
+    _FRESH.clear()
+    _FRESH[key] = prepared
+    return prepared
+
+
+def _all() -> dict[str, dict[str, Any]]:
+    """Every ledger: the committed ones, with the unreleased one replaced by a fresher build."""
+    docs = dict(_load())
+    if (fresh := _fresh_unreleased()) is not None:
+        docs[UNRELEASED] = fresh
+    return docs
+
+
 def summaries() -> list[dict[str, Any]]:
     """One line per release, newest first: counts, rules, head, whether the chain is intact."""
-    docs = sorted(_load().values(), key=lambda d: _key(d["version"]), reverse=True)
+    docs = sorted(_all().values(), key=lambda d: _key(d["version"]), reverse=True)
     return [
         {
             **{k: d[k] for k in SUMMARY_KEYS},
@@ -257,4 +339,4 @@ def ledger(version: str) -> dict[str, Any] | None:
     version = version.removeprefix("v")
     if not VERSION.match(version) and version != UNRELEASED:
         return None
-    return _load().get(version)
+    return _all().get(version)

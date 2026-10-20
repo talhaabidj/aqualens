@@ -998,6 +998,36 @@ decision-brief:
     - python ci/decision_brief.py brief --mr "$CI_MERGE_REQUEST_IID"
   allow_failure: true
 
+# Ledger refresh: the approval ledger of the work since the last release, and the footprint of every
+# agent session behind it, rebuilt from the GitLab API every day (or on demand) and published as
+# artifacts. /verified reads the newest ones (app/services/ledger_refresh.py) after checking the
+# ledger's hash chain, so the page follows the work without a commit; the committed files are the
+# fallback. Only reads GitLab.
+ledger-refresh:
+  stage: report
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  interruptible: true
+  rules:
+    - if: $CATALOG_SYNC_TOKEN == null || $CATALOG_SYNC_TOKEN == ""
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(schedule|web)$/
+  needs: []
+  variables:
+    # Read-only use: label history is served to signed-in callers only.
+    LEDGER_TOKEN: $CATALOG_SYNC_TOKEN
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - mkdir -p reports/ledger
+    - python ci/approval_ledger.py build --version unreleased --commit "$CI_COMMIT_SHA" --out reports/ledger/unreleased.json
+    - cd backend
+    - pip install -q ecologits==0.11.2
+    - python -m app.green.agents collect --ledger ledgers/v1.1.0.json ../reports/ledger/unreleased.json --out ../reports/ledger/agent_sessions.json
+    - python -m app.green.agents ecologits --file ../reports/ledger/agent_sessions.json
+  artifacts:
+    paths:
+      - reports/ledger/
+    expire_in: 30 days
+
 # Security Watch: GitLab's vulnerability report for the default branch (every scanner, without what a
 # person dismissed) as one evidence issue labelled `security`, grouped by source. It files the issue
 # and starts Security Triage (advisory) through the flows API, or keeps the open one up to date; the

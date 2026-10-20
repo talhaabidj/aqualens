@@ -112,8 +112,11 @@ def test_api_returns_drivers_and_caches_only_complete_answers(client, db_session
     drivers_endpoint._CACHE.clear()
     url = f"/api/v1/sessions/{sess.id}/drivers"
     first = client.get(url)
-    assert first.status_code == 200 and first.headers["cache-control"] == "no-store"
+    assert first.status_code == 200 and first.headers["cache-control"] == "private, max-age=600"
     assert first.json()["unavailable"] == {"rainfall": "lag"}
+    # Waiting for data (NASA POWER's lag): kept for six hours, then asked again.
+    clock = [drivers_endpoint._now() + drivers_endpoint.PENDING_S + 1]
+    monkeypatch.setattr(drivers_endpoint, "_now", lambda: clock[0])
     second = client.get(url).json()
     assert second["rainfall"]["total_mm"] == 7.0 and len(second["rainfall"]["daily"]) == 7
     assert second["water_temperature"]["celsius"] == 26.0
@@ -123,6 +126,95 @@ def test_api_returns_drivers_and_caches_only_complete_answers(client, db_session
         client.get("/api/v1/sessions/00000000-0000-0000-0000-000000000000/drivers").status_code
         == 404
     )
+
+
+def test_no_clear_landsat_view_is_final_once_its_window_has_passed():
+    ref = date(2026, 10, 4)
+    assert not drivers.thermal_window_closed(ref, date(2026, 10, 22))  # a scene may still arrive
+    assert drivers.thermal_window_closed(ref, date(2026, 10, 23))
+
+
+def test_an_answer_missing_only_final_drivers_is_kept(client, db_session, monkeypatch):
+    wb = WaterBody(
+        name="Lake",
+        geometry={
+            "type": "Polygon",
+            "coordinates": [[[73.11, 33.69], [73.14, 33.69], [73.14, 33.71], [73.11, 33.69]]],
+        },
+        centroid={"type": "Point", "coordinates": [73.125, 33.70]},
+        area_km2=4.6,
+        source="test",
+    )
+    db_session.add(wb)
+    db_session.commit()
+    sess = MonitoringSession(
+        water_body_id=wb.id,
+        start_date=END,
+        end_date=END,
+        max_cloud_cover=30.0,
+        status=SessionStatus.COMPLETE,
+        scene_id="S2C_FINAL",
+        scene_capture_date=datetime(2026, 10, 4, 5, 40, tzinfo=UTC),
+    )
+    db_session.add(sess)
+    db_session.commit()
+    week = {f"202610{d:02d}": 1.0 for d in range(1, 8)}
+    calls = []
+
+    def fake_gather(geometry, lon, lat, reference):
+        calls.append(reference)
+        result = drivers.Drivers(
+            reference_date=reference, rainfall=drivers.parse_power(_power(week), date(2026, 10, 7))
+        )
+        result.unavailable["temperature"] = "no clear Landsat thermal view"
+        result.settled.add("temperature")  # its window has passed
+        return result
+
+    monkeypatch.setattr(drivers, "gather", fake_gather)
+    drivers_endpoint._CACHE.clear()
+    url = f"/api/v1/sessions/{sess.id}/drivers"
+    first = client.get(url)
+    assert first.headers["cache-control"] == "private, max-age=3600"
+    assert "settled" not in first.json() and "outages" not in first.json()
+    client.get(url)
+    assert len(calls) == 1  # the second visit is served from the cache
+
+
+def test_an_answer_with_an_outage_is_never_kept(client, db_session, monkeypatch):
+    wb = WaterBody(
+        name="Lake",
+        geometry={
+            "type": "Polygon",
+            "coordinates": [[[73.11, 33.69], [73.14, 33.69], [73.14, 33.71], [73.11, 33.69]]],
+        },
+        centroid={"type": "Point", "coordinates": [73.125, 33.70]},
+        area_km2=4.6,
+        source="test",
+    )
+    db_session.add(wb)
+    db_session.commit()
+    sess = MonitoringSession(
+        water_body_id=wb.id, start_date=END, end_date=END, max_cloud_cover=30.0,
+        status=SessionStatus.COMPLETE, scene_id="S2C_DOWN",
+        scene_capture_date=datetime(2026, 10, 4, 5, 40, tzinfo=UTC),
+    )  # fmt: skip
+    db_session.add(sess)
+    db_session.commit()
+    calls = []
+
+    def fake_gather(geometry, lon, lat, reference):
+        calls.append(reference)
+        result = drivers.Drivers(reference_date=reference)
+        result.unavailable["rainfall"] = "rainfall service unreachable"
+        result.outages.add("rainfall")
+        return result
+
+    monkeypatch.setattr(drivers, "gather", fake_gather)
+    drivers_endpoint._CACHE.clear()
+    url = f"/api/v1/sessions/{sess.id}/drivers"
+    assert client.get(url).headers["cache-control"] == "no-store"
+    client.get(url)
+    assert len(calls) == 2
 
 
 def test_land_use_shares_count_land_only_and_flag_nutrient_pressure():

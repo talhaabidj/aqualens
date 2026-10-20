@@ -32,8 +32,11 @@ import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -192,24 +195,40 @@ def footprint(sessions: Iterable[dict[str, Any]], seed_key: str) -> dict[str, An
     }
 
 
-def load(path: Path = DATA_FILE) -> dict[str, dict[str, Any]]:
+def index(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Sessions by the API path of the ledger entry that recorded their start."""
+    return {s["entry"]: s for s in data.get("sessions", [])}
+
+
+def load(path: Path = DATA_FILE) -> dict[str, dict[str, Any]]:
+    """The committed sessions (``app/green/data/agent_sessions.json``), indexed."""
     if not path.exists():
         return {}
-    data = json.loads(path.read_text())
-    return {s["entry"]: s for s in data.get("sessions", [])}
+    return index(json.loads(path.read_text()))
 
 
 # ---------------------------------------------------------------- collecting (network)
 def _glab_get(path: str) -> Any:  # pragma: no cover - network
+    """A GitLab read with GITLAB_TOKEN (CI) or the local glab login; a timeout, 429 or 5xx is
+    tried again after 2, 4 and 8 seconds."""
     token = os.environ.get("GITLAB_TOKEN")
-    if token:
-        base = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
-        req = urllib.request.Request(f"{base}/{path}", headers={"PRIVATE-TOKEN": token})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return json.loads(resp.read())
-    out = subprocess.run(["glab", "api", path], capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
+    for attempt in range(4):
+        if attempt:
+            time.sleep(2**attempt)
+        try:
+            if token:
+                base = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
+                req = urllib.request.Request(f"{base}/{path}", headers={"PRIVATE-TOKEN": token})
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    return json.loads(resp.read())
+            out = subprocess.run(["glab", "api", path], capture_output=True, text=True, check=True)
+            return json.loads(out.stdout)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 and exc.code < 500:
+                raise
+        except (urllib.error.URLError, TimeoutError, subprocess.CalledProcessError):
+            pass
+    raise RuntimeError(f"GitLab did not answer {path.split('?')[0]}")
 
 
 def collect(ledgers: list[Path], get: Get = _glab_get) -> dict[str, Any]:  # pragma: no cover
@@ -229,12 +248,12 @@ def collect(ledgers: list[Path], get: Get = _glab_get) -> dict[str, Any]:  # pra
         if len(batch) < 100:
             break
         page += 1
-    sessions = []
-    for e in runs:
+
+    def one(e: dict[str, Any]) -> dict[str, Any] | None:
         note = get(e["api"])
         m = SESSION.search(note.get("body") or "")
         if not m:
-            continue
+            return None
         sid = int(m.group(1))
         checkpoints: list[dict[str, Any]] = []
         page = 1
@@ -245,17 +264,18 @@ def collect(ledgers: list[Path], get: Get = _glab_get) -> dict[str, Any]:  # pra
                 break
             page += 1
         usage = usage_of(checkpoints)
-        sessions.append(
-            {
-                "entry": e["api"],
-                "session": sid,
-                "agent": e.get("agent"),
-                "subject": e["subject"],
-                "at": e["at"],
-                **usage,
-            }
-        )
         print(f"{e['subject']:>6} {e.get('agent')}: {usage['calls']} calls", file=sys.stderr)
+        return {
+            "entry": e["api"],
+            "session": sid,
+            "agent": e.get("agent"),
+            "subject": e["subject"],
+            "at": e["at"],
+            **usage,
+        }
+
+    with ThreadPoolExecutor(6) as pool:  # each run is independent; the order is kept
+        sessions = [s for s in pool.map(one, runs) if s]
     runners = assign_runners({s["session"]: s["started_at"] for s in sessions}, pipelines)
     for s in sessions:
         p = runners.get(s["session"])

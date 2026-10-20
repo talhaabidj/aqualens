@@ -521,6 +521,8 @@ export type LoopStep = {
 /** One science fix from its evidence issue to the release (app.services.ledgers.loops). */
 export type ScienceLoop = {
   mr: string;
+  /** What the loop fixed: a science defect, or security findings (app.services.ledgers.loops). */
+  kind?: "science" | "security";
   mr_url: string;
   issue?: string | null;
   issue_url?: string | null;

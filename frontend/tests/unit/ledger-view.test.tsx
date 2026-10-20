@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { agentName, groupEntries, LedgerDetail } from "@/components/verified/ledger-view";
-import { duration, LoopTimeline, tokens } from "@/components/verified/loop-timeline";
+import { duration, loopHeading, LoopTimeline, tokens } from "@/components/verified/loop-timeline";
 import type { Ledger, LedgerEntry } from "@/lib/api-types";
 
 let n = 0;
@@ -203,7 +203,7 @@ describe("LoopTimeline", () => {
       "href",
       "https://gitlab.example/issues/7#note_2",
     );
-    expect(screen.getByRole("region", { name: /earlier science fixes/i })).toHaveTextContent("!42");
+    expect(screen.getByRole("region", { name: /earlier fixes/i })).toHaveTextContent("!42");
   });
 
   it("shows what the fix's agents cost when their sessions were counted", () => {
@@ -228,6 +228,19 @@ describe("LoopTimeline", () => {
     expect(screen.queryByText(/what this fix's agents cost/i)).not.toBeInTheDocument();
     expect(tokens(950)).toBe("950");
     expect(tokens(12_400)).toBe("12 k");
+  });
+
+  it("names a security fix as one", () => {
+    expect(loopHeading({ kind: "security" })).toMatch(/security fix/);
+    expect(loopHeading({})).toMatch(/science fix/);
+    render(
+      <LoopTimeline
+        loop={{ ...loop, kind: "security" }}
+        others={[{ ...loop, mr: "!42", kind: "security" }]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: /one security fix/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /earlier fixes/i })).toHaveTextContent("Security:");
   });
 
   it("writes durations a person reads at a glance", () => {

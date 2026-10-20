@@ -373,14 +373,37 @@ def evidence_step(notes: list[dict[str, Any]]) -> str:
     return "read the evidence, then **move the issue to In progress** (or close it)"
 
 
-def security_step(notes: list[dict[str, Any]]) -> str:
-    """The next action on a Security Watch issue, read from its notes."""
+def security_step(
+    notes: list[dict[str, Any]], mr_state: Callable[[int], str] = lambda iid: "opened"
+) -> str:
+    """The next action on a Security Watch issue, read from its notes and its fix MRs' state."""
     authors = [n["author"]["username"] for n in notes if not n.get("system")]
     bodies = [n["body"] for n in notes if not n.get("system")]
-    if any(a.startswith(FIX) and not a.startswith(PROPOSAL) for a in authors):
+    fix_mrs = sorted(
+        {
+            int(m)
+            for n in notes
+            if not n.get("system")
+            and n["author"]["username"].startswith(FIX)
+            and not n["author"]["username"].startswith(PROPOSAL)
+            for m in re.findall(r"merge request opened: !(\d+)", n["body"])
+        }
+    )
+    states = {m: mr_state(m) for m in fix_mrs}
+    open_mrs = [m for m, st in states.items() if st == "opened"]
+    if open_mrs:
+        return f"review and merge {', '.join(f'!{m}' for m in open_mrs)}"
+    closed = [m for m, st in states.items() if st == "closed"]
+    if closed and not any(st == "merged" for st in states.values()):
         return (
-            "a fix MR was opened: review and merge it; Security Watch then updates this issue, "
-            "and you close it when no finding is left"
+            f"{', '.join(f'!{m}' for m in closed)} was closed without merging: ask Security "
+            "Triage or Science Fix Proposal for a new fix, or record a decision"
+        )
+    if fix_mrs:
+        done = ", ".join(f"!{m}" for m, st in states.items() if st == "merged")
+        return (
+            f"fixed in {done}; Security Watch shows what is left: close the issue when nothing "
+            "is, or ask Security Triage again when a fix is released"
         )
     if any(a.startswith(PROPOSAL) for a in authors) and any(
         "### Science fix proposal" in b for b in bodies
@@ -595,7 +618,10 @@ def main(
             rows.append((kind, link, "read it, then assign, answer or close it"))
             continue
         notes = project.get(f"issues/{issue['iid']}/notes?per_page=100&sort=asc")
-        step = {"Release": release_step, "Security": security_step}.get(kind, evidence_step)(notes)
+        if kind == "Security":
+            step = security_step(notes, lambda iid: project.get(f"merge_requests/{iid}")["state"])
+        else:
+            step = {"Release": release_step}.get(kind, evidence_step)(notes)
         rows.append((kind, link, step))
     since = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
     for mr in project.pages(f"merge_requests?state=merged&updated_after={since}"):

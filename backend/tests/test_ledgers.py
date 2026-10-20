@@ -168,6 +168,10 @@ def test_status_and_assignment_go_aheads_count_and_get_a_stage():
         "create",
     ]
     assert loop["released_at"] is None and loop["hours_to_release"] is None
+    assert loop["kind"] == "science"
+    entries[2]["agent"] = "Security Triage"  # the same loop, started by a security finding
+    [security] = ledgers.loops(_chained("1.2.0", entries) | {"links": {"!2": ["#1"]}})
+    assert security["kind"] == "security"
 
 
 def test_an_agents_own_step_keeps_its_stage_before_another_agent_starts():
@@ -203,3 +207,62 @@ def test_the_work_since_the_last_release_is_shown_first_and_served_by_name(ledge
     assert ledgers.ledger("unreleased")["tag"] == "unreleased"
     body = client.get("/api/v1/verified/releases/unreleased").json()
     assert body["version"] == "unreleased" and body["chain_intact"]
+
+
+def test_a_fresher_unreleased_ledger_from_the_refresh_job_is_served(
+    ledger_dir, client, monkeypatch
+):
+    from app.services import ledger_refresh
+
+    (ledger_dir / "v1.2.0.json").write_text(json.dumps(_chained("1.2.0", [_entry(1)])))
+    committed = _chained("unreleased", [_entry(2)])
+    committed["tag"] = "unreleased"
+    (ledger_dir / "unreleased.json").write_text(json.dumps(committed))
+    ledgers._load.cache_clear()
+    newer = _chained("unreleased", [_entry(2), _entry(3)])
+    newer["tag"] = "unreleased"
+    monkeypatch.setattr(ledger_refresh, "latest", lambda: {"ledger": newer, "sessions": None})
+    ledgers._FRESH.clear()
+    assert ledgers.ledger("unreleased")["head"] == newer["head"]
+    assert client.get("/api/v1/verified/releases/unreleased").json()["chain_intact"]
+    broken = json.loads(json.dumps(newer))
+    broken["entries"][0]["summary"] = "edited by hand"  # the chain no longer holds
+    monkeypatch.setattr(ledger_refresh, "latest", lambda: {"ledger": broken, "sessions": None})
+    ledgers._FRESH.clear()
+    assert ledgers.ledger("unreleased")["head"] == committed["head"]  # back to the committed one
+    monkeypatch.setattr(ledger_refresh, "latest", lambda: None)
+    assert ledgers.ledger("unreleased")["head"] == committed["head"]
+    for bad in ({"version": "unreleased"}, {**newer, "window": {}}, {**newer, "entries": [{}]}):
+        monkeypatch.setattr(
+            ledger_refresh, "latest", lambda bad=bad: {"ledger": bad, "sessions": 7}
+        )
+        ledgers._FRESH.clear()
+        assert ledgers.ledger("unreleased")["head"] == committed["head"]  # never a 500
+        assert client.get("/api/v1/verified").status_code == 200
+
+
+def test_two_fixes_on_one_issue_do_not_count_the_same_steps_twice():
+    def run(i, kind, subject, **kw):
+        e = _entry(i, kind=kind, subject=subject, **kw)
+        e["at"] = f"2026-10-19T{10 + i:02d}:00:00Z"
+        return e
+
+    fix = {"actor": "ai-fix", "actor_type": "agent", "agent": "Science Fix"}
+    commit = {"actor": "Science Fix", "actor_type": "agent"}
+    entries = [
+        run(0, "issue-opened", "#13", url="issue-url"),
+        run(1, "agent-started", "#13", actor="ai-t", actor_type="agent", agent="Security Triage"),
+        run(2, "agent-started", "#13", **fix),
+        run(3, "commits", "!100", commits=[{"id": "a", "agent": "Science Fix"}], **commit),
+        run(4, "merged", "!100"),
+        run(5, "agent-started", "#13", actor="ai-t", actor_type="agent", agent="Security Triage"),
+        run(6, "agent-started", "#13", **fix),
+        run(7, "commits", "!106", commits=[{"id": "b", "agent": "Science Fix"}], **commit),
+        run(8, "merged", "!106"),
+    ]
+    doc = _chained("unreleased", entries)
+    doc["links"] = {"!100": ["#13"], "!106": ["#13"]}
+    second, first = ledgers.loops(doc, {})
+    assert (first["mr"], second["mr"]) == ("!100", "!106")
+    assert first["agent_runs"] == 2 and second["agent_runs"] == 2  # not 4
+    assert second["issue_url"] == "issue-url" and second["kind"] == "security"

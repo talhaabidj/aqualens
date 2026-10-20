@@ -141,15 +141,34 @@ def _median(values: list[float]) -> float:
     return v[mid] if len(v) % 2 else (v[mid - 1] + v[mid]) / 2
 
 
-def full_boundary(summary: dict[str, Any], pipeline_jobs: list[dict[str, Any]]) -> dict[str, Any]:
+# When no job of a pipeline was measured and no earlier measurement is at hand: the median power and
+# embodied rate Eco CI measured on this runner type (main pipeline 2962840099, 19 October 2026).
+RUNNER_W = 3.13
+RUNNER_EMBODIED_G_PER_S = 1.45e-4
+
+
+def full_boundary(
+    summary: dict[str, Any],
+    pipeline_jobs: list[dict[str, Any]],
+    reference: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Model the pipeline's other finished jobs from the power Eco CI measured on its own jobs.
 
-    ``pipeline_jobs`` is the GitLab API list of the pipeline's jobs. O(jobs log jobs).
+    ``pipeline_jobs`` is the GitLab API list of the pipeline's jobs. When this pipeline measured
+    nothing (a change no measured job reads), the power comes from ``reference``, the measured jobs
+    of the last report, or else from the runner coefficient. O(jobs log jobs).
     """
     measured = [j for j in summary["jobs"] if j["seconds"] > 0 and j["joules"] > 0]
     names = {j["job"] for j in summary["jobs"]}
+    source = "this pipeline"
     if not measured:
-        return {}
+        measured = [
+            j for j in reference or [] if j.get("seconds", 0) > 0 and j.get("joules", 0) > 0
+        ]
+        source = "the last measured pipeline"
+    if not measured:
+        measured = [{"joules": RUNNER_W, "seconds": 1.0, "co2_embodied_g": RUNNER_EMBODIED_G_PER_S}]
+        source = "the runner coefficient"
     watts = _median([j["joules"] / j["seconds"] for j in measured])
     embodied_per_s = _median([j["co2_embodied_g"] / j["seconds"] for j in measured])
     grid = next((j["grid_g_per_kwh"] for j in measured if j.get("grid_g_per_kwh")), GRID_G_PER_KWH)
@@ -176,6 +195,7 @@ def full_boundary(summary: dict[str, Any], pipeline_jobs: list[dict[str, Any]]) 
         "modelled_jobs": modelled,
         "not_counted": sorted(not_counted),
         "modelled_watts": round(watts, 3),
+        "power_source": source,
         "energy_joules_full": round(total_j, 1),
         "energy_wh_full": round(total_j / 3600.0, 5),
         "sci_g_full": round(total_g, 6),
@@ -204,7 +224,10 @@ def compare(
     """Per-job energy against the previous report; ``regressed`` when it grew past ``warn_pct``."""
     if not previous:
         return []
-    before = {j["job"]: j["joules"] for j in previous.get("jobs", [])}
+    # A report that measured nothing carries the last measured jobs forward as its baseline.
+    before = {
+        j["job"]: j["joules"] for j in previous.get("jobs") or previous.get("baseline_jobs", [])
+    }
     rows = []
     for j in summary["jobs"]:
         prev = before.get(j["job"])
@@ -327,7 +350,7 @@ def _full_md(summary: dict[str, Any]) -> str:
     return (
         "\n#### Every other job of the pipeline (modelled)\n\n"
         f"Not wrapped by Eco CI: run time × {summary['modelled_watts']} W, the median power Eco CI "
-        "measured on this pipeline's jobs, and their embodied rate.\n\n"
+        f"measured (source: {summary.get('power_source', 'this pipeline')}), and its embodied rate.\n\n"
         "| Job | Seconds | Energy (J, modelled) | Total CO₂e (g) |\n|---|---|---|---|\n"
         f"{rows}\n\n**SCI per pipeline run, every job: {summary['sci_g_full']} gCO₂e** "
         f"({summary['energy_wh_full']} Wh; measured plus modelled). Not counted (they finish after "
@@ -368,21 +391,26 @@ def main(argv: list[str] | None = None) -> int:
                         help="a GitLab API list of the pipeline's jobs, instead of fetching it")  # fmt: skip
     args = parser.parse_args(argv)
     jobs = collect(args.eco_dir)
+    boundary = bool(args.pipeline_jobs or args.full_boundary)
     if not jobs:
         print(f"no Eco CI measurements in {args.eco_dir}", file=sys.stderr)
-        return 0 if args.allow_empty else 1
+        if not boundary:  # nothing to report
+            return 0 if args.allow_empty else 1
     summary = summarise(jobs)
     previous = (
         json.loads(args.previous.read_text()) if args.previous
         else fetch_previous() if args.fetch_previous else None
     )  # fmt: skip
     summary["comparison"] = compare(summary, previous, args.warn_pct)
-    if args.pipeline_jobs or args.full_boundary:
+    last_measured = (previous or {}).get("jobs") or (previous or {}).get("baseline_jobs") or []
+    if not jobs:
+        summary["baseline_jobs"] = last_measured  # the next comparison keeps its baseline
+    if boundary:
         listed = (
             json.loads(args.pipeline_jobs.read_text()) if args.pipeline_jobs
             else fetch_pipeline_jobs()
         )  # fmt: skip
-        summary.update(full_boundary(summary, listed))
+        summary.update(full_boundary(summary, listed, last_measured))
     write(summary, args.out)
     print((args.out / "summary.md").read_text())
     regressed = [r["job"] for r in summary["comparison"] if r["regressed"]]  # type: ignore[union-attr]

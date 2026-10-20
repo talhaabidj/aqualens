@@ -153,11 +153,22 @@ def token_get(api_v4: str, token: str, sleep: Callable[[float], None] = time.sle
     return get
 
 
-def glab_get(run: Callable[..., Any] = subprocess.run) -> Get:
+def glab_get(
+    run: Callable[..., Any] = subprocess.run, sleep: Callable[[float], None] = time.sleep
+) -> Get:
+    """Reads through the local ``glab`` login. A network error, a 429 or a 5xx is tried again
+    (after 2, 4 and 8 seconds), as in CI; a 404 is ``Gone`` and a 401/403 ``Refused`` at once."""
+
     def get(path: str) -> Any:
-        out = run(["glab", "api", path], capture_output=True, text=True, check=False)
-        if out.returncode != 0:
-            where, err = path.split("?")[0], out.stderr.strip()[:300]
+        where = path.split("?")[0]
+        err = ""
+        for attempt in range(ATTEMPTS):
+            if attempt:
+                sleep(2**attempt)
+            out = run(["glab", "api", path], capture_output=True, text=True, check=False)
+            if out.returncode == 0:
+                return json.loads(out.stdout)
+            err = out.stderr.strip()[:300]
             # glab ends an HTTP error with "(HTTP 404)"; the path itself may contain those digits.
             status = re.search(r"\(HTTP (\d{3})\)", out.stderr)  # the full text: it comes last
             code = int(status.group(1)) if status else 0
@@ -165,8 +176,9 @@ def glab_get(run: Callable[..., Any] = subprocess.run) -> Get:
                 raise Gone(where)
             if code in (401, 403):
                 raise Refused(f"glab api {where}: {err}")
-            raise LedgerError(f"glab api {where}: {err}")
-        return json.loads(out.stdout)
+            if code and code != 429 and code < 500:
+                break  # another client error: trying again would not help
+        raise LedgerError(f"glab api {where}: {err}")
 
     return get
 
