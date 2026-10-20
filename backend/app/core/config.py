@@ -117,6 +117,9 @@ class Settings(BaseSettings):
     # Compute /verified's Earth Truth and lab checks in the background when the API starts, so the
     # first visitor does not wait (off in the tests: a thread outliving its test reads patched state).
     aqualens_warm_verified: bool = Field(default=True)
+    # Mark assessments whose process stopped mid-run as interrupted (app.services.run_liveness);
+    # off in the tests, which call the sweep directly.
+    aqualens_sweep_interrupted: bool = Field(default=True)
 
     # Multi-agent layer toggle. When True (the default in production),
     # session reasoning runs through the Coordinator → Scout / Historian /

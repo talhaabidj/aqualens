@@ -16,6 +16,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 from sqlmodel import Session, select
 from sqlmodel import Session as DBSession
 
@@ -24,6 +25,7 @@ from app.core.database import get_engine
 from app.core.logging import get_logger
 from app.green.record import Meter, record_footprint
 from app.models.agent_trace import AgentTrace
+from app.models.base import utcnow
 from app.models.evidence import FieldEvidence
 from app.models.risk_assessment import RiskAssessment
 from app.models.session import AOIType, MonitoringSession, SessionStatus
@@ -38,6 +40,7 @@ from app.services.report_generator import (
     render_report_pdf,
 )
 from app.services.risk_model import RiskScore, score_risk
+from app.services.run_liveness import heartbeat
 from app.services.satellite.base import ImageryBundle, NoClearViewError, SceneNotFoundError
 from app.services.satellite.factory import get_satellite_provider
 
@@ -71,6 +74,7 @@ def _set_status(
 ) -> None:
     sess.status = status
     sess.status_message = message
+    sess.updated_at = utcnow()  # the heartbeat of a running assessment (app.services.run_liveness)
     db.add(sess)
     db.commit()
 
@@ -612,13 +616,30 @@ def _upsert_agent_trace_row(
     return existing
 
 
-def run_full(session_id: UUID) -> None:
-    """Run every step of the pipeline for one session."""
+# The session row disappeared under a running pipeline: its water body was deleted mid-run.
+DELETED_DURING_RUN = (ObjectDeletedError, StaleDataError)
 
+
+def _deleted(db: DBSession, session_id: UUID) -> bool:
+    db.rollback()
+    return db.get(MonitoringSession, session_id) is None
+
+
+def run_full(session_id: UUID) -> None:
+    """Run every step of the pipeline for one session, with a heartbeat while it runs."""
+    with heartbeat(session_id):
+        _run_full(session_id)
+
+
+def _run_full(session_id: UUID) -> None:
     meter = Meter()
     started = time.perf_counter()
     with _open_session() as db, telemetry.tracer.start_as_current_span("assessment") as span:
-        sess, water_body = _load_session_and_water_body(db, session_id)
+        try:
+            sess, water_body = _load_session_and_water_body(db, session_id)
+        except LookupError:
+            LOGGER.info("Session %s was deleted before its assessment started", session_id)
+            return
         span.set_attribute("aqualens.session_id", str(sess.id))
         _set_status(db, sess, SessionStatus.PROCESSING, IMAGERY_STAGE)
 
@@ -668,7 +689,11 @@ def run_full(session_id: UUID) -> None:
                 "complete",
             )
         except Exception as exc:  # pragma: no cover - exercised via integration
-            LOGGER.exception("Pipeline failed for session %s", sess.id)
+            if isinstance(exc, DELETED_DURING_RUN) and _deleted(db, session_id):
+                LOGGER.info("Session %s was deleted while it was being assessed", session_id)
+                return
+            LOGGER.exception("Pipeline failed for session %s", session_id)
+            db.rollback()
             stage = sess.status_message  # the step that was running when it failed
             _set_status(db, sess, SessionStatus.FAILED, failure_message(exc, sess, stage))
             span.record_exception(exc)
@@ -718,20 +743,51 @@ def failure_message(exc: Exception, sess: MonitoringSession, stage: str | None =
     )
 
 
+RESCORE_FAILED = (
+    "The observation was saved, but scoring the assessment again failed; the result shown is the "
+    "one from before it."
+)
+RESCORED_NO_PDF = "Assessment updated with the observation; the PDF could not be written"
+
+
 def rescore_with_new_evidence(session_id: UUID) -> None:
-    """Re-run scoring, narrative, and report after new evidence arrives."""
+    """Re-run scoring, narrative, and report after new evidence arrives, with a heartbeat."""
+    with heartbeat(session_id):
+        _rescore_with_new_evidence(session_id)
+
+
+def _rescore_with_new_evidence(session_id: UUID) -> None:
     with _open_session() as db:
-        sess, water_body = _load_session_and_water_body(db, session_id)
+        try:
+            sess, water_body = _load_session_and_water_body(db, session_id)
+        except LookupError:
+            return
         indices = list(
             db.exec(select(SpectralIndex).where(SpectralIndex.session_id == sess.id)).all()
         )
         if not indices:
             # No imagery yet — kick off the full pipeline instead.
-            run_full(session_id)
+            _run_full(session_id)  # already under this heartbeat
             return
 
         _set_status(db, sess, SessionStatus.PROCESSING, "Re-scoring with new evidence")
-        risk = score_and_explain(db, sess, water_body, indices)
-        evidence = _existing_evidence(db, sess)
-        generate_and_store_report(db, sess, water_body, indices, evidence, risk)
-        _set_status(db, sess, SessionStatus.COMPLETE, "Updated report ready")
+        try:
+            risk = score_and_explain(db, sess, water_body, indices)  # commits the new score
+        except Exception as exc:
+            if isinstance(exc, DELETED_DURING_RUN) and _deleted(db, session_id):
+                return
+            LOGGER.exception("Re-scoring failed for session %s", session_id)
+            db.rollback()
+            _set_status(db, sess, SessionStatus.COMPLETE, RESCORE_FAILED)
+            return
+        done_message = "Updated report ready"
+        try:
+            evidence = _existing_evidence(db, sess)
+            generate_and_store_report(db, sess, water_body, indices, evidence, risk)
+        except Exception as exc:  # the PDF is a copy of the new result, which is already stored
+            if isinstance(exc, DELETED_DURING_RUN) and _deleted(db, session_id):
+                return
+            LOGGER.exception("Report PDF failed for session %s", session_id)
+            db.rollback()
+            done_message = RESCORED_NO_PDF
+        _set_status(db, sess, SessionStatus.COMPLETE, done_message)

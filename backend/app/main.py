@@ -35,7 +35,13 @@ async def lifespan(_app: FastAPI):
         from app.services.verification import snapshots
 
         threading.Thread(target=snapshots, name="verified-warm-up", daemon=True).start()
+    stop = threading.Event()
+    if settings.aqualens_sweep_interrupted:
+        from app.services.run_liveness import start_sweeper
+
+        start_sweeper(stop)
     yield
+    stop.set()
 
 
 def create_app() -> FastAPI:
