@@ -65,6 +65,12 @@ async function exists(pathname: string): Promise<boolean> {
 }
 
 export async function proxy(request: NextRequest) {
+  // A status matters only to a page load. Client navigations and link prefetches (React Server
+  // Components requests) show the page's own not-found state, so they skip the lookup: a list of
+  // lakes would otherwise cost one API call per prefetched link.
+  if (request.headers.has("rsc") || request.headers.has("next-router-prefetch")) {
+    return NextResponse.next();
+  }
   if (await exists(request.nextUrl.pathname)) return NextResponse.next();
   // An address no route matches renders app/not-found.tsx with a 404 status.
   return NextResponse.rewrite(new URL("/_missing", request.url), { status: 404 });

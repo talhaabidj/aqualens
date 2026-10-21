@@ -33,6 +33,17 @@ describe("proxy: a missing page is a real 404", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/v1/sessions/s1/risk");
   });
 
+  it("asks the API nothing for a prefetch or a client navigation", async () => {
+    const fetchMock = answer(404);
+    for (const header of ["rsc", "next-router-prefetch"]) {
+      const req = new NextRequest(new URL("/sessions/s1", "http://localhost:3000"), {
+        headers: { [header]: "1" },
+      });
+      expect((await proxy(req)).status).toBe(200);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("lets the page through when the API cannot be reached, so it can say so itself", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
     expect((await proxy(request("/water-bodies/w1"))).status).toBe(200);

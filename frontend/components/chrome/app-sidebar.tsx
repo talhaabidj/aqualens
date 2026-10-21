@@ -23,7 +23,7 @@ export function AppSidebar() {
   return (
     <aside
       aria-label="Primary navigation"
-      className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface-1/60 backdrop-blur-sm lg:flex"
+      className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-surface-1/60 backdrop-blur-sm lg:flex print:hidden"
     >
       <div className="flex h-14 items-center justify-between border-b border-border px-4">
         <Link href="/" aria-label="AquaLens home">
@@ -69,7 +69,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface-1/95 backdrop-blur-sm lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface-1/95 backdrop-blur-sm lg:hidden print:hidden"
     >
       {ITEMS.map(({ href, label, short, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);

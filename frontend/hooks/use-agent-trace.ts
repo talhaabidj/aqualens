@@ -1,12 +1,9 @@
 "use client";
 
 /**
- * Hooks for the multi-agent UI: the live trace plus a legacy FieldBrief
- * fetch kept for backward compatibility with older sessions.
- *
- * Both poll while the session is processing so the user sees agent
- * decisions stream in without a manual refresh. Once the session is
- * complete (or an endpoint 404s) polling stops.
+ * The multi-agent trace. It polls while the session is processing so the
+ * user sees agent decisions stream in without a manual refresh; once the
+ * session is complete (or the endpoint 404s) polling stops.
  */
 import { useQuery } from "@tanstack/react-query";
 
@@ -29,21 +26,6 @@ export function useAgentTrace(sessionId: UUID | undefined, sessionStatus?: Sessi
       if (!stillRunning && data) return false;
       if (!stillRunning) return false;
       return POLL_INTERVAL_MS;
-    },
-  });
-}
-
-/** Legacy fetch for Field Liaison payloads on older traces. */
-export function useFieldBrief(sessionId: UUID | undefined, sessionStatus?: SessionStatus) {
-  return useQuery({
-    queryKey: sessionId ? queryKeys.fieldBrief(sessionId) : ["field-brief", "noop"],
-    queryFn: () => api.getFieldBrief(sessionId as UUID),
-    enabled: Boolean(sessionId),
-    refetchInterval: (query) => {
-      const stillRunning = sessionStatus === "processing" || sessionStatus === "pending";
-      if (!stillRunning) return false;
-      const data = query.state.data;
-      return data ? false : POLL_INTERVAL_MS;
     },
   });
 }

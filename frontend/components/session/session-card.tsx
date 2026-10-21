@@ -44,6 +44,7 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
         level={session.risk_level}
         showOutline={false}
         caption={false}
+        renderWidth={240} // shown at most 112 px wide: 240 covers 2x screens
         className="w-24 shrink-0 rounded-md sm:w-28"
       />
       <div className="min-w-0 flex-1">

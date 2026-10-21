@@ -216,23 +216,6 @@ export type AgentTrace = {
   } | null;
 };
 
-export type FieldTaskPriority = "p0" | "p1" | "p2";
-
-export type FieldTask = {
-  priority: FieldTaskPriority;
-  location: { lat: number; lng: number; description: string };
-  sample_type: string;
-  equipment: string[];
-  photo_prompts: string[];
-  estimated_minutes: number;
-};
-
-export type FieldBrief = {
-  tasks: FieldTask[];
-  turnaround_hours: number;
-  escalate_to: string | null;
-};
-
 export type AOIType = "water" | "mixed" | "land";
 
 /**
