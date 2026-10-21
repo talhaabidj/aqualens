@@ -85,7 +85,7 @@ DATA_SOURCES: tuple[dict[str, str], ...] = (
     },
     {
         "name": "Nominatim (OpenStreetMap)",
-        "role": "Place search on the map; names for outlines picked on it",
+        "role": "Place search on the map; names for outlines, and lake outlines JRC does not have",
         "licence": "ODbL 1.0; OSMF usage policy",
         "url": "https://operations.osmfoundation.org/policies/nominatim/",
     },

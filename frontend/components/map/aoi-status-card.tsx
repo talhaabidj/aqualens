@@ -72,7 +72,7 @@ export function AoiStatusCard({
       ) : (
         <p className="mt-0.5 font-medium">
           ≈ {formatArea(areaKm2)}
-          {usingLake && snap ? (
+          {usingLake && snap && snap.permanent_fraction !== null ? (
             <span className="font-normal text-muted-foreground">
               {" · "}
               {Math.round(snap.permanent_fraction * 100)}% permanent water
@@ -87,8 +87,11 @@ export function AoiStatusCard({
             <li>Snapped to the nearest shore, {Math.round(snap.distance_m)} m away</li>
           ) : null}
           {snap.clipped ? <li>Large lake: clipped to a square around your tap</li> : null}
-          {snap.permanent_fraction < 0.5 ? (
+          {snap.permanent_fraction !== null && snap.permanent_fraction < 0.5 ? (
             <li>Mostly seasonal water; it can be dry in some months</li>
+          ) : null}
+          {snap.source === "osm" ? (
+            <li>Outline from OpenStreetMap: not in the JRC water map</li>
           ) : null}
         </ul>
       ) : null}
@@ -121,9 +124,12 @@ export function AoiStatusCard({
         </div>
       ) : null}
 
-      {usingLake ? (
+      {usingLake && snap ? (
         <p className="mt-1.5 text-2xs text-muted-foreground">
-          Outline: JRC Global Surface Water, set 30 m back from the shore
+          {snap.source === "osm"
+            ? "Outline: © OpenStreetMap contributors (ODbL)"
+            : "Outline: JRC Global Surface Water"}
+          {snap.eroded ? `, set ${snap.source === "osm" ? 10 : 30} m back from the shore` : null}
         </p>
       ) : null}
     </Shell>
