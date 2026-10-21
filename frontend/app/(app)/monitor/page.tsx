@@ -263,8 +263,9 @@ export default function MonitorPage() {
         />
 
         {/* Bottom-left basemap switcher. The chip stays anchored here and
-            expands vertically when opened. */}
-        <div className="absolute bottom-6 left-4 z-10">
+            expands vertically when opened. On phones the map credit spans the
+            bottom edge, so the chip sits above it. */}
+        <div className="absolute bottom-12 left-4 z-10 sm:bottom-6">
           <BasemapSwitcher value={basemap} onChange={setBasemap} />
         </div>
 

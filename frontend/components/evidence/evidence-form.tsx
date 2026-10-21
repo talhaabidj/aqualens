@@ -21,16 +21,31 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useSubmitEvidence } from "@/hooks/use-evidence";
 import type { Odor, UUID, WaterColor } from "@/lib/api-types";
+import { cn } from "@/lib/utils";
 
-const SCHEMA = z.object({
+// The API's limits (backend/app/schemas/evidence.py), checked here first with plain messages.
+const MAX_COUNT = 100_000;
+const MAX_RAIN_24H_MM = 2_000;
+
+const count = () =>
+  z.coerce
+    .number({ message: "Enter a whole number." })
+    .int("Enter a whole number.")
+    .min(0, "Enter 0 or more.")
+    .max(MAX_COUNT, "At most 100,000.");
+
+export const SCHEMA = z.object({
   water_color: z.enum(["clear", "blue", "green", "brown", "yellow", "red", "black", "other"]),
   odor: z.enum(["none", "earthy", "musty", "fishy", "rotten", "chemical", "sewage", "other"]),
   algae_present: z.boolean(),
-  dead_fish_count: z.coerce.number().int().min(0),
-  rainfall_mm: z.coerce.number().min(0),
-  complaints_count: z.coerce.number().int().min(0),
-  notes: z.string().max(2000).optional(),
-  reporter_name: z.string().max(120).optional(),
+  dead_fish_count: count(),
+  rainfall_mm: z.coerce
+    .number({ message: "Enter a number of millimetres." })
+    .min(0, "Enter 0 or more.")
+    .max(MAX_RAIN_24H_MM, "At most 2,000 mm in 24 hours."),
+  complaints_count: count(),
+  notes: z.string().max(2000, "At most 2,000 characters.").optional(),
+  reporter_name: z.string().max(120, "At most 120 characters.").optional(),
 });
 
 // What the inputs hold (numbers arrive as text and are coerced) and what the schema returns.
@@ -197,16 +212,29 @@ export function EvidenceForm({
         </div>
       </Field>
 
+      {/* Top-aligned, with room for a two-line label on every field: the inputs stay in one row
+          whether a label wraps or an error appears under one of them. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field id="dead-fish" label="Dead fish seen" error={errors.dead_fish_count?.message}>
+        <Field
+          id="dead-fish"
+          label="Dead fish seen"
+          labelLines={2}
+          error={errors.dead_fish_count?.message}
+        >
           <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
         </Field>
-        <Field id="rainfall" label="Rain in the last 24 h (mm)" error={errors.rainfall_mm?.message}>
+        <Field
+          id="rainfall"
+          label="Rain in the last 24 h (mm)"
+          labelLines={2}
+          error={errors.rainfall_mm?.message}
+        >
           <Input id="rainfall" type="number" min={0} step="0.1" {...register("rainfall_mm")} />
         </Field>
         <Field
           id="complaints"
           label="Complaints from the public"
+          labelLines={2}
           error={errors.complaints_count?.message}
         >
           <Input id="complaints" type="number" min={0} {...register("complaints_count")} />
@@ -300,15 +328,20 @@ function Field({
   label,
   children,
   error,
+  labelLines = 1,
 }: {
   id: string;
   label: string;
   children: React.ReactNode;
   error?: string;
+  /** Lines of label to reserve from 640 px up, so fields in a row line up. */
+  labelLines?: 1 | 2;
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={cn(labelLines === 2 && "sm:flex sm:min-h-[2lh] sm:items-end")}>
+        {label}
+      </Label>
       {children}
       {error ? (
         <p role="alert" className="text-sm text-risk-high-fg dark:text-risk-high">

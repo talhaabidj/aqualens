@@ -76,37 +76,37 @@ const AGENTS: Record<string, AgentMeta> = {
     label: "Coordinator",
     short: "plans the workflow",
     icon: Network,
-    tint: "text-aqua-300",
+    tint: "text-aqua-700 dark:text-aqua-300",
   },
   scout: {
     label: "Scout",
     short: "picks the satellite scene",
     icon: Satellite,
-    tint: "text-sky-300",
+    tint: "text-sky-700 dark:text-sky-300",
   },
   historian: {
     label: "Historian",
     short: "pulls trends and outside context",
     icon: BookOpenText,
-    tint: "text-amber-300",
+    tint: "text-amber-700 dark:text-amber-300",
   },
   analyst: {
     label: "Analyst",
     short: "writes the brief and self-checks it",
     icon: Microscope,
-    tint: "text-violet-300",
+    tint: "text-violet-700 dark:text-violet-300",
   },
   field_liaison: {
     label: "Field Liaison",
     short: "legacy field-plan agent",
     icon: ClipboardList,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
   },
   reporter: {
     label: "Reporter",
     short: "writes the public summary card",
     icon: Newspaper,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
   },
 };
 
@@ -150,7 +150,7 @@ export function AgentTraceCard({
       return (
         <section className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
           <header className="flex items-center gap-2 text-foreground">
-            <Sparkles className="size-4 text-aqua-400" aria-hidden />
+            <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
             <h3 className="font-medium">Agentic workflow</h3>
           </header>
           <p className="mt-2">Loading…</p>
@@ -218,7 +218,7 @@ function Scaffold({
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="flex items-center gap-2 font-medium text-foreground">
-          <Sparkles className="size-4 text-aqua-400" aria-hidden />
+          <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
         {trace ? (
@@ -296,7 +296,12 @@ function ScaffoldRow({
 
 function StateIndicator({ state }: { state: ScaffoldState }) {
   if (state === "done") {
-    return <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-label="completed" />;
+    return (
+      <CheckCircle2
+        className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300"
+        aria-label="completed"
+      />
+    );
   }
   if (state === "running") {
     return (
@@ -349,7 +354,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="flex items-center gap-2 font-medium text-foreground">
-          <Sparkles className="size-4 text-aqua-400" aria-hidden />
+          <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
         <p className="eyebrow">
@@ -598,7 +603,7 @@ function ToolCallRow({ call }: { call: AgentToolCall }) {
   return (
     <li className="rounded border border-border/60 bg-background/30 px-2 py-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <code className="font-mono text-2xs text-aqua-300">{call.name}</code>
+        <code className="font-mono text-2xs text-aqua-700 dark:text-aqua-300">{call.name}</code>
         <span className="font-mono text-2xs text-muted-foreground">
           {duration(call.latency_ms)}
         </span>

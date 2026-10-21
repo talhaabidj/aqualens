@@ -4,7 +4,6 @@ import type {
   AgentTrace,
   BackendErrorBody,
   EvidenceCreate,
-  FieldBrief,
   FieldEvidence,
   Ledger,
   WaterBodyBulkDelete,
@@ -197,8 +196,6 @@ export const api = {
   getRisk: (id: UUID) => request<RiskAssessment | null>(`/api/v1/sessions/${id}/risk`),
   getAgentTrace: (id: UUID) =>
     request<AgentTrace | null>(`/api/v1/sessions/${id}/trace`, { allow404: true }),
-  getFieldBrief: (id: UUID) =>
-    request<FieldBrief | null>(`/api/v1/sessions/${id}/field-brief`, { allow404: true }),
 
   submitEvidence: (id: UUID, payload: EvidenceCreate, photo?: File | null) => {
     const form = new FormData();

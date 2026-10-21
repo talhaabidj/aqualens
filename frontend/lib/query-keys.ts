@@ -14,7 +14,6 @@ export const queryKeys = {
   risk: (id: UUID) => ["sessions", id, "risk"] as const,
   evidence: (id: UUID) => ["sessions", id, "evidence"] as const,
   agentTrace: (id: UUID) => ["sessions", id, "agent-trace"] as const,
-  fieldBrief: (id: UUID) => ["sessions", id, "field-brief"] as const,
   drivers: (id: UUID) => ["sessions", id, "drivers"] as const,
   verified: ["verified"] as const,
   live: ["verified", "live"] as const,

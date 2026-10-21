@@ -67,13 +67,17 @@ export function TopNav() {
             );
           })}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
           <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
             <Link href="/dashboard">Open app</Link>
           </Button>
-          <Button asChild size="sm">
-            <Link href="/monitor">Assess a water body</Link>
+          {/* Below 360 px there is no room beside the menu: the menu carries it instead. */}
+          <Button asChild size="sm" className="hidden min-[360px]:inline-flex">
+            <Link href="/monitor" aria-label="Assess a water body">
+              <span className="sm:hidden">Assess</span>
+              <span className="hidden sm:inline">Assess a water body</span>
+            </Link>
           </Button>
           {/* Phones and small tablets: the same links behind a menu button. */}
           <DropdownMenu>
@@ -95,6 +99,9 @@ export function TopNav() {
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/monitor">Assess a water body</Link>
+              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard">Open app</Link>
               </DropdownMenuItem>

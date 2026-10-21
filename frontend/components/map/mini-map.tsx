@@ -84,7 +84,8 @@ export function MiniMap({ polygon, className }: { polygon: GeoJSONPolygon; class
       ],
       fitBoundsOptions: { padding: 24 },
       interactive: false,
-      attributionControl: false,
+      // OpenStreetMap data (ODbL): the credit stays visible, even on a small card.
+      attributionControl: { compact: false },
     });
     mapRef.current = map;
 
