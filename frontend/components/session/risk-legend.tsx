@@ -5,19 +5,19 @@ const TIERS = [
     color: "var(--risk-low)",
     label: "Low",
     range: "0–32",
-    hint: "Below the WHO alert levels.",
+    hint: "No sign of the algae build-up of WHO alert level 1.",
   },
   {
     color: "var(--risk-medium)",
     label: "Medium",
     range: "33–65",
-    hint: "WHO alert level 1: algae building up.",
+    hint: "Reads like WHO alert level 1: algae building up.",
   },
   {
     color: "var(--risk-high)",
     label: "High",
     range: "66–100",
-    hint: "WHO alert level 2: a bloom is likely.",
+    hint: "Reads like WHO alert level 2: a bloom may be under way.",
   },
 ] as const;
 
