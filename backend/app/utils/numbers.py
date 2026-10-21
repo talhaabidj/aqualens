@@ -1,4 +1,4 @@
-"""Index values that may be unknown (science 1.2.0: an index with no measurable pixel is NaN)."""
+"""Index values that may be unknown (an index with no measurable pixel is NaN)."""
 
 from __future__ import annotations
 

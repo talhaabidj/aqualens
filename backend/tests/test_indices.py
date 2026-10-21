@@ -245,7 +245,7 @@ def _dark_lake(nir_zero_share: float) -> BandStack:
 
 
 def test_a_clipped_band_does_not_set_an_index_median():
-    """Science 1.2.0 (QA doc 27, H5): NIR 0 makes NDVI exactly -1 and NDWI exactly +1."""
+    """QA doc 27, H5: NIR 0 makes NDVI exactly -1 and NDWI exactly +1."""
     bundle = compute_all(_dark_lake(0.7))
     by_name = {a.name: a for a in bundle.aggregates}
     expected_ndvi = (0.01 - 0.02) / (0.01 + 0.02)
