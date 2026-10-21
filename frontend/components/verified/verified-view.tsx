@@ -117,8 +117,8 @@ export function VerifiedReportView({
       <FadeIn>
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4">
           <Stat label="Real reference scenes" value={run.summary.sites} />
-          <Stat label="Physics checks passing" value={passed} suffix={` / ${checks.length}`} />
-          <Stat label="Known, tracked issues" value={run.summary.known_violations.length} />
+          <Stat label="Reference checks passing" value={passed} suffix={` / ${checks.length}`} />
+          <Stat label="Known issues on them" value={run.summary.known_violations.length} />
           <Stat label="Unexpected score changes" value={run.summary.sites_with_regressions} />
         </dl>
         <p className="mt-3 font-mono text-2xs text-muted-foreground">
@@ -326,10 +326,10 @@ const STATUS: Record<
   { title: string; tone: string; icon: typeof ShieldCheck; lead: string }
 > = {
   pass: {
-    title: "All physics checks pass",
+    title: "Every reference scene passes",
     tone: "border-risk-low/40 bg-risk-low/10",
     icon: ShieldCheck,
-    lead: "Every reference scene behaves as physics says it must, and no published score moved unexpectedly.",
+    lead: "The frozen reference scenes behave as physics says they must, and no published score moved unexpectedly. The lakes watched every day are checked separately, further down.",
   },
   known: {
     title: "Known issues, tracked and being fixed",
