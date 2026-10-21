@@ -16,7 +16,7 @@ import {
 
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { Progress } from "@/components/ui/progress";
-import type { AOIType, SessionStatus, UUID } from "@/lib/api-types";
+import type { SessionStatus, UUID } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 type PipelineStage = {
@@ -204,13 +204,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
   );
 }
 
-function AgentSkipped({
-  aoiType,
-  waterFraction,
-}: {
-  aoiType: AOIType | null | undefined;
-  waterFraction: number | null | undefined;
-}) {
+function AgentSkipped({ waterFraction }: { waterFraction: number | null | undefined }) {
   return (
     <section className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-5">
       <header className="flex items-center gap-2">
@@ -218,11 +212,11 @@ function AgentSkipped({
         <h3 className="font-medium text-foreground">Agentic workflow skipped</h3>
       </header>
       <p className="mt-2 text-sm text-foreground/90">
-        This AOI was classified as {aoiType ?? "non-water"} (
+        Too little clear water to score
         {waterFraction !== null && waterFraction !== undefined
-          ? `${Math.round(waterFraction * 100)}% water pixels`
-          : "water ratio unavailable"}
-        ), so specialist agents are skipped for this run.
+          ? ` (${Math.round(waterFraction * 100)}% water pixels)`
+          : ""}
+        , so the specialist agents are skipped for this run.
       </p>
     </section>
   );
@@ -232,19 +226,20 @@ export function ProcessingSkeleton({
   status,
   message,
   sessionId,
-  aoiType,
   waterFraction,
+  unscored = false,
 }: {
   status: SessionStatus;
   message: string | null;
   sessionId?: UUID;
-  aoiType?: AOIType | null;
   waterFraction?: number | null;
+  /** Too little clear water to score: the agents do not run. */
+  unscored?: boolean;
 }) {
   const stageIndex = detectStage(status, message);
   const value = progressFor(stageIndex);
   const handoffReached = stageIndex >= 3;
-  const shouldRunAgents = aoiType === null || aoiType === undefined || aoiType === "water";
+  const shouldRunAgents = !unscored;
   // The live agent view appears 650 ms after the hand-off, and only while agents run.
   const agentsDue = shouldRunAgents && handoffReached;
   const [revealed, setRevealed] = useState(false);
@@ -324,7 +319,7 @@ export function ProcessingSkeleton({
       </section>
 
       {!shouldRunAgents ? (
-        <AgentSkipped aoiType={aoiType} waterFraction={waterFraction} />
+        <AgentSkipped waterFraction={waterFraction} />
       ) : sessionId ? (
         showAgentLive ? (
           <AgentTraceCard sessionId={sessionId} sessionStatus={status} />

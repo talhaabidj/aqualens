@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import uuid4
 
+import pytest
+
 from app.models.session import AOIType
 from app.schemas.risk import RiskAssessmentRead
 from app.services.citizen_summary import build_citizen_summary
@@ -50,7 +52,7 @@ def test_land_aoi_returns_not_water_summary() -> None:
     assert "5%" in summary.what_we_could_not_check
 
 
-def test_mixed_aoi_returns_not_water_with_mixed_copy() -> None:
+def test_mixed_aoi_gets_a_verdict_about_its_water() -> None:
     summary = build_citizen_summary(
         risk=_risk("medium"),
         aoi_type=AOIType.MIXED,
@@ -58,14 +60,74 @@ def test_mixed_aoi_returns_not_water_with_mixed_copy() -> None:
         evidence_count=0,
     )
     assert summary is not None
-    assert summary.tone == "not_water"
-    assert "part land" in summary.headline
-    # Only water pixels are scored: the copy must not say the land is in the numbers.
-    text = " ".join(
-        [summary.bottom_line, summary.safety_for_humans, summary.what_we_could_not_check]
-    ).lower()
-    assert "only the water in it was measured" in text
+    # Only water pixels away from the shore are scored, so the verdict stands, about that water.
+    assert summary.tone == "caution"
+    assert summary.activities
+    assert summary.what_we_could_not_check.startswith("This verdict is about the water only")
+    assert "about 45% of the area you picked is water" in summary.what_we_could_not_check
+    text = " ".join([summary.bottom_line, summary.what_we_could_not_check]).lower()
     assert "vegetation" not in text and "soil" not in text and "mixes" not in text
+
+
+def test_mixed_aoi_note_also_heads_the_reporters_summary() -> None:
+    payload = {
+        "tone": "safe",
+        "headline": "Likely safe today",
+        "bottom_line": "The water looks clear.",
+        "safety_for_humans": "Fine for a swim.",
+        "safety_for_pets_and_kids": "Fine.",
+        "what_we_could_not_check": "Bacteria cannot be seen from space.",
+    }
+    summary = build_citizen_summary(
+        risk=_risk("low"),
+        aoi_type=AOIType.MIXED,
+        water_fraction=0.3,
+        evidence_count=0,
+        reporter_payload=payload,
+    )
+    assert summary is not None
+    assert summary.what_we_could_not_check.startswith("This verdict is about the water only")
+    assert summary.what_we_could_not_check.endswith("Bacteria cannot be seen from space.")
+
+
+def test_mixed_aoi_with_too_little_clear_water_still_has_no_verdict() -> None:
+    summary = build_citizen_summary(
+        risk=_risk("medium"),
+        aoi_type=AOIType.MIXED,
+        water_fraction=0.25,
+        evidence_count=0,
+        quality={"level": "insufficient", "reasons": ["too few clear water pixels"]},
+    )
+    assert summary is not None
+    assert summary.tone == "unknown"
+
+
+def test_mostly_land_outline_with_enough_clear_water_gets_a_verdict_about_its_water() -> None:
+    """A wide box around a whole lake is mostly land, but the lake in it was measured."""
+    summary = build_citizen_summary(
+        risk=_risk("high"),
+        aoi_type=AOIType.LAND,
+        water_fraction=0.07,
+        evidence_count=0,
+        quality={"level": "high"},
+    )
+    assert summary is not None
+    assert summary.tone == "avoid"
+    assert summary.activities
+    assert "about 7% of the area you picked is water" in summary.what_we_could_not_check
+
+
+def test_mostly_land_outline_with_too_little_clear_water_is_not_water() -> None:
+    summary = build_citizen_summary(
+        risk=_risk("medium"),
+        aoi_type=AOIType.LAND,
+        water_fraction=0.01,
+        evidence_count=0,
+        quality={"level": "insufficient", "reasons": ["too few clear water pixels"]},
+    )
+    assert summary is not None
+    assert summary.tone == "not_water"
+    assert not summary.activities
 
 
 def test_low_risk_summary_is_safe_branch() -> None:
@@ -248,3 +310,20 @@ def test_too_little_clear_water_gives_no_verdict_even_on_a_high_score() -> None:
     assert summary.headline == "Not enough clear water to score"
     assert "12 clear water pixels" in summary.what_we_could_not_check
     assert "80%" in summary.what_we_could_not_check
+
+
+@pytest.mark.parametrize(
+    ("aoi", "quality", "expected"),
+    [
+        (AOIType.LAND, None, True),  # before science 1.1.0: no confidence record
+        (AOIType.LAND, {"level": "insufficient"}, True),
+        (AOIType.LAND, {"level": "high"}, False),  # the lake in a wide box was measured
+        (AOIType.MIXED, None, False),
+        (AOIType.WATER, {"level": "insufficient"}, False),  # cloud: unscored, but water
+        ("land", None, True),
+    ],
+)
+def test_one_rule_says_when_an_outline_has_no_water_to_judge(aoi, quality, expected) -> None:
+    from app.services.citizen_summary import land_without_water
+
+    assert land_without_water(aoi, quality) is expected

@@ -151,3 +151,18 @@ def test_an_outline_on_land_is_not_a_place_to_sample(db_engine, sample_polygon):
         db.commit()
         ids = [p["water_body_id"] for p in planner.plan(db, now=NOW)["priorities"]]
         assert ids == [str(cloudy_lake.id)]
+
+
+def test_a_mostly_land_outline_with_clear_water_is_a_place_to_sample(db_engine, sample_polygon):
+    """Only an outline's water is scored: a wide box around a lake was measured, so it counts."""
+    from app.models.session import AOIType
+
+    with Session(get_engine()) as db:
+        wide_box = _seed_water_body(db, sample_polygon)
+        sess = _assessment(db, wide_box, 40.0, 3)
+        sess.quality = {"level": "high"}
+        sess.aoi_type = AOIType.LAND
+        db.add(sess)
+        db.commit()
+        ids = [p["water_body_id"] for p in planner.plan(db, now=NOW)["priorities"]]
+        assert ids == [str(wide_box.id)]
