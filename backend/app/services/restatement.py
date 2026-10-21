@@ -118,8 +118,18 @@ def restate_session(
             f"{narrative.limitations} This assessment was restated on science {science_version.SCIENCE_VERSION} "
             f"(previously {old_version}): {reason}"
         ).strip()
+    # The Reporter's citizen summary was written for the old numbers: a restated assessment uses
+    # the deterministic summary of the new ones (the guardrail in citizen_summary only catches a
+    # change of band, not a restated score inside it).
     pipeline.upsert_risk_assessment(
-        db, sess, water_body, rows, new, narrative, model_id="deterministic-restatement"
+        db,
+        sess,
+        water_body,
+        rows,
+        new,
+        narrative,
+        model_id="deterministic-restatement",
+        replace_reporter_summary=changed,
     )
     if changed:
         db.add(

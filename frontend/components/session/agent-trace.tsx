@@ -45,6 +45,7 @@ import type {
   SessionStatus,
   UUID,
 } from "@/lib/api-types";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { useAgentTrace } from "@/hooks/use-agent-trace";
@@ -306,6 +307,29 @@ function StateIndicator({ state }: { state: ScaffoldState }) {
 // Detailed view — the existing collapsible timeline
 // ----------------------------------------------------------------------
 
+/**
+ * The agents wrote these notes about the result before a restatement changed it. The trace is the
+ * record of what they did, so it stays as it was; this says which result it describes.
+ */
+export function SupersededNotice({
+  superseded,
+}: {
+  superseded: NonNullable<AgentTrace["superseded"]>;
+}) {
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  return (
+    <p
+      role="note"
+      className="mt-3 rounded-md border border-risk-medium/40 bg-risk-medium/10 p-3 text-sm text-foreground"
+    >
+      These agent notes were written for the earlier result, {cap(superseded.old_level)}{" "}
+      {Math.round(superseded.old_score)}/100. Science {superseded.to_version} restated it on{" "}
+      {formatDate(superseded.restated_at)} to {cap(superseded.new_level)}{" "}
+      {Math.round(superseded.new_score)}/100; the result and explanation above are the current ones.
+    </p>
+  );
+}
+
 function DetailedView({ data }: { data: AgentTrace }) {
   const runs = withSyntheticSkips(data);
   return (
@@ -323,6 +347,8 @@ function DetailedView({ data }: { data: AgentTrace }) {
           {data.total_tokens_in + data.total_tokens_out} tokens
         </p>
       </header>
+
+      {data.superseded ? <SupersededNotice superseded={data.superseded} /> : null}
 
       {data.coordinator_plan?.rationale ? (
         <p className="mt-2 text-sm text-muted-foreground">

@@ -21,7 +21,7 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
-from app.schemas.agent_trace import AgentTraceRead
+from app.schemas.agent_trace import AgentTraceRead, TraceSuperseded
 from app.schemas.evidence import EvidenceRead
 from app.schemas.field_brief import FieldBrief
 from app.schemas.footprint import FootprintRead
@@ -264,7 +264,7 @@ def get_risk(session_id: UUID, db: Session = Depends(get_session)) -> RiskAssess
 
 
 @router.get("/{session_id}/trace", response_model=AgentTraceRead)
-def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> AgentTrace:
+def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> AgentTraceRead:
     """Return the multi-agent execution trace for this session.
 
     404 when the session pre-dates the agent layer or was processed
@@ -273,7 +273,23 @@ def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> Age
     trace = db.exec(select(AgentTrace).where(AgentTrace.session_id == session_id)).one_or_none()
     if trace is None:
         raise HTTPException(status_code=404, detail="No agent trace for this session")
-    return trace
+    read = AgentTraceRead.model_validate(trace)
+    later = db.exec(
+        select(Restatement)
+        .where(Restatement.session_id == session_id, Restatement.created_at >= trace.created_at)
+        .order_by(Restatement.created_at.desc())
+    ).first()
+    if later is not None:
+        read.superseded = TraceSuperseded(
+            from_version=later.from_version,
+            to_version=later.to_version,
+            old_score=round(later.old_score * 100, 1),
+            new_score=round(later.new_score * 100, 1),
+            old_level=later.old_level,
+            new_level=later.new_level,
+            restated_at=later.created_at,
+        )
+    return read
 
 
 @router.get("/{session_id}/field-brief", response_model=FieldBrief)
