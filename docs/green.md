@@ -262,9 +262,11 @@ sessions again every day, so new fixes appear without a commit.
   caps each agent's fixed prompt. The test suite fails if a prompt grows past its cap, and also if
   one shrinks more than 5 % below it without the cap being lowered, so a saving cannot be quietly
   spent later. Raising a cap is a reviewed decision.
-- **A regression raises an alarm.** `green-report` compares each job's energy with the same job in
-  the last default-branch pipeline and lists the change. A job that grew by more than 30 % turns the
-  report into a warning (exit 3, allowed to fail): Eco CI estimates move with runner load, so a
+- **A regression raises an alarm.** `green-report` compares each job's energy with the median of
+  the same job over its last 10 default-branch runs (each report carries the history forward) and
+  lists the change; one earlier run was too noisy a baseline (on 21 October a single 62.6 J Earth
+  Truth reading, against a median near 80 J, made the next ordinary run an alarm). A job that
+  grew by more than 30 % turns the report into a warning (exit 3, allowed to fail): Eco CI estimates move with runner load, so a
   person looks instead of a merge being blocked by noise. Jobs under 20 J are not compared, and
   growth under 25 J is not an alarm. Replayed over 220 reports (13 to 19 October), the alarm fired
   65 times: 51 were real growth, chiefly e2e as its suites were added, and the 14 the 25 J floor
