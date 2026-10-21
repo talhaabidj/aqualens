@@ -24,6 +24,23 @@ export default function VerifiedPage() {
           day it was written. So the running service re-scores real satellite scenes with the exact
           code that scores yours, and shows you the result, including what is still wrong.
         </p>
+        <ul className="space-y-1.5 mt-6 max-w-2xl rounded-xl border border-border bg-card p-5 text-sm">
+          <li>
+            <span className="font-medium">Every change is tested</span> on real satellite photos of
+            lakes, rivers and land before it ships.
+          </li>
+          <li>
+            <span className="font-medium">Results are compared with lab tests</span> of the same
+            water on the same days.
+          </li>
+          <li>
+            <span className="font-medium">A person approves</span> every change to the science, and
+            past results it changes are corrected in public.
+          </li>
+        </ul>
+        <p className="mt-3 text-xs text-muted-foreground">
+          The evidence for each line follows: for scientists, then for engineers.
+        </p>
       </FadeIn>
       <div className="mt-12">
         <VerifiedView />

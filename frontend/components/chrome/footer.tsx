@@ -31,8 +31,9 @@ const COLUMNS = [
         href: "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a",
         label: "Sentinel-2 L2A",
       },
+      { href: "https://global-surface-water.appspot.com", label: "JRC Global Surface Water" },
+      { href: "https://www.openstreetmap.org/copyright", label: "OpenStreetMap" },
       { href: "https://openfreemap.org", label: "OpenFreeMap" },
-      { href: "https://maplibre.org", label: "MapLibre" },
     ],
   },
 ];
