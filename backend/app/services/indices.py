@@ -295,7 +295,7 @@ _INPUTS: dict[IndexName, tuple[str, ...]] = {
 def measurable(stack: BandStack, name: IndexName) -> np.ndarray:
     """Pixels where every band of index ``name`` reads above zero. O(n).
 
-    Science 1.2.0: at Indus (Hyderabad) 71 % of the scored water read 0 in near infrared, so the
+    QA doc 27, H5: at Indus (Hyderabad) 71 % of the scored water read 0 in near infrared, so the
     published NDVI median was exactly -1.000 (and NDWI +1.000) whatever the water held; from the
     pixels that read above zero NDVI is -0.79. The water test still uses every pixel (dark water
     is water); only the index medians and the confidence interval leave such pixels out.

@@ -87,7 +87,7 @@ Each index is aggregated to the **median** over the scored water pixels:
 1. Apply the AOI polygon; remove no-data and SCL cloud, cloud shadow and thin cirrus.
 2. Align the 20 m bands (B05, B11, SCL) to the 10 m grid by their geolocation.
 3. Keep pixels that pass the water test (`NDWI > 0` and `MNDWI > 0`) and do not touch land.
-4. For each index, leave out pixels where one of its bands reads at or below zero (science 1.2.0).
+4. For each index, leave out pixels where one of its bands reads at or below zero.
    Very dark water can fall below the BOA offset and is clipped to 0, which makes the ratio exactly
    +1 or −1 whatever the water holds. The water test in step 3 still uses those pixels.
 5. Compute `median`, `min`, `max`, `stddev`, and `sample_count` (the pixels the index used).

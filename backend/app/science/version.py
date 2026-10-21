@@ -23,19 +23,21 @@ History:
              "insufficient" rather than a score;
            - confidence (cloud, glint, shoreline, a 90 % bootstrap interval) and an
              experimental chlorophyll-a estimate are reported with every assessment.
-           During development the second and third fixes were numbered 1.2.0 and 1.3.0; they
-           were folded into 1.1.0 before release, and no 1.2.0 or 1.3.0 was ever published.
-    1.2.0  Oct 2026: an index's median leaves out pixels where one of its bands reads at or below
-           zero (dark water under the BOA offset is clipped to 0, which makes the ratio exactly
-           +1 or -1 whatever the water holds). The water test still uses those pixels. On the 772
-           scored reference, NOAA and GLORIA cuts no level changes and no score moves by a point;
-           the published NDVI at Indus (Hyderabad) goes from -1.000 to -0.79 and at Simly from
-           -0.90 to -0.82 (QA doc 27, H5).
+           - an index's median leaves out pixels where one of its own bands reads at or below
+             zero (dark water under the BOA offset is clipped to 0, which makes the ratio exactly
+             +1 or -1 whatever the water holds); the water test still uses those pixels (QA doc
+             27, H5). On the 772 scored reference, NOAA and GLORIA cuts no level changes and no
+             score moves by a point; the NDVI at Indus (Hyderabad) goes from -1.000 to -0.79 and
+             at Simly from -0.90 to -0.82.
+           During development these fixes were numbered 1.2.0 and 1.3.0, and the last one 1.2.0
+           again; all are folded into 1.1.0, the one product and science version for the
+           hackathon, and no 1.2.0 or 1.3.0 was ever published. Release v1.1.0 is cut again to
+           include the last fix.
 """
 
 from __future__ import annotations
 
-SCIENCE_VERSION = "1.2.0"
+SCIENCE_VERSION = "1.1.0"
 
 
 def parse(version: str) -> tuple[int, int, int]:

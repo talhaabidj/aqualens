@@ -1,4 +1,4 @@
-"""Science 1.2.0: an index with no measurable pixel over the water is unknown (NULL).
+"""An index with no measurable pixel over the water is unknown (NULL).
 
 An index whose bands all read at or below zero over the water (dark water under the BOA offset)
 has no median: its value is stored as NULL and served as null, never NaN (which strict JSON
