@@ -124,9 +124,12 @@ export function AoiStatusCard({
         </div>
       ) : null}
 
-      {usingLake ? (
+      {usingLake && snap ? (
         <p className="mt-1.5 text-2xs text-muted-foreground">
-          Outline: JRC Global Surface Water, set 30 m back from the shore
+          {snap.source === "osm"
+            ? "Outline: © OpenStreetMap contributors (ODbL)"
+            : "Outline: JRC Global Surface Water"}
+          {snap.eroded ? `, set ${snap.source === "osm" ? 10 : 30} m back from the shore` : null}
         </p>
       ) : null}
     </Shell>

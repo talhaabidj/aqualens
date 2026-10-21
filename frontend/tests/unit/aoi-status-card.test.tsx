@@ -53,6 +53,9 @@ describe("AoiStatusCard", () => {
     );
     expect(screen.getByText("Lake outline", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText(/57% permanent water/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Outline: JRC Global Surface Water, set 30 m back from the shore"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /lake outline/i })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -85,6 +88,10 @@ describe("AoiStatusCard", () => {
     };
     render(<AoiStatusCard {...base} snap={osm} snapStatus="success" />);
     expect(screen.getByText(/outline from openstreetmap/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/© OpenStreetMap contributors \(ODbL\), set 10 m back from the shore/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/JRC Global Surface Water/)).not.toBeInTheDocument();
     expect(screen.queryByText(/permanent water/)).not.toBeInTheDocument();
     expect(screen.queryByText(/seasonal/)).not.toBeInTheDocument();
   });
