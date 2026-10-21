@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { Info } from "lucide-react";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
 import { cn } from "@/lib/utils";
 
 type Side = "top" | "bottom" | "left" | "right";
 
 /**
- * Small info-icon that opens a glossary tooltip on hover or focus. Use
- * this anywhere a technical term shows up in the UI so a non-expert can
- * learn what it means without leaving the screen.
+ * Small info-icon that opens a glossary note when tapped, clicked or pressed (Escape closes it).
+ * Use this anywhere a technical term shows up so a non-expert can learn what it means without
+ * leaving the screen. A popover, not a hover tooltip: a tooltip cannot be opened by touch, and
+ * its "Learn more" link could not be reached from the keyboard.
  */
 export function TermInfo({
   termKey,
@@ -25,20 +26,21 @@ export function TermInfo({
 }) {
   const entry = GLOSSARY[termKey];
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button
           type="button"
           aria-label={`What is ${entry.term}?`}
           className={cn(
-            "inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+            // the after: layer widens the tap target to 26 px without moving the 14 px icon
+            "relative inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
             className,
           )}
         >
-          <Info className="size-3.5" />
+          <Info className="size-3.5" aria-hidden />
         </button>
-      </TooltipTrigger>
-      <TooltipContent side={side} className="space-y-1 max-w-xs rounded-md p-3 text-xs">
+      </PopoverTrigger>
+      <PopoverContent side={side} className="space-y-1 w-auto max-w-xs p-3 text-xs">
         <p className="font-medium text-foreground">{entry.term}</p>
         <p className="text-muted-foreground">{entry.short}</p>
         {"detail" in entry && entry.detail ? (
@@ -52,7 +54,7 @@ export function TermInfo({
             Learn more →
           </Link>
         ) : null}
-      </TooltipContent>
-    </Tooltip>
+      </PopoverContent>
+    </Popover>
   );
 }

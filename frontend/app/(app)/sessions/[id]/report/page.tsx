@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { FadeIn } from "@/components/motion/fade-in";
 import { DownloadReportButton } from "@/components/report/download-button";
 import { AgentTraceCard } from "@/components/session/agent-trace";
@@ -18,9 +19,22 @@ import { pointToLatLng, waterBodyTitle } from "@/lib/location";
 
 export default function ReportPage() {
   const params = useParams<{ id: string }>();
-  const { data, isLoading } = useSession(params.id);
+  const { data, error, refetch } = useSession(params.id);
 
-  if (isLoading || !data) {
+  if (!data && error) {
+    return (
+      <div className="container max-w-4xl py-16">
+        <LoadProblem
+          error={error}
+          what="report"
+          back={{ href: "/sessions", label: "All assessments" }}
+          onRetry={() => refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (!data) {
     return (
       <div className="container max-w-3xl py-10">
         <p className="text-sm text-muted-foreground">Loading report…</p>

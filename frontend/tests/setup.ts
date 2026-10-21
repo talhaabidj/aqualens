@@ -4,8 +4,11 @@ import { cleanup } from "@testing-library/react";
 
 afterEach(() => cleanup());
 
+// Browser stand-ins for JSDOM; a test that runs in the node environment (the proxy) has no window.
+const browser = typeof window !== "undefined";
+
 // JSDOM doesn't implement matchMedia.
-if (!window.matchMedia) {
+if (browser && !window.matchMedia) {
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -21,7 +24,7 @@ if (!window.matchMedia) {
   });
 }
 
-if (!window.ResizeObserver) {
+if (browser && !window.ResizeObserver) {
   window.ResizeObserver = class ResizeObserverMock {
     observe() {}
     unobserve() {}
@@ -29,7 +32,7 @@ if (!window.ResizeObserver) {
   } as typeof ResizeObserver;
 }
 
-if (!window.IntersectionObserver) {
+if (browser && !window.IntersectionObserver) {
   window.IntersectionObserver = class IntersectionObserverMock {
     observe() {}
     unobserve() {}
