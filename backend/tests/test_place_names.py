@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import OrderedDict
 from typing import Any
 
 import httpx
@@ -31,8 +32,8 @@ def nominatim(monkeypatch):
     monkeypatch.setattr(place_names.httpx, "get", fake_get)
     monkeypatch.setattr(place_names, "enabled", lambda: True)
     monkeypatch.setattr(place_names, "MIN_INTERVAL_S", 0.0)
-    monkeypatch.setattr(place_names, "_cache", {})
-    monkeypatch.setattr(place_names, "_hits", {})
+    monkeypatch.setattr(place_names, "_cache", OrderedDict())
+    monkeypatch.setattr(place_names, "_hits", OrderedDict())
     return answers, calls
 
 
@@ -204,3 +205,10 @@ def test_naming_never_fails_the_run(monkeypatch):
     db = _DB(fail=True)
     pipeline._name_outline(db, wb)  # type: ignore[arg-type]
     assert db.rollbacks == 1
+
+
+def test_the_caches_keep_only_the_newest_answers():
+    cache: OrderedDict[int, str] = OrderedDict()
+    for key in range(5):
+        place_names.remember(cache, key, str(key), 3)
+    assert list(cache) == [2, 3, 4]

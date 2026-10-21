@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import OrderedDict
 from typing import Any
 
 import httpx
@@ -55,8 +56,19 @@ _TOWN_KEYS = ("city", "town", "municipality", "county", "state_district", "state
 
 _lock = threading.Lock()
 _last_request = 0.0
-_cache: dict[tuple[float, float], str] = {}  # "" = nothing known there
-_hits: dict[tuple[float, float, float | None], dict[str, Any] | None] = {}
+# Bounded, oldest out first: the snap endpoint is public, and a hit holds a whole lake outline.
+CACHE_NAMES = 4096
+CACHE_HITS = 256
+_cache: OrderedDict[tuple[float, float], str] = OrderedDict()  # "" = nothing known there
+_hits: OrderedDict[tuple[float, float, float | None], dict[str, Any] | None] = OrderedDict()
+
+
+def remember(cache: OrderedDict[Any, Any], key: Any, value: Any, limit: int) -> None:
+    """Store ``value`` and evict the oldest entries past ``limit``."""
+    cache[key] = value
+    cache.move_to_end(key)
+    while len(cache) > limit:
+        cache.popitem(last=False)
 
 
 class BusyError(RuntimeError):
@@ -82,7 +94,7 @@ def name_at(lon: float, lat: float, *, wait_s: float = WAIT_S) -> str | None:
                 "Place name lookup at %s,%s failed (%s); keeping coordinates", lat, lon, exc
             )
             return None  # not cached: a passing failure is tried again next time
-        _cache[key] = (name or "")[:MAX_LEN].strip()
+        remember(_cache, key, (name or "")[:MAX_LEN].strip(), CACHE_NAMES)
     return _cache[key] or None
 
 
@@ -97,9 +109,10 @@ def reverse_natural(
         return None
     key = (round(lat, 4), round(lon, 4), polygon_threshold)
     if key not in _hits:
-        _hits[key] = _reverse(
+        hit = _reverse(
             key[0], key[1], layer="natural", polygon_threshold=polygon_threshold, wait_s=wait_s
         )
+        remember(_hits, key, hit, CACHE_HITS)
     return _hits[key]
 
 
