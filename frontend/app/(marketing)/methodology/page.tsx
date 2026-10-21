@@ -23,6 +23,10 @@ const WEIGHTS = [
 
 const [A, B, C] = SCIENCE.chlorophyll.mishra_2012 as [number, number, number];
 const [WHO1, WHO2] = SCIENCE.chlorophyll.who_alert_levels_ug_l as [number, number];
+/** The fewest scored pixels, as an area (10 m pixels). */
+const MIN_WATER_HA = (SCIENCE.min_water_pixels * SCIENCE.pixel_area_m2) / 10_000;
+const bandList = (bands: string[]) =>
+  `${bands.slice(0, -1).join(", ")} and ${bands[bands.length - 1]}`;
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
@@ -66,9 +70,9 @@ export default function MethodologyPage() {
             <p className="text-muted-foreground">
               Pixels the SCL marks as cloud, cloud shadow or thin cirrus (classes{" "}
               {SCIENCE.cloud_scl_classes.join(", ")}) are removed. How much of the water that leaves
-              is reported as confidence, not added to the score. Bands B02, B03, B04, B05, B08 and
-              B11 are read as Cloud-Optimized GeoTIFFs, clipped to the area, with the 20 m bands
-              aligned to the 10 m grid.
+              is reported as confidence, not added to the score. Bands{" "}
+              {bandList(SCIENCE.bands_read)} are read as Cloud-Optimized GeoTIFFs, clipped to the
+              area, with the 20 m bands aligned to the 10 m grid.
             </p>
             <p className="text-muted-foreground">
               The monthly trend on a water body&apos;s page works differently: for each month it
@@ -91,8 +95,9 @@ export default function MethodologyPage() {
               which a few glinting or mixed pixels cannot move.
             </p>
             <p className="text-muted-foreground">
-              Fewer than {SCIENCE.min_water_pixels} scored water pixels (0.5 ha) is too little to
-              score: the assessment says so, and no alert or sampling advice is based on it.
+              Fewer than {SCIENCE.min_water_pixels} scored water pixels ({MIN_WATER_HA} ha) is too
+              little to score: the assessment says so, and no alert or sampling advice is based on
+              it.
             </p>
           </section>
         </FadeIn>
@@ -145,8 +150,8 @@ export default function MethodologyPage() {
               <p className="mt-2 text-sm text-muted-foreground">
                 It is placed on the WHO (2021) recreational alert levels: {WHO1} µg/L (alert level
                 1) is where medium starts, {WHO2} µg/L (alert level 2) where high starts, and{" "}
-                {2 * WHO2} µg/L the top of the scale. This is the part a laboratory can check; the
-                Verified page shows how it compares with lab samples.
+                {SCIENCE.chlorophyll.top_of_scale_ug_l} µg/L the top of the scale. This is the part
+                a laboratory can check; the Verified page shows how it compares with lab samples.
               </p>
             </div>
             <div className="rounded-md border border-border bg-card p-5">
@@ -175,8 +180,8 @@ export default function MethodologyPage() {
               are kept but do not move the score until the operator confirms them. The result is
               clamped to 0–100. Below {points(SCIENCE.levels.medium_from)} is low, below{" "}
               {points(SCIENCE.levels.high_from)} medium, the rest high. Urgency follows the level
-              and the latest observation: algae seen, five or more dead fish or three or more
-              complaints raise it.
+              and the latest observation: algae seen, {SCIENCE.urgency.dead_fish_at_least} or more
+              dead fish or {SCIENCE.urgency.complaints_at_least} or more complaints raise it.
             </p>
           </section>
         </FadeIn>
@@ -189,9 +194,10 @@ export default function MethodologyPage() {
               starts at high and drops one step for each of: more than{" "}
               {Math.round(SCIENCE.confidence.cloud_share_above * 100)}% of the area under cloud;
               short-wave infrared over the water above {SCIENCE.confidence.glint_swir_above} (sun
-              glint, haze or a surface film); only shoreline pixels to score; and a 90% interval on
-              the score wider than {points(SCIENCE.confidence.interval_width_above)} points (from
-              resampling the pixels). One problem gives medium, two or more low.
+              glint, haze or a surface film); only shoreline pixels to score; and a{" "}
+              {SCIENCE.confidence.interval_percent}% interval on the score wider than{" "}
+              {points(SCIENCE.confidence.interval_width_above)} points (from resampling the pixels).
+              One problem gives medium, two or more low.
             </p>
           </section>
         </FadeIn>

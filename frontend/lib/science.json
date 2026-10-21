@@ -64,7 +64,8 @@
   "default_max_cloud_cover": 30,
   "chlorophyll": {
     "mishra_2012": [14.039, 86.115, 194.325],
-    "who_alert_levels_ug_l": [12, 24]
+    "who_alert_levels_ug_l": [12, 24],
+    "top_of_scale_ug_l": 48
   },
   "weights": {
     "ndci": 0.533,
@@ -84,6 +85,13 @@
   "confidence": {
     "cloud_share_above": 0.3,
     "glint_swir_above": 0.03,
-    "interval_width_above": 0.1
+    "interval_width_above": 0.1,
+    "interval_percent": 90
+  },
+  "bands_read": ["B02", "B03", "B04", "B05", "B08", "B11"],
+  "pixel_area_m2": 100,
+  "urgency": {
+    "dead_fish_at_least": 5,
+    "complaints_at_least": 3
   }
 }

@@ -21,6 +21,10 @@ describe("published science", () => {
     expect(text).not.toContain("(NIR − SWIR) / (NIR + SWIR)");
     expect(text).not.toMatch(/masked.mean|water-signal floor/i);
     expect(screen.getByText(/12 µg\/L \(alert level/)).toBeInTheDocument();
+    expect(text).toContain("50 scored water pixels (0.5 ha)");
+    expect(text).toContain("B02, B03, B04, B05, B08 and B11");
+    expect(text).toContain("48 µg/L the top of the scale");
+    expect(text).toMatch(/5 or more\s+dead fish or 3 or more complaints/);
   });
 });
 

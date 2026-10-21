@@ -8,6 +8,7 @@ after the code changed (QA doc 27, H4).
 from __future__ import annotations
 
 import ast
+import inspect
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ from app.models.spectral_index import IndexName
 from app.schemas.session import SessionCreate
 from app.science.quality import CLOUDY
 from app.services import confidence, hazard, indices, risk_model
+from app.services.satellite import planetary_provider
 
 SCIENCE = json.loads(
     (Path(__file__).resolve().parents[2] / "frontend" / "lib" / "science.json").read_text()
@@ -131,3 +133,37 @@ def test_the_confidence_limits():
     assert published["cloud_share_above"] == confidence.CLOUD_FRACTION_MAX
     assert published["glint_swir_above"] == confidence.GLINT_SWIR_P50_MAX
     assert published["interval_width_above"] == confidence.CI_WIDTH_MAX
+
+
+def test_the_bands_read_and_the_area_of_the_minimum():
+    assert SCIENCE["bands_read"] == sorted(planetary_provider.BAND_KEYS.values())
+    # 10 m pixels: the 50-pixel minimum is the 0.5 ha the page and the API state.
+    assert SCIENCE["pixel_area_m2"] == 10 * 10
+    assert SCIENCE["min_water_pixels"] * SCIENCE["pixel_area_m2"] / 10_000 == 0.5
+
+
+def test_the_top_of_the_chlorophyll_scale():
+    assert SCIENCE["chlorophyll"]["top_of_scale_ug_l"] == hazard.CHLA_ANCHORS[0][-1]
+
+
+def _observation(**counts: int) -> SimpleNamespace:
+    base = {"dead_fish_count": 0, "complaints_count": 0, "algae_present": False}
+    return SimpleNamespace(**{**base, **counts})
+
+
+def test_the_urgency_thresholds():
+    published = SCIENCE["urgency"]
+    medium = RiskLevel.MEDIUM
+    fish, complaints = published["dead_fish_at_least"], published["complaints_at_least"]
+    routine = risk_model._bucket_urgency(medium, [_observation(dead_fish_count=fish - 1)])
+    raised = risk_model._bucket_urgency(medium, [_observation(dead_fish_count=fish)])
+    assert (routine.value, raised.value) == ("routine", "elevated")
+    routine = risk_model._bucket_urgency(medium, [_observation(complaints_count=complaints - 1)])
+    raised = risk_model._bucket_urgency(medium, [_observation(complaints_count=complaints)])
+    assert (routine.value, raised.value) == ("routine", "elevated")
+
+
+def test_the_interval_width():
+    tail = (100 - SCIENCE["confidence"]["interval_percent"]) / 2
+    expected = f"np.percentile(scores, [{tail:g}, {100 - tail:g}])"
+    assert expected in inspect.getsource(confidence.hazard_interval)

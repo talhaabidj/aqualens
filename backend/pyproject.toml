@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aqualens-backend"
-version = "1.1.0"
-description = "AquaLens — which water to sample first, from Sentinel-2 (backend)"
+version = "1.0.0"
+description = "AquaLens — autonomous freshwater monitoring agent (backend)"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Talha Abid" }]
