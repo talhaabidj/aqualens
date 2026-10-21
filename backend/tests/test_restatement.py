@@ -166,3 +166,168 @@ def test_api_exposes_restatements_publicly(client, db_engine, newer_science):
     detail = client.get(f"/api/v1/sessions/{sid}").json()
     assert detail["risk"]["science_version"] == "1.1.0"
     assert detail["restatements"][0]["reason"] == "BOA offset applied"
+
+
+def test_a_restatement_drops_the_agents_summary_and_marks_their_trace(
+    client, db_engine, newer_science
+):
+    """The Reporter wrote for the old numbers; the trace stays as the record, marked superseded."""
+    from sqlmodel import Session
+
+    from app.models.agent_trace import AgentTrace
+
+    with Session(db_engine) as db:
+        sess = _seed(db, score=0.90, level=RiskLevel.HIGH)
+        risk = db.exec(select(RiskAssessment)).one()
+        risk.field_brief = {"tone": "avoid", "headline": "Avoid contact: 90 out of 100"}
+        db.add(risk)
+        db.add(
+            AgentTrace(
+                session_id=sess.id,
+                coordinator_plan={"plan": ["analyst", "reporter"]},
+                agent_runs=[{"agent": "reporter", "outputs": {"headline": "Avoid contact"}}],
+                total_tokens_in=10,
+                total_tokens_out=5,
+                total_latency_ms=100,
+                gemini_model="gemini-test",
+            )
+        )
+        db.commit()
+        restatement.run(db, load_cut=_cut, reason="BOA offset applied")
+        sid = str(sess.id)
+        assert db.exec(select(RiskAssessment)).one().field_brief is None
+
+    trace = client.get(f"/api/v1/sessions/{sid}/trace").json()
+    assert trace["agent_runs"][0]["outputs"]["headline"] == "Avoid contact"  # never rewritten
+    superseded = trace["superseded"]
+    assert superseded["old_level"] == "high" and superseded["new_level"] != "high"
+    assert superseded["old_score"] == 90.0 and superseded["to_version"] == "1.1.0"
+    summary = client.get(f"/api/v1/sessions/{sid}").json()["citizen_summary"]
+    assert "90 out of 100" not in str(summary)
+
+
+def test_an_unrestated_trace_is_not_marked(client, db_engine):
+    from sqlmodel import Session
+
+    from app.models.agent_trace import AgentTrace
+
+    with Session(db_engine) as db:
+        sess = _seed(
+            db, score=0.40, level=RiskLevel.MEDIUM, version=science_version.SCIENCE_VERSION
+        )
+        db.add(
+            AgentTrace(
+                session_id=sess.id,
+                coordinator_plan={},
+                agent_runs=[],
+                total_tokens_in=0,
+                total_tokens_out=0,
+                total_latency_ms=0,
+                gemini_model="gemini-test",
+            )
+        )
+        db.commit()
+        sid = str(sess.id)
+    assert client.get(f"/api/v1/sessions/{sid}/trace").json()["superseded"] is None
+
+
+def test_a_trace_restated_twice_names_the_first_and_the_latest_result(client, db_engine):
+    """1.0.0 -> 1.1.0 -> 1.2.0: the agents wrote about the 1.0.0 result; the 1.2.0 one is current."""
+    from datetime import timedelta
+
+    from sqlmodel import Session
+
+    from app.models.agent_trace import AgentTrace
+    from app.models.base import utcnow
+
+    with Session(db_engine) as db:
+        sess = _seed(db, score=0.31, level=RiskLevel.LOW, version="1.2.0")
+        written = utcnow() - timedelta(days=10)
+        db.add(
+            AgentTrace(
+                session_id=sess.id,
+                coordinator_plan={},
+                agent_runs=[],
+                total_tokens_in=0,
+                total_tokens_out=0,
+                total_latency_ms=0,
+                gemini_model="gemini-test",
+                created_at=written,
+                updated_at=written,
+            )
+        )
+        for days_ago, (fv, tv, o, n, ol, nl) in (
+            (5, ("1.0.0", "1.1.0", 0.31, 0.54, "low", "medium")),
+            (1, ("1.1.0", "1.2.0", 0.54, 0.71, "medium", "high")),
+        ):
+            db.add(
+                Restatement(
+                    session_id=sess.id,
+                    from_version=fv,
+                    to_version=tv,
+                    old_score=o,
+                    new_score=n,
+                    old_level=ol,
+                    new_level=nl,
+                    reason="test",
+                    scene_id="S2_TEST",
+                    created_at=utcnow() - timedelta(days=days_ago),
+                )
+            )
+        db.commit()
+        sid = str(sess.id)
+    s = client.get(f"/api/v1/sessions/{sid}/trace").json()["superseded"]
+    assert (s["from_version"], s["old_level"], s["old_score"]) == ("1.0.0", "low", 31.0)
+    assert (s["to_version"], s["new_level"], s["new_score"]) == ("1.2.0", "high", 71.0)
+
+
+def test_a_trace_the_agents_rewrote_after_a_restatement_is_current(client, db_engine):
+    from datetime import timedelta
+
+    from sqlmodel import Session
+
+    from app.models.agent_trace import AgentTrace
+    from app.models.base import utcnow
+    from app.models.session import MonitoringSession
+    from app.services import pipeline
+
+    with Session(db_engine) as db:
+        sess = _seed(db, score=0.54, level=RiskLevel.MEDIUM, version="1.1.0")
+        old = utcnow() - timedelta(days=10)
+        db.add(
+            AgentTrace(
+                session_id=sess.id,
+                coordinator_plan={},
+                agent_runs=[],
+                total_tokens_in=0,
+                total_tokens_out=0,
+                total_latency_ms=0,
+                gemini_model="gemini-test",
+                created_at=old,
+                updated_at=old,
+            )
+        )
+        db.add(
+            Restatement(
+                session_id=sess.id,
+                from_version="1.0.0",
+                to_version="1.1.0",
+                old_score=0.31,
+                new_score=0.54,
+                old_level="low",
+                new_level="medium",
+                reason="test",
+                scene_id="S2_TEST",
+                created_at=utcnow() - timedelta(days=5),
+            )
+        )
+        db.commit()
+        # the agents explain the assessment again (new evidence): the same row is rewritten
+        pipeline._upsert_agent_trace_row(
+            db,
+            db.get(MonitoringSession, sess.id),
+            {"agent_runs": [], "gemini_model": "gemini-test"},
+            None,
+        )
+        sid = str(sess.id)
+    assert client.get(f"/api/v1/sessions/{sid}/trace").json()["superseded"] is None

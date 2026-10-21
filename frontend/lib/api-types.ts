@@ -204,6 +204,16 @@ export type AgentTrace = {
   gemini_model: string;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+  /** A later restatement changed the result these agents wrote about (scores 0-100). */
+  superseded?: {
+    from_version: string;
+    to_version: string;
+    old_score: number;
+    new_score: number;
+    old_level: string;
+    new_level: string;
+    restated_at: ISODateTime;
+  } | null;
 };
 
 export type FieldTaskPriority = "p0" | "p1" | "p2";

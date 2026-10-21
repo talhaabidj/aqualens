@@ -21,7 +21,7 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
-from app.schemas.agent_trace import AgentTraceRead
+from app.schemas.agent_trace import AgentTraceRead, TraceSuperseded
 from app.schemas.evidence import EvidenceRead
 from app.schemas.field_brief import FieldBrief
 from app.schemas.footprint import FootprintRead
@@ -264,7 +264,7 @@ def get_risk(session_id: UUID, db: Session = Depends(get_session)) -> RiskAssess
 
 
 @router.get("/{session_id}/trace", response_model=AgentTraceRead)
-def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> AgentTrace:
+def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> AgentTraceRead:
     """Return the multi-agent execution trace for this session.
 
     404 when the session pre-dates the agent layer or was processed
@@ -273,7 +273,28 @@ def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> Age
     trace = db.exec(select(AgentTrace).where(AgentTrace.session_id == session_id)).one_or_none()
     if trace is None:
         raise HTTPException(status_code=404, detail="No agent trace for this session")
-    return trace
+    read = AgentTraceRead.model_validate(trace)
+    # Restatements after the agents last wrote the trace: the first says which result they wrote
+    # about, the last what the result is now (several science releases may have restated it).
+    after = list(
+        db.exec(
+            select(Restatement)
+            .where(Restatement.session_id == session_id, Restatement.created_at >= trace.updated_at)
+            .order_by(Restatement.created_at)
+        )
+    )
+    if after:
+        first, last = after[0], after[-1]
+        read.superseded = TraceSuperseded(
+            from_version=first.from_version,
+            to_version=last.to_version,
+            old_score=round(first.old_score * 100, 1),
+            new_score=round(last.new_score * 100, 1),
+            old_level=first.old_level,
+            new_level=last.new_level,
+            restated_at=last.created_at,
+        )
+    return read
 
 
 @router.get("/{session_id}/field-brief", response_model=FieldBrief)

@@ -55,11 +55,13 @@ gc run jobs execute aqualens-migrate --region "$GCP_REGION" --wait
 
 echo "==> API"
 # CPU stays allocated while an instance lives: assessments finish in the background after the
-# request returns. Scale to zero when idle; at most two instances.
+# request returns. Scale to zero when idle; at most two instances. 2 GiB: the app is about 230 MiB,
+# the scene-cut cache up to 256 MiB, two live month reads about 200 MiB, an assessment about 100 MiB
+# (measured on the QA stack); 1 GiB was exceeded by two 12-month views at once.
 gc run deploy aqualens-api --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
   --service-account "$GCP_RUNTIME_SA" --set-secrets "$API_SECRETS" \
   --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown},AQUALENS_TRUSTED_PROXY_HOPS=${AQUALENS_TRUSTED_PROXY_HOPS:-1},AQUALENS_ENVIRONMENT=production,GITLAB_PROJECT_ID=${CI_PROJECT_ID:-},GITLAB_PROJECT_NAME=${CI_PROJECT_NAME:-}${OTEL_EXPORTER_OTLP_ENDPOINT:+,OTEL_EXPORTER_OTLP_ENDPOINT=$OTEL_EXPORTER_OTLP_ENDPOINT}" \
-  --port 8000 --cpu 1 --memory 1Gi --no-cpu-throttling --min-instances 0 --max-instances 2 \
+  --port 8000 --cpu 1 --memory 2Gi --no-cpu-throttling --min-instances 0 --max-instances 2 \
   --allow-unauthenticated
 
 echo "==> Restate past public assessments made with an older science version"

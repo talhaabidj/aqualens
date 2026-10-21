@@ -69,7 +69,7 @@ export function SatelliteTrendCard({ waterBodyId }: { waterBodyId: UUID }) {
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            Reading a year of satellite imagery; the first time takes about a minute.
+            Reading a year of satellite imagery; the first time takes one to two minutes.
           </p>
         </div>
       ) : trend.isError || !trend.data ? (
