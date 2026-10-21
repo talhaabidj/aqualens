@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import { photoProblem } from "@/components/evidence/evidence-form";
+import { EvidenceForm, photoProblem } from "@/components/evidence/evidence-form";
 import { EvidenceList } from "@/components/evidence/evidence-list";
 import { api } from "@/lib/api-client";
 import type { FieldEvidence } from "@/lib/api-types";
@@ -87,5 +87,33 @@ describe("evidence form messages", () => {
     expect(message({ dead_fish_count: 100_001 })).toBe("At most 100,000.");
     expect(message({ rainfall_mm: 2_001 })).toBe("At most 2,000 mm in 24 hours.");
     expect(message({})).toBeUndefined();
+  });
+});
+
+describe("EvidenceForm", () => {
+  it("opens the folded field-team numbers when one of them stops the submit", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const submit = vi.spyOn(api, "submitEvidence");
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <EvidenceForm sessionId="s1" />
+      </QueryClientProvider>,
+    );
+    const fold = container.querySelector("details")!;
+    // The browser fires "toggle" after the change; let it reach React before going on.
+    const setFold = async (open: boolean) => {
+      fold.open = open;
+      await act(() => new Promise((r) => setTimeout(r, 20)));
+    };
+    await setFold(true);
+    fireEvent.change(screen.getByLabelText(/rain in the last 24 h/i), {
+      target: { value: "5000" },
+    });
+    await setFold(false);
+    expect(fold.open).toBe(false);
+    fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByText(/at most 2,000 mm/i)).toBeTruthy();
+    await waitFor(() => expect(fold.open).toBe(true));
+    expect(submit).not.toHaveBeenCalled();
   });
 });

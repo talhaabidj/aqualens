@@ -153,7 +153,7 @@ export default function WaterBodiesPage() {
                     onClick={openSelectionMode}
                     disabled={!data || data.length === 0}
                   >
-                    Select
+                    Select to delete
                   </Button>
                   <Button asChild>
                     <Link href="/monitor">
