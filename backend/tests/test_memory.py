@@ -46,3 +46,17 @@ def test_live_month_reads_are_bounded_across_trend_requests():
 
 def test_release_memory_is_safe_anywhere():
     trend.release_memory()  # glibc or not, it never raises
+
+
+def test_memory_is_released_only_after_a_live_read(monkeypatch):
+    calls: list[int] = []
+    monkeypatch.setattr(trend, "release_memory", lambda: calls.append(1))
+
+    def look(_geometry, _first, _last):
+        return None
+
+    monkeypatch.setattr(trend, "month_look", look)
+    trend.trend("memory-lake", {}, 3, today=date(2026, 6, 15), look=look)
+    assert calls == [1]  # three months read live
+    trend.trend("memory-lake", {}, 3, today=date(2026, 6, 15), look=look)
+    assert calls == [1]  # all three from the caches: no GC pass

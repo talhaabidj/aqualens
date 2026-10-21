@@ -236,10 +236,13 @@ def trend(
     windows = month_windows(today, months)
     current = windows[-1][0]
 
+    live_reads: list[date] = []  # months this call read live (append is atomic across threads)
+
     def read(first: date, last: date) -> tuple[MonthLook | None, bool]:
         """The month's look and whether it is final (False: a transient error left a gap)."""
         try:
             with _READS:
+                live_reads.append(first)
                 return look(geometry, first, last), True
         except Exception as exc:  # one unreachable month is a gap, not a failure
             LOGGER.warning("trend month %s for %s unavailable: %s", first, key, exc)
@@ -277,7 +280,7 @@ def trend(
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         read_months = list(pool.map(one, windows))
-    if look is month_look:
+    if live_reads and look is month_look:  # a view served from the caches freed nothing
         release_memory()
     looks = [lk for lk, _ in read_months]
     return {
