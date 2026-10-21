@@ -274,20 +274,25 @@ def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> Age
     if trace is None:
         raise HTTPException(status_code=404, detail="No agent trace for this session")
     read = AgentTraceRead.model_validate(trace)
-    later = db.exec(
-        select(Restatement)
-        .where(Restatement.session_id == session_id, Restatement.created_at >= trace.created_at)
-        .order_by(Restatement.created_at.desc())
-    ).first()
-    if later is not None:
+    # Restatements after the agents last wrote the trace: the first says which result they wrote
+    # about, the last what the result is now (several science releases may have restated it).
+    after = list(
+        db.exec(
+            select(Restatement)
+            .where(Restatement.session_id == session_id, Restatement.created_at >= trace.updated_at)
+            .order_by(Restatement.created_at)
+        )
+    )
+    if after:
+        first, last = after[0], after[-1]
         read.superseded = TraceSuperseded(
-            from_version=later.from_version,
-            to_version=later.to_version,
-            old_score=round(later.old_score * 100, 1),
-            new_score=round(later.new_score * 100, 1),
-            old_level=later.old_level,
-            new_level=later.new_level,
-            restated_at=later.created_at,
+            from_version=first.from_version,
+            to_version=last.to_version,
+            old_score=round(first.old_score * 100, 1),
+            new_score=round(last.new_score * 100, 1),
+            old_level=first.old_level,
+            new_level=last.new_level,
+            restated_at=last.created_at,
         )
     return read
 

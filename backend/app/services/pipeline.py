@@ -612,6 +612,7 @@ def _upsert_agent_trace_row(
         existing.gemini_model = str(
             trace_payload.get("gemini_model", existing.gemini_model or "gemini-2.5-flash")
         )
+        existing.updated_at = utcnow()  # when the agents last wrote it (a re-run rewrites it)
     db.commit()
     db.refresh(existing)
     return existing
