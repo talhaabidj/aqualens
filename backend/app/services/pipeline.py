@@ -306,8 +306,14 @@ def score_and_explain(
     sess: MonitoringSession,
     water_body: WaterBody,
     indices: list[SpectralIndex],
+    *,
+    trusted: bool = False,
 ) -> RiskAssessment:
-    """Steps 4–6: compute the numeric score, get an LLM narrative, persist."""
+    """Steps 4–6: compute the numeric score, get an LLM narrative, persist.
+
+    ``trusted``: the run was started by the operator or an organisation (a re-score after
+    verified evidence always is), so the daily public Gemini budget does not apply.
+    """
 
     evidence = _existing_evidence(db, sess)
 
@@ -395,7 +401,7 @@ def score_and_explain(
 
     # The day's Gemini budget for public runs (app.services.ai_budget): past it, the same science
     # and score with the standard explanation, and no model call.
-    if calls_model and not ai_budget.allows(db, sess.requested_by):
+    if calls_model and not trusted and not ai_budget.allows(db, sess.requested_by):
         LOGGER.info("Session %s: daily Gemini budget for public runs used; no model call.", sess.id)
         sess.status_message = "Writing the standard explanation (today's AI budget is used)"
         db.add(sess)
@@ -797,7 +803,9 @@ def _rescore_with_new_evidence(session_id: UUID) -> None:
 
         _set_status(db, sess, SessionStatus.PROCESSING, "Re-scoring with new evidence")
         try:
-            risk = score_and_explain(db, sess, water_body, indices)  # commits the new score
+            # Only verified evidence re-scores, and only the operator or an organisation key
+            # makes evidence verified: the public budget never replaces the agents' explanation.
+            risk = score_and_explain(db, sess, water_body, indices, trusted=True)  # commits
         except Exception as exc:
             if isinstance(exc, DELETED_DURING_RUN) and _deleted(db, session_id):
                 return

@@ -15,6 +15,7 @@ from app.services import ai_budget, model_health, science_health
 router = APIRouter()
 
 CACHE_S = 60.0
+AI_BUDGET_CACHE_S = 15.0
 _now = time.monotonic  # patched in tests
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _CACHE_LOCK = threading.Lock()
@@ -30,7 +31,14 @@ def ai_budget_status(response: Response, db: Session = Depends(get_session)) -> 
     """Whether a new public assessment gets the AI explanation today (the daily Gemini budget for
     runs without the operator key or an API key). Counts only, nothing about who ran what."""
     response.headers["Cache-Control"] = "no-store"
-    return ai_budget.status(db)
+    # Public: repeated calls within a few seconds reuse one count instead of reading the receipts.
+    with _CACHE_LOCK:
+        cached = _CACHE.get("ai-budget")
+        if cached and cached[0] > _now():
+            return cached[1]
+        result = ai_budget.status(db)
+        _CACHE["ai-budget"] = (_now() + AI_BUDGET_CACHE_S, result)
+        return result
 
 
 @router.get("/health/science", tags=["system"])
