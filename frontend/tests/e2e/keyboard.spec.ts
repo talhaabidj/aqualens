@@ -11,7 +11,7 @@ type Target = { id?: string; tag?: string; text?: string; href?: string };
 /** Press Tab until the focused element matches, failing after `max` presses. The match is plain
  * data: the page's Content-Security-Policy rightly forbids building code from strings. */
 async function tabTo(page: Page, target: Target, what: string, max = 80) {
-  // Focus may already be there (after Enter on Continue it stays on the button). Pressing Tab past
+  // Focus may already be there (after Enter on a step button it stays on the button). Pressing Tab past
   // the last control leaves the page, and headless Chromium does not cycle back in as a browser
   // window does, so the current element is checked first.
   for (let i = 0; i <= max; i++) {
@@ -81,11 +81,17 @@ test("an assessment can be set up, launched and read with the keyboard alone", a
   await page.keyboard.press("Enter");
   await expect(page.getByText("Taken from the map")).toBeVisible({ timeout: 30_000 });
 
-  for (const step of ["Dates", "Check"]) {
-    await tabTo(page, { tag: "BUTTON", text: "Continue" }, `Continue (to ${step})`);
-    await expectVisibleFocus(page, `Continue (to ${step})`);
-    await page.keyboard.press("Enter");
-  }
+  // Step 1 offers both ways on: "Check this lake" starts at once, "Choose dates" goes through the
+  // steps. Both are reached by Tab; the test takes the longer way, which reaches every control.
+  await tabTo(page, { tag: "BUTTON", text: "Choose dates" }, "Choose dates");
+  await expectVisibleFocus(page, "Choose dates");
+  await tabTo(page, { tag: "BUTTON", text: "Check this lake" }, "Check this lake", 1);
+  await expectVisibleFocus(page, "Check this lake");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await tabTo(page, { tag: "BUTTON", text: "Continue" }, "Continue (to Check)");
+  await expectVisibleFocus(page, "Continue (to Check)");
+  await page.keyboard.press("Enter");
 
   await tabTo(page, { tag: "BUTTON", text: "Start assessment" }, "Start assessment");
   await expectVisibleFocus(page, "Start assessment");

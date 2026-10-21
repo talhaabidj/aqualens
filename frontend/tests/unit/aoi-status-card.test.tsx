@@ -37,7 +37,7 @@ const base = {
 describe("AoiStatusCard", () => {
   it("invites a tap before a point is picked", () => {
     render(<AoiStatusCard {...base} locationLabel={null} snap={undefined} snapStatus="idle" />);
-    expect(screen.getByText(/traces the shoreline/i)).toBeInTheDocument();
+    expect(screen.getByText(/draws its outline/i)).toBeInTheDocument();
   });
 
   it("shows progress while the outline is being traced", () => {
@@ -52,7 +52,7 @@ describe("AoiStatusCard", () => {
       <AoiStatusCard {...base} onModeChange={onModeChange} snap={SNAP} snapStatus="success" />,
     );
     expect(screen.getByText("Lake outline", { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByText(/57% permanent water/)).toBeInTheDocument();
+    expect(screen.getByText(/water most of the year/)).toBeInTheDocument();
     expect(
       screen.getByText("Outline: JRC Global Surface Water, set 30 m back from the shore"),
     ).toBeInTheDocument();
@@ -103,5 +103,13 @@ describe("AoiStatusCard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("2 km square", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+  });
+
+  it("names a saved outline as the one the lake was checked with before", () => {
+    render(<AoiStatusCard {...base} snap={SNAP} snapStatus="success" savedOutline />);
+    expect(
+      screen.getByText(/Outline: the one this lake was checked with before/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/JRC Global Surface Water/)).not.toBeInTheDocument();
   });
 });

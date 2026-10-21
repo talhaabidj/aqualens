@@ -19,6 +19,10 @@ type Props = {
   snapStatus: "idle" | "pending" | "success" | "error";
   /** Area of the AOI currently in use, km². */
   areaKm2: number;
+  /** How many lakes already on the service are shown as dots on the map. */
+  knownLakes?: number;
+  /** The outline is the one saved for a lake already on AquaLens (picked from its dot). */
+  savedOutline?: boolean;
 };
 
 /**
@@ -33,13 +37,16 @@ export function AoiStatusCard({
   snap,
   snapStatus,
   areaKm2,
+  knownLakes = 0,
+  savedOutline = false,
 }: Props) {
   if (locationLabel === null) {
     return (
       <Shell>
         <Eyebrow>Pick the water</Eyebrow>
         <p className="mt-0.5 text-foreground/85">
-          Tap a lake, reservoir or river on the map, or search for it. AquaLens traces the shoreline
+          Tap a lake, reservoir or river on the map, or search for it
+          {knownLakes ? "; the dots are lakes already on AquaLens" : ""}. AquaLens draws its outline
           for you.
         </p>
       </Shell>
@@ -75,7 +82,7 @@ export function AoiStatusCard({
           {usingLake && snap && snap.permanent_fraction !== null ? (
             <span className="font-normal text-muted-foreground">
               {" · "}
-              {Math.round(snap.permanent_fraction * 100)}% permanent water
+              {snap.permanent_fraction >= 0.5 ? "water most of the year" : "seasonal water"}
             </span>
           ) : null}
         </p>
@@ -126,9 +133,11 @@ export function AoiStatusCard({
 
       {usingLake && snap ? (
         <p className="mt-1.5 text-2xs text-muted-foreground">
-          {snap.source === "osm"
-            ? "Outline: © OpenStreetMap contributors (ODbL)"
-            : "Outline: JRC Global Surface Water"}
+          {savedOutline
+            ? "Outline: the one this lake was checked with before"
+            : snap.source === "osm"
+              ? "Outline: © OpenStreetMap contributors (ODbL)"
+              : "Outline: JRC Global Surface Water"}
           {snap.eroded ? `, set ${snap.source === "osm" ? 10 : 30} m back from the shore` : null}
         </p>
       ) : null}

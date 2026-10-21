@@ -57,10 +57,13 @@ const daysAgo = (n: number) => {
 export function NewSessionWizard({
   polygon,
   polygonSource = "user_drawn",
+  areaKm2,
   suggestedName,
   onSearchPick,
 }: {
   polygon: GeoJSONPolygon | null;
+  /** The area the map shows for this outline, so both read the same; worked out here if absent. */
+  areaKm2?: number;
   /** Provenance stored with the water body, e.g. "jrc_gsw_snap" for a traced lake outline. */
   polygonSource?: string;
   /**
@@ -78,7 +81,7 @@ export function NewSessionWizard({
   const aiBudget = useQuery({
     queryKey: queryKeys.aiBudget,
     queryFn: api.getAiBudget,
-    enabled: step === 3,
+    enabled: step === 3 || Boolean(polygon),
     staleTime: 60_000,
   });
   // The operator's own runs are not limited by the budget.
@@ -134,7 +137,10 @@ export function NewSessionWizard({
     toast.success("Pin moved to those coordinates.");
   };
 
-  const area = useMemo(() => (polygon ? polygonAreaKm2(polygon) : 0), [polygon]);
+  const area = useMemo(
+    () => areaKm2 ?? (polygon ? polygonAreaKm2(polygon) : 0),
+    [areaKm2, polygon],
+  );
 
   const tooLarge = area > MAX_AREA_KM2;
   const canAdvance =
@@ -221,15 +227,12 @@ export function NewSessionWizard({
             <div className="space-y-2">
               <Label>Find the water</Label>
               <MapSearch onPick={(pick) => onSearchPick?.(pick)} />
-              <p className="text-xs text-muted-foreground">
-                Search by name, or tap the water on the map. AquaLens traces the shoreline.
-              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
-                placeholder="Lake Como"
+                placeholder="Name of the lake or reservoir"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -310,6 +313,14 @@ export function NewSessionWizard({
                 </p>
               )}
             </div>
+            {polygon ? (
+              <p id="budget-note" className="text-sm text-muted-foreground">
+                {budgetUsed
+                  ? "Today's AI budget is used: the photo is still read and scored, with the standard summary instead of the AI's. "
+                  : ""}
+                About a minute, with photos from the last {lookbackLabel(startDate, endDate)}.
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -394,7 +405,7 @@ export function NewSessionWizard({
               {formatDate(startDate)} to {formatDate(endDate)}
             </Row>
             <Row label="Most cloud allowed">{cloud} %</Row>
-            <Row label="Imagery">Sentinel-2, free, via Microsoft Planetary Computer</Row>
+            <Row label="Photos">Free satellite photos (Sentinel-2, European Space Agency)</Row>
             <p className="pt-2 text-sm text-muted-foreground">
               It takes about a minute. You can leave the page; the result is saved.
             </p>
@@ -414,12 +425,29 @@ export function NewSessionWizard({
       </div>
 
       <footer className="sticky bottom-16 z-20 space-y-3 border-t border-border bg-surface-1/95 px-5 py-4 backdrop-blur-sm lg:static lg:bg-transparent lg:backdrop-blur-none">
-        {step < 3 ? (
+        {step === 1 ? (
+          <div className="flex items-center justify-between gap-3">
+            <Button variant="outline" size="sm" disabled={!canAdvance} onClick={() => setStep(2)}>
+              Choose dates
+            </Button>
+            <Button
+              size="sm"
+              disabled={!canAdvance || createSession.isPending}
+              onClick={submit}
+              aria-describedby={budgetUsed ? "budget-note" : undefined}
+            >
+              {createSession.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              ) : null}
+              {createSession.isPending ? "Starting…" : "Check this lake"}
+              <ArrowRight className="size-3.5" />
+            </Button>
+          </div>
+        ) : step === 2 ? (
           <div className="flex items-center justify-between gap-3">
             <Button
               variant="outline"
               size="sm"
-              disabled={step === 1}
               onClick={() => setStep((s) => (s > 1 ? ((s - 1) as Step) : s))}
             >
               <ArrowLeft className="size-3.5" />
@@ -470,6 +498,12 @@ export function NewSessionWizard({
       </footer>
     </div>
   );
+}
+
+/** "30 days" for the window the quick start uses. */
+function lookbackLabel(start: string, end: string): string {
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000);
+  return `${days} days`;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
