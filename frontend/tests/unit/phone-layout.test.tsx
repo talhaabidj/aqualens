@@ -49,4 +49,19 @@ describe("FilterGroup", () => {
     fireEvent.click(within(group).getByRole("button", { name: "All" }));
     expect(onChange).toHaveBeenCalledWith("all");
   });
+
+  it("keeps its name with a spaced label, and two groups with one label stay apart", () => {
+    const options = [{ value: "all", label: "Any" }];
+    render(
+      <>
+        <FilterGroup label="Risk level" value="all" options={options} onChange={() => {}} />
+        <FilterGroup label="Risk level" value="all" options={options} onChange={() => {}} />
+      </>,
+    );
+    const groups = screen.getAllByRole("group", { name: "Risk level" });
+    expect(groups).toHaveLength(2);
+    expect(groups[0]?.getAttribute("aria-labelledby")).not.toBe(
+      groups[1]?.getAttribute("aria-labelledby"),
+    );
+  });
 });

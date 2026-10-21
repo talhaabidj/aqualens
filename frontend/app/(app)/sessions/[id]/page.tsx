@@ -402,7 +402,10 @@ function NoAgentLayerNotice() {
   return (
     <Card className="border-amber-500/40 bg-amber-500/4">
       <CardContent className="flex items-start gap-3 p-5">
-        <Mountain className="mt-0.5 size-5 shrink-0 text-amber-300" aria-hidden />
+        <Mountain
+          className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-300"
+          aria-hidden
+        />
         <div className="space-y-1.5">
           <p className="font-medium text-foreground">
             We skipped the deeper analysis for this area
@@ -414,7 +417,7 @@ function NoAgentLayerNotice() {
           </p>
           <Link
             href="/water-bodies"
-            className="inline-flex items-center gap-1 text-sm font-medium text-emerald-300 hover:text-emerald-200"
+            className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
           >
             Pick another area
             <ArrowLeft className="size-3 rotate-180" aria-hidden />

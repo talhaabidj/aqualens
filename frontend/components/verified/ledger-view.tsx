@@ -238,7 +238,10 @@ function EntryRow({ entry }: { entry: LedgerEntry }) {
       </time>
       <span className="flex min-w-0 items-center gap-1.5">
         <Icon
-          className={cn("h-3.5 w-3.5 shrink-0", agent ? "text-aqua-400" : "text-foreground")}
+          className={cn(
+            "h-3.5 w-3.5 shrink-0",
+            agent ? "text-aqua-700 dark:text-aqua-400" : "text-foreground",
+          )}
           aria-hidden
         />
         <span className="truncate" title={entry.actor}>

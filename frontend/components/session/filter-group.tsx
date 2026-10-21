@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { cn } from "@/lib/utils";
 
 /** A labelled row of toggle buttons, one pressed; wraps on a narrow screen. */
@@ -12,14 +14,16 @@ export function FilterGroup<T extends string>({
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
+  // A generated id: one built from the label would break on a space or a repeated label.
+  const labelId = useId();
   return (
     <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="text-sm text-muted-foreground" id={`filter-${label}`}>
+      <span className="text-sm text-muted-foreground" id={labelId}>
         {label}
       </span>
       <div
         role="group"
-        aria-labelledby={`filter-${label}`}
+        aria-labelledby={labelId}
         className="inline-flex max-w-full flex-wrap rounded-lg border border-border bg-card p-1"
       >
         {options.map((option) => {

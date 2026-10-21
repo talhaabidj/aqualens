@@ -140,7 +140,7 @@ export function AgentTraceCard({
       return (
         <section className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
           <header className="flex items-center gap-2 text-foreground">
-            <Sparkles className="size-4 text-aqua-400" aria-hidden />
+            <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
             <h3 className="font-medium">Agentic workflow</h3>
           </header>
           <p className="mt-2">Loading…</p>
@@ -208,7 +208,7 @@ function Scaffold({
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="flex items-center gap-2 font-medium text-foreground">
-          <Sparkles className="size-4 text-aqua-400" aria-hidden />
+          <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
         {trace ? (
@@ -344,7 +344,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="flex items-center gap-2 font-medium text-foreground">
-          <Sparkles className="size-4 text-aqua-400" aria-hidden />
+          <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
           Agentic workflow
         </h3>
         <p className="eyebrow">
