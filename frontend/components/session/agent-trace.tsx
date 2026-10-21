@@ -50,6 +50,16 @@ import { cn } from "@/lib/utils";
 
 import { useAgentTrace } from "@/hooks/use-agent-trace";
 
+/**
+ * A step's time as a person reads it. A step that called no model (Scout recording the scene the
+ * pipeline chose) takes under a millisecond: "0 ms" read like a fault.
+ */
+export function duration(ms: number): string {
+  if (ms < 1) return "under 1 ms";
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
 type AgentMeta = {
   label: string;
   short: string;
@@ -275,7 +285,7 @@ function ScaffoldRow({
       </span>
       <span className="eyebrow">
         {state === "done" && completedRun
-          ? `${completedRun.latency_ms} ms`
+          ? duration(completedRun.latency_ms)
           : state === "running"
             ? "running…"
             : "pending"}
@@ -343,7 +353,7 @@ function DetailedView({ data }: { data: AgentTrace }) {
           Agentic workflow
         </h3>
         <p className="eyebrow">
-          {data.gemini_model} · {data.total_latency_ms} ms ·{" "}
+          {data.gemini_model} · {duration(data.total_latency_ms)} ·{" "}
           {data.total_tokens_in + data.total_tokens_out} tokens
         </p>
       </header>
@@ -468,7 +478,7 @@ function AgentRunRow({ run }: { run: AgentRun }) {
           {run.tool_calls.length > 0
             ? `${run.tool_calls.length} tool ${run.tool_calls.length === 1 ? "call" : "calls"} · `
             : ""}
-          {run.latency_ms} ms
+          {duration(run.latency_ms)}
         </span>
       </button>
 
@@ -589,7 +599,9 @@ function ToolCallRow({ call }: { call: AgentToolCall }) {
     <li className="rounded border border-border/60 bg-background/30 px-2 py-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <code className="font-mono text-2xs text-aqua-300">{call.name}</code>
-        <span className="font-mono text-2xs text-muted-foreground">{call.latency_ms} ms</span>
+        <span className="font-mono text-2xs text-muted-foreground">
+          {duration(call.latency_ms)}
+        </span>
       </div>
       {call.error ? <p className="mt-1 text-2xs text-destructive">{call.error}</p> : null}
       <details className="mt-1 text-2xs">

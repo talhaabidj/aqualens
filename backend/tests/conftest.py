@@ -45,6 +45,7 @@ def _settings_isolation() -> Iterator[None]:
         # Rate limits are tested in test_guard.py; elsewhere they would make tests order-dependent.
         os.environ["AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR"] = "0"
         os.environ["AQUALENS_ASSESSMENTS_PER_HOUR"] = "0"
+        os.environ["AQUALENS_WATER_BODIES_PER_IP_PER_HOUR"] = "0"
         os.environ["AQUALENS_LIVE_READS_PER_IP_PER_HOUR"] = "0"
         os.environ["AQUALENS_LIVE_READS_PER_HOUR"] = "0"
         yield

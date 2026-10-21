@@ -2,7 +2,7 @@
 
 import { Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { useQueryState } from "nuqs";
 
 import { LoadProblem } from "@/components/app/load-problem";
@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { SessionCard } from "@/components/session/session-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FadeIn } from "@/components/motion/fade-in";
-import { useSessions } from "@/hooks/use-sessions";
+import { useSessionPages } from "@/hooks/use-sessions";
 import type { RiskLevel, SessionStatus } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
@@ -44,16 +44,25 @@ function SessionsPageContent() {
   const [status, setStatus] = useQueryState("status", { defaultValue: "all" });
   const [risk, setRisk] = useQueryState("risk", { defaultValue: "all" });
   const [query, setQuery] = useQueryState("q", { defaultValue: "" });
-  const sessions = useSessions({ limit: 100 });
+  const sessions = useSessionPages(100);
+  const loaded = useMemo(() => sessions.data?.pages.flatMap((p) => p.items) ?? [], [sessions.data]);
+  // The API's count of every assessment, not only the pages loaded so far.
+  const total = sessions.data?.pages.at(-1)?.total ?? 0;
 
   const needle = query.trim().toLowerCase();
-  const filtered = (sessions.data ?? []).filter((s) => {
+  const filtering = status !== "all" || risk !== "all" || Boolean(needle);
+  // A filter or search covers every assessment: the remaining pages load while one is active.
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = sessions;
+  useEffect(() => {
+    if (filtering && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [filtering, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const filtered = loaded.filter((s) => {
     const statusOk = status === "all" || s.status === status;
     const riskOk = risk === "all" || s.risk_level === risk;
     const nameOk = !needle || s.water_body_name.toLowerCase().includes(needle);
     return statusOk && riskOk && nameOk;
   });
-  const total = sessions.data?.length ?? 0;
 
   return (
     <div className="container max-w-5xl py-8 sm:py-10">
@@ -122,7 +131,7 @@ function SessionsPageContent() {
               </Button>
             }
           />
-        ) : filtered.length === 0 ? (
+        ) : filtered.length === 0 && !(filtering && hasNextPage) ? (
           <EmptyState
             art={<ArtNoWater className="w-40" />}
             title="Nothing matches"
@@ -143,9 +152,13 @@ function SessionsPageContent() {
         ) : (
           <>
             <p className="mb-2 text-sm text-muted-foreground" aria-live="polite">
-              {filtered.length === total
-                ? `${total} assessments`
-                : `${filtered.length} of ${total}`}
+              {filtering
+                ? hasNextPage
+                  ? `${filtered.length} found so far, searching all ${total}…`
+                  : `${filtered.length} of ${total}`
+                : loaded.length < total
+                  ? `Newest ${loaded.length} of ${total} assessments`
+                  : `${total} assessments`}
             </p>
             <ul className="divide-y divide-border rounded-xl border border-border bg-card p-1.5">
               {filtered.map((s) => (
@@ -154,6 +167,17 @@ function SessionsPageContent() {
                 </li>
               ))}
             </ul>
+            {!filtering && hasNextPage ? (
+              <div className="mt-4 flex justify-center">
+                <Button
+                  variant="outline"
+                  onClick={() => void fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                >
+                  {isFetchingNextPage ? "Loading…" : "Show more"}
+                </Button>
+              </div>
+            ) : null}
           </>
         )}
       </section>

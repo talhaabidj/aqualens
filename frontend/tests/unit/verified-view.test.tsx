@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { VerifiedReportView } from "@/components/verified/verified-view";
-import type { InvariantCheck, LedgerSummary, ReferenceSite, VerifiedReport } from "@/lib/api-types";
+import { api } from "@/lib/api-client";
+import type {
+  InvariantCheck,
+  LedgerSummary,
+  ReferenceSite,
+  Restatement,
+  VerifiedReport,
+} from "@/lib/api-types";
 
 const REASON = "Sentinel-2 offset is not applied, so water reads too bright.";
 
@@ -188,5 +195,31 @@ describe("VerifiedReportView", () => {
     render(<VerifiedReportView report={withRows} />);
     expect(screen.getByText("35.3 → 16.2")).toBeInTheDocument();
     expect(screen.getByText("v1.0.0 → v1.1.0")).toBeInTheDocument();
+  });
+
+  it("loads the whole restatement log on request", async () => {
+    const row = (n: number): Restatement => ({
+      id: `00000000-0000-0000-0000-00000000000${n}`,
+      session_id: "00000000-0000-0000-0000-000000000009",
+      from_version: "1.0.0",
+      to_version: "1.1.0",
+      old_score: 0.3 + n / 100,
+      new_score: 0.2,
+      old_level: "low",
+      new_level: "low",
+      reason: "Radiometric offset applied",
+      release_url: null,
+      scene_id: null,
+      created_at: "2026-10-20T10:00:00+00:00",
+    });
+    const withRows = report();
+    withRows.restatements = { total: 3, latest: [row(1)] };
+    const listAll = vi.spyOn(api, "listRestatements").mockResolvedValue([row(1), row(2), row(3)]);
+    render(<VerifiedReportView report={withRows} />);
+    expect(screen.getByText("Showing the latest 1 of 3.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 3" }));
+    expect(await screen.findByText("33.0 → 20.0")).toBeInTheDocument();
+    expect(listAll).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/Showing the latest/)).toBeNull();
   });
 });

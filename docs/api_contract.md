@@ -26,7 +26,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` | `/health` | Liveness probe. |
 | `GET` | `/health/science` | Confidence levels of the assessments of the last 7 days against the 7 before; `degraded` when insufficient looks (too little clear water to score) jump. The daily production check fails on it. |
 | `GET` | `/health/models` | Whether the configured Gemini models are still served (`retired` when one is gone, asked at most once an hour). The daily production check fails on it. |
-| `GET` | `/water-bodies` | List saved water bodies (`limit`, `offset`). |
+| `GET` | `/water-bodies` | List saved water bodies, newest first (`limit` up to 500, `offset`). `X-Total-Count` gives the number in all. |
 | `POST` | `/water-bodies` | Create from a GeoJSON polygon; optional `drinking_water_source`. |
 | `GET` | `/water-bodies/{id}` | One water body with centroid and area. |
 | `PATCH` | `/water-bodies/{id}` | **Operator.** Rename, re-describe, or set `drinking_water_source`. |
@@ -34,7 +34,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `POST` | `/water-bodies/bulk-delete` | **Operator.** All-or-nothing multi-delete. |
 | `GET` | `/surface-water/snap` | Trace the water body at `lon`, `lat` from the JRC Global Surface Water map. |
 | `POST` | `/sessions` | **Limited.** Start an assessment; it runs in the background. The outline must not cross itself and must cover 0.001–2,500 km²; the window must not start in the future or be longer than 366 days (422 otherwise, and nothing is created). |
-| `GET` | `/sessions` | Newest first, optionally `water_body_id`. Each item has `scene_image`: a true-colour picture of the water from the scene used (Planetary Computer renders it on request; `bbox` places the outline on it). |
+| `GET` | `/sessions` | Newest first, optionally `water_body_id` (`limit` up to 500, `offset`; `X-Total-Count` gives the number in all). `latest=true` lists only each water body's newest completed assessment. Each item has `scene_image`: a true-colour picture of the water from the scene used (Planetary Computer renders it on request; `bbox` places the outline on it). |
 | `GET` | `/sessions/{id}` | Full detail: status, indices, risk, summary, evidence, restatements, footprint, `scene_image`. A failed assessment's `status_message` says in plain words what happened and what to try. |
 | `DELETE` | `/sessions/{id}` | Remove a **failed** run (409 for anything else: completed assessments stay on record). |
 | `GET` | `/sessions/{id}/indices` · `/risk` · `/drivers` | The six indices, the risk row, what drove the score. |

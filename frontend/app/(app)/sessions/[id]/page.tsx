@@ -343,7 +343,7 @@ function FailureNotice({
   const remove = useMutation({
     mutationFn: () => api.deleteFailedSession(sessionId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.sessions() });
+      qc.invalidateQueries({ queryKey: queryKeys.allSessions });
       toast.success("Removed");
       router.push("/sessions");
     },

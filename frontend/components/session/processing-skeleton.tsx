@@ -250,7 +250,12 @@ export function ProcessingSkeleton({
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-border bg-card p-6">
-        <p className="eyebrow">Step 1 of 2 · reading the satellite image</p>
+        <p className="eyebrow">
+          {/* Once the agents have the result, step 1 is finished, not still running. */}
+          {handoffReached
+            ? "Step 1 of 2 · satellite image read"
+            : "Step 1 of 2 · reading the satellite image"}
+        </p>
         <p className="mt-2 text-xl font-semibold tracking-tight">{pipelineHeadline(message)}</p>
         <Progress className="mt-4" value={value} aria-label="Assessment progress" />
         <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">

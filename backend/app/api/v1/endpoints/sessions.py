@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, func, select
 
 from app.core.config import get_settings
 from app.core.database import get_session
@@ -39,6 +39,7 @@ from app.schemas.water_body import WaterBodyRead
 from app.services.citizen_summary import build_citizen_summary
 from app.services.pipeline import run_full
 from app.utils.geo import area_km2, centroid_geojson
+from app.utils.location import stored_name
 from app.utils.scene_image import scene_image
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -57,11 +58,12 @@ def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
 
     assert payload.new_water_body is not None
     geometry = payload.new_water_body.geometry.model_dump()
+    centroid = centroid_geojson(geometry)
     wb = WaterBody(
-        name=payload.new_water_body.name,
+        name=stored_name(payload.new_water_body.name, centroid),
         description=payload.new_water_body.description,
         geometry=geometry,
-        centroid=centroid_geojson(geometry),
+        centroid=centroid,
         area_km2=area_km2(geometry),
         source=payload.new_water_body.source,
         drinking_water_source=payload.new_water_body.drinking_water_source,
@@ -143,21 +145,49 @@ def create_session(
 
 @router.get("", response_model=list[SessionListItem])
 def list_sessions(
+    response: Response,
     db: Session = Depends(get_session),
     water_body_id: UUID | None = None,
-    limit: int = Query(20, ge=1, le=100),
+    latest: bool = Query(False, description="Only each water body's newest completed assessment."),
+    limit: int = Query(20, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[SessionListItem]:
+    """Newest first, a page at a time; ``X-Total-Count`` is the number of rows in all.
+
+    ``latest=true`` answers what an overview needs, each water body's newest completed look,
+    however many assessments there are (one window query, not a client-side scan of a page).
+    """
+    in_body = (
+        [MonitoringSession.water_body_id == water_body_id] if water_body_id is not None else []
+    )
+    if latest:
+        newest = (
+            select(
+                MonitoringSession.id,
+                func.row_number()
+                .over(
+                    partition_by=MonitoringSession.water_body_id,
+                    order_by=col(MonitoringSession.created_at).desc(),
+                )
+                .label("rank"),
+            )
+            .where(MonitoringSession.status == SessionStatus.COMPLETE, *in_body)
+            .subquery()
+        )
+        chosen = select(newest.c.id).where(newest.c.rank == 1)
+    else:
+        chosen = select(MonitoringSession.id).where(*in_body)
+    ids = chosen.subquery()
+    response.headers["X-Total-Count"] = str(db.exec(select(func.count()).select_from(ids)).one())
     statement = (
         select(MonitoringSession, WaterBody, RiskAssessment)
         .join(WaterBody, MonitoringSession.water_body_id == WaterBody.id)
         .outerjoin(RiskAssessment, RiskAssessment.session_id == MonitoringSession.id)
-        .order_by(MonitoringSession.created_at.desc())
+        .where(col(MonitoringSession.id).in_(select(ids.c.id)))
+        .order_by(col(MonitoringSession.created_at).desc())
         .offset(offset)
         .limit(limit)
     )
-    if water_body_id is not None:
-        statement = statement.where(MonitoringSession.water_body_id == water_body_id)
 
     rows = db.exec(statement).all()
     items: list[SessionListItem] = []

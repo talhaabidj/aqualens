@@ -203,3 +203,22 @@ def test_the_risk_of_a_run_with_no_score_yet_is_null_not_404(client):
             db.commit()
         response = client.get(f"/api/v1/sessions/{session_id}/risk")
         assert response.status_code == 200 and response.json() is None
+
+
+@pytest.mark.parametrize(
+    ("typed", "stored"),
+    [
+        ("33.6950, 73.3050", "33.705°N · 73.305°E"),  # the tap point: replaced by the centre
+        ("33.69°N · 73.30°E", "33.705°N · 73.305°E"),
+        ("Rawal Lake (33.69°N · 73.30°E)", "Rawal Lake"),  # the card adds the centre itself
+        ("Rawal Lake", "Rawal Lake"),
+    ],
+)
+def test_a_name_made_of_coordinates_names_the_outline_centre(client, typed, stored):
+    body = {"name": typed, "geometry": _square(73.3, 33.7, 0.01)}
+    created = client.post("/api/v1/water-bodies", json=body).json()
+    assert created["name"] == stored
+    session = client.post(
+        "/api/v1/sessions", json={"new_water_body": {"name": typed, "geometry": body["geometry"]}}
+    ).json()
+    assert client.get(f"/api/v1/sessions/{session['id']}").json()["water_body"]["name"] == stored

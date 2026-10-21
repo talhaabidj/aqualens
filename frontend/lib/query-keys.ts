@@ -4,7 +4,11 @@ export const queryKeys = {
   waterBodies: ["water-bodies"] as const,
   waterBody: (id: UUID) => ["water-bodies", id] as const,
   trend: (id: UUID, months: number) => ["water-bodies", id, "trend", months] as const,
-  sessions: (filter?: { water_body_id?: UUID }) => ["sessions", filter ?? {}] as const,
+  /** Prefix of every assessment list: invalidating it refreshes them all. */
+  allSessions: ["sessions"] as const,
+  sessions: (filter?: Record<string, unknown>) => ["sessions", filter ?? {}] as const,
+  latestSessions: ["sessions", "latest"] as const,
+  sessionPages: ["sessions", "pages"] as const,
   session: (id: UUID) => ["sessions", id] as const,
   indices: (id: UUID) => ["sessions", id, "indices"] as const,
   risk: (id: UUID) => ["sessions", id, "risk"] as const,

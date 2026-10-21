@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   CheckCircle2,
   CircleAlert,
@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import {
   GlyphAgency,
   GlyphApproval,
@@ -494,7 +495,18 @@ function CheckRow({ check }: { check: InvariantCheck }) {
   );
 }
 
-function RestatementLog({ total, rows }: { total: number; rows: Restatement[] }) {
+function RestatementLog({ total, rows: latest }: { total: number; rows: Restatement[] }) {
+  // The report carries the newest few; the whole public log loads on request.
+  const [all, setAll] = useState<{ rows?: Restatement[]; loading?: boolean; failed?: boolean }>({});
+  const loadAll = async () => {
+    setAll({ loading: true });
+    try {
+      setAll({ rows: await api.listRestatements() });
+    } catch {
+      setAll({ failed: true });
+    }
+  };
+  const rows = all.rows ?? latest;
   if (total === 0) {
     return (
       <div className="mt-6 flex items-start gap-3 rounded-md border border-dashed border-border p-6 text-muted-foreground">
@@ -567,9 +579,18 @@ function RestatementLog({ total, rows }: { total: number; rows: Restatement[] })
           </tbody>
         </table>
         {total > rows.length ? (
-          <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-            Showing the latest {rows.length} of {total}.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+            <span>
+              Showing the latest {rows.length} of {total}.
+            </span>
+            {all.failed ? (
+              <span>The full log could not be loaded.</span>
+            ) : (
+              <Button variant="outline" size="sm" onClick={loadAll} disabled={all.loading}>
+                {all.loading ? "Loading…" : `Show all ${total}`}
+              </Button>
+            )}
+          </div>
         ) : null}
       </div>
     </>

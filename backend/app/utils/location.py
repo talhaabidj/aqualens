@@ -66,3 +66,17 @@ def format_location_label(
     if not coords:
         return base_name
     return f"{base_name} ({coords})"
+
+
+def stored_name(name: str, centroid: dict[str, object] | None) -> str:
+    """The name to store for a water body, so its name and its location never disagree.
+
+    A name made only of coordinates becomes the outline's centre in the app's format (a name typed
+    from the tap point named a different spot from the one the cards show); coordinates appended
+    to a real name are dropped (cards add the centre themselves).
+    """
+    base = _strip_trailing_coords(name)
+    if not _looks_like_coords(base):
+        return base
+    lat, lng = _centroid_lat_lng(centroid)
+    return format_lat_lng(lng, lat) if lat is not None and lng is not None else base

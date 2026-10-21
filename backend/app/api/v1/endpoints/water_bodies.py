@@ -5,11 +5,11 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.core.config import get_settings
 from app.core.database import get_session
-from app.core.guard import limit_live_reads, require_operator
+from app.core.guard import limit_creations, limit_live_reads, require_operator
 from app.models.water_body import WaterBody
 from app.schemas.water_body import (
     WaterBodyBulkDelete,
@@ -19,16 +19,22 @@ from app.schemas.water_body import (
     WaterBodyUpdate,
 )
 from app.utils.geo import area_km2, centroid_geojson
+from app.utils.location import stored_name
 
 router = APIRouter(prefix="/water-bodies", tags=["water-bodies"])
 
 
 @router.get("", response_model=list[WaterBodyRead])
 def list_water_bodies(
+    response: Response,
     db: Session = Depends(get_session),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[WaterBody]:
+    """Newest first, a page at a time; ``X-Total-Count`` is the number of water bodies in all."""
+    response.headers["X-Total-Count"] = str(
+        db.exec(select(func.count()).select_from(WaterBody)).one()
+    )
     statement = select(WaterBody).order_by(WaterBody.created_at.desc()).offset(offset).limit(limit)
     return list(db.exec(statement).all())
 
@@ -37,14 +43,16 @@ def list_water_bodies(
     "",
     response_model=WaterBodyRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_creations)],
 )
 def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_session)) -> WaterBody:
     geometry = payload.geometry.model_dump()
+    centroid = centroid_geojson(geometry)
     wb = WaterBody(
-        name=payload.name,
+        name=stored_name(payload.name, centroid),
         description=payload.description,
         geometry=geometry,
-        centroid=centroid_geojson(geometry),
+        centroid=centroid,
         area_km2=area_km2(geometry),
         source=payload.source or "user_drawn",
         drinking_water_source=payload.drinking_water_source,
@@ -80,7 +88,7 @@ def update_water_body(
         return wb
 
     if "name" in data and data["name"] is not None:
-        wb.name = data["name"]
+        wb.name = stored_name(data["name"], wb.centroid)
     if "description" in data:
         wb.description = data["description"]
     if data.get("drinking_water_source") is not None:

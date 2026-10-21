@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -16,6 +17,7 @@ from app.api.v1.router import api_router
 from app.core import telemetry
 from app.core.config import get_settings
 from app.core.errors import validation_error_handler
+from app.core.guard import check_public_deployment
 from app.core.logging import configure_logging, get_logger
 
 
@@ -23,6 +25,7 @@ from app.core.logging import configure_logging, get_logger
 async def lifespan(_app: FastAPI):
     configure_logging()
     settings = get_settings()
+    check_public_deployment(settings.aqualens_admin_token, os.environ)
     get_logger("app").info(
         "AquaLens %s starting · sample-provider=%s fake-gemini=%s",
         __version__,
@@ -48,7 +51,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="AquaLens",
-        description="Autonomous freshwater monitoring agent — public REST API.",
+        description="AquaLens public REST API: which water to sample first, from Sentinel-2.",
         version=__version__,
         docs_url="/docs",
         redoc_url=None,
@@ -61,6 +64,8 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins_list,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
+        # List endpoints say how many rows there are in all, so a client can page past the first.
+        expose_headers=["X-Total-Count"],
         allow_credentials=False,
     )
 

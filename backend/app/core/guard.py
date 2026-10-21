@@ -8,6 +8,8 @@
 - ``limit_live_reads``: a 12-month view that is not cached reads a year of satellite imagery, so an
   anonymous client may start ``AQUALENS_LIVE_READS_PER_IP_PER_HOUR`` such reads per hour and all
   clients together ``AQUALENS_LIVE_READS_PER_HOUR``; cached views are free.
+- ``limit_creations``: an anonymous client may add ``AQUALENS_WATER_BODIES_PER_IP_PER_HOUR`` water
+  bodies per hour (each is a public record); an organisation key is not limited here.
 - ``limit_assessments``: each new assessment costs satellite reads and model calls, so an anonymous
   client may start ``AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR`` per hour and all anonymous clients
   together ``AQUALENS_ASSESSMENTS_PER_HOUR``. An organisation that sends its API key
@@ -27,6 +29,7 @@ import hmac
 import threading
 import time
 from collections import deque
+from collections.abc import Mapping
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlmodel import Session
@@ -66,6 +69,7 @@ class SlidingWindow:
 
 ASSESSMENTS = SlidingWindow()
 LIVE_READS = SlidingWindow()
+CREATIONS = SlidingWindow()
 
 
 def client_address(request: Request, trusted_hops: int) -> str:
@@ -80,6 +84,20 @@ def client_address(request: Request, trusted_hops: int) -> str:
         if len(forwarded) >= trusted_hops:
             return forwarded[-trusted_hops]
     return request.client.host if request.client else "unknown"
+
+
+def check_public_deployment(token: str | None, environ: Mapping[str, str]) -> None:
+    """Refuse to start a public deployment that has no operator key.
+
+    Without a key, editing and deleting shared records is open to anyone (meant for local
+    development). Cloud Run sets ``K_SERVICE``; there a missing key is a configuration error, so
+    the revision fails to start and the previous one keeps serving, instead of running open.
+    """
+    if environ.get("K_SERVICE") and not token:
+        raise RuntimeError(
+            "AQUALENS_ADMIN_TOKEN is not set on a public deployment (K_SERVICE is set): refusing "
+            "to start with shared records open to anyone."
+        )
 
 
 def require_operator(request: Request) -> None:
@@ -160,6 +178,29 @@ def limit_assessments(request: Request, db: Session = Depends(get_session)) -> N
     wait = ASSESSMENTS.hit("all", settings.aqualens_assessments_per_hour)
     if wait:
         _too_many(wait, "This demo has reached its hourly assessment limit.")
+
+
+def limit_creations(request: Request, db: Session = Depends(get_session)) -> None:
+    """Rate-limit new water bodies: each is a public record anyone can see in the lists.
+
+    An organisation's API key is not limited here (its assessments are); an unknown key is refused.
+    """
+    supplied = request.headers.get("x-api-key", "").strip()
+    if supplied:
+        from app.services import api_keys
+
+        if api_keys.verify(db, supplied) is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unknown or revoked API key.",
+                headers={"WWW-Authenticate": "X-API-Key"},
+            )
+        return
+    settings = get_settings()
+    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    wait = CREATIONS.hit(f"ip:{who}", settings.aqualens_water_bodies_per_ip_per_hour)
+    if wait:
+        _too_many(wait, "You have added the maximum number of water bodies for this hour.")
 
 
 def _too_many(wait: float, message: str) -> None:

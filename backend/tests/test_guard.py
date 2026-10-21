@@ -18,11 +18,13 @@ def configured(monkeypatch):
         config_module.get_settings.cache_clear()
         guard.ASSESSMENTS.clear()
         guard.LIVE_READS.clear()
+        guard.CREATIONS.clear()
 
     yield apply
     config_module.get_settings.cache_clear()
     guard.ASSESSMENTS.clear()
     guard.LIVE_READS.clear()
+    guard.CREATIONS.clear()
 
 
 def _water_body(client, sample_polygon) -> str:
@@ -190,3 +192,28 @@ def test_new_twelve_month_views_are_limited_but_cached_ones_are_free(
     assert client.get(f"/api/v1/water-bodies/{first}/trend?months=2").status_code == 200
     # a new water body reads live imagery: past this client's limit of one
     assert client.get(f"/api/v1/water-bodies/{second}/trend?months=2").status_code == 429
+
+
+def test_new_water_bodies_are_limited_per_client_but_not_for_an_organisation(
+    client, sample_polygon, configured
+):
+    configured(AQUALENS_WATER_BODIES_PER_IP_PER_HOUR="2", AQUALENS_ADMIN_TOKEN="op")
+    body = {"name": "Lake", "geometry": sample_polygon}
+    codes = [client.post("/api/v1/water-bodies", json=body).status_code for _ in range(3)]
+    assert codes == [201, 201, 429]
+    issued = client.post(
+        "/api/v1/api-keys",
+        json={"organisation": "Lake Utility"},
+        headers={"Authorization": "Bearer op"},
+    ).json()
+    with_key = client.post("/api/v1/water-bodies", json=body, headers={"X-API-Key": issued["key"]})
+    assert with_key.status_code == 201
+    unknown = client.post("/api/v1/water-bodies", json=body, headers={"X-API-Key": "nope"})
+    assert unknown.status_code == 401
+
+
+def test_a_public_deployment_without_an_operator_key_refuses_to_start():
+    with pytest.raises(RuntimeError, match="AQUALENS_ADMIN_TOKEN"):
+        guard.check_public_deployment(None, {"K_SERVICE": "aqualens-api"})
+    guard.check_public_deployment("op", {"K_SERVICE": "aqualens-api"})  # configured: starts
+    guard.check_public_deployment(None, {})  # local development: open, as documented

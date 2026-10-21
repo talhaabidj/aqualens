@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NearMe } from "@/components/water-body/near-me";
 import { WaterCard } from "@/components/water-body/water-card";
-import { useSessions } from "@/hooks/use-sessions";
+import { useLatestSessions, useSessions } from "@/hooks/use-sessions";
 import { useWaterBodies } from "@/hooks/use-water-bodies";
 import type { MonitoringSessionListItem, RiskLevel, WaterBody } from "@/lib/api-types";
 import { formatDate, formatRelative } from "@/lib/format";
@@ -59,7 +59,9 @@ function latestPerWaterBody(bodies: WaterBody[], sessions: MonitoringSessionList
 }
 
 export default function DashboardPage() {
-  const sessions = useSessions({ limit: 100 });
+  // Each water body's newest completed look (all of them), and the five newest runs of any kind.
+  const sessions = useLatestSessions();
+  const recent = useSessions({ limit: 5 });
   const waterBodies = useWaterBodies();
   const loading = sessions.isLoading || waterBodies.isLoading;
   // A failed load is not an empty account: say so instead of "Getting started".
@@ -178,7 +180,7 @@ export default function DashboardPage() {
           </FadeIn>
           <div className="space-y-6">
             <FadeIn delay={0.05}>
-              <RecentAssessments sessions={sessions.data ?? []} loading={sessions.isLoading} />
+              <RecentAssessments sessions={recent.data ?? []} loading={recent.isLoading} />
             </FadeIn>
             <FadeIn delay={0.1}>
               <NearMe rows={rows} />

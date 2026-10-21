@@ -9,6 +9,7 @@ import { BasemapSwitcher } from "@/components/map/basemap-switcher";
 import type { Basemap } from "@/components/map/map";
 import type { MapSearchPick } from "@/components/map/map-search";
 import { NewSessionWizard } from "@/components/session/new-session-wizard";
+import { useBrowserPosition } from "@/hooks/use-browser-position";
 import { useWaterSnap } from "@/hooks/use-water-snap";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 import { polygonAreaKm2 } from "@/lib/geo";
@@ -63,6 +64,17 @@ export default function MonitorPage() {
   const [suggestedName, setSuggestedName] = useState<string | null>(null);
   const [aoiMode, setAoiMode] = useState<AoiMode>("lake");
   const snap = useWaterSnap(point);
+  // A visitor who already allows location for this site starts near home, not on the Alps. Never
+  // a prompt on arrival: the hook only reads a position the browser already grants.
+  const { position } = useBrowserPosition();
+  const nearHome = position.kind === "found" ? position : null;
+  const startedNearHome = useRef(false);
+  useEffect(() => {
+    // Once, on arrival: after that (or once a point is picked) the map stays where it is put.
+    if (!map || !nearHome || point || startedNearHome.current) return;
+    startedNearHome.current = true;
+    map.jumpTo({ center: [nearHome.lon, nearHome.lat], zoom: 8 });
+  }, [map, nearHome, point]);
 
   const markerRef = useRef<Marker | null>(null);
 

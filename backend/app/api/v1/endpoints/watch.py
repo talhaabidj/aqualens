@@ -102,14 +102,18 @@ def watch_by_email(
         raise HTTPException(
             status_code=503, detail="Email alerts are not configured on this server"
         )
-    if watchlist.normalise_email(body.email) is None:
+    address = watchlist.normalise_email(body.email)
+    if address is None:
         raise HTTPException(status_code=422, detail="That does not look like an email address")
     settings = get_settings()
     who = client_address(request, settings.aqualens_trusted_proxy_hops)
     if EMAIL_SIGNUPS.hit(f"ip:{who}", settings.aqualens_email_watch_per_ip_per_hour):
         raise HTTPException(status_code=429, detail="Too many sign-ups from here; try again later")
     water_body = _water_body(db, water_body_id)
-    watchlist.request_email_watch(db, water_body, body.email)
+    # One inbox gets at most a few confirmation emails an hour, from however many clients. Over
+    # that, nothing is sent but the answer is the same, so it reveals nothing about the address.
+    if not EMAIL_SIGNUPS.hit(f"to:{address}", settings.aqualens_email_watch_per_address_per_hour):
+        watchlist.request_email_watch(db, water_body, body.email)
     return {"status": "check_your_inbox"}
 
 

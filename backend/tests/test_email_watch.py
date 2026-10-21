@@ -196,3 +196,20 @@ def test_email_alerts_are_off_without_the_public_api_url(client, smtp, sample_po
 )
 def test_address_lists_and_quoting_are_refused(address):
     assert watchlist.normalise_email(address) is None
+
+
+def test_one_inbox_gets_few_confirmations_however_many_lakes_name_it(
+    client, smtp, db_engine, sample_polygon, monkeypatch
+):
+    monkeypatch.setenv("AQUALENS_EMAIL_WATCH_PER_ADDRESS_PER_HOUR", "3")
+    config_module.get_settings.cache_clear()
+    answers = [
+        client.post(
+            f"/api/v1/water-bodies/{_lake(sample_polygon)}/watch-email",
+            json={"email": "Target@Y.org"},
+        )
+        for _ in range(4)
+    ]
+    assert {a.status_code for a in answers} == {202}
+    assert len({str(a.json()) for a in answers}) == 1  # the same answer: nothing revealed
+    assert len(smtp) == 3

@@ -44,7 +44,7 @@ export default function WaterBodyDetail() {
   });
   const sessions = useQuery({
     queryKey: queryKeys.sessions({ water_body_id: id }),
-    queryFn: () => api.listSessions({ water_body_id: id, limit: 100 }),
+    queryFn: () => api.listAllSessions({ water_body_id: id }),
   });
 
   if (!waterBody.data && waterBody.error) {
@@ -80,6 +80,11 @@ export default function WaterBodyDetail() {
   // The newest completed assessment (the list is newest first): its picture, level and score
   // together, so they always describe the same look.
   const latestSession = (sessions.data ?? []).find((s) => s.status === "complete");
+  // The oldest satellite image any assessment of this water read.
+  const firstImage = (sessions.data ?? [])
+    .map((s) => s.scene_capture_date)
+    .filter((d): d is string => Boolean(d))
+    .sort()[0];
   const latestLevel =
     latestSession && latestSession.confidence !== "insufficient" ? latestSession.risk_level : null;
   const latestScore =
@@ -106,7 +111,9 @@ export default function WaterBodyDetail() {
               {wb.drinking_water_source ? <DrinkingWaterBadge /> : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              {formatArea(wb.area_km2)} · monitored since {formatDate(wb.created_at)}
+              {/* Added is when the record was made; assessments can read images from before it. */}
+              {formatArea(wb.area_km2)} · added {formatDate(wb.created_at)}
+              {firstImage ? ` · images since ${formatDate(firstImage)}` : null}
               {centroid ? (
                 <span className="font-mono text-xs">
                   {" "}
@@ -279,8 +286,12 @@ export default function WaterBodyDetail() {
 
         <FadeIn className="mt-6">
           <Disclosure
+            // Remounted once the assessments are known, so defaultOpen applies to the answer.
+            key={sessions.isLoading ? "loading" : latestSession ? "assessed" : "not-assessed"}
             title="Where it is on the map"
             summary="The outline that every assessment of this water reads."
+            // Without an assessment there is no picture of the place above: show the map.
+            defaultOpen={!sessions.isLoading && !latestSession}
             icon={<GlyphWaterMap className="size-11" />}
           >
             <LazyMiniMap polygon={wb.geometry} />

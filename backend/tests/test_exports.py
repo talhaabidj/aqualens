@@ -123,3 +123,28 @@ def test_exports_carry_confidence_and_publish_no_score_for_an_insufficient_look(
         r["data_quality"].startswith("confidence ") and r["method"].startswith("Sentinel-2")
         for r in rows
     )
+
+
+def test_a_name_that_looks_like_a_formula_opens_as_text(client, sample_polygon):
+    """Anyone can name a water body; a spreadsheet must not run it (CSV injection)."""
+    from app.models.water_body import WaterBody
+
+    wb_id, _ = _assessments(sample_polygon)
+    formula = '=HYPERLINK("https://example.org","open")'
+    with Session(get_engine()) as db:
+        wb = db.get(WaterBody, wb_id)
+        assert wb is not None
+        wb.name = formula
+        db.add(wb)
+        db.commit()
+    for path in ("assessments.csv", "gems.csv"):
+        text = client.get(f"/api/v1/exports/{path}?water_body_id={wb_id}").text
+        rows = list(csv.DictReader(io.StringIO(text)))
+        names = [v for row in rows for v in row.values() if "HYPERLINK" in (v or "")]
+        assert names and all(v == "'" + formula for v in names), path
+    rows = list(
+        csv.DictReader(
+            io.StringIO(client.get(f"/api/v1/exports/assessments.csv?water_body_id={wb_id}").text)
+        )
+    )
+    assert float(rows[0]["NDTI"]) < 0  # a negative number is still a number
