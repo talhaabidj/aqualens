@@ -19,6 +19,8 @@ type Props = {
   snapStatus: "idle" | "pending" | "success" | "error";
   /** Area of the AOI currently in use, km². */
   areaKm2: number;
+  /** How many lakes already on the service are shown as dots on the map. */
+  knownLakes?: number;
 };
 
 /**
@@ -33,13 +35,15 @@ export function AoiStatusCard({
   snap,
   snapStatus,
   areaKm2,
+  knownLakes = 0,
 }: Props) {
   if (locationLabel === null) {
     return (
       <Shell>
         <Eyebrow>Pick the water</Eyebrow>
         <p className="mt-0.5 text-foreground/85">
-          Tap a lake, reservoir or river on the map, or search for it. AquaLens traces the shoreline
+          Tap a lake, reservoir or river on the map, or search for it
+          {knownLakes ? "; the dots are lakes already on AquaLens" : ""}. AquaLens draws its outline
           for you.
         </p>
       </Shell>
@@ -75,7 +79,7 @@ export function AoiStatusCard({
           {usingLake && snap && snap.permanent_fraction !== null ? (
             <span className="font-normal text-muted-foreground">
               {" · "}
-              {Math.round(snap.permanent_fraction * 100)}% permanent water
+              {snap.permanent_fraction >= 0.5 ? "water most of the year" : "seasonal water"}
             </span>
           ) : null}
         </p>

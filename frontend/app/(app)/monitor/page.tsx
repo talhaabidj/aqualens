@@ -10,6 +10,7 @@ import type { Basemap } from "@/components/map/map";
 import type { MapSearchPick } from "@/components/map/map-search";
 import { NewSessionWizard } from "@/components/session/new-session-wizard";
 import { useBrowserPosition } from "@/hooks/use-browser-position";
+import { useKnownLakes, type KnownLakePick } from "@/hooks/use-known-lakes";
 import { useWaterSnap } from "@/hooks/use-water-snap";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 import { polygonAreaKm2 } from "@/lib/geo";
@@ -207,6 +208,14 @@ export default function MonitorPage() {
     };
   }, []);
 
+  // The lakes already on the service, as dots to tap: their name comes with them.
+  const pickKnownLake = useCallback((pick: KnownLakePick) => {
+    setPoint({ lng: pick.lng, lat: pick.lat });
+    setSuggestedName(pick.name || null);
+    setAoiMode("lake");
+  }, []);
+  const knownLakes = useKnownLakes(map, pickKnownLake, !nearHome);
+
   const handleMapClick = useCallback(
     (lngLat: { lng: number; lat: number }) => {
       setPoint(lngLat);
@@ -260,6 +269,7 @@ export default function MonitorPage() {
             point ? (snap.isPending ? "pending" : snap.isError ? "error" : "success") : "idle"
           }
           areaKm2={area}
+          knownLakes={knownLakes}
         />
 
         {/* Bottom-left basemap switcher. The chip stays anchored here and
