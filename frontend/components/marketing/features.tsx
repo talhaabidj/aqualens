@@ -25,11 +25,10 @@ type Feature = {
   Glyph: ComponentType<{ className?: string }>;
   title: string;
   text: string;
-  isNew?: boolean;
 };
 type Group = { name: string; lead: string; items: Feature[] };
 
-/** One product, by what you do with it. `isNew`: added in AquaLens 1.1 (October 2026). */
+/** One product, by what you do with it. */
 const GROUPS: Group[] = [
   {
     name: "See",
@@ -37,76 +36,70 @@ const GROUPS: Group[] = [
     items: [
       {
         Glyph: GlyphWaterMap,
-        title: "Any water on a map",
-        text: "Search, paste coordinates or tap; the shoreline is traced for you.",
+        title: "Any lake on a map",
+        text: "Search, paste coordinates or tap a lake; its outline is traced for you.",
       },
       {
         Glyph: GlyphPicture,
         title: "The real picture",
-        text: "Each lake's Sentinel-2 image, with the outline that was scored.",
-        isNew: true,
+        text: "The satellite photo the answer comes from, with the area that was checked.",
       },
       {
         Glyph: GlyphCalendar,
         title: "12 months from space",
-        text: "The clearest image of each month, scored like an assessment.",
-        isNew: true,
+        text: "A clear photo of each month, so you see the season, not one day.",
       },
     ],
   },
   {
     name: "Understand",
-    lead: "What the image means, in plain words.",
+    lead: "What the photo means, in plain words.",
     items: [
       {
         Glyph: GlyphGauge,
-        title: "A 0–100 risk score",
-        text: "Six spectral indices, scored the same way every time.",
+        title: "Low, Medium or High",
+        text: "Where the water sits on the WHO's algae alert levels.",
       },
       {
         Glyph: GlyphAgents,
-        title: "Five Gemini agents",
-        text: "History, local news and a checked, plain-language explanation.",
+        title: "A summary in plain words",
+        text: "Written by five AI agents, which explain the result but never change it.",
       },
       {
         Glyph: GlyphConfidence,
         title: "How sure it is",
-        text: "How much clear water the satellite saw, beside every result.",
-        isNew: true,
+        text: "How much of the water the satellite could see through the cloud.",
       },
       {
         Glyph: GlyphPdf,
-        title: "A PDF report",
-        text: "The result, the reasoning and the agent trace, ready to send.",
+        title: "A report to send",
+        text: "The result and how it was reached, as a PDF.",
       },
     ],
   },
   {
     name: "Act",
-    lead: "Where to go, and who to tell.",
+    lead: "What to do next, and who to tell.",
     items: [
       {
         Glyph: GlyphSampleFirst,
         title: "Where to sample first",
-        text: "Lakes ranked by where a lab sample would change the answer.",
-        isNew: true,
+        text: "For water managers: the lakes where a lab test would tell you most.",
       },
       {
         Glyph: GlyphFieldObservation,
-        title: "Field observations",
-        text: "What someone saw at the water re-scores the assessment.",
+        title: "Say what you saw",
+        text: "Green water, a smell, scum or dead fish at the water, added to the result.",
       },
       {
         Glyph: GlyphAlert,
         title: "Alerts",
-        text: "Browser and email alerts when a watched lake changes level.",
-        isNew: true,
+        text: "A browser or email alert when a lake you watch changes level.",
       },
       {
         Glyph: GlyphOpenData,
         title: "Open data",
-        text: "STAC, CSV, GeoJSON and a GEMS/Water export for SDG 6.3.2.",
-        isNew: true,
+        text: "Every result as a spreadsheet or map data, for your own reports.",
       },
     ],
   },
@@ -116,46 +109,34 @@ const GROUPS: Group[] = [
     items: [
       {
         Glyph: GlyphSelfCheck,
-        title: "Science that checks itself",
-        text: "Real Sentinel-2 scenes re-scored by the live code on every change.",
-        isNew: true,
+        title: "It checks itself",
+        text: "Real satellite photos are scored again by the live code on every change.",
       },
       {
         Glyph: GlyphLab,
-        title: "Checked against the lab",
-        text: "Lab samples from Lake Erie and lakes worldwide, published as they came out.",
-        isNew: true,
+        title: "Compared with lab tests",
+        text: "Against water samples from Lake Erie and lakes worldwide, published as they came out.",
       },
       {
         Glyph: GlyphCorrection,
         title: "Corrections in public",
-        text: "When the science changes a score, every past result is restated.",
-        isNew: true,
+        text: "When the science improves, every past result is updated and listed.",
       },
       {
         Glyph: GlyphTrace,
         title: "Every step on the record",
-        text: "What each agent did, and why, kept with the assessment.",
+        text: "What each AI agent did, and why, kept with the result.",
       },
       {
         Glyph: GlyphFootprint,
         title: "Its own footprint",
-        text: "Carbon, energy and water of every assessment, measured.",
-        isNew: true,
+        text: "The carbon and energy each check used, measured.",
       },
     ],
   },
 ];
 
-function NewPill() {
-  return (
-    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-      New in 1.1
-    </span>
-  );
-}
-
-/** Everything AquaLens does, as one product; what version 1.1 added is marked in place. */
+/** Everything AquaLens does, in plain words, by what you do with it. */
 export function Features() {
   return (
     <section aria-labelledby="features-heading" className="border-t border-border bg-surface-1/50">
@@ -166,10 +147,10 @@ export function Features() {
             id="features-heading"
             className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
           >
-            One product, from the satellite to the sample.
+            From a satellite photo to what you do next.
           </h2>
-          <p className="mt-3 flex max-w-2xl flex-wrap items-center gap-2 text-muted-foreground">
-            What version 1.1 added this October is marked <NewPill />
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            For the people who use the water, and the teams who look after it.
           </p>
         </FadeIn>
 
@@ -183,15 +164,12 @@ export function Features() {
                 <h3 className="text-xl font-semibold tracking-tight">{group.name}</h3>
                 <p className="text-sm text-muted-foreground">{group.lead}</p>
                 <Stagger className="space-y-1 mt-4">
-                  {group.items.map(({ Glyph, title, text, isNew }) => (
+                  {group.items.map(({ Glyph, title, text }) => (
                     <StaggerItem key={title}>
                       <div className="group flex items-center gap-4 rounded-xl p-2 transition-colors hover:bg-secondary/50">
                         <Glyph className="size-12" />
                         <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                            {title}
-                            {isNew ? <NewPill /> : null}
-                          </p>
+                          <p className="text-sm font-semibold">{title}</p>
                           <p className="text-sm text-muted-foreground">{text}</p>
                         </div>
                       </div>

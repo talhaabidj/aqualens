@@ -11,6 +11,7 @@ import { OperatorKeyCard } from "@/components/settings/operator-key-card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { useMounted } from "@/hooks/use-mounted";
+import { getOperatorKey } from "@/lib/operator-key";
 import { useStoredState } from "@/hooks/use-stored-state";
 import { DEFAULT_PREFS, PREFS_KEY, parsePrefs } from "@/lib/preferences";
 import {
@@ -98,12 +99,24 @@ export default function SettingsPage() {
           </SectionCard>
         </FadeIn>
 
+        {/* Operator tools are not for visitors (QA doc 28): folded, open for someone who has a key. */}
         <FadeIn>
-          <OperatorKeyCard />
-        </FadeIn>
-
-        <FadeIn>
-          <ApiKeysCard />
+          <details
+            className="group rounded-2xl border border-border bg-card"
+            open={mounted && Boolean(getOperatorKey())}
+          >
+            <summary className="cursor-pointer list-none px-5 py-4 marker:hidden sm:px-6">
+              <span className="font-semibold tracking-tight">For operators and organisations</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Keys for managing shared water bodies and for organisations&apos; scripts. Visitors
+                do not need these.
+              </span>
+            </summary>
+            <div className="space-y-6 border-t border-border p-3 sm:p-4">
+              <OperatorKeyCard />
+              <ApiKeysCard />
+            </div>
+          </details>
         </FadeIn>
       </div>
     </div>

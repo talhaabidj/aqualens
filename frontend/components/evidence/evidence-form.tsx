@@ -99,11 +99,14 @@ export function EvidenceForm({
   const submit = useSubmitEvidence(sessionId);
   const [photo, setPhoto] = useState<File | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // The field-team numbers sit folded away; a submit they fail opens them, so the error shows.
+  const [fieldTeamOpen, setFieldTeamOpen] = useState(false);
 
   const {
     register,
     handleSubmit,
     setValue,
+    setFocus,
     control,
     formState: { errors },
     reset,
@@ -141,29 +144,44 @@ export function EvidenceForm({
     );
   };
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      const saved = await submit.mutateAsync({
-        payload: {
-          ...values,
-          latitude: coords?.lat ?? null,
-          longitude: coords?.lng ?? null,
-        },
-        photo,
-      });
-      toast.success(
-        saved.verified
-          ? "Saved. The assessment is being scored again with it."
-          : "Saved as an unverified observation. It is shown with the assessment and counts in the score once the operator confirms it.",
-      );
-      reset();
-      setPhoto(null);
-      onSubmitted?.();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Submission failed";
-      toast.error(message);
-    }
-  });
+  const onSubmit = handleSubmit(
+    async (values) => {
+      try {
+        const saved = await submit.mutateAsync({
+          payload: {
+            ...values,
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lng ?? null,
+          },
+          photo,
+        });
+        toast.success(
+          saved.verified
+            ? "Saved. The assessment is being scored again with it."
+            : "Saved as an unverified observation. It is shown with the assessment and counts in the score once the operator confirms it.",
+        );
+        reset();
+        setPhoto(null);
+        onSubmitted?.();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Submission failed";
+        toast.error(message);
+      }
+    },
+    (invalid) => {
+      const folded = invalid.rainfall_mm
+        ? "rainfall_mm"
+        : invalid.complaints_count
+          ? "complaints_count"
+          : null;
+      if (!folded) return;
+      setFieldTeamOpen(true);
+      // The form focuses the first error itself, unless that field was hidden in the fold.
+      if (Object.keys(invalid).every((k) => k === "rainfall_mm" || k === "complaints_count")) {
+        window.requestAnimationFrame(() => setFocus(folded));
+      }
+    },
+  );
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
@@ -212,34 +230,38 @@ export function EvidenceForm({
         </div>
       </Field>
 
-      {/* Top-aligned, with room for a two-line label on every field: the inputs stay in one row
-          whether a label wraps or an error appears under one of them. */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field
-          id="dead-fish"
-          label="Dead fish seen"
-          labelLines={2}
-          error={errors.dead_fish_count?.message}
-        >
-          <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
-        </Field>
-        <Field
-          id="rainfall"
-          label="Rain in the last 24 h (mm)"
-          labelLines={2}
-          error={errors.rainfall_mm?.message}
-        >
-          <Input id="rainfall" type="number" min={0} step="0.1" {...register("rainfall_mm")} />
-        </Field>
-        <Field
-          id="complaints"
-          label="Complaints from the public"
-          labelLines={2}
-          error={errors.complaints_count?.message}
-        >
-          <Input id="complaints" type="number" min={0} {...register("complaints_count")} />
-        </Field>
-      </div>
+      <Field id="dead-fish" label="Dead fish seen" error={errors.dead_fish_count?.message}>
+        <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
+      </Field>
+
+      {/* Numbers a field team records; a visitor reports what they saw (QA doc 28). */}
+      <details
+        className="rounded-md border border-border p-3"
+        open={fieldTeamOpen}
+        onToggle={(e) => setFieldTeamOpen(e.currentTarget.open)}
+      >
+        <summary className="cursor-pointer text-sm font-medium">
+          For field teams: rain and complaints
+        </summary>
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field
+            id="rainfall"
+            label="Rain in the last 24 h (mm)"
+            labelLines={2}
+            error={errors.rainfall_mm?.message}
+          >
+            <Input id="rainfall" type="number" min={0} step="0.1" {...register("rainfall_mm")} />
+          </Field>
+          <Field
+            id="complaints"
+            label="Complaints from the public"
+            labelLines={2}
+            error={errors.complaints_count?.message}
+          >
+            <Input id="complaints" type="number" min={0} {...register("complaints_count")} />
+          </Field>
+        </div>
+      </details>
 
       <Field id="notes" label="Notes" error={errors.notes?.message}>
         <Textarea

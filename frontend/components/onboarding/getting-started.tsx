@@ -46,7 +46,7 @@ export function GettingStarted() {
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild>
           <Link href="/monitor">
-            Assess a water body
+            Check a lake
             <ArrowRight className="size-4" aria-hidden />
           </Link>
         </Button>

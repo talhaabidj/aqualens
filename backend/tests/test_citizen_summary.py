@@ -87,7 +87,8 @@ def test_mixed_aoi_note_also_heads_the_reporters_summary() -> None:
     )
     assert summary is not None
     assert summary.what_we_could_not_check.startswith("This verdict is about the water only")
-    assert summary.what_we_could_not_check.endswith("Bacteria cannot be seen from space.")
+    # The public card's limits are always the plain paragraph, after the part-land note.
+    assert "cannot be seen from space" in summary.what_we_could_not_check
 
 
 def test_mixed_aoi_with_too_little_clear_water_still_has_no_verdict() -> None:
@@ -139,10 +140,10 @@ def test_low_risk_summary_is_safe_branch() -> None:
     )
     assert summary is not None
     assert summary.tone == "safe"
-    # The "what we couldn't check" paragraph always mentions in-situ gaps.
-    assert "satellite" in summary.what_we_could_not_check.lower()
-    # When no evidence has been submitted the paragraph calls that out.
-    assert "evidence" in summary.what_we_could_not_check.lower()
+    # The "what we couldn't check" paragraph always says what space cannot see.
+    assert "cannot be seen from space" in summary.what_we_could_not_check.lower()
+    # When nobody has reported from the water the paragraph says so.
+    assert "nobody has reported" in summary.what_we_could_not_check.lower()
 
 
 def test_high_risk_immediate_summary_escalates() -> None:
@@ -154,9 +155,10 @@ def test_high_risk_immediate_summary_escalates() -> None:
     )
     assert summary is not None
     assert summary.tone == "avoid"
-    assert "immediate" in summary.bottom_line.lower()
+    # Urgent: it says to tell whoever manages the water today, in plain words.
+    assert "tell whoever manages this water today" in summary.bottom_line.lower()
     # Evidence count > 0 → drop the "no evidence yet" disclaimer.
-    assert "evidence" not in summary.what_we_could_not_check.lower()
+    assert "nobody has reported" not in summary.what_we_could_not_check.lower()
 
 
 def test_returns_none_when_no_risk_and_no_aoi() -> None:
@@ -327,3 +329,72 @@ def test_one_rule_says_when_an_outline_has_no_water_to_judge(aoi, quality, expec
     from app.services.citizen_summary import land_without_water
 
     assert land_without_water(aoi, quality) is expected
+
+
+def _reporter_card(bottom_line: str, could_not_check: str = "") -> object:
+    payload = {
+        "tone": "avoid",
+        "headline": "Avoid water contact today",
+        "bottom_line": bottom_line,
+        "safety_for_humans": "Stay out.",
+        "safety_for_pets_and_kids": "Keep pets out.",
+        "what_we_could_not_check": could_not_check,
+    }
+    return build_citizen_summary(
+        risk=_risk("high"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.95,
+        evidence_count=0,
+        reporter_payload=payload,
+    )
+
+
+def test_a_disclaimer_sentence_stays_off_the_card() -> None:
+    """QA doc 28: the Reporter added a disclaimer to its first lines despite its brief."""
+    summary = _reporter_card(
+        "Do not enter the water today because the satellite shows a dense algae buildup. "
+        "This assessment is based entirely on remote sensing without local testing."
+    )
+    assert summary.bottom_line == (
+        "Do not enter the water today because the satellite shows a dense algae buildup."
+    )
+
+
+def test_jargon_in_the_lead_is_translated_not_dropped() -> None:
+    """Duo on !140: the action sentence must survive a specialist word in it."""
+    summary = _reporter_card(
+        "Do not enter the water today because remote sensing shows a dense algae bloom. "
+        "Keep pets away."
+    )
+    assert summary.bottom_line == (
+        "Do not enter the water today because the satellite shows a dense algae bloom. "
+        "Keep pets away."
+    )
+
+
+def test_a_term_that_opens_a_sentence_is_translated_with_a_capital() -> None:
+    """Duo on !140: no lowercase sentence starts, and no "the the" after an article."""
+    summary = _reporter_card(
+        "Remote sensing shows a dense bloom. Turbidity is high. The NDCI is elevated. "
+        "Keep pets away."
+    )
+    assert summary.bottom_line == (
+        "The satellite shows a dense bloom. Murkiness is high. The algae reading is elevated. "
+        "Keep pets away."
+    )
+
+
+def test_real_advice_with_advisory_in_it_stays() -> None:
+    summary = _reporter_card("Stay out today. Check for a local health advisory before swimming.")
+    assert "local health advisory" in summary.bottom_line
+
+
+def test_the_reporters_own_limits_follow_the_plain_paragraph() -> None:
+    summary = _reporter_card(
+        "Stay out today.",
+        "No local news sources were found, and NDCI was read through thin cloud.",
+    )
+    text = summary.what_we_could_not_check
+    assert text.startswith("Bacteria, parasites, toxins")
+    assert "No local news sources were found" in text
+    assert "NDCI" not in text and "the algae reading" in text

@@ -84,13 +84,14 @@ describe("latestLooks", () => {
 });
 
 describe("Features", () => {
-  it("is one product by what you do, with the 1.1 additions marked in place", () => {
+  it("is one product by what you do, in plain words, with no version badges", () => {
     render(<Features />);
     for (const group of ["See", "Understand", "Act", "Trust"]) {
       expect(screen.getByRole("heading", { name: group })).toBeInTheDocument();
     }
-    // Ten items are new in 1.1, plus the pill in the lead that explains the mark.
-    expect(screen.getAllByText("New in 1.1")).toHaveLength(11);
-    expect(screen.getByText("Five Gemini agents")).toBeInTheDocument();
+    // QA doc 28: "New in 1.1" badges read as a changelog to a first-time visitor.
+    expect(screen.queryByText("New in 1.1")).toBeNull();
+    expect(screen.getByText("A summary in plain words")).toBeInTheDocument();
+    expect(screen.queryByText(/spectral|STAC|SDG/)).toBeNull();
   });
 });
