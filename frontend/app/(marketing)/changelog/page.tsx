@@ -25,6 +25,44 @@ type Release = {
 
 const RELEASES: Release[] = [
   {
+    version: "1.1.0",
+    date: "2026-10-17",
+    headline: "Science that matches the lab",
+    summary:
+      "Science version 1.1.0: six evidence-led fixes, each checked against reference scenes and signed off, and public scores restated where they moved. The score now measures water quality on the WHO chlorophyll alert levels; how well the water was seen is reported beside it as confidence.",
+    groups: [
+      {
+        title: "Science (public scores move)",
+        items: [
+          "The 2022 Sentinel-2 reflectance offset is removed: every band had read about 0.1 too bright, so clear water looked murky.",
+          "Cloud, cloud shadow and thin cirrus are removed from every band. An assessment takes the newest scene with a clear view of the water, and a fully clouded lake is never scored.",
+          "The 20 m bands are paired with the 10 m bands by geolocation, not array position.",
+          "NDWI is McFeeters' green / near-infrared water index; the water test (NDWI > 0 and MNDWI > 0) now keeps 76–100 % of the water ESA classifies on the reference scenes, against as little as 4.7 % before.",
+          "The score is chlorophyll-a on the WHO (2021) alert levels (12 µg/L starts medium, 24 µg/L high); turbidity and floating plants can raise it, never lower it. On 213 NOAA lab samples from western Lake Erie, the level matches the lab's WHO band 58 % of the time (33 % before) and flags all 3 samples above the EPA microcystin limit.",
+          "Indices are medians over water pixels that do not touch land. Every assessment carries a confidence, a 90 % range and an experimental chlorophyll-a estimate; fewer than 50 clear water pixels is not enough to score.",
+        ],
+      },
+      {
+        title: "Product",
+        items: [
+          "Tap a lake and AquaLens traces its shoreline from JRC Global Surface Water.",
+          "12 months from space on each water body: one clear look a month, scored with the same science, with persistence and a seasonal trend.",
+          'Per-activity verdicts (swimming, pets, fishing, drinking); the calmest reads "No warning signs".',
+          "Watch a lake for a browser alert when its level changes; rainfall and water temperature around every image.",
+          "Assessments as a STAC catalogue and CSV; past scores are restated in public when the science changes.",
+        ],
+      },
+      {
+        title: "Trust and operations",
+        items: [
+          "Editing and deleting need the operator key when one is set; assessments are rate-limited.",
+          "35 known vulnerabilities in production dependencies fixed; a dependency audit, SAST and secret detection run in CI.",
+          "Every science change goes through Earth Truth reference scenes, a governed re-baseline and a science owner's sign-off.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-05-16",
     headline: "Initial release",
@@ -125,7 +163,9 @@ export default function ChangelogPage() {
             className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]"
           >
             <div className="space-y-2">
-              <Badge variant="aqua">v{release.version}</Badge>
+              <Badge variant="aqua" className="normal-case">
+                v{release.version}
+              </Badge>
               <p className="font-mono text-xs text-muted-foreground">{release.date}</p>
             </div>
             <div className="space-y-5 rounded-md border border-border bg-card p-6">

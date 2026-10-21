@@ -202,7 +202,8 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
           ) : null}
 
           <div className="mt-auto flex flex-wrap items-center gap-2 text-sm">
-            {quality ? (
+            {/* An unscored look already says so in its result line. */}
+            {quality && !insufficient ? (
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",

@@ -24,6 +24,7 @@ import { api } from "@/lib/api-client";
 import type { RiskLevel } from "@/lib/api-types";
 import { formatArea, formatDate, formatRelative } from "@/lib/format";
 import { pointToLatLng, waterBodyTitle } from "@/lib/location";
+import { formatLatLng } from "@/lib/point";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +111,7 @@ export default function WaterBodyDetail() {
               {centroid ? (
                 <span className="font-mono text-xs">
                   {" "}
-                  · {centroid.lat.toFixed(3)}°, {centroid.lng.toFixed(3)}°
+                  · {formatLatLng(centroid.lng, centroid.lat, 3)}
                 </span>
               ) : null}
             </p>

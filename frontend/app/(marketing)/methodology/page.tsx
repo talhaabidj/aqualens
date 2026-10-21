@@ -5,67 +5,36 @@ import { Workflow } from "@/components/marketing/workflow";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { INDEX_FACTS, ROLE_LABEL, SCIENCE, points, readableFormula } from "@/lib/science";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
   title: "Methodology",
   description:
-    "Two linked pipelines: a deterministic numeric core, then a five-agent Gemini layer that writes the brief and the citizen summary.",
+    "How AquaLens scores water from Sentinel-2: the scene it takes, the water test, the median indices, the WHO chlorophyll levels and the weights, and what the Gemini agents may and may not do.",
   path: "/methodology",
 });
 
-const INDICES = [
-  {
-    key: "NDWI",
-    name: "Normalized Difference Water Index",
-    formula: "(NIR − SWIR) / (NIR + SWIR)",
-    bands: "B08 · B11",
-    interpretation: "Open-water signal. Values above zero indicate water cover.",
-  },
-  {
-    key: "MNDWI",
-    name: "Modified NDWI",
-    formula: "(Green − SWIR) / (Green + SWIR)",
-    bands: "B03 · B11",
-    interpretation: "Water signal that holds up in urban / built-up settings.",
-  },
-  {
-    key: "NDTI",
-    name: "Normalized Difference Turbidity",
-    formula: "(Red − Green) / (Red + Green)",
-    bands: "B04 · B03",
-    interpretation: "Higher values indicate more turbid water columns.",
-  },
-  {
-    key: "NDCI",
-    name: "Normalized Difference Chlorophyll",
-    formula: "(RedEdge − Red) / (RedEdge + Red)",
-    bands: "B05 · B04",
-    interpretation: "Proxy for chlorophyll-a, a bloom precursor.",
-  },
-  {
-    key: "NDVI",
-    name: "Normalized Difference Vegetation",
-    formula: "(NIR − Red) / (NIR + Red)",
-    bands: "B08 · B04",
-    interpretation: "Shoreline vegetation health; useful as a stress co-signal.",
-  },
-  {
-    key: "WRI",
-    name: "Water Ratio Index",
-    formula: "(Green + Red) / (NIR + SWIR)",
-    bands: "B03 · B04 · B08 · B11",
-    interpretation: "Strong open-water signature when values exceed 2.5.",
-  },
+const WEIGHTS = [
+  { name: "NDCI (chlorophyll-a)", w: SCIENCE.weights.ndci, range: SCIENCE.ranges.ndci },
+  { name: "NDTI (turbidity)", w: SCIENCE.weights.ndti, range: SCIENCE.ranges.ndti },
+  { name: "NDVI over the water (plants)", w: SCIENCE.weights.ndvi, range: SCIENCE.ranges.ndvi },
 ];
 
-const RISK_WEIGHTS = [
-  { name: "NDCI (chlorophyll proxy)", w: "0.40" },
-  { name: "NDTI (turbidity)", w: "0.25" },
-  { name: "NDVI shoreline stress", w: "0.10" },
-  { name: "MNDWI water-signal floor", w: "0.10" },
-  { name: "NDWI water-signal floor", w: "0.15" },
-];
+const [A, B, C] = SCIENCE.chlorophyll.mishra_2012 as [number, number, number];
+const [WHO1, WHO2] = SCIENCE.chlorophyll.who_alert_levels_ug_l as [number, number];
+/** The fewest scored pixels, as an area (10 m pixels). */
+const MIN_WATER_HA = (SCIENCE.min_water_pixels * SCIENCE.pixel_area_m2) / 10_000;
+const bandList = (bands: string[]) =>
+  `${bands.slice(0, -1).join(", ")} and ${bands[bands.length - 1]}`;
+
+function Code({ children }: { children: React.ReactNode }) {
+  return (
+    <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+      {children}
+    </code>
+  );
+}
 
 export default function MethodologyPage() {
   return (
@@ -77,54 +46,85 @@ export default function MethodologyPage() {
             How AquaLens reads water from space.
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-            AquaLens runs two linked pipelines. The deterministic numeric core pulls a fresh
-            Sentinel-2 scene, computes six band-math indices over the water mask, and produces a
-            0–100 risk score that is unit-tested and never moved by the LLM. The Gemini agent layer
-            wraps that core with five specialist agents that choose inputs, gather grounded context,
-            write the brief, and publish a citizen-facing summary. Every step is reproducible and
-            recorded.
+            Two parts work in turn. A deterministic core takes a Sentinel-2 image of the area, finds
+            the water in it, measures chlorophyll, turbidity and plants on the water, and turns them
+            into a 0–100 score. The same image always gives the same score, and it is unit-tested.
+            Then five Gemini agents add context and write the brief and the public summary. They
+            never change the score. Every step is recorded.
           </p>
         </FadeIn>
 
         <FadeIn>
-          <section className="space-y-6 mt-14">
-            <h2 className="text-2xl font-semibold tracking-tight">Imagery acquisition</h2>
+          <section className="space-y-4 mt-14">
+            <h2 className="text-2xl font-semibold tracking-tight">The image</h2>
             <p className="text-muted-foreground">
-              We query the Microsoft Planetary Computer STAC API for the
-              <code className="mx-1 rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">
-                sentinel-2-l2a
-              </code>
-              collection, intersected with the polygon and filtered by
-              <code className="mx-1 rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">
-                eo:cloud_cover &lt; threshold
-              </code>
-              . The most recent matching scene is selected, the asset URLs are signed, and the
-              relevant bands (B02 · B03 · B04 · B05 · B08 · B11) are streamed as Cloud-Optimized
-              GeoTIFFs and clipped to the AOI.
+              AquaLens searches the Microsoft Planetary Computer for <Code>sentinel-2-l2a</Code>{" "}
+              scenes that cover the area within the chosen dates and have under{" "}
+              {SCIENCE.default_max_cloud_cover}% cloud over the whole scene (you can change the
+              limit). A scene is about 110 km across, so its cloud figure says little about one
+              lake: AquaLens reads the scene&apos;s own cloud map (the SCL band) over the area and
+              takes the <strong className="text-foreground">newest</strong> scene with a clear view
+              of it. When every scene is cloud over the area, there is no score, and the page says
+              so.
+            </p>
+            <p className="text-muted-foreground">
+              Pixels the SCL marks as cloud, cloud shadow or thin cirrus (classes{" "}
+              {SCIENCE.cloud_scl_classes.join(", ")}) are removed. How much of the water that leaves
+              is reported as confidence, not added to the score. Bands{" "}
+              {bandList(SCIENCE.bands_read)} are read as Cloud-Optimized GeoTIFFs, clipped to the
+              area, with the 20 m bands aligned to the 10 m grid.
+            </p>
+            <p className="text-muted-foreground">
+              The monthly trend on a water body&apos;s page works differently: for each month it
+              takes the scene with the least cloud that sees the water.
             </p>
           </section>
         </FadeIn>
 
         <FadeIn>
-          <section className="space-y-6 mt-14">
-            <h2 className="text-2xl font-semibold tracking-tight">Spectral indices</h2>
+          <section className="space-y-4 mt-14">
+            <h2 className="text-2xl font-semibold tracking-tight">Finding the water</h2>
             <p className="text-muted-foreground">
-              Each index is a pure numpy function over the band stack. We mask non-water pixels
-              using NDWI &gt; 0, then aggregate to a masked-mean per index.
+              A pixel is water when <Code>NDWI &gt; {SCIENCE.water_test.ndwi_above}</Code> and{" "}
+              <Code>MNDWI &gt; {SCIENCE.water_test.mndwi_above}</Code>. Each test alone mistakes
+              some land for water (NDWI some roofs and shadow, MNDWI some bright soils); together
+              they keep open water. A water pixel next to land mixes both, which reads as extra
+              chlorophyll at every shore, so those pixels are left out unless fewer than{" "}
+              {SCIENCE.min_water_pixels} would remain (a river reach or a small pond). Each index is
+              then the <strong className="text-foreground">median</strong> over the scored pixels,
+              which a few glinting or mixed pixels cannot move.
+            </p>
+            <p className="text-muted-foreground">
+              Fewer than {SCIENCE.min_water_pixels} scored water pixels ({MIN_WATER_HA} ha) is too
+              little to score: the assessment says so, and no alert or sampling advice is based on
+              it.
+            </p>
+          </section>
+        </FadeIn>
+
+        <FadeIn>
+          <section className="space-y-4 mt-14">
+            <h2 className="text-2xl font-semibold tracking-tight">The six indices</h2>
+            <p className="text-muted-foreground">
+              Each is a normalised ratio of two or more bands, computed per pixel. Three enter the
+              score; two decide where the water is; one is shown for reference.
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {INDICES.map((idx) => (
+              {INDEX_FACTS.map((idx) => (
                 <Card key={idx.key}>
                   <CardHeader className="gap-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-base">{idx.name}</CardTitle>
                       <Badge variant="aqua">{idx.key}</Badge>
                     </div>
-                    <p className="font-mono text-xs text-muted-foreground">bands · {idx.bands}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {ROLE_LABEL[idx.role]} · {idx.bands.join(" · ")}
+                      {idx.reference ? ` · ${idx.reference}` : ""}
+                    </p>
                   </CardHeader>
                   <CardContent>
-                    <p className="font-mono text-sm">{idx.formula}</p>
-                    <p className="mt-2 text-sm text-muted-foreground">{idx.interpretation}</p>
+                    <p className="font-mono text-sm">{readableFormula(idx.expr)}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{idx.what}</p>
                   </CardContent>
                 </Card>
               ))}
@@ -133,149 +133,94 @@ export default function MethodologyPage() {
         </FadeIn>
 
         <FadeIn>
-          <section className="space-y-6 mt-14">
-            <h2 className="text-2xl font-semibold tracking-tight">Risk model</h2>
+          <section className="space-y-4 mt-14">
+            <h2 className="text-2xl font-semibold tracking-tight">The score</h2>
             <p className="text-muted-foreground">
-              The numeric score is deterministic and audit-friendly. Each contributing factor is
-              normalized into{" "}
-              <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">[0, 1]</code>{" "}
-              and multiplied by its weight. Field-evidence flags then add a bonus up to{" "}
-              <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">0.5</code>, and
-              the result is clamped.
+              The score is the larger of two readings of the same water, so either can raise it and
+              neither can hide the other.
             </p>
             <div className="rounded-md border border-border bg-card p-5">
-              <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                Weights
+              <h3 className="font-semibold">1. Chlorophyll on the WHO alert levels</h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Chlorophyll-a is estimated from NDCI with Mishra &amp; Mishra (2012):
               </p>
-              <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {RISK_WEIGHTS.map((row) => (
+              <p className="mt-2 font-mono text-sm">
+                Chl-a (µg/L) = {A} + {B}·NDCI + {C}·NDCI²
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                It is placed on the WHO (2021) recreational alert levels: {WHO1} µg/L (alert level
+                1) is where medium starts, {WHO2} µg/L (alert level 2) where high starts, and{" "}
+                {SCIENCE.chlorophyll.top_of_scale_ug_l} µg/L the top of the scale. This is the part
+                a laboratory can check; the Verified page shows how it compares with lab samples.
+              </p>
+            </div>
+            <div className="rounded-md border border-border bg-card p-5">
+              <h3 className="font-semibold">2. Weighted indices</h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Each index is scaled from 0 to 1 across its range, then weighted. Turbidity or
+                plants can raise the score above the chlorophyll reading; they never lower it.
+              </p>
+              <dl className="mt-3 grid grid-cols-1 gap-2">
+                {WEIGHTS.map((row) => (
                   <div
                     key={row.name}
-                    className="flex items-center justify-between rounded-xs border border-border bg-surface-1 px-3 py-2 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-x-3 rounded-xs border border-border bg-surface-1 px-3 py-2 text-sm"
                   >
                     <dt>{row.name}</dt>
-                    <dd className="font-mono text-muted-foreground">{row.w}</dd>
+                    <dd className="font-mono text-muted-foreground">
+                      {row.w.toFixed(3)} · range {row.range[0]} to {row.range[1]}
+                    </dd>
                   </div>
                 ))}
               </dl>
             </div>
             <p className="text-muted-foreground">
-              Levels bucket at{" "}
-              <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">&lt; 0.33</code>{" "}
-              (low) and{" "}
-              <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-xs">&lt; 0.66</code>{" "}
-              (medium); the rest is high. Urgency is a function of the level plus severity of the
-              latest evidence (algae presence, dead-fish count, complaints).
+              Verified field observations (from the operator or an organisation&apos;s API key) add
+              up to {points(SCIENCE.evidence_bonus_max)} points. On a public service, anonymous ones
+              are kept but do not move the score until the operator confirms them. The result is
+              clamped to 0–100. Below {points(SCIENCE.levels.medium_from)} is low, below{" "}
+              {points(SCIENCE.levels.high_from)} medium, the rest high. Urgency follows the level
+              and the latest observation: algae seen, {SCIENCE.urgency.dead_fish_at_least} or more
+              dead fish or {SCIENCE.urgency.complaints_at_least} or more complaints raise it.
             </p>
           </section>
         </FadeIn>
 
         <FadeIn>
-          <section className="space-y-6 mt-14">
-            <h2 className="text-2xl font-semibold tracking-tight">Agentic hand-over</h2>
+          <section className="space-y-4 mt-14">
+            <h2 className="text-2xl font-semibold tracking-tight">Confidence</h2>
             <p className="text-muted-foreground">
-              Once deterministic scoring is complete, the runtime hands the session bundle to the
-              agent layer. Agents can pick inputs, gather context, and write prose, but they cannot
-              override the deterministic level or urgency. Each agent is a focused Gemini call
-              constrained by a domain-specific system prompt and a structured-output contract that
-              forbids overclaiming.
+              Confidence says how well the satellite saw the water. It never changes the score. It
+              starts at high and drops one step for each of: more than{" "}
+              {Math.round(SCIENCE.confidence.cloud_share_above * 100)}% of the area under cloud;
+              short-wave infrared over the water above {SCIENCE.confidence.glint_swir_above} (sun
+              glint, haze or a surface film); only shoreline pixels to score; and a{" "}
+              {SCIENCE.confidence.interval_percent}% interval on the score wider than{" "}
+              {points(SCIENCE.confidence.interval_width_above)} points (from resampling the pixels).
+              One problem gives medium, two or more low.
             </p>
           </section>
         </FadeIn>
 
         <FadeIn>
-          <section className="space-y-6 mt-14">
-            <h2 className="text-2xl font-semibold tracking-tight">Multi-agent workflow</h2>
+          <section className="space-y-4 mt-14">
+            <h2 className="text-2xl font-semibold tracking-tight">What the agents may do</h2>
             <p className="text-muted-foreground">
-              When a session runs, a small graph of specialised Gemini agents plans the work,
-              gathers context, drafts the brief, and turns it into a citizen-facing summary. Agent
-              colour and action-label wording match the in-app Agentic workflow card so the
-              marketing surface and the live trace describe exactly the same thing.
+              Once the score is set, five Gemini agents take the result: they choose which
+              specialists run, name the place, add history and local reporting, and write the brief
+              and the public summary. Each works under a written brief and a structured output that
+              forbids overclaiming. None can change the score, level or urgency.
             </p>
-
-            <ol className="space-y-3">
-              {AGENT_STEPS.map((step) => (
-                <li key={step.name} className="rounded-md border border-border bg-card p-5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-lg font-semibold tracking-tight">
-                      {step.name} <span className="text-muted-foreground">·</span>{" "}
-                      <span className={step.tint}>{step.action}</span>
-                    </h3>
-                    <span className="eyebrow">{step.label}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{step.capability}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-
             <p className="text-muted-foreground">
-              Every step is captured in a per-session trace (the Agent decisions card on the session
-              page). Failed agents leave the failure in the trace and the pipeline falls back to a
-              deterministic path — Reporter falls back to a deterministic citizen summary, Analyst
-              falls back to a deterministic narrator — so every session produces a usable brief.
+              Every step is kept in the assessment&apos;s trace (Agent decisions). When an agent
+              fails, the failure stays in the trace and a deterministic text takes its place, so
+              every assessment still has a brief and a summary.
             </p>
           </section>
         </FadeIn>
       </article>
-      {/* The two pictures that used to be on the landing page: the six indices and the pipelines. */}
       <IndicesShowcase />
       <Workflow />
     </>
   );
 }
-
-type AgentStep = {
-  label: string;
-  name: string;
-  action: string;
-  capability: string;
-  body: string;
-  tint: string;
-};
-
-// Agent order + action labels + tints match
-// `components/session/agent-trace.tsx` AGENTS and the landing-page
-// workflow section. Coordinator is Agent 1.
-const AGENT_STEPS: AgentStep[] = [
-  {
-    label: "Agent 1",
-    name: "Coordinator",
-    action: "plans the workflow",
-    capability: "Gemini thinking mode",
-    body: "Looks at the water body and whether it has history or field evidence, then decides which specialists run: Scout, Analyst and Reporter always, Historian when there is history. A repeat of the same situation reuses the plan from a cache.",
-    tint: "text-aqua-300",
-  },
-  {
-    label: "Agent 2",
-    name: "Scout",
-    action: "confirms the scene and names the place",
-    capability: "Google Search grounding",
-    body: "Records the scene the deterministic pipeline chose (freshest Sentinel-2 L2A scene over the area within the cloud limit). When the spot on the map has no name, it asks Gemini, grounded in Google Search, to identify the lake.",
-    tint: "text-sky-300",
-  },
-  {
-    label: "Agent 3",
-    name: "Historian",
-    action: "adds trends and context",
-    capability: "Search grounding + memory",
-    body: "Receives earlier assessments with linear trends and a Mann-Kendall significance test already computed in code, reasons over them, cites local reporting through Google Search grounding and URL Context when available, and writes a short note to the lake's memory (gemini-embedding-2 + pgvector) for next time.",
-    tint: "text-amber-300",
-  },
-  {
-    label: "Agent 4",
-    name: "Analyst",
-    action: "writes and self-critiques the brief",
-    capability: "Structured output + critique loop",
-    body: "Drafts recommendation + reasoning + limitations against the deterministic numbers. A separate Gemini call critiques the draft against the hard rules (cites two indices, names a real limitation, no overclaiming). If anything fails the Analyst rewrites once. Both drafts land in the trace.",
-    tint: "text-violet-300",
-  },
-  {
-    label: "Agent 5",
-    name: "Reporter",
-    action: "writes the citizen summary",
-    capability: "Structured response schema",
-    body: "Turns the deterministic numbers + Scout / Historian / Analyst outputs into the public-facing card: likely-safe · use caution · avoid tone, guidance for adults and for pets and kids, explicit limitations, and citations when grounded context exists. Falls back to a deterministic summary if the call fails.",
-    tint: "text-emerald-300",
-  },
-];

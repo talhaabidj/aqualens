@@ -30,6 +30,24 @@ def test_api_reports_build_truth_restatements_and_sources(client):
     assert {"lon", "lat", "item_id", "invariants", "processing_baseline"} <= site.keys()
 
 
+def test_every_dataset_the_code_reads_is_credited():
+    """A source used by the product but missing from the page (QA doc 27, L16) fails here."""
+    from urllib.parse import urlparse
+
+    from app.services import drivers, surface_water
+
+    urls = " ".join(s["url"] for s in verification.DATA_SOURCES)
+    for collection in (
+        "sentinel-2-l2a",
+        surface_water.COLLECTION,
+        drivers.LANDSAT,
+        drivers.WORLDCOVER,
+    ):
+        assert f"/dataset/{collection}" in urls, collection
+    assert urlparse(drivers.POWER_URL).hostname in urls
+    assert "nominatim" in urls  # the map's place search
+
+
 def test_build_info_prefers_deploy_metadata(monkeypatch):
     monkeypatch.setenv("AQUALENS_VERSION", "1.1.0")
     monkeypatch.setenv("AQUALENS_REVISION", "abc1234")
