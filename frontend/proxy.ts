@@ -48,6 +48,8 @@ async function knownReleases(): Promise<Set<string> | null> {
 async function exists(pathname: string): Promise<boolean> {
   const [, section, id, version] = pathname.split("/");
   if (section === "sessions" && id) {
+    // /risk is 404 only for an unknown or malformed id: a run that is still processing or failed
+    // answers 200 with null (backend test_the_risk_of_a_run_with_no_score_yet_is_null_not_404).
     const code = await status(`/api/v1/sessions/${encodeURIComponent(id)}/risk`);
     return code !== 404 && code !== 422;
   }
