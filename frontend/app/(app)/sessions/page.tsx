@@ -130,7 +130,7 @@ function SessionsPageContent() {
             body="Pick a lake or reservoir and AquaLens reads the newest satellite image that sees it. It takes about a minute."
             action={
               <Button asChild>
-                <Link href="/monitor">Assess a water body</Link>
+                <Link href="/monitor">Check a lake</Link>
               </Button>
             }
           />

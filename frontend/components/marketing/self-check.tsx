@@ -70,12 +70,7 @@ export function SelfCheck() {
     <section aria-labelledby="self-check-heading" className="border-t border-border">
       <div className="container py-20 sm:py-28">
         <FadeIn>
-          <p className="inline-flex items-center gap-2 eyebrow">
-            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-              New in 1.1
-            </span>
-            The headline of this update
-          </p>
+          <p className="eyebrow">How the science is checked</p>
           <h2
             id="self-check-heading"
             className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl"

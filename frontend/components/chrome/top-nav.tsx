@@ -74,9 +74,9 @@ export function TopNav() {
           </Button>
           {/* Below 360 px there is no room beside the menu: the menu carries it instead. */}
           <Button asChild size="sm" className="hidden min-[360px]:inline-flex">
-            <Link href="/monitor" aria-label="Assess a water body">
+            <Link href="/monitor" aria-label="Check a lake">
               <span className="sm:hidden">Assess</span>
-              <span className="hidden sm:inline">Assess a water body</span>
+              <span className="hidden sm:inline">Check a lake</span>
             </Link>
           </Button>
           {/* Phones and small tablets: the same links behind a menu button. */}
@@ -100,7 +100,7 @@ export function TopNav() {
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/monitor">Assess a water body</Link>
+                <Link href="/monitor">Check a lake</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard">Open app</Link>

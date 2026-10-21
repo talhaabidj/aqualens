@@ -179,14 +179,17 @@ export function LiveLakes() {
                 {" "}
                 None is close to you yet:{" "}
                 <Link href="/monitor" className="text-primary underline underline-offset-4">
-                  assess a water body near you
+                  check a lake near you
                 </Link>
                 .
               </>
             ) : null}
           </span>
         ) : (
-          <span>Live from this service: the latest Sentinel-2 image of each lake it watches</span>
+          <span>
+            Live from this service: the newest satellite photo of each lake it watches. Low, Medium
+            and High follow the WHO&apos;s algae alert levels.
+          </span>
         )}
         {position.kind === "unavailable" ? <span>· your location could not be read</span> : null}
         {position.kind === "unknown" ||

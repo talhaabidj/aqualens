@@ -138,7 +138,7 @@ export function IndicesShowcase() {
               <p className="text-sm text-muted-foreground">{active.caption}</p>
               <div className="flex flex-wrap gap-2 pt-2">
                 <Button asChild size="sm">
-                  <a href="/monitor">Assess a water body</a>
+                  <a href="/monitor">Check a lake</a>
                 </Button>
               </div>
             </div>

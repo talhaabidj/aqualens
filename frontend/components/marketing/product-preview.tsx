@@ -41,7 +41,11 @@ export function ProductPreview() {
   if (!pick || detail.isError) return null;
 
   return (
-    <section aria-labelledby="preview-heading" className="border-t border-border">
+    <section
+      id="example"
+      aria-labelledby="preview-heading"
+      className="scroll-mt-20 border-t border-border"
+    >
       <div className="container py-20 sm:py-28">
         <FadeIn>
           <p className="eyebrow">See an assessment</p>

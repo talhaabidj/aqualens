@@ -14,13 +14,13 @@ describe("phone navigation", () => {
     expect(tabs.getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps 'Assess a water body' in the menu for screens too narrow for the button", async () => {
+  it("keeps 'Check a lake' in the menu for screens too narrow for the button", async () => {
     render(<TopNav />);
     fireEvent.pointerDown(screen.getByRole("button", { name: "Menu" }), {
       button: 0,
       ctrlKey: false,
     });
-    expect(await screen.findByRole("menuitem", { name: "Assess a water body" })).toHaveAttribute(
+    expect(await screen.findByRole("menuitem", { name: "Check a lake" })).toHaveAttribute(
       "href",
       "/monitor",
     );

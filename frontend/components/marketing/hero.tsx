@@ -16,26 +16,27 @@ export function Hero() {
       <div className="relative container flex flex-col items-center pt-16 pb-16 text-center sm:pt-32 sm:pb-28">
         <div className="mb-6 inline-flex animate-page-in items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-elev-1 [animation-fill-mode:both] motion-reduce:animate-none">
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" />
-          For drinking-water utilities and reservoir managers
+          Free · no account · an answer in about a minute
         </div>
 
         <h1
           className="max-w-4xl animate-page-in text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance [animation-fill-mode:both] motion-reduce:animate-none sm:text-6xl"
           style={{ animationDelay: "80ms" }}
         >
-          Know which water to{" "}
+          Is the water{" "}
           <span className="bg-linear-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
-            sample first
+            OK today
           </span>
-          .
+          ?
         </h1>
 
         <p
           className="mt-5 max-w-2xl animate-page-in text-base text-balance text-muted-foreground [animation-fill-mode:both] motion-reduce:animate-none sm:text-lg"
           style={{ animationDelay: "160ms" }}
         >
-          Free Sentinel-2 images screen every lake and reservoir you manage, Gemini agents explain
-          what they show, and you see where a lab sample would matter most.
+          Pick any lake or reservoir. AquaLens reads its newest satellite photo and tells you, in
+          plain words, what it means for swimming, pets, fishing and drinking water. Water managers
+          also see where a lab sample would tell them most.
         </p>
 
         <div
@@ -44,12 +45,12 @@ export function Hero() {
         >
           <Button asChild size="lg">
             <Link href="/monitor" className="group">
-              Assess a water body
+              Check a lake
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/verified">How the science is checked</Link>
+            <Link href="#example">See an example</Link>
           </Button>
         </div>
 
