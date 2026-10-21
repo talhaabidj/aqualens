@@ -4,7 +4,11 @@ import { STEPS } from "@/components/onboarding/steps";
 /** The three steps, as the app's onboarding shows them. */
 export function HowItWorks() {
   return (
-    <section aria-labelledby="how-heading" className="border-t border-border">
+    <section
+      id="how-it-works"
+      aria-labelledby="how-heading"
+      className="scroll-mt-20 border-t border-border"
+    >
       <div className="container py-20 sm:py-28">
         <FadeIn>
           <p className="eyebrow">How it works</p>

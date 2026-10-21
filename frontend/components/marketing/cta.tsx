@@ -31,7 +31,7 @@ export function CTA() {
             <div className="flex flex-wrap items-center gap-3 sm:justify-end">
               <Button asChild size="lg">
                 <Link href="/monitor" className="group">
-                  Assess a water body
+                  Check a lake
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </Button>

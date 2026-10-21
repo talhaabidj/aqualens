@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { CitationsMarquee } from "@/components/marketing/citations";
 import { CTA } from "@/components/marketing/cta";
-import { Engine } from "@/components/marketing/engine";
 import { Features } from "@/components/marketing/features";
 import { Hero } from "@/components/marketing/hero";
 import { HowItWorks } from "@/components/marketing/how-it-works";
@@ -12,23 +11,22 @@ import { WhoItsFor } from "@/components/marketing/who-its-for";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "AquaLens — know which water to sample first",
+  title: "AquaLens — is the water OK today?",
   description:
-    "Satellite screening for drinking-water utilities and reservoir managers: every lake and reservoir from Sentinel-2, ranked by where a lab sample would change the answer, with science that checks itself against real scenes and NOAA lab samples.",
+    "Check any lake or reservoir from space in about a minute: what its newest satellite photo means for swimming, pets, fishing and drinking water, and where a lab sample would tell water managers most. Free, no account.",
   path: "/",
 });
 
 export default function Landing() {
-  // One product, then its update: the hero and what it is built on; how it works for the user;
-  // the engine every assessment runs (deterministic core + Gemini agents); a real assessment;
-  // everything in the product (1.1 additions marked); the update's headline (science that checks
-  // itself, live); who it is for; the call to action. Bands alternate plain and tinted.
+  // For a first-time visitor (QA doc 28): the everyday question and the answer; how it works in
+  // three steps; a real assessment; what the product does, in plain words; how the science is
+  // checked (live); who it is for; the call to action. The engine (deterministic core + Gemini
+  // agents) is explained on /methodology. Bands alternate plain and tinted.
   return (
     <>
       <Hero />
       <CitationsMarquee />
       <HowItWorks />
-      <Engine />
       <ProductPreview />
       <Features />
       <SelfCheck />

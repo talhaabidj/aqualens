@@ -5,11 +5,11 @@ test.describe("Landing page", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/water/i);
 
-    await expect(page.getByRole("link", { name: /assess a water body/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /check a lake/i }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /methodology/i }).first()).toBeVisible();
 
     await page
-      .getByRole("link", { name: /assess a water body/i })
+      .getByRole("link", { name: /check a lake/i })
       .first()
       .click();
     await expect(page).toHaveURL(/monitor/);

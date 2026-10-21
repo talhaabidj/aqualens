@@ -213,7 +213,7 @@ export default function WaterBodiesPage() {
             body="Search a lake or reservoir, paste coordinates or tap the map. AquaLens saves the outline, so you can assess it again any time."
             action={
               <Button asChild>
-                <Link href="/monitor">Assess a water body</Link>
+                <Link href="/monitor">Check a lake</Link>
               </Button>
             }
           />
