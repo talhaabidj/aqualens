@@ -45,6 +45,7 @@ from app.schemas.session import (
     SessionListItem,
 )
 from app.schemas.water_body import WaterBodyRead
+from app.services import water_body_match
 from app.services.citizen_summary import build_citizen_summary
 from app.services.pipeline import run_full
 from app.utils.geo import area_km2, centroid_geojson
@@ -67,13 +68,19 @@ def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
 
     assert payload.new_water_body is not None
     geometry = payload.new_water_body.geometry.model_dump()
+    area = area_km2(geometry)
+    # The same lake traced again (another visitor's tap) is the water body already on the service:
+    # its history stays in one place, and its name and drinking-water flag stay as they are.
+    existing = water_body_match.same_water(db, geometry, area)
+    if existing is not None:
+        return existing
     centroid = centroid_geojson(geometry)
     wb = WaterBody(
         name=stored_name(payload.new_water_body.name, centroid),
         description=payload.new_water_body.description,
         geometry=geometry,
         centroid=centroid,
-        area_km2=area_km2(geometry),
+        area_km2=area,
         source=payload.new_water_body.source,
         drinking_water_source=payload.new_water_body.drinking_water_source,
     )
