@@ -9,6 +9,7 @@ import type {
   WaterBodyBulkDelete,
   WaterBodyBulkDeleteResult,
   MonitoringSessionDetail,
+  Restatement,
   MonitoringSessionListItem,
   SatelliteTrend,
   SessionCreatePayload,
@@ -53,10 +54,11 @@ export class BackendError extends Error {
   }
 }
 
-async function request<T>(
+/** Sends a request; throws BackendError when it fails, null for an allowed 404. */
+async function send(
   path: string,
   init: RequestInit & { json?: unknown; allow404?: boolean } = {},
-): Promise<T> {
+): Promise<Response | null> {
   const { json, headers, allow404, ...rest } = init;
   const url = `${env.NEXT_PUBLIC_API_URL}${path}`;
   const finalHeaders = new Headers(headers);
@@ -72,14 +74,9 @@ async function request<T>(
   }
 
   const response = await fetch(url, { ...rest, headers: finalHeaders, body });
-  // ``allow404`` lets endpoints that legitimately return 404 (no trace
-  // for legacy sessions, no reporter/field-brief payload when the
-  // agent layer was off)
-  // surface ``null`` to the caller instead of throwing. Used by the
-  // multi-agent UI cards.
-  if (allow404 && response.status === 404) {
-    return null as unknown as T;
-  }
+  // ``allow404`` lets endpoints that legitimately return 404 (no trace for legacy sessions)
+  // surface ``null`` to the caller instead of throwing.
+  if (allow404 && response.status === 404) return null;
   if (!response.ok) {
     let parsed: BackendErrorBody | undefined;
     try {
@@ -90,17 +87,67 @@ async function request<T>(
     const message = describeDetail(parsed?.detail) ?? `${response.statusText} (${response.status})`;
     throw new BackendError(response.status, parsed?.detail, message);
   }
+  return response;
+}
 
-  if (response.status === 204) {
-    return undefined as unknown as T;
-  }
+async function request<T>(
+  path: string,
+  init: RequestInit & { json?: unknown; allow404?: boolean } = {},
+): Promise<T> {
+  const response = await send(path, init);
+  if (response === null) return null as unknown as T;
+  if (response.status === 204) return undefined as unknown as T;
   return (await response.json()) as T;
+}
+
+/** One page of a list, with the number of rows in all (the API's X-Total-Count). */
+export type Page<T> = { items: T[]; total: number };
+
+async function requestPage<T>(path: string): Promise<Page<T>> {
+  const response = (await send(path)) as Response;
+  const items = (await response.json()) as T[];
+  const total = Number(response.headers.get("x-total-count"));
+  return { items, total: Number.isFinite(total) && total >= items.length ? total : items.length };
+}
+
+/** The largest page the list endpoints serve. */
+export const MAX_PAGE = 500;
+
+/** Every row of a list, a page at a time (bounded, so a wrong total cannot loop for ever). */
+async function requestAll<T>(path: string): Promise<T[]> {
+  const join = path.includes("?") ? "&" : "?";
+  const all: T[] = [];
+  for (let offset = 0; offset < 100 * MAX_PAGE; offset += MAX_PAGE) {
+    const page = await requestPage<T>(`${path}${join}limit=${MAX_PAGE}&offset=${offset}`);
+    all.push(...page.items);
+    if (page.items.length < MAX_PAGE || all.length >= page.total) break;
+  }
+  return all;
+}
+
+export type SessionListParams = {
+  water_body_id?: UUID;
+  /** Only each water body's newest completed assessment. */
+  latest?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+function sessionsPath(params?: SessionListParams): string {
+  const search = new URLSearchParams();
+  if (params?.water_body_id) search.set("water_body_id", params.water_body_id);
+  if (params?.latest) search.set("latest", "true");
+  if (params?.limit) search.set("limit", String(params.limit));
+  if (params?.offset) search.set("offset", String(params.offset));
+  const qs = search.toString();
+  return `/api/v1/sessions${qs ? `?${qs}` : ""}`;
 }
 
 export const api = {
   health: () => request<{ status: string }>("/api/v1/health"),
 
-  listWaterBodies: () => request<WaterBody[]>("/api/v1/water-bodies"),
+  /** Every water body (the list endpoint pages at 500). */
+  listWaterBodies: () => requestAll<WaterBody>("/api/v1/water-bodies"),
   createWaterBody: (payload: WaterBodyCreate) =>
     request<WaterBody>("/api/v1/water-bodies", { method: "POST", json: payload }),
   getWaterBody: (id: UUID) => request<WaterBody>(`/api/v1/water-bodies/${id}`),
@@ -120,17 +167,29 @@ export const api = {
       method: "POST",
       json: payload,
     }),
-  listSessions: (params?: { water_body_id?: UUID; limit?: number; offset?: number }) => {
-    const search = new URLSearchParams();
-    if (params?.water_body_id) search.set("water_body_id", params.water_body_id);
-    if (params?.limit) search.set("limit", String(params.limit));
-    if (params?.offset) search.set("offset", String(params.offset));
-    const qs = search.toString();
-    return request<MonitoringSessionListItem[]>(`/api/v1/sessions${qs ? `?${qs}` : ""}`).then(
-      (items) => items.map(withoutUnscoredLevel),
-    );
-  },
+  listSessions: (params?: SessionListParams) =>
+    request<MonitoringSessionListItem[]>(sessionsPath(params)).then((items) =>
+      items.map(withoutUnscoredLevel),
+    ),
+  /** One page of assessments with the total, for lists that page. */
+  listSessionsPage: (params: SessionListParams) =>
+    requestPage<MonitoringSessionListItem>(sessionsPath(params)).then((page) => ({
+      ...page,
+      items: page.items.map(withoutUnscoredLevel),
+    })),
+  /** Every assessment of a list (e.g. one water body's whole history), a page at a time. */
+  listAllSessions: (params: Omit<SessionListParams, "limit" | "offset">) =>
+    requestAll<MonitoringSessionListItem>(sessionsPath(params)).then((items) =>
+      items.map(withoutUnscoredLevel),
+    ),
+  /** Each water body's newest completed assessment, however many there are. */
+  listLatestSessions: () =>
+    requestAll<MonitoringSessionListItem>("/api/v1/sessions?latest=true").then((items) =>
+      items.map(withoutUnscoredLevel),
+    ),
   getSession: (id: UUID) => request<MonitoringSessionDetail>(`/api/v1/sessions/${id}`),
+  /** The whole public log of restated assessments, newest first. */
+  listRestatements: () => requestAll<Restatement>("/api/v1/restatements"),
   /** Failed runs only; the API refuses to delete a completed assessment. */
   deleteFailedSession: (id: UUID) => request<void>(`/api/v1/sessions/${id}`, { method: "DELETE" }),
   getIndices: (id: UUID) => request<SpectralIndex[]>(`/api/v1/sessions/${id}/indices`),

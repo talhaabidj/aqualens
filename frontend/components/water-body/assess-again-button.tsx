@@ -41,7 +41,7 @@ export function AssessAgainButton({
       });
     },
     onSuccess: (session) => {
-      qc.invalidateQueries({ queryKey: queryKeys.sessions() });
+      qc.invalidateQueries({ queryKey: queryKeys.allSessions });
       router.push(`/sessions/${session.id}`);
     },
     onError: (error) =>

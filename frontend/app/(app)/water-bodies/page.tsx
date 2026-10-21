@@ -24,15 +24,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
 import { WaterCard } from "@/components/water-body/water-card";
-import { useSessions } from "@/hooks/use-sessions";
+import { useLatestSessions } from "@/hooks/use-sessions";
 import { useBulkDeleteWaterBodies, useWaterBodies } from "@/hooks/use-water-bodies";
 import type { MonitoringSessionListItem } from "@/lib/api-types";
 import { actionError } from "@/lib/errors";
 
 export default function WaterBodiesPage() {
   const { data, isLoading, error, refetch } = useWaterBodies();
-  const sessions = useSessions({ limit: 100 });
-  // The newest completed assessment of each water body: its picture and level on the card.
+  // The newest completed assessment of each water body (the API's latest view): its picture and
+  // level on the card.
+  const sessions = useLatestSessions();
   const latestByBody = useMemo(() => {
     const latest = new Map<string, MonitoringSessionListItem>();
     for (const s of sessions.data ?? []) {

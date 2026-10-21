@@ -209,14 +209,30 @@ def flat_row(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# A spreadsheet reads a cell that starts with one of these as a formula. Anyone can name a water
+# body, so text cells are written with a leading apostrophe instead (OWASP "CSV injection").
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_cell(value: Any) -> Any:
+    """``value`` as a CSV cell that opens as text: numbers stay numbers."""
+    if isinstance(value, str) and value.startswith(_FORMULA_START):
+        return "'" + value
+    return value
+
+
+def _csv(fields: list[str], rows: Any) -> str:
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=fields)
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({k: _safe_cell(v) for k, v in row.items()})
+    return out.getvalue()
+
+
 def csv_text(items: list[dict[str, Any]]) -> str:
     """Flat CSV of STAC items (one row per assessment), for spreadsheets and SDG reporting."""
-    out = io.StringIO()
-    writer = csv.DictWriter(out, fieldnames=CSV_FIELDS)
-    writer.writeheader()
-    for item in items:
-        writer.writerow(flat_row(item))
-    return out.getvalue()
+    return _csv(CSV_FIELDS, (flat_row(item) for item in items))
 
 
 def geojson(items: list[dict[str, Any]], *, latest: bool = False) -> dict[str, Any]:
@@ -287,9 +303,4 @@ def gems_rows(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def gems_csv_text(items: list[dict[str, Any]]) -> str:
     """GEMS/Water-style CSV of :func:`gems_rows`."""
-    out = io.StringIO()
-    writer = csv.DictWriter(out, fieldnames=GEMS_FIELDS)
-    writer.writeheader()
-    for row in gems_rows(items):
-        writer.writerow(row)
-    return out.getvalue()
+    return _csv(GEMS_FIELDS, gems_rows(items))

@@ -172,6 +172,16 @@ class Settings(BaseSettings):
         default=10,
         description="Email-alert sign-ups each client may start per hour (each sends one email).",
     )
+    aqualens_email_watch_per_address_per_hour: int = Field(
+        default=3,
+        ge=1,
+        description="Confirmation emails one address may receive per hour, from all clients together.",
+    )
+    aqualens_water_bodies_per_ip_per_hour: int = Field(
+        default=30,
+        ge=0,
+        description="Water bodies one client may create per hour without an API key (0 = no limit).",
+    )
     aqualens_admin_token: str | None = Field(
         default=None,
         description=(
