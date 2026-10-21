@@ -77,6 +77,8 @@ class SessionListItem(BaseModel):
     confidence: str | None = None
     """high | medium | low | insufficient (too little clear water to score); None before 2026-10."""
     scene_capture_date: datetime | None
+    scene_cloud_cover: float | None = None
+    """Cloud over the whole Sentinel-2 tile (%), as the catalogue reports it; None without a scene."""
     # True-colour picture of the water from the scene used (app.utils.scene_image); None without one.
     scene_image: SceneImage | None = None
     created_at: datetime
