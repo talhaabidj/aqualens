@@ -47,7 +47,7 @@ def _session(**over) -> MonitoringSession:
 
 def _evidence(**over) -> FieldEvidence:
     fields = {"session_id": uuid4(), "water_color": WaterColor.GREEN, "odor": Odor.NONE}
-    return FieldEvidence(**{**fields, "algae_present": True, **over})
+    return FieldEvidence(**{**fields, "algae_present": True, "verified": True, **over})
 
 
 def _key(sess=None, indices=INDICES, evidence=(), score=SCORE, mode="agentic") -> str:

@@ -1,9 +1,30 @@
+"use client";
+
+import { Check, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { FieldEvidence } from "@/lib/api-types";
+import { useConfirmEvidence, useDeleteEvidence } from "@/hooks/use-evidence";
+import { useHydrated } from "@/hooks/use-hydrated";
+import type { FieldEvidence, UUID } from "@/lib/api-types";
 import { formatRelative } from "@/lib/format";
 import { env } from "@/lib/env";
+import { actionError } from "@/lib/errors";
+import { getOperatorKey } from "@/lib/operator-key";
 
-export function EvidenceList({ items }: { items: FieldEvidence[] }) {
+/**
+ * The observations people made at the water. An unverified one (sent without the operator key or
+ * an organisation key) is shown but does not change the score; the operator can count it or
+ * remove it from here.
+ */
+export function EvidenceList({ sessionId, items }: { sessionId: UUID; items: FieldEvidence[] }) {
+  const hydrated = useHydrated();
+  const operator = hydrated && Boolean(getOperatorKey());
+  const confirm = useConfirmEvidence(sessionId);
+  const remove = useDeleteEvidence(sessionId);
+  const fail = (error: unknown) => toast.error(actionError(error, "That did not work"));
   return (
     <Card>
       <CardHeader>
@@ -24,6 +45,11 @@ export function EvidenceList({ items }: { items: FieldEvidence[] }) {
                     {ev.water_color} water · {ev.odor} odor
                   </p>
                   <p className="eyebrow">{formatRelative(ev.created_at)}</p>
+                  {ev.verified ? null : (
+                    <Badge variant="outline" title="Shown here, but not counted in the score">
+                      Unverified · not in the score
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-sm text-muted-foreground">
                   Algae: {ev.algae_present ? "yes" : "no"} · Dead fish: {ev.dead_fish_count} ·{" "}
@@ -41,6 +67,39 @@ export function EvidenceList({ items }: { items: FieldEvidence[] }) {
                     alt="Field photo"
                     className="mt-2 h-40 w-full rounded-md border border-border object-cover"
                   />
+                ) : null}
+                {operator ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {ev.verified ? null : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={confirm.isPending}
+                        onClick={() =>
+                          confirm.mutate(ev.id, {
+                            onSuccess: () =>
+                              toast.success("Counted. The assessment is scored again."),
+                            onError: fail,
+                          })
+                        }
+                      >
+                        <Check className="size-3.5" aria-hidden /> Count it in the score
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={remove.isPending}
+                      onClick={() =>
+                        remove.mutate(ev.id, {
+                          onSuccess: () => toast.success("Observation removed"),
+                          onError: fail,
+                        })
+                      }
+                    >
+                      <Trash2 className="size-3.5" aria-hidden /> Remove
+                    </Button>
+                  </div>
                 ) : null}
               </li>
             ))}

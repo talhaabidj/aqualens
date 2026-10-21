@@ -58,6 +58,22 @@ const ODOR_OPTIONS: Odor[] = [
   "other",
 ];
 
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+/** Why a chosen file cannot be the photo (the API refuses it too), or null. */
+export function photoProblem(file: File): string | null {
+  if (!PHOTO_TYPES.includes(file.type)) return "Choose a JPEG, PNG or WebP photo.";
+  if (file.size > MAX_PHOTO_BYTES) return "That photo is over 10 MB; choose a smaller one.";
+  return null;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function EvidenceForm({
   sessionId,
   onSubmitted,
@@ -74,7 +90,7 @@ export function EvidenceForm({
     handleSubmit,
     setValue,
     control,
-    formState: { errors, isSubmitSuccessful },
+    formState: { errors },
     reset,
   } = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(SCHEMA),
@@ -112,7 +128,7 @@ export function EvidenceForm({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await submit.mutateAsync({
+      const saved = await submit.mutateAsync({
         payload: {
           ...values,
           latitude: coords?.lat ?? null,
@@ -120,7 +136,11 @@ export function EvidenceForm({
         },
         photo,
       });
-      toast.success("Saved. The assessment is being updated with it.");
+      toast.success(
+        saved.verified
+          ? "Saved. The assessment is being scored again with it."
+          : "Saved as an unverified observation. It is shown with the assessment and counts in the score once the operator confirms it.",
+      );
       reset();
       setPhoto(null);
       onSubmitted?.();
@@ -220,11 +240,22 @@ export function EvidenceForm({
               accept="image/jpeg,image/png,image/webp"
               capture="environment"
               className="sr-only"
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                const problem = file ? photoProblem(file) : null;
+                if (problem) {
+                  toast.error(problem);
+                  e.target.value = "";
+                  return;
+                }
+                setPhoto(file);
+              }}
             />
           </label>
           <span className="text-sm text-muted-foreground">
-            {photo ? `${photo.name} · ${(photo.size / 1024).toFixed(0)} kB` : "JPEG, PNG or WebP"}
+            {photo
+              ? `${photo.name} · ${formatBytes(photo.size)}`
+              : "JPEG, PNG or WebP, up to 10 MB"}
           </span>
         </div>
       </Field>
@@ -253,8 +284,10 @@ export function EvidenceForm({
           )}
           {submit.isPending ? "Saving…" : "Save the observation"}
         </Button>
-        {isSubmitSuccessful ? (
-          <span className="eyebrow text-risk-low-fg dark:text-risk-low">Recorded</span>
+        {submit.isSuccess && !submit.isPending ? (
+          <span className="eyebrow text-risk-low-fg dark:text-risk-low">
+            {submit.data.verified ? "Recorded" : "Recorded, unverified"}
+          </span>
         ) : null}
       </div>
     </form>

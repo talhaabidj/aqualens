@@ -199,7 +199,7 @@ export default function SessionDetailPage() {
             ) : null}
             {data.evidence.length ? (
               <FadeIn>
-                <EvidenceList items={data.evidence} />
+                <EvidenceList sessionId={data.id} items={data.evidence} />
               </FadeIn>
             ) : null}
             {data.risk && !insufficient ? (

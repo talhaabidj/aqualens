@@ -38,7 +38,9 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` | `/sessions/{id}` | Full detail: status, indices, risk, summary, evidence, restatements, footprint, `scene_image`. A failed assessment's `status_message` says in plain words what happened and what to try. |
 | `DELETE` | `/sessions/{id}` | Remove a **failed** run (409 for anything else: completed assessments stay on record). |
 | `GET` | `/sessions/{id}/indices` · `/risk` · `/drivers` | The six indices, the risk row, what drove the score. |
-| `GET` `POST` | `/sessions/{id}/evidence` | List / submit field evidence (**Limited**; re-scores the session). |
+| `GET` `POST` | `/sessions/{id}/evidence` | List / submit field evidence (**Limited**). A verified observation re-scores the session; see [Field evidence](#field-evidence). |
+| `POST` | `/sessions/{id}/evidence/{id}/confirm` | Count an unverified observation in the score and re-score (**Operator**). |
+| `DELETE` | `/sessions/{id}/evidence/{id}` | Remove an observation and its photo; re-scores if it counted (**Operator**). |
 | `GET` | `/sessions/{id}/trace` | The agent trace (404 when the agent layer was off). |
 | `GET` | `/sessions/{id}/field-brief` | Legacy compatibility (404 when absent). |
 | `GET` | `/sessions/{id}/report` | The PDF report, rendered once per version of what it shows (ETag; 304 when unchanged). |
@@ -205,9 +207,12 @@ GET  /api/v1/sessions/{id}/evidence
 }
 ```
 
-Submitting evidence schedules a background rescoring job. Reads of
-`/sessions/{id}` and `/sessions/{id}/risk` will reflect the new
-assessment within a few hundred milliseconds.
+Every observation is kept and listed, with `verified` saying whether it counts in the score. It is
+verified when it is sent with the operator key or an organisation API key (`X-API-Key`), or when
+the operator confirms it later (`POST .../confirm`); on a deployment without an operator key every
+observation counts. Only a verified observation schedules a background re-scoring job, so
+anonymous posts cannot raise a public score. Reads of `/sessions/{id}` and `/sessions/{id}/risk`
+reflect the new assessment within a few hundred milliseconds.
 
 ## Reports
 
