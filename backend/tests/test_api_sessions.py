@@ -217,3 +217,19 @@ def test_a_different_outline_of_the_same_area_is_its_own_water_body(client: Test
     ).json()
     ids = {lake["water_body"]["id"], wide_box["water_body"]["id"], elsewhere["water_body"]["id"]}
     assert len(ids) == 3
+
+
+def test_a_same_sized_outline_that_only_half_overlaps_is_its_own_water_body(client: TestClient):
+    """Passes the area filter (same size) and fails the overlap test: IoU 1/3, under 0.9."""
+    west = client.post(
+        "/api/v1/sessions",
+        json={"new_water_body": {"name": "West", "geometry": _outline(73.1, 33.69, 73.15, 33.72)}},
+    ).json()
+    shifted = client.post(
+        "/api/v1/sessions",
+        json={
+            "new_water_body": {"name": "East", "geometry": _outline(73.125, 33.69, 73.175, 33.72)}
+        },
+    ).json()
+    assert west["water_body"]["id"] != shifted["water_body"]["id"]
+    assert shifted["water_body"]["name"] == "East"
