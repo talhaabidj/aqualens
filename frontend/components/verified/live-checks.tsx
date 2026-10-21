@@ -119,8 +119,8 @@ export function LiveChecksView({ live }: { live: LiveReport }) {
           <>
             <p className={cn("font-medium", up.healthy ? "text-foreground" : "text-risk-high-fg")}>
               {up.healthy
-                ? "Every watched lake passes the physics checks."
-                : `${failingCount(up.lakes)} a physics check${
+                ? "Today every watched lake passes the physics checks."
+                : `Today ${failingCount(up.lakes)} a physics check on the newest image${
                     up.new_baselines.length
                       ? `; new processing baseline ${up.new_baselines.join(", ")}`
                       : ""
