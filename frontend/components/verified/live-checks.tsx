@@ -11,6 +11,22 @@ import type { LiveLake, LiveReport } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
+/** The week's assessments by confidence (how well the water was seen), best first. */
+const CONFIDENCE_COUNTS = [
+  ["high", "high"],
+  ["medium", "medium"],
+  ["low", "low"],
+  ["insufficient", "not enough water"],
+] as const;
+
+/** "Confidence: 21 high · 7 medium · 1 low · 0 not enough water", every look counted once. */
+export function confidenceLine(byLevel: Record<string, number>): string {
+  const parts = CONFIDENCE_COUNTS.map(([key, label]) => `${byLevel[key] ?? 0} ${label}`);
+  // Looks scored before confidence was recorded.
+  if (byLevel.unknown) parts.push(`${byLevel.unknown} not rated`);
+  return `Confidence: ${parts.join(" · ")}`;
+}
+
 function failingCount(lakes: LiveLake[]): string {
   const n = lakes.filter((l) => l.failing.length).length;
   return n === 1 ? "1 lake fails" : `${n} lakes fail`;
@@ -150,9 +166,7 @@ export function LiveChecksView({ live }: { live: LiveReport }) {
           }
         >
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{s.recent.n}</p>
-          <p className="text-xs text-muted-foreground">
-            {["low", "medium", "high"].map((l) => `${s.recent.by_level[l] ?? 0} ${l}`).join(" · ")}
-          </p>
+          <p className="text-xs text-muted-foreground">{confidenceLine(s.recent.by_level)}</p>
         </Card>
         <Card
           glyph={GlyphAgents}

@@ -58,7 +58,7 @@ export function IndexGrid({ indices }: { indices: SpectralIndex[] }) {
 function IndexCard({ index }: { index: SpectralIndex }) {
   const [min, max] = RANGE[index.name];
   // Synthesize a small distribution from the aggregate stats so the chart
-  // shows where the masked-mean sits within the index's typical range.
+  // shows where the median sits within the index's typical range.
   const series = synthesise(index, min, max);
 
   return (

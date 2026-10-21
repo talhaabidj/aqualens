@@ -10,6 +10,7 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api-client";
 import type { VerifiedReport } from "@/lib/api-types";
+import { formatDateTime } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 
 const STEPS = [
@@ -95,7 +96,7 @@ export function SelfCheck() {
             <>
               <Figures report={report.data} />
               <p className="mt-3 text-xs text-muted-foreground">
-                Live from this service · checked {new Date(run!.checked_at).toLocaleString()}
+                Live from this service · checked {formatDateTime(run!.checked_at)}
                 {run!.status === "known"
                   ? " · known issues are tracked until a reviewed fix lands"
                   : ""}
