@@ -115,8 +115,8 @@ export default function SessionDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <WatchButton waterBodyId={data.water_body.id} />
             <EmailWatch waterBodyId={data.water_body.id} />
-            {data.status === "failed" ? null : (
-              // a stopped run offers the same action in its notice
+            {data.status === "failed" || stillRunning ? null : (
+              // a stopped run offers the same action in its notice; a running one has nothing to redo
               <AssessAgainButton waterBodyId={data.water_body.id} variant="outline" size="sm" />
             )}
             {data.report_id ? (
