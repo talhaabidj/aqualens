@@ -104,4 +104,12 @@ describe("AoiStatusCard", () => {
     expect(screen.getByText("2 km square", { selector: "p" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
+
+  it("names a saved outline as the one the lake was checked with before", () => {
+    render(<AoiStatusCard {...base} snap={SNAP} snapStatus="success" savedOutline />);
+    expect(
+      screen.getByText(/Outline: the one this lake was checked with before/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/JRC Global Surface Water/)).not.toBeInTheDocument();
+  });
 });

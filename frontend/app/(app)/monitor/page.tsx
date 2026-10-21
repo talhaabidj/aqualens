@@ -10,9 +10,9 @@ import type { Basemap } from "@/components/map/map";
 import type { MapSearchPick } from "@/components/map/map-search";
 import { NewSessionWizard } from "@/components/session/new-session-wizard";
 import { useBrowserPosition } from "@/hooks/use-browser-position";
-import { useKnownLakes, type KnownLakePick } from "@/hooks/use-known-lakes";
+import { hitsKnownLake, useKnownLakes, type KnownLakePick } from "@/hooks/use-known-lakes";
 import { useWaterSnap } from "@/hooks/use-water-snap";
-import type { GeoJSONPolygon } from "@/lib/api-types";
+import type { GeoJSONPolygon, SurfaceWaterSnap, WaterBody } from "@/lib/api-types";
 import { polygonAreaKm2 } from "@/lib/geo";
 import { formatLocationLabel } from "@/lib/location";
 import { pointToBufferPolygon } from "@/lib/point";
@@ -64,7 +64,9 @@ export default function MonitorPage() {
   const [basemap, setBasemap] = useState<Basemap>("street");
   const [suggestedName, setSuggestedName] = useState<string | null>(null);
   const [aoiMode, setAoiMode] = useState<AoiMode>("lake");
-  const snap = useWaterSnap(point);
+  // A lake already on AquaLens, picked from its dot: its saved outline is used as it is.
+  const [known, setKnown] = useState<WaterBody | null>(null);
+  const snap = useWaterSnap(known ? null : point);
   // A visitor who already allows location for this site starts near home, not on the Alps. Never
   // a prompt on arrival: the hook only reads a position the browser already grants.
   const { position } = useBrowserPosition();
@@ -86,7 +88,25 @@ export default function MonitorPage() {
     () => (point ? pointToBufferPolygon(point.lng, point.lat, POINT_BUFFER_KM) : null),
     [point],
   );
-  const lake = snap.data ?? null;
+  const knownOutline = useMemo<SurfaceWaterSnap | null>(
+    () =>
+      known
+        ? {
+            geometry: known.geometry,
+            area_km2: known.area_km2 ?? polygonAreaKm2(known.geometry),
+            permanent_fraction: null,
+            distance_m: 0,
+            clipped: false,
+            eroded: false,
+            threshold: null,
+            source_items: [],
+            attribution: "",
+            name: known.name,
+          }
+        : null,
+    [known],
+  );
+  const lake = knownOutline ?? snap.data ?? null;
   const usingLake = aoiMode === "lake" && lake !== null;
   const polygon = usingLake ? lake.geometry : square;
   const area = useMemo(
@@ -210,6 +230,7 @@ export default function MonitorPage() {
 
   // The lakes already on the service, as dots to tap: their name comes with them.
   const pickKnownLake = useCallback((pick: KnownLakePick) => {
+    setKnown(pick.lake);
     setPoint({ lng: pick.lng, lat: pick.lat });
     setSuggestedName(pick.name || null);
     setAoiMode("lake");
@@ -218,6 +239,9 @@ export default function MonitorPage() {
 
   const handleMapClick = useCallback(
     (lngLat: { lng: number; lat: number }) => {
+      // A tap on a known-lake dot is that lake; its own handler picks it.
+      if (map && hitsKnownLake(map, lngLat)) return;
+      setKnown(null);
       setPoint(lngLat);
       setSuggestedName(null);
       setAoiMode("lake");
@@ -230,6 +254,7 @@ export default function MonitorPage() {
 
   const handleSearchPick = useCallback(
     (pick: MapSearchPick) => {
+      setKnown(null);
       setPoint({ lng: pick.lng, lat: pick.lat });
       setSuggestedName(pick.source === "place" ? pick.name : null);
       setAoiMode("lake");
@@ -264,10 +289,19 @@ export default function MonitorPage() {
           bufferKm={POINT_BUFFER_KM}
           mode={aoiMode}
           onModeChange={setAoiMode}
-          snap={snap.data}
+          snap={known ? knownOutline : snap.data}
           snapStatus={
-            point ? (snap.isPending ? "pending" : snap.isError ? "error" : "success") : "idle"
+            known
+              ? "success"
+              : point
+                ? snap.isPending
+                  ? "pending"
+                  : snap.isError
+                    ? "error"
+                    : "success"
+                : "idle"
           }
+          savedOutline={known !== null}
           areaKm2={area}
           knownLakes={knownLakes}
         />
@@ -292,8 +326,15 @@ export default function MonitorPage() {
       <aside className="flex flex-col bg-surface-1 lg:h-full lg:min-h-0">
         <NewSessionWizard
           polygon={polygon}
+          areaKm2={polygon ? area : undefined}
           polygonSource={
-            usingLake ? (lake.source === "osm" ? "osm_snap" : "jrc_gsw_snap") : "user_drawn"
+            usingLake
+              ? known
+                ? (known.source ?? "user_drawn")
+                : lake.source === "osm"
+                  ? "osm_snap"
+                  : "jrc_gsw_snap"
+              : "user_drawn"
           }
           // A searched place's name first, else the traced lake's OpenStreetMap name.
           suggestedName={suggestedName ?? (usingLake ? (lake.name ?? null) : null)}

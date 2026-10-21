@@ -57,10 +57,13 @@ const daysAgo = (n: number) => {
 export function NewSessionWizard({
   polygon,
   polygonSource = "user_drawn",
+  areaKm2,
   suggestedName,
   onSearchPick,
 }: {
   polygon: GeoJSONPolygon | null;
+  /** The area the map shows for this outline, so both read the same; worked out here if absent. */
+  areaKm2?: number;
   /** Provenance stored with the water body, e.g. "jrc_gsw_snap" for a traced lake outline. */
   polygonSource?: string;
   /**
@@ -134,7 +137,10 @@ export function NewSessionWizard({
     toast.success("Pin moved to those coordinates.");
   };
 
-  const area = useMemo(() => (polygon ? polygonAreaKm2(polygon) : 0), [polygon]);
+  const area = useMemo(
+    () => areaKm2 ?? (polygon ? polygonAreaKm2(polygon) : 0),
+    [areaKm2, polygon],
+  );
 
   const tooLarge = area > MAX_AREA_KM2;
   const canAdvance =

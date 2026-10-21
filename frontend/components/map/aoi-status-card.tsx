@@ -21,6 +21,8 @@ type Props = {
   areaKm2: number;
   /** How many lakes already on the service are shown as dots on the map. */
   knownLakes?: number;
+  /** The outline is the one saved for a lake already on AquaLens (picked from its dot). */
+  savedOutline?: boolean;
 };
 
 /**
@@ -36,6 +38,7 @@ export function AoiStatusCard({
   snapStatus,
   areaKm2,
   knownLakes = 0,
+  savedOutline = false,
 }: Props) {
   if (locationLabel === null) {
     return (
@@ -130,9 +133,11 @@ export function AoiStatusCard({
 
       {usingLake && snap ? (
         <p className="mt-1.5 text-2xs text-muted-foreground">
-          {snap.source === "osm"
-            ? "Outline: © OpenStreetMap contributors (ODbL)"
-            : "Outline: JRC Global Surface Water"}
+          {savedOutline
+            ? "Outline: the one this lake was checked with before"
+            : snap.source === "osm"
+              ? "Outline: © OpenStreetMap contributors (ODbL)"
+              : "Outline: JRC Global Surface Water"}
           {snap.eroded ? `, set ${snap.source === "osm" ? 10 : 30} m back from the shore` : null}
         </p>
       ) : null}
