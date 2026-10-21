@@ -400,12 +400,13 @@
       </div>
       <div class="aoi-banner-body">
         {% if session.aoi_type.value == "land" %}
-          Less than 20% of it passes the water test. Only those water pixels are scored, so the
-          result describes a small part of the area, and with too few there is no score. Check
-          that the outline covers the water body you mean.
+          Less than 20% of it passes the water test. Only those water pixels are scored, away
+          from the shore, so a verdict is about that water, and with too few there is no score.
+          Check that the outline covers the water body you mean.
         {% else %}
           Only the water part is scored and its shore pixels are left out, so the land does not
-          change the score. Fewer water pixels can lower the confidence.
+          change the score and the verdict is about that water. Fewer water pixels can lower the
+          confidence.
         {% endif %}
         {% if session.water_fraction is not none %}
           <span class="aoi-banner-fraction">
@@ -419,7 +420,12 @@
 
   <section>
     <h3>Risk assessment</h3>
-    {% if (session.quality or {}).get("level") == "insufficient" %}
+    {% if citizen_summary and citizen_summary.tone == "not_water" %}
+    <div class="risk-card">
+      <p style="margin: 0;"><strong>No verdict for this area.</strong> Too little of it is water
+        for the satellite to measure, so AquaLens gives no risk level.</p>
+    </div>
+    {% elif (session.quality or {}).get("level") == "insufficient" %}
     <div class="risk-card">
       <p style="margin: 0;"><strong>Not enough clear water to score.</strong> The satellite saw too
         little clear water in this scene, so AquaLens gives no score and no risk level. A water

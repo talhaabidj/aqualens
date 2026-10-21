@@ -83,7 +83,7 @@ Every layer has a deterministic safety net so a session always produces a usable
 | Historian failure | Analyst runs without the briefing; memory write is skipped. |
 | Analyst failure | Deterministic narrator from `app.services.reasoning._fake_bundle`. |
 | Reporter failure | Deterministic citizen summary from `app.services.citizen_summary`. |
-| AOI classified as land or mixed | The agent chain is skipped; one short narrative call explains the result. UI shows a *Not water* badge and the citizen summary explains why. |
+| Outline part land (20 to 50 % water) or mostly land (< 20 %) | Only its water, away from the shore, is scored, so with enough clear water it gets the full agent chain and a verdict that says it covers only that water, with the outline's water share. A mostly-land outline with too little clear water gets a *Not water* summary, no verdict and no agents. |
 | Cloud over the water | Cloud, shadow and cirrus are never scored; the newest scene with a clear view of the water is used instead. If none in the window has one, the assessment says so instead of scoring cloud. |
 | Too little clear water (< 0.5 ha) | No score and no level: the assessment says "not enough clear water to score", sends no alert, and ranks first for a field sample. |
 | WeasyPrint render error | API returns 500 with the original message. A cached PDF is never stale: its key covers the renderer and every row it shows, so any change renders a new one. |

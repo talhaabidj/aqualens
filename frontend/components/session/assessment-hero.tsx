@@ -144,7 +144,8 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
   const risk = session.risk;
   const quality = session.quality;
   const insufficient = quality?.level === "insufficient";
-  const level = !insufficient && risk ? risk.level : null;
+  // A "not water" summary withholds the verdict, so no level beside it either.
+  const level = !insufficient && risk && summary?.tone !== "not_water" ? risk.level : null;
   const style = level ? LEVEL_STYLE[level] : null;
   // Scored pixels (clear water that went into the score), as the confidence card counts them.
   const clearHa = quality ? Math.round(quality.scored_pixels * 0.01) : null;
@@ -171,7 +172,9 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
               <div>
                 <p className="eyebrow">Result</p>
                 <p className="mt-1 text-2xl font-semibold tracking-tight">
-                  Not enough clear water to score
+                  {summary?.tone === "not_water"
+                    ? "Too little water to measure"
+                    : "Not enough clear water to score"}
                 </p>
               </div>
             </div>

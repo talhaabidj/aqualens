@@ -73,7 +73,9 @@ export default function SessionDetailPage() {
   const stillRunning = data.status === "processing" || data.status === "pending";
   const isFailed = data.status === "failed";
   const hasIndices = data.indices.length > 0;
-  const aoiIsWater = !data.aoi_type || data.aoi_type === "water";
+  // Only an outline's water, away from the shore, is scored: whatever its land share, a look with
+  // enough clear water gets a verdict and the agents. "Not water" means too little to measure.
+  const aoiHasWater = data.citizen_summary?.tone !== "not_water";
   const centroid = pointToLatLng(data.water_body.centroid);
   const title = waterBodyTitle({
     name: data.water_body.name,
@@ -81,7 +83,7 @@ export default function SessionDetailPage() {
     lng: centroid?.lng ?? null,
   });
   const insufficient = data.quality?.level === "insufficient";
-  const showActivities = Boolean(data.citizen_summary) && aoiIsWater && !insufficient;
+  const showActivities = Boolean(data.citizen_summary) && aoiHasWater && !insufficient;
   // Older assessments have no per-use verdicts and show the full summary card instead.
   const summaryCardShown = showActivities && !data.citizen_summary?.activities?.length;
 
@@ -154,8 +156,8 @@ export default function SessionDetailPage() {
             status={data.status}
             message={data.status_message}
             sessionId={data.id}
-            aoiType={data.aoi_type}
             waterFraction={data.water_fraction}
+            unscored={data.quality?.level === "insufficient"}
           />
         ) : (
           <>
@@ -192,9 +194,9 @@ export default function SessionDetailPage() {
                 )}
               </FadeIn>
             ) : null}
-            {!isFailed && (data.quality || (aoiIsWater && data.scene_id)) ? (
+            {!isFailed && (data.quality || (aoiHasWater && data.scene_id)) ? (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
-                {aoiIsWater && data.scene_id ? (
+                {aoiHasWater && data.scene_id ? (
                   <FadeIn>
                     <DriversCard sessionId={data.id} />
                   </FadeIn>
@@ -273,7 +275,7 @@ export default function SessionDetailPage() {
                       <LazyMiniMap polygon={data.water_body.geometry} />
                     </div>
                   </div>
-                  {aoiIsWater ? (
+                  {aoiHasWater ? (
                     <AgentTraceCard
                       sessionId={data.id}
                       sessionStatus={data.status}

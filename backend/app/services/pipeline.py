@@ -33,6 +33,7 @@ from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
 from app.services import ai_budget, confidence, explanation_cache, reasoning, watchlist
+from app.services.citizen_summary import land_without_water
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -345,25 +346,21 @@ def score_and_explain(
     # ``generate_reasoning`` remains the fallback for ``AQUALENS_FAKE_GEMINI``
     # mode and when the agentic flag is off.
     #
-    # When the AOI isn't water (the polygon is over land or only
-    # partially covers water) we skip the agent layer entirely: the
-    # Analyst would only end up saying "this isn't water" which is
-    # information the deterministic citizen summary already conveys.
-    # Burning Gemini tokens on it would be wasted.
-    # Too little clear water to score: nothing for the agents to explain either.
+    # Too little clear water to score, or a mostly-land outline with no confidence record:
+    # nothing for the agents to explain, and the deterministic summary already says so;
+    # burning Gemini tokens on it would be wasted. Otherwise the agents run whatever the
+    # outline's land share: only its water, away from the shore, is scored.
     insufficient = (sess.quality or {}).get("level") == "insufficient"
-    aoi_is_water = (sess.aoi_type is None or sess.aoi_type.value == "water") and not insufficient
+    has_clear_water = not insufficient and not land_without_water(sess.aoi_type, sess.quality)
     use_agentic = (
         settings.aqualens_agentic_mode
         and not settings.aqualens_fake_gemini
         and bool(settings.gemini_api_keys)
-        and aoi_is_water
+        and has_clear_water
     )
-    if not aoi_is_water:
+    if not has_clear_water:
         LOGGER.info(
-            "Session %s: AOI is %s — skipping agent layer to save tokens.",
-            sess.id,
-            sess.aoi_type.value if sess.aoi_type else "unknown",
+            "Session %s: too little clear water to score; skipping the agent layer.", sess.id
         )
     # Deterministic-first (M1): if an earlier assessment explained exactly these inputs, its
     # explanation still holds and no model call is needed.
