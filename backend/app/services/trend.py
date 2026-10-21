@@ -33,7 +33,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, timedelta
 from statistics import median
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 from typing import Any
 
 from app.services import confidence, hazard
@@ -55,6 +55,11 @@ _CURRENT: dict[tuple[str, date], tuple[float, MonthLook | None]] = {}
 _LOCK = Lock()
 # Months being read right now: a second request for the same month waits for the first one.
 _IN_FLIGHT: dict[tuple[str, date], Future[tuple[MonthLook | None, bool]]] = {}
+# Live month reads at once in this process, across every trend request. Each read holds a month's
+# band stack; measured on Lake Taihu, four parallel reads peak at about 350 MiB above the process
+# and two at about 200 MiB, so memory no longer grows with the number of visitors.
+MONTH_READS = 2
+_READS = BoundedSemaphore(MONTH_READS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +181,18 @@ def month_look(
     return None
 
 
+def release_memory() -> None:
+    """Hand the arrays a trend freed back to the OS (glibc keeps freed blocks; measured: about
+    120 MiB still resident after a trend until ``malloc_trim``). A no-op where there is no glibc."""
+    import ctypes
+    import gc
+    from contextlib import suppress
+
+    gc.collect()
+    with suppress(OSError, AttributeError):
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
 def _no_live_imagery(geometry: dict[str, Any], first: date, last: date) -> MonthLook | None:
     return None
 
@@ -222,7 +239,8 @@ def trend(
     def read(first: date, last: date) -> tuple[MonthLook | None, bool]:
         """The month's look and whether it is final (False: a transient error left a gap)."""
         try:
-            return look(geometry, first, last), True
+            with _READS:
+                return look(geometry, first, last), True
         except Exception as exc:  # one unreachable month is a gap, not a failure
             LOGGER.warning("trend month %s for %s unavailable: %s", first, key, exc)
             return None, False
@@ -259,6 +277,8 @@ def trend(
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         read_months = list(pool.map(one, windows))
+    if look is month_look:
+        release_memory()
     looks = [lk for lk, _ in read_months]
     return {
         "complete": all(final for _, final in read_months),
