@@ -180,3 +180,26 @@ def test_an_outline_across_the_180_meridian_is_refused(client):
     )
     assert response.status_code == 422
     assert "180° meridian" in response.json()["detail"][0]["msg"]
+
+
+def test_the_risk_of_a_run_with_no_score_yet_is_null_not_404(client):
+    """The web proxy (frontend/proxy.ts) reads /risk to tell a missing assessment (404) from one
+    that exists; a run that is still processing or failed must answer 200 with null."""
+    from uuid import UUID
+
+    from sqlmodel import Session, delete
+
+    from app.core.database import get_engine
+    from app.models.risk_assessment import RiskAssessment
+    from app.models.session import MonitoringSession, SessionStatus
+
+    session_id = UUID(_session(client))
+    for status in (SessionStatus.PROCESSING, SessionStatus.FAILED):
+        with Session(get_engine()) as db:
+            db.exec(delete(RiskAssessment).where(RiskAssessment.session_id == session_id))
+            sess = db.get(MonitoringSession, session_id)
+            sess.status = status
+            db.add(sess)
+            db.commit()
+        response = client.get(f"/api/v1/sessions/{session_id}/risk")
+        assert response.status_code == 200 and response.json() is None

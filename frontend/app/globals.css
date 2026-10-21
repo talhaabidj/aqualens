@@ -292,10 +292,11 @@
   }
 }
 
+/* Only the standard property: Lightning CSS adds -webkit- for the Safari targets. Writing both kept
+   just the last one (the prefixed form), which Chrome ignores, so the header had no blur. */
 @utility glass {
   background: color-mix(in oklch, var(--background) 88%, transparent);
   backdrop-filter: saturate(180%) blur(12px);
-  -webkit-backdrop-filter: saturate(180%) blur(12px);
 }
 
 @utility grid-bg {
@@ -591,5 +592,19 @@
   [style*="opacity"] {
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* Reduced motion, everywhere: every animation and transition runs once and at once (the spinning
+   logo, live dots, the logo strip, page transitions). One rule, so a new animation cannot forget it.
+   Framer Motion components read the same setting (MotionConfig reducedMotion="user"). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

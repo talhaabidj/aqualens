@@ -157,7 +157,7 @@ export function NewSessionWizard({
         <div className="group flex items-center gap-3">
           <GlyphWaterMap className="size-11" />
           <div className="min-w-0">
-            <p className="text-lg font-semibold tracking-tight">New assessment</p>
+            <h1 className="text-lg font-semibold tracking-tight">New assessment</h1>
             <p className="text-sm text-muted-foreground">{STEPS[step].hint}</p>
           </div>
         </div>

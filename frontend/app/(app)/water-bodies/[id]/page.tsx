@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ChevronRight, Download } from "lucide-react";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { LazyMiniMap } from "@/components/map/lazy-mini-map";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ScenePicture } from "@/components/session/scene-picture";
@@ -45,6 +46,19 @@ export default function WaterBodyDetail() {
     queryKey: queryKeys.sessions({ water_body_id: id }),
     queryFn: () => api.listSessions({ water_body_id: id, limit: 100 }),
   });
+
+  if (!waterBody.data && waterBody.error) {
+    return (
+      <div className="container max-w-6xl py-16">
+        <LoadProblem
+          error={waterBody.error}
+          what="water body"
+          back={{ href: "/water-bodies", label: "All water bodies" }}
+          onRetry={() => waterBody.refetch()}
+        />
+      </div>
+    );
+  }
 
   if (!waterBody.data) {
     return (

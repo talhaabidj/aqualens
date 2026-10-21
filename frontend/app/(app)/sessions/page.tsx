@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useQueryState } from "nuqs";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { PageHeader } from "@/components/app/page-header";
 import { GlyphHistory } from "@/components/art/glyphs";
 import { ArtNoAssessments, ArtNoWater } from "@/components/art/illustrations";
@@ -102,7 +103,9 @@ function SessionsPageContent() {
       ) : null}
 
       <section className="mt-6">
-        {sessions.isLoading ? (
+        {sessions.error && !sessions.data ? (
+          <LoadProblem error={sessions.error} what="list" onRetry={() => sessions.refetch()} />
+        ) : sessions.isLoading ? (
           <div className="space-y-2">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-20 w-full rounded-lg" />

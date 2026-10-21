@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { CheckSquare2, Loader2, Plus, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { PageHeader } from "@/components/app/page-header";
 import { GlyphLakes } from "@/components/art/glyphs";
 import { ArtNoWater } from "@/components/art/illustrations";
@@ -29,7 +30,7 @@ import type { MonitoringSessionListItem } from "@/lib/api-types";
 import { actionError } from "@/lib/errors";
 
 export default function WaterBodiesPage() {
-  const { data, isLoading } = useWaterBodies();
+  const { data, isLoading, error, refetch } = useWaterBodies();
   const sessions = useSessions({ limit: 100 });
   // The newest completed assessment of each water body: its picture and level on the card.
   const latestByBody = useMemo(() => {
@@ -166,7 +167,9 @@ export default function WaterBodiesPage() {
       </FadeIn>
 
       <section className="mt-8">
-        {isLoading ? (
+        {error && !data ? (
+          <LoadProblem error={error} what="list" onRetry={() => refetch()} />
+        ) : isLoading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="aspect-[4/3] w-full rounded-xl" />
