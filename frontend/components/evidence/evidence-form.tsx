@@ -99,11 +99,14 @@ export function EvidenceForm({
   const submit = useSubmitEvidence(sessionId);
   const [photo, setPhoto] = useState<File | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // The field-team numbers sit folded away; a submit they fail opens them, so the error shows.
+  const [fieldTeamOpen, setFieldTeamOpen] = useState(false);
 
   const {
     register,
     handleSubmit,
     setValue,
+    setFocus,
     control,
     formState: { errors },
     reset,
@@ -141,29 +144,44 @@ export function EvidenceForm({
     );
   };
 
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      const saved = await submit.mutateAsync({
-        payload: {
-          ...values,
-          latitude: coords?.lat ?? null,
-          longitude: coords?.lng ?? null,
-        },
-        photo,
-      });
-      toast.success(
-        saved.verified
-          ? "Saved. The assessment is being scored again with it."
-          : "Saved as an unverified observation. It is shown with the assessment and counts in the score once the operator confirms it.",
-      );
-      reset();
-      setPhoto(null);
-      onSubmitted?.();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Submission failed";
-      toast.error(message);
-    }
-  });
+  const onSubmit = handleSubmit(
+    async (values) => {
+      try {
+        const saved = await submit.mutateAsync({
+          payload: {
+            ...values,
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lng ?? null,
+          },
+          photo,
+        });
+        toast.success(
+          saved.verified
+            ? "Saved. The assessment is being scored again with it."
+            : "Saved as an unverified observation. It is shown with the assessment and counts in the score once the operator confirms it.",
+        );
+        reset();
+        setPhoto(null);
+        onSubmitted?.();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Submission failed";
+        toast.error(message);
+      }
+    },
+    (invalid) => {
+      const folded = invalid.rainfall_mm
+        ? "rainfall_mm"
+        : invalid.complaints_count
+          ? "complaints_count"
+          : null;
+      if (!folded) return;
+      setFieldTeamOpen(true);
+      // The form focuses the first error itself, unless that field was hidden in the fold.
+      if (Object.keys(invalid).every((k) => k === "rainfall_mm" || k === "complaints_count")) {
+        window.requestAnimationFrame(() => setFocus(folded));
+      }
+    },
+  );
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
@@ -217,7 +235,11 @@ export function EvidenceForm({
       </Field>
 
       {/* Numbers a field team records; a visitor reports what they saw (QA doc 28). */}
-      <details className="rounded-md border border-border p-3">
+      <details
+        className="rounded-md border border-border p-3"
+        open={fieldTeamOpen}
+        onToggle={(e) => setFieldTeamOpen(e.currentTarget.open)}
+      >
         <summary className="cursor-pointer text-sm font-medium">
           For field teams: rain and complaints
         </summary>
