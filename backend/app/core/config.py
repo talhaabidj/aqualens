@@ -177,6 +177,16 @@ class Settings(BaseSettings):
         ge=1,
         description="Confirmation emails one address may receive per hour, from all clients together.",
     )
+    aqualens_gemini_calls_per_day: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Gemini calls a day (UTC) that assessments started without the operator key or an "
+            "organisation API key may use; past it they get the full science with the standard "
+            "explanation and no model call. 0 = no limit. Set it below the key's daily quota so "
+            "the operator's own runs keep a share."
+        ),
+    )
     aqualens_water_bodies_per_ip_per_hour: int = Field(
         default=30,
         ge=0,

@@ -4,6 +4,7 @@ export const queryKeys = {
   waterBodies: ["water-bodies"] as const,
   waterBody: (id: UUID) => ["water-bodies", id] as const,
   trend: (id: UUID, months: number) => ["water-bodies", id, "trend", months] as const,
+  aiBudget: ["ai-budget"] as const,
   /** Prefix of every assessment list: invalidating it refreshes them all. */
   allSessions: ["sessions"] as const,
   sessions: (filter?: Record<string, unknown>) => ["sessions", filter ?? {}] as const,

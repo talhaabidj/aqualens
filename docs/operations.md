@@ -61,6 +61,7 @@ docs/                   architecture, agents, risk model, indices, API, user man
 | `AQUALENS_FAKE_GEMINI` | `0` | No model calls at all (CI, offline demos). |
 | `AQUALENS_ADMIN_TOKEN` | none | Operator key for deleting or editing shared water bodies. Unset leaves them open; a public deployment must set it. |
 | `AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR` · `AQUALENS_ASSESSMENTS_PER_HOUR` | `6` · `60` | Rate limits for new assessments and evidence. |
+| `AQUALENS_GEMINI_CALLS_PER_DAY` | `0` (no limit); `deploy.sh` sets `100` unless the CI variable says otherwise | Gemini calls a day (UTC) for assessments started without the operator key or an API key. Set it below the key's daily request quota so the operator's own runs keep a share. Past it, public runs get the same science, score and confidence with the standard explanation and no model call; `/health/ai-budget` shows the state. |
 | `AQUALENS_VAPID_PRIVATE_KEY` | none | Signs browser alerts for watched water bodies; unset disables them. |
 | `AQUALENS_SMTP_HOST` (+ `_PORT`, `_USER`, `_PASSWORD`, `_STARTTLS`, `AQUALENS_MAIL_FROM`) | none | Email alerts for watched water bodies, double opt-in with one-click unsubscribe; unset disables them. |
 | `AQUALENS_PUBLIC_API_URL` | none | Public API base for the links in emails (unset: the URL the sign-up came in on). |

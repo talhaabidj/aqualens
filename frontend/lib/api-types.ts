@@ -217,6 +217,15 @@ export type AgentTrace = {
   } | null;
 };
 
+/** The daily Gemini budget for public runs (GET /health/ai-budget). */
+export type AiBudget = {
+  /** null: no limit. */
+  calls_per_day: number | null;
+  calls_today: number;
+  ai_explanation_available: boolean;
+  resets_at: ISODateTime;
+};
+
 export type AOIType = "water" | "mixed" | "land";
 
 /**

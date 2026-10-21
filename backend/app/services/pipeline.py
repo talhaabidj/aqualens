@@ -32,7 +32,7 @@ from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
-from app.services import confidence, explanation_cache, reasoning, watchlist
+from app.services import ai_budget, confidence, explanation_cache, reasoning, watchlist
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -261,6 +261,8 @@ def generate_and_store_report(
 
 
 DETERMINISTIC_NARRATOR = "deterministic-narrator"
+BUDGET_NARRATOR = "deterministic-budget"
+"""Model id of an explanation written without Gemini because the day's public budget was used."""
 
 
 def _single_call_narrative(
@@ -389,6 +391,25 @@ def score_and_explain(
             replace_reporter_summary=True,
             explanation_key=key,
             explanation_from=reused.session_id,
+        )
+
+    # The day's Gemini budget for public runs (app.services.ai_budget): past it, the same science
+    # and score with the standard explanation, and no model call.
+    if calls_model and not ai_budget.allows(db, sess.requested_by):
+        LOGGER.info("Session %s: daily Gemini budget for public runs used; no model call.", sess.id)
+        sess.status_message = "Writing the standard explanation (today's AI budget is used)"
+        db.add(sess)
+        db.commit()
+        aoi = sess.aoi_type.value if sess.aoi_type else None
+        return upsert_risk_assessment(
+            db,
+            sess,
+            water_body,
+            indices,
+            score,
+            reasoning.deterministic_bundle(score, aggregates, aoi_type=aoi),
+            model_id=BUDGET_NARRATOR,
+            replace_reporter_summary=True,
         )
 
     if use_agentic:

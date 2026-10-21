@@ -274,7 +274,11 @@ export default function SessionDetailPage() {
                     </div>
                   </div>
                   {aoiIsWater ? (
-                    <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />
+                    <AgentTraceCard
+                      sessionId={data.id}
+                      sessionStatus={data.status}
+                      modelId={data.risk?.model_id}
+                    />
                   ) : (
                     <NoAgentLayerNotice />
                   )}

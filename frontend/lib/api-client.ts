@@ -2,6 +2,7 @@ import { env } from "@/lib/env";
 import { getOperatorKey } from "@/lib/operator-key";
 import type {
   AgentTrace,
+  AiBudget,
   BackendErrorBody,
   EvidenceCreate,
   FieldEvidence,
@@ -145,6 +146,8 @@ function sessionsPath(params?: SessionListParams): string {
 
 export const api = {
   health: () => request<{ status: string }>("/api/v1/health"),
+  /** Whether a new public assessment gets the AI explanation today. */
+  getAiBudget: () => request<AiBudget>("/api/v1/health/ai-budget"),
 
   /** Every water body (the list endpoint pages at 500). */
   listWaterBodies: () => requestAll<WaterBody>("/api/v1/water-bodies"),

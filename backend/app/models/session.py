@@ -73,6 +73,9 @@ class MonitoringSession(IDMixin, TimestampMixin, SQLModel, table=True):
         default=None, sa_column=Column(DateTime(timezone=True))
     )
     scene_cloud_cover: float | None = Field(default=None)
+    # Who started the run: "operator", "organisation" (an API key) or None (anonymous). Runs with a
+    # requester are not limited by the daily Gemini budget (app.services.ai_budget).
+    requested_by: str | None = Field(default=None, max_length=20)
     scene_provider: str | None = Field(default=None, sa_column=Column(String(60)))
     scene_thumbnail_url: str | None = Field(default=None, sa_column=Column(String(500)))
     scene_metadata: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
