@@ -1,7 +1,7 @@
 """A daily Gemini budget for public runs, so visitors can always try AquaLens.
 
 The free Gemini quota is small and shared by every run. Assessments started without the operator
-key or an organisation API key may use ``AQUALENS_GEMINI_CALLS_PER_DAY`` calls a day (UTC), counted
+key or an organisation API key may use ``AQUALENS_GEMINI_CALLS_PER_DAY`` calls a quota day, counted
 from the footprint receipts every finished run stores (so the count survives restarts and is the
 same on every instance). Past the budget an anonymous run still reads the satellite image and is
 scored, with confidence, exactly as before; only the written explanation is the standard one, and
@@ -14,7 +14,7 @@ budget does too (counting UTC days would let two of Google's days share one budg
 A run is allowed while today's calls plus :data:`CALLS_PER_RUN` (the most an agent run has used:
 4-8 measured, 4.7 on average) stay within the budget. Runs that are still going are not counted
 yet, so with C concurrent runs the budget can be passed by at most C x CALLS_PER_RUN calls.
-O(R) for R runs finished today.
+Cost: O(R) for the R runs finished since the quota day began (one query, then a sum).
 """
 
 from __future__ import annotations

@@ -274,8 +274,8 @@ def _single_call_narrative(
 ) -> tuple[reasoning.ReasoningBundle, bool]:
     """One Gemini narrative, or the deterministic narrator when Gemini is unavailable.
 
-    AquaLens uses a single API key. When it is out of quota or Gemini keeps failing, the
-    assessment still completes with the deterministic narrative (the score never depends on the
+    The main key, then any fallback keys (``GOOGLE_API_KEY_FALLBACKS``). When all are out of
+    quota or Gemini keeps failing, the assessment still completes with the deterministic narrative (the score never depends on the
     model). A missing key is a configuration error and is not hidden.
     Returns (bundle, written_by_model).
     """

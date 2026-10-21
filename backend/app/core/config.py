@@ -196,7 +196,8 @@ class Settings(BaseSettings):
         default=0,
         ge=0,
         description=(
-            "Gemini calls a day (UTC) that assessments started without the operator key or an "
+            "Gemini calls a quota day (from midnight Pacific time, when Google resets daily "
+            "limits) that assessments started without the operator key or an "
             "organisation API key may use; past it they get the full science with the standard "
             "explanation and no model call. 0 = no limit. Set it below the key's daily quota so "
             "the operator's own runs keep a share."

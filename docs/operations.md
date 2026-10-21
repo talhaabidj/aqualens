@@ -56,7 +56,7 @@ docs/                   architecture, agents, risk model, indices, API, user man
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GOOGLE_API_KEY` | none | Gemini for the agent layer. One key, never rotated. |
+| `GOOGLE_API_KEY` · `GOOGLE_API_KEY_FALLBACKS` | none | Gemini for the agent layer: the main key, then optional fallback keys (comma-separated, Secret Manager `aqualens-gemini-api-key-fallbacks`, blank by default) tried only while the keys before them are out of quota. |
 | `AQUALENS_AGENTIC_MODE` | `true` | Run the agent layer; off means the deterministic narrator only. |
 | `AQUALENS_FAKE_GEMINI` | `0` | No model calls at all (CI, offline demos). |
 | `AQUALENS_ADMIN_TOKEN` | none | Operator key for deleting or editing shared water bodies. Unset leaves them open; a public deployment must set it. |
