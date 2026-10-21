@@ -83,10 +83,8 @@ def build_citizen_summary(
     row, no AOI classification)."""
     aoi = _coerce_aoi(aoi_type)
 
-    # AOI is land → the indices below describe vegetation/soil, not
-    # water. We don't run the agent layer on land AOIs so the risk row
-    # may exist but its narrative is the deterministic fallback; in
-    # either case the user-facing message is the same.
+    # An outline that is mostly land (or part land): no verdict, and the agent layer does not
+    # run; the risk row may exist with the deterministic narrative.
     if aoi in (AOIType.LAND, AOIType.MIXED):
         return _not_water_summary(aoi=aoi, water_fraction=water_fraction)
 
@@ -128,31 +126,32 @@ def _not_water_summary(
         if water_fraction is not None and water_fraction > 0
         else "The area you picked doesn't appear to contain open water."
     )
+    # Only water pixels away from the shore are ever scored (app.services.indices), so the land in
+    # an outline never enters the numbers. The verdict is withheld because an outline that is
+    # mostly land may not be the water body the person meant.
     if aoi == AOIType.MIXED:
         headline = "The area you picked is part land, part water"
         bottom_line = (
-            "The reading below mixes water and land, so the water-quality "
-            "numbers aren't reliable. Pick a tighter area over the water itself "
-            "for a real reading."
+            "Only the water in it was measured, but much of the outline is land, so the reading "
+            "may describe a different patch of water than you meant. Draw a tighter outline "
+            "over the water itself for a full reading."
         )
+        humans = "No verdict for this outline: draw one over the water to get one."
     else:
         headline = "The area you picked is land, not water"
         bottom_line = (
-            "We can't tell you about water quality here — there's no water for the "
+            "We can't tell you about water quality here: there is little or no water for the "
             "satellite to measure. Pick a lake, river, or coastal patch and try again."
         )
+        humans = "Nothing to assess: there is too little water in this area for a reading."
     return CitizenSummary(
         tone="not_water",
         headline=headline,
         bottom_line=bottom_line,
-        safety_for_humans=(
-            "Nothing to assess: the indices below describe vegetation or soil, "
-            "not water quality."
-        ),
-        safety_for_pets_and_kids=("Same — there's no aquatic exposure to evaluate from this area."),
+        safety_for_humans=humans,
+        safety_for_pets_and_kids="Same: no verdict for this area.",
         what_we_could_not_check=(
-            f"{pct} We skipped the full multi-agent analysis to save compute, "
-            "since running it over land wouldn't produce a meaningful reading."
+            f"{pct} The agents' analysis is skipped for an outline that is mostly land."
         ),
     )
 
