@@ -659,6 +659,10 @@ def _upsert_agent_trace_row(
 DELETED_DURING_RUN = (ObjectDeletedError, StaleDataError)
 
 
+# A run is in the background: it can wait longer than a map tap for its Nominatim turn.
+NAME_WAIT_S = 30.0
+
+
 def _name_outline(db: DBSession, water_body: WaterBody) -> None:
     """Give an outline named only by its coordinates the name of its water (or place).
 
@@ -670,11 +674,15 @@ def _name_outline(db: DBSession, water_body: WaterBody) -> None:
     lat, lng = centroid_lat_lng(water_body.centroid)
     if lat is None or lng is None:
         return
-    name = place_names.name_at(lng, lat)
-    if name:
-        water_body.name = name
-        db.add(water_body)
-        db.commit()
+    try:
+        name = place_names.name_at(lng, lat, wait_s=NAME_WAIT_S)
+        if name:
+            water_body.name = name
+            db.add(water_body)
+            db.commit()
+    except Exception:  # best effort: the assessment goes on with the coordinates
+        LOGGER.warning("Could not name water body %s", water_body.id, exc_info=True)
+        db.rollback()
 
 
 def _deleted(db: DBSession, session_id: UUID) -> bool:

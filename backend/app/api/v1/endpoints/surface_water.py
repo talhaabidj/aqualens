@@ -44,4 +44,6 @@ def snap_to_water(
     # Named from a point inside the traced water, so a tap beside the lake still names the lake.
     inside = shape(result.geometry).representative_point()
     payload["name"] = place_names.name_at(inside.x, inside.y)
+    if payload["name"] is None and place_names.enabled():
+        response.headers["Cache-Control"] = "public, max-age=300"  # the lookup may answer later
     return SurfaceWaterSnap.model_validate(payload)

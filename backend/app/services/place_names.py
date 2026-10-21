@@ -7,8 +7,10 @@ say nothing about which water it is. Nominatim's reverse lookup
 
 Used within the OSM Foundation's usage policy
 (https://operations.osmfoundation.org/policies/nominatim/): an identifying User-Agent, at most
-one request a second from this process, and every answer cached. Off with the sample provider
-(the offline demo, the tests and CI), and best effort: on any failure the coordinates stay.
+one request a second from this process, and every answer cached (failures are not). A caller
+waits a bounded time for its turn, so a burst of map taps cannot hold the API's request threads.
+Off with the sample provider (the offline demo, the tests and CI), and best effort: on any
+failure the coordinates stay.
 """
 
 from __future__ import annotations
@@ -18,9 +20,12 @@ import time
 from typing import Any
 
 import httpx
+from pyproj import Transformer
+from shapely.geometry import Point, shape
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.utils.geo import reproject
 
 LOGGER = get_logger(__name__)
 
@@ -30,7 +35,11 @@ MIN_INTERVAL_S = 1.1  # the policy's ceiling is one request a second
 TIMEOUT_S = 5.0
 MAX_LEN = 160  # WaterBody.name
 # A water feature further than this from the point names other water (a river past the pond).
-MAX_OFFSET_DEG = 0.002  # about 200 m
+MAX_OFFSET_M = 200.0
+# The natural lookup asks for the feature's outline, simplified on the server to about 5 m: the
+# distance check needs it, and the OpenStreetMap lake outline (app.services.osm_water) reuses it.
+OUTLINE_THRESHOLD_DEG = 0.00005
+WAIT_S = 2.0  # longest a map tap waits for its turn; a background run may wait longer
 
 _WATER_TYPES = frozenset(
     {
@@ -46,7 +55,12 @@ _TOWN_KEYS = ("city", "town", "municipality", "county", "state_district", "state
 
 _lock = threading.Lock()
 _last_request = 0.0
-_cache: dict[tuple[float, float], str] = {}
+_cache: dict[tuple[float, float], str] = {}  # "" = nothing known there
+_hits: dict[tuple[float, float, float | None], dict[str, Any] | None] = {}
+
+
+class BusyError(RuntimeError):
+    """No turn within the wait: the lookup is skipped, like a failure (not cached)."""
 
 
 def enabled() -> bool:
@@ -54,25 +68,49 @@ def enabled() -> bool:
     return settings.aqualens_place_names and not settings.aqualens_use_sample_provider
 
 
-def name_at(lon: float, lat: float) -> str | None:
+def name_at(lon: float, lat: float, *, wait_s: float = WAIT_S) -> str | None:
     """The name of the water at a point, else "Near <place>"; None when nothing is known."""
     if not enabled():
         return None
     key = (round(lat, 4), round(lon, 4))  # about 11 m
-    if key in _cache:
-        return _cache[key]
-    try:
-        water = _water_name(_reverse(*key, layer="natural"), *key)
-        name = water or _near(_reverse(*key))
-    except (httpx.HTTPError, ValueError) as exc:
-        LOGGER.warning("Place name lookup at %s,%s failed (%s); keeping coordinates", lat, lon, exc)
-        return None  # not cached: a passing failure is tried again next time
-    if name:
-        _cache[key] = name[:MAX_LEN].strip()
-    return _cache.get(key)
+    if key not in _cache:
+        try:
+            hit = reverse_natural(lon, lat, polygon_threshold=OUTLINE_THRESHOLD_DEG, wait_s=wait_s)
+            name = _water_name(hit, *key) or _near(_reverse(*key, wait_s=wait_s))
+        except (httpx.HTTPError, ValueError, BusyError) as exc:
+            LOGGER.warning(
+                "Place name lookup at %s,%s failed (%s); keeping coordinates", lat, lon, exc
+            )
+            return None  # not cached: a passing failure is tried again next time
+        _cache[key] = (name or "")[:MAX_LEN].strip()
+    return _cache[key] or None
 
 
-def _reverse(lat: float, lon: float, *, layer: str | None = None) -> dict[str, Any] | None:
+def reverse_natural(
+    lon: float, lat: float, *, polygon_threshold: float | None = None, wait_s: float = WAIT_S
+) -> dict[str, Any] | None:
+    """Nominatim's nearest natural feature (water, waterway, ...) at a point, with its outline as
+    ``geojson`` when ``polygon_threshold`` (degrees, simplified on the server) is given. Raises
+    ``httpx.HTTPError`` or :class:`BusyError` when the service fails; callers decide what that means.
+    """
+    if not enabled():
+        return None
+    key = (round(lat, 4), round(lon, 4), polygon_threshold)
+    if key not in _hits:
+        _hits[key] = _reverse(
+            key[0], key[1], layer="natural", polygon_threshold=polygon_threshold, wait_s=wait_s
+        )
+    return _hits[key]
+
+
+def _reverse(
+    lat: float,
+    lon: float,
+    *,
+    layer: str | None = None,
+    polygon_threshold: float | None = None,
+    wait_s: float = WAIT_S,
+) -> dict[str, Any] | None:
     global _last_request
     params = {
         "lat": f"{lat:.5f}",
@@ -83,9 +121,17 @@ def _reverse(lat: float, lon: float, *, layer: str | None = None) -> dict[str, A
     }
     if layer:
         params["layer"] = layer
-    with _lock:  # one request at a time, a second apart
+    if polygon_threshold is not None:
+        params["polygon_geojson"] = "1"
+        params["polygon_threshold"] = f"{polygon_threshold:g}"
+    deadline = time.monotonic() + wait_s
+    if not _lock.acquire(timeout=wait_s):  # one request at a time, a second apart
+        raise BusyError(f"no Nominatim turn within {wait_s:g} s")
+    try:
         wait = _last_request + MIN_INTERVAL_S - time.monotonic()
         if wait > 0:
+            if time.monotonic() + wait > deadline:
+                raise BusyError(f"no Nominatim turn within {wait_s:g} s")
             time.sleep(wait)
         try:
             response = httpx.get(
@@ -96,6 +142,8 @@ def _reverse(lat: float, lon: float, *, layer: str | None = None) -> dict[str, A
             )
         finally:
             _last_request = time.monotonic()
+    finally:
+        _lock.release()
     response.raise_for_status()
     data = response.json()
     return data if isinstance(data, dict) and "error" not in data else None
@@ -107,14 +155,23 @@ def _water_name(hit: dict[str, Any] | None, lat: float, lon: float) -> str | Non
     category, kind = hit.get("category"), hit.get("type")
     if not (category in ("water", "waterway") or kind in _WATER_TYPES):
         return None
-    try:  # [south, north, west, east]
-        south, north, west, east = (float(v) for v in hit["boundingbox"])
-    except (KeyError, TypeError, ValueError):
-        return None
-    pad = MAX_OFFSET_DEG
-    if not (south - pad <= lat <= north + pad and west - pad <= lon <= east + pad):
+    distance = _distance_m(hit.get("geojson"), lat, lon)
+    if distance is None or distance > MAX_OFFSET_M:
         return None
     return str(hit["name"]).strip()
+
+
+def _distance_m(geojson: Any, lat: float, lon: float) -> float | None:
+    """Metres from the point to the feature's geometry (0 inside an area); None without one."""
+    try:
+        feature = shape(geojson)
+    except (TypeError, ValueError, AttributeError, KeyError):
+        return None
+    if feature.is_empty:
+        return None
+    local = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
+    to_metric = Transformer.from_crs("EPSG:4326", local, always_xy=True)
+    return float(reproject(to_metric, feature).distance(Point(0.0, 0.0)))
 
 
 def _near(hit: dict[str, Any] | None) -> str | None:
@@ -133,4 +190,4 @@ def _near(hit: dict[str, Any] | None) -> str | None:
     return f"Near {place}, {town}" if town else f"Near {place}"
 
 
-__all__ = ["enabled", "name_at"]
+__all__ = ["OUTLINE_THRESHOLD_DEG", "BusyError", "enabled", "name_at", "reverse_natural"]

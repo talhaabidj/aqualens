@@ -158,3 +158,16 @@ def test_api_snap_names_the_water_from_a_point_inside_it(monkeypatch):
     )
     assert body["name"] == "Rawal Lake"
     assert shape(real.geometry).contains(Point(asked[0]))
+
+
+def test_an_unnamed_snap_is_cached_briefly_so_a_later_lookup_can_name_it(monkeypatch):
+    from app.services import place_names
+
+    data = np.load(FIXTURE)
+    real = sw.snap_from_occurrence(data["occurrence"], Affine(*data["transform"]), 73.125, 33.70)
+    monkeypatch.setattr(sw, "snap", lambda lon, lat, params: real)
+    monkeypatch.setattr(place_names, "enabled", lambda: True)
+    monkeypatch.setattr(place_names, "name_at", lambda lon, lat: None)  # Nominatim failed
+    r = TestClient(app).get("/api/v1/surface-water/snap", params={"lon": 73.125, "lat": 33.7})
+    assert r.json()["name"] is None
+    assert r.headers["cache-control"] == "public, max-age=300"
