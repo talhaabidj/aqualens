@@ -52,10 +52,13 @@ function SessionsPageContent() {
   const needle = query.trim().toLowerCase();
   const filtering = status !== "all" || risk !== "all" || Boolean(needle);
   // A filter or search covers every assessment: the remaining pages load while one is active.
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = sessions;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = sessions;
+  // A page that failed stops the automatic loading (no retry loop against a struggling API);
+  // the person can try again.
+  const stalled = Boolean(hasNextPage && isFetchNextPageError);
   useEffect(() => {
-    if (filtering && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [filtering, hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (filtering && hasNextPage && !isFetchingNextPage && !stalled) void fetchNextPage();
+  }, [filtering, hasNextPage, isFetchingNextPage, stalled, fetchNextPage]);
 
   const filtered = loaded.filter((s) => {
     const statusOk = status === "all" || s.status === status;
@@ -131,7 +134,7 @@ function SessionsPageContent() {
               </Button>
             }
           />
-        ) : filtered.length === 0 && !(filtering && hasNextPage) ? (
+        ) : filtered.length === 0 && !(filtering && hasNextPage && !stalled) ? (
           <EmptyState
             art={<ArtNoWater className="w-40" />}
             title="Nothing matches"
@@ -153,9 +156,11 @@ function SessionsPageContent() {
           <>
             <p className="mb-2 text-sm text-muted-foreground" aria-live="polite">
               {filtering
-                ? hasNextPage
-                  ? `${filtered.length} found so far, searching all ${total}…`
-                  : `${filtered.length} of ${total}`
+                ? stalled
+                  ? `${filtered.length} found in the newest ${loaded.length} of ${total}; the rest could not be loaded.`
+                  : hasNextPage
+                    ? `${filtered.length} found so far, searching all ${total}…`
+                    : `${filtered.length} of ${total}`
                 : loaded.length < total
                   ? `Newest ${loaded.length} of ${total} assessments`
                   : `${total} assessments`}
@@ -167,14 +172,14 @@ function SessionsPageContent() {
                 </li>
               ))}
             </ul>
-            {!filtering && hasNextPage ? (
+            {hasNextPage && (!filtering || stalled) ? (
               <div className="mt-4 flex justify-center">
                 <Button
                   variant="outline"
                   onClick={() => void fetchNextPage()}
                   disabled={isFetchingNextPage}
                 >
-                  {isFetchingNextPage ? "Loading…" : "Show more"}
+                  {isFetchingNextPage ? "Loading…" : stalled ? "Try again" : "Show more"}
                 </Button>
               </div>
             ) : null}
