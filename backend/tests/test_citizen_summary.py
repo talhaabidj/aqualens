@@ -372,6 +372,18 @@ def test_jargon_in_the_lead_is_translated_not_dropped() -> None:
     )
 
 
+def test_a_term_that_opens_a_sentence_is_translated_with_a_capital() -> None:
+    """Duo on !140: no lowercase sentence starts, and no "the the" after an article."""
+    summary = _reporter_card(
+        "Remote sensing shows a dense bloom. Turbidity is high. The NDCI is elevated. "
+        "Keep pets away."
+    )
+    assert summary.bottom_line == (
+        "The satellite shows a dense bloom. Murkiness is high. The algae reading is elevated. "
+        "Keep pets away."
+    )
+
+
 def test_real_advice_with_advisory_in_it_stays() -> None:
     summary = _reporter_card("Stay out today. Check for a local health advisory before swimming.")
     assert "local health advisory" in summary.bottom_line

@@ -405,6 +405,8 @@ _PLAIN_TERMS: list[tuple[re.Pattern[str], str]] = [
     )
 ]
 
+_DOUBLE_ARTICLE = re.compile(r"\b(the|an?) the\b", re.IGNORECASE)
+
 
 def _plain(text: str) -> str:
     """``text`` in plain words: disclaimer sentences out, specialist terms translated.
@@ -415,10 +417,15 @@ def _plain(text: str) -> str:
     """
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
     kept = [s for s in sentences if not _DISCLAIMER.search(s)] or sentences
-    out = " ".join(kept)
-    for pattern, plain in _PLAIN_TERMS:
-        out = pattern.sub(plain, out)
-    return out
+    translated = []
+    for sentence in kept:
+        for pattern, plain in _PLAIN_TERMS:
+            sentence = pattern.sub(plain, sentence)
+        # "The NDCI is high" would read "The the algae reading…"; keep one article.
+        sentence = _DOUBLE_ARTICLE.sub(lambda m: "The" if m[1][0].isupper() else "the", sentence)
+        # A sentence that opened with a term ("Turbidity is high") starts in capitals again.
+        translated.append(sentence[:1].upper() + sentence[1:])
+    return " ".join(translated)
 
 
 def _coerce_aoi(value: AOIType | str | None) -> AOIType | None:
