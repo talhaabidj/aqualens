@@ -47,7 +47,7 @@ const TREND: SatelliteTrend = {
 describe("satellite trend", () => {
   it("summarises persistence and the peak month in plain words", () => {
     expect(trendSentence(TREND.summary)).toBe(
-      "Chlorophyll was at or above the WHO alert level (12 µg/L) in 1 of the 2 months seen. Highest in June 2026.",
+      "In 1 of the 2 months seen, the satellite read algae at the WHO's first alert level or above, where Medium starts. Highest in June 2026.",
     );
     expect(trendSentence({ ...TREND.summary, months_seen: 0 })).toMatch(/No clear satellite view/);
   });

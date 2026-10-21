@@ -28,7 +28,9 @@ export function trendSentence(summary: SatelliteTrend["summary"]): string {
   if (!summary.months_seen) return "No clear satellite view of this water in these months.";
   const above = Math.round((summary.persistence ?? 0) * summary.months_seen);
   const parts = [
-    `Chlorophyll was at or above the WHO alert level (12 µg/L) in ${above} of the ${summary.months_seen} months seen.`,
+    // The WHO's first alert level is where Medium starts, so this counts Medium-or-higher algae
+    // months: said so, because "above the alert level" beside a Medium lake read as a contradiction.
+    `In ${above} of the ${summary.months_seen} months seen, the satellite read algae at the WHO's first alert level or above, where Medium starts.`,
   ];
   if (summary.peak_month)
     parts.push(`Highest in ${MONTH_YEAR.format(new Date(summary.peak_month))}.`);
@@ -83,6 +85,26 @@ export function SatelliteTrendCard({ waterBodyId }: { waterBodyId: UUID }) {
   );
 }
 
+/** What the bar colours mean, tied to the WHO levels the score is built on. */
+function LevelKey() {
+  return (
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <li className="flex items-center gap-1.5">
+        <span className={cn("size-2 rounded-full", BAR.low)} aria-hidden /> Low: no sign of WHO
+        alert level 1
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className={cn("size-2 rounded-full", BAR.medium)} aria-hidden /> Medium: reads like
+        WHO alert level 1
+      </li>
+      <li className="flex items-center gap-1.5">
+        <span className={cn("size-2 rounded-full", BAR.high)} aria-hidden /> High: reads like WHO
+        alert level 2
+      </li>
+    </ul>
+  );
+}
+
 export function TrendBars({ trend }: { trend: SatelliteTrend }) {
   return (
     <div>
@@ -113,6 +135,7 @@ export function TrendBars({ trend }: { trend: SatelliteTrend }) {
           </li>
         ))}
       </ol>
+      <LevelKey />
       <p className="mt-3 text-sm">{trendSentence(trend.summary)}</p>
       {trend.summary.direction_note && trend.summary.months_seen ? (
         <p className="mt-1 text-xs text-muted-foreground">{trend.summary.direction_note}</p>
