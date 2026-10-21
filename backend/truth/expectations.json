@@ -123,16 +123,16 @@
     "indus_hyderabad_2025": {
       "confidence": "high",
       "indices": {
-        "MNDWI": 0.6238,
-        "NDCI": -0.1836,
+        "MNDWI": 0.6236,
+        "NDCI": -0.1833,
         "NDTI": -0.3486,
-        "NDVI": -1.0,
-        "NDWI": 1.0,
-        "WRI": 6.1579
+        "NDVI": -0.7921,
+        "NDWI": 0.8721,
+        "WRI": 4.0357
       },
       "item_id": "S2C_MSIL2A_20250308T055731_R091_T42RVP_20250308T085412",
       "level": "low",
-      "score": 1.25,
+      "score": 1.26,
       "water_fraction": 0.2412
     },
     "lahore_urban_2025": {
@@ -231,9 +231,9 @@
         "MNDWI": 0.4565,
         "NDCI": -0.2873,
         "NDTI": -0.219,
-        "NDVI": -0.9027,
-        "NDWI": 0.9363,
-        "WRI": 3.9831
+        "NDVI": -0.8241,
+        "NDWI": 0.8805,
+        "WRI": 3.6594
       },
       "item_id": "S2C_MSIL2A_20250424T054701_R048_T43SCT_20250424T102614",
       "level": "low",

@@ -228,3 +228,36 @@ def test_compute_all_reports_water_fraction_for_land():
     )
     bundle = compute_all(stack)
     assert bundle.water_fraction == 0.0
+
+
+def _dark_lake(nir_zero_share: float) -> BandStack:
+    """30x30 of clear water (green 0.05, red 0.02, NIR 0.01); a share of it reads NIR 0."""
+    shape = (30, 30)
+    nir = np.full(shape, 0.01, dtype=np.float32)
+    nir.ravel()[: int(nir.size * nir_zero_share)] = 0.0  # under the BOA offset, clipped to 0
+    return _stack(
+        green=np.full(shape, 0.05, dtype=np.float32),
+        red=np.full(shape, 0.02, dtype=np.float32),
+        red_edge=np.full(shape, 0.02, dtype=np.float32),
+        nir=nir,
+        swir=np.full(shape, 0.005, dtype=np.float32),
+    )
+
+
+def test_a_clipped_band_does_not_set_an_index_median():
+    """Science 1.2.0 (QA doc 27, H5): NIR 0 makes NDVI exactly -1 and NDWI exactly +1."""
+    bundle = compute_all(_dark_lake(0.7))
+    by_name = {a.name: a for a in bundle.aggregates}
+    expected_ndvi = (0.01 - 0.02) / (0.01 + 0.02)
+    assert by_name[IndexName.NDVI].value == pytest.approx(expected_ndvi, abs=1e-6)
+    assert by_name[IndexName.NDWI].value < 1.0
+    assert by_name[IndexName.NDVI].sample_count == 900 - 630
+    assert bundle.water_pixels == 900  # dark water is still water: the test uses every pixel
+
+
+def test_an_index_with_no_measurable_pixel_over_water_is_unknown_not_land():
+    bundle = compute_all(_dark_lake(1.0))
+    ndvi = next(a for a in bundle.aggregates if a.name is IndexName.NDVI)
+    assert np.isnan(ndvi.value) and ndvi.sample_count == 0
+    ndti = next(a for a in bundle.aggregates if a.name is IndexName.NDTI)
+    assert ndti.sample_count == bundle.scored_pixels  # unaffected: red and green read above 0

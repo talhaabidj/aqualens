@@ -25,11 +25,17 @@ History:
              experimental chlorophyll-a estimate are reported with every assessment.
            During development the second and third fixes were numbered 1.2.0 and 1.3.0; they
            were folded into 1.1.0 before release, and no 1.2.0 or 1.3.0 was ever published.
+    1.2.0  Oct 2026: an index's median leaves out pixels where one of its bands reads at or below
+           zero (dark water under the BOA offset is clipped to 0, which makes the ratio exactly
+           +1 or -1 whatever the water holds). The water test still uses those pixels. On the 772
+           scored reference, NOAA and GLORIA cuts no level changes and no score moves by a point;
+           the published NDVI at Indus (Hyderabad) goes from -1.000 to -0.79 and at Simly from
+           -0.90 to -0.82 (QA doc 27, H5).
 """
 
 from __future__ import annotations
 
-SCIENCE_VERSION = "1.1.0"
+SCIENCE_VERSION = "1.2.0"
 
 
 def parse(version: str) -> tuple[int, int, int]:
