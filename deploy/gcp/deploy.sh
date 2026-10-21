@@ -46,7 +46,8 @@ done
 
 SECRETS="DATABASE_URL=aqualens-database-url:latest,GOOGLE_API_KEY=aqualens-gemini-api-key:latest"
 # GOOGLE_API_KEY_FALLBACKS: comma-separated Gemini keys used only when the main key is out of quota.
-# bootstrap.sh creates the secret with a blank first version (no fallbacks), so it always exists.
+# bootstrap.sh creates the secret with a blank first version (no fallbacks). A project bootstrapped
+# before this secret existed must re-run bootstrap.sh (idempotent) before deploying (README).
 API_SECRETS="$SECRETS,AQUALENS_VAPID_PRIVATE_KEY=aqualens-vapid-private-key:latest,AQUALENS_ADMIN_TOKEN=aqualens-admin-token:latest,GOOGLE_API_KEY_FALLBACKS=aqualens-gemini-api-key-fallbacks:latest"
 
 echo "==> Migrate the database (Cloud Run job, before the new API serves traffic)"
