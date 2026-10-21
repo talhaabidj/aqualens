@@ -134,7 +134,7 @@ function SessionsPageContent() {
               </Button>
             }
           />
-        ) : filtered.length === 0 && !(filtering && hasNextPage && !stalled) ? (
+        ) : filtered.length === 0 && !(filtering && hasNextPage) ? (
           <EmptyState
             art={<ArtNoWater className="w-40" />}
             title="Nothing matches"

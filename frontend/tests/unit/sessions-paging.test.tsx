@@ -46,4 +46,17 @@ describe("the assessment list with a filter on", () => {
     expect(pages).toHaveBeenCalledTimes(2); // one failed page, then no retry loop
     await waitFor(() => expect(screen.getAllByText(/^Lake \d+$/).length).toBe(50));
   });
+
+  it("never says nothing matches while pages it could not load remain", async () => {
+    vi.spyOn(api, "listSessionsPage")
+      .mockResolvedValueOnce({
+        items: Array.from({ length: 100 }, (_, i) => ({ ...item(i), risk_level: "low" })),
+        total: 150,
+      })
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    renderPage("?risk=high");
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.getByText(/0 found in the newest 100 of 150/)).toBeInTheDocument();
+    expect(screen.queryByText(/No assessment fits/i)).toBeNull();
+  });
 });
