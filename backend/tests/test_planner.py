@@ -134,3 +134,20 @@ def test_drinking_water_sources_weigh_double_unless_overridden(db_engine, sample
         assert first["reason"].endswith("drinking-water source, weight 2.")
         assert plan["assumptions"]["drinking_water_weight"] == planner.DRINKING_WATER_WEIGHT
         assert planner.plan(db, weights={tap.id: 1.0}, now=NOW)["priorities"][0]["weight"] == 1.0
+
+
+def test_an_outline_on_land_is_not_a_place_to_sample(db_engine, sample_polygon):
+    """No clear water because of cloud is worth a sample; an outline drawn on land is not."""
+    from app.models.session import AOIType
+
+    with Session(get_engine()) as db:
+        cloudy_lake = _seed_water_body(db, sample_polygon)
+        land_square = _seed_water_body(db, sample_polygon)
+        for wb, aoi in ((cloudy_lake, AOIType.WATER), (land_square, AOIType.LAND)):
+            sess = _assessment(db, wb, 40.0, 3)
+            sess.quality = {"level": "insufficient"}
+            sess.aoi_type = aoi
+            db.add(sess)
+        db.commit()
+        ids = [p["water_body_id"] for p in planner.plan(db, now=NOW)["priorities"]]
+        assert ids == [str(cloudy_lake.id)]

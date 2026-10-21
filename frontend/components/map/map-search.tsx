@@ -24,6 +24,9 @@ export function MapSearch({
   className?: string;
 }) {
   const [query, setQuery] = useState("");
+  // The query the person pressed Enter on: places are searched for that one only (no
+  // autocomplete, as Nominatim's usage policy asks).
+  const [submitted, setSubmitted] = useState("");
   const [open, setOpen] = useState(false);
   // The highlighted row belongs to one result list; a new list starts at the top.
   const [active, setActive] = useState<{ list: unknown; idx: number }>({ list: null, idx: 0 });
@@ -32,7 +35,11 @@ export function MapSearch({
   const reduce = useReducedMotion();
   const listboxId = useId();
 
-  const { results, coords, loading, error } = useGeocodeSearch(open ? query : "");
+  const { results, coords, outOfRange, loading, error } = useGeocodeSearch(
+    open ? query : "",
+    submitted,
+  );
+  const searched = submitted.trim() !== "" && submitted.trim() === query.trim();
 
   const resultList = coords ? `${coords.lat},${coords.lng}` : results;
   const activeIdx = active.list === resultList ? active.idx : 0;
@@ -96,14 +103,20 @@ export function MapSearch({
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (coords) pickCoords();
-      else if (results[activeIdx]) pickResult(results[activeIdx]);
+      else if (outOfRange) return;
+      else if (searched && results[activeIdx]) pickResult(results[activeIdx]);
+      else if (query.trim()) {
+        setSubmitted(query.trim());
+        setOpen(true);
+      }
     }
   };
 
-  const showDropdown =
-    open && (loading || coords !== null || results.length > 0 || error || query.trim().length > 0);
+  const showDropdown = open && query.trim().length > 0;
   const activeOptionId =
-    !coords && results[activeIdx] ? `${listboxId}-opt-${results[activeIdx].id}` : undefined;
+    !coords && searched && results[activeIdx]
+      ? `${listboxId}-opt-${results[activeIdx].id}`
+      : undefined;
 
   return (
     <div ref={containerRef} className={cn("relative w-full", className)}>
@@ -163,7 +176,16 @@ export function MapSearch({
             id={listboxId}
             role="listbox"
           >
-            {loading ? (
+            {outOfRange ? (
+              <p className="px-3 py-3 text-xs text-muted-foreground">
+                Those are not coordinates on Earth: latitude runs from -90 to 90 and longitude from
+                -180 to 180.
+              </p>
+            ) : !coords && !searched ? (
+              <p className="px-3 py-3 text-xs text-muted-foreground">
+                Press Enter to search places, or paste coordinates such as 45.987, 9.252.
+              </p>
+            ) : loading ? (
               <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />
                 Searching…

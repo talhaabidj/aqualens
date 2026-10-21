@@ -1,9 +1,10 @@
 /**
  * Place + coordinate search backed by OpenStreetMap Nominatim.
  *
- * We hit `nominatim.openstreetmap.org` directly from the browser. Their
- * usage policy is fine for low-volume autocomplete as long as requests
- * are debounced (we cap to roughly 1 request per typing pause).
+ * The browser calls `nominatim.openstreetmap.org` directly, within its usage policy
+ * (https://operations.osmfoundation.org/policies/nominatim/): no autocomplete (a search runs
+ * when the person presses Enter), at most one request a second, answers cached, and the
+ * browser's languages sent so names come back in the person's language.
  */
 
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
@@ -43,7 +44,7 @@ export async function geocode(query: string, signal?: AbortSignal): Promise<Geoc
 
   const response = await fetch(url.toString(), {
     signal,
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", "Accept-Language": browserLanguages() },
   });
   if (!response.ok) {
     throw new Error(`Nominatim ${response.status}`);
@@ -65,8 +66,19 @@ export async function geocode(query: string, signal?: AbortSignal): Promise<Geoc
   });
 }
 
+/** The browser's languages for Accept-Language, English when it says nothing. */
+function browserLanguages(): string {
+  const languages = typeof navigator !== "undefined" ? navigator.languages : undefined;
+  return languages?.length ? languages.join(",") : "en";
+}
+
 /** Match `lat, lng` or `lat lng` decimal degrees. */
 const COORD_REGEX = /^\s*(-?\d{1,3}(?:\.\d+)?)[\s,]+\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
+
+/** Two numbers, as if coordinates: never sent to the geocoder, even when out of range. */
+export function looksLikeCoords(input: string): boolean {
+  return COORD_REGEX.test(input);
+}
 
 export function parseCoords(input: string): { lat: number; lng: number } | null {
   const match = COORD_REGEX.exec(input);
