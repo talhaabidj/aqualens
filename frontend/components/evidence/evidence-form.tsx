@@ -212,34 +212,34 @@ export function EvidenceForm({
         </div>
       </Field>
 
-      {/* Top-aligned, with room for a two-line label on every field: the inputs stay in one row
-          whether a label wraps or an error appears under one of them. */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Field
-          id="dead-fish"
-          label="Dead fish seen"
-          labelLines={2}
-          error={errors.dead_fish_count?.message}
-        >
-          <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
-        </Field>
-        <Field
-          id="rainfall"
-          label="Rain in the last 24 h (mm)"
-          labelLines={2}
-          error={errors.rainfall_mm?.message}
-        >
-          <Input id="rainfall" type="number" min={0} step="0.1" {...register("rainfall_mm")} />
-        </Field>
-        <Field
-          id="complaints"
-          label="Complaints from the public"
-          labelLines={2}
-          error={errors.complaints_count?.message}
-        >
-          <Input id="complaints" type="number" min={0} {...register("complaints_count")} />
-        </Field>
-      </div>
+      <Field id="dead-fish" label="Dead fish seen" error={errors.dead_fish_count?.message}>
+        <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
+      </Field>
+
+      {/* Numbers a field team records; a visitor reports what they saw (QA doc 28). */}
+      <details className="rounded-md border border-border p-3">
+        <summary className="cursor-pointer text-sm font-medium">
+          For field teams: rain and complaints
+        </summary>
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field
+            id="rainfall"
+            label="Rain in the last 24 h (mm)"
+            labelLines={2}
+            error={errors.rainfall_mm?.message}
+          >
+            <Input id="rainfall" type="number" min={0} step="0.1" {...register("rainfall_mm")} />
+          </Field>
+          <Field
+            id="complaints"
+            label="Complaints from the public"
+            labelLines={2}
+            error={errors.complaints_count?.message}
+          >
+            <Input id="complaints" type="number" min={0} {...register("complaints_count")} />
+          </Field>
+        </div>
+      </details>
 
       <Field id="notes" label="Notes" error={errors.notes?.message}>
         <Textarea
