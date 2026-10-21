@@ -161,3 +161,59 @@ def test_only_failed_runs_can_be_removed(client: TestClient, sample_polygon):
     assert client.delete(f"/api/v1/sessions/{session_id}").status_code == 204
     assert client.get(f"/api/v1/sessions/{session_id}").status_code == 404
     assert client.delete(f"/api/v1/sessions/{uuid4()}").status_code == 404
+
+
+def _outline(west: float, south: float, east: float, north: float) -> dict[str, object]:
+    ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
+    return {"type": "Polygon", "coordinates": [ring]}
+
+
+def test_the_same_lake_traced_again_joins_its_water_body(client: TestClient):
+    """QA doc 28, P0-1: a second visitor's tap on the same lake must not start a second lake."""
+    first = client.post(
+        "/api/v1/sessions",
+        json={
+            "new_water_body": {
+                "name": "Rawal Lake",
+                "geometry": _outline(73.1, 33.69, 73.15, 33.72),
+            }
+        },
+    ).json()
+    # The same outline, and one a few metres different (a tap elsewhere on the lake).
+    again = client.post(
+        "/api/v1/sessions",
+        json={
+            "new_water_body": {
+                "name": "33.7, 73.12",
+                "geometry": _outline(73.1, 33.69, 73.15, 33.72),
+            }
+        },
+    ).json()
+    nudged = client.post(
+        "/api/v1/sessions",
+        json={
+            "new_water_body": {
+                "name": "Rawal",
+                "geometry": _outline(73.1001, 33.69, 73.15, 33.7201),
+            }
+        },
+    ).json()
+    assert again["water_body"]["id"] == first["water_body"]["id"] == nudged["water_body"]["id"]
+    assert again["water_body"]["name"] == "Rawal Lake"  # the first name stays
+
+
+def test_a_different_outline_of_the_same_area_is_its_own_water_body(client: TestClient):
+    lake = client.post(
+        "/api/v1/sessions",
+        json={"new_water_body": {"name": "Lake", "geometry": _outline(73.1, 33.69, 73.15, 33.72)}},
+    ).json()
+    wide_box = client.post(
+        "/api/v1/sessions",
+        json={"new_water_body": {"name": "Box", "geometry": _outline(73.05, 33.65, 73.2, 33.76)}},
+    ).json()
+    elsewhere = client.post(
+        "/api/v1/sessions",
+        json={"new_water_body": {"name": "Other", "geometry": _outline(74.1, 31.5, 74.15, 31.53)}},
+    ).json()
+    ids = {lake["water_body"]["id"], wide_box["water_body"]["id"], elsewhere["water_body"]["id"]}
+    assert len(ids) == 3
