@@ -1,0 +1,89 @@
+{
+  "$comment": "The science facts the public pages state. backend/tests/test_public_science.py checks every value against the code (indices.py, hazard.py, risk_model.py, confidence.py), so a science change that forgets this file fails CI.",
+  "indices": [
+    {
+      "key": "NDWI",
+      "name": "Normalized Difference Water Index",
+      "expr": "(green - nir) / (green + nir)",
+      "bands": ["B03", "B08"],
+      "role": "water",
+      "reference": "McFeeters (1996)",
+      "what": "Where the water is: water reflects more green than near-infrared light. Half of the water test."
+    },
+    {
+      "key": "MNDWI",
+      "name": "Modified NDWI",
+      "expr": "(green - swir) / (green + swir)",
+      "bands": ["B03", "B11"],
+      "role": "water",
+      "reference": "Xu (2006)",
+      "what": "Where the water is, using short-wave infrared, so roofs and roads are not taken for water. The other half of the water test."
+    },
+    {
+      "key": "NDCI",
+      "name": "Normalized Difference Chlorophyll Index",
+      "expr": "(red_edge - red) / (red_edge + red)",
+      "bands": ["B05", "B04"],
+      "role": "scored",
+      "reference": "Mishra & Mishra (2012)",
+      "what": "Chlorophyll-a, the sign of algae. Converted to µg/L and placed on the WHO alert levels."
+    },
+    {
+      "key": "NDTI",
+      "name": "Normalized Difference Turbidity Index",
+      "expr": "(red - green) / (red + green)",
+      "bands": ["B04", "B03"],
+      "role": "scored",
+      "reference": "Lacaux et al. (2007)",
+      "what": "Turbidity: murky water reflects more red, often from suspended sediment."
+    },
+    {
+      "key": "NDVI",
+      "name": "Normalized Difference Vegetation Index",
+      "expr": "(nir - red) / (nir + red)",
+      "bands": ["B08", "B04"],
+      "role": "scored",
+      "reference": "Rouse et al. (1974)",
+      "what": "Plants on the water: floating biomass or weed growing into the lake, read over the water only."
+    },
+    {
+      "key": "WRI",
+      "name": "Water Ratio Index",
+      "expr": "(green + red) / (nir + swir)",
+      "bands": ["B03", "B04", "B08", "B11"],
+      "role": "shown",
+      "what": "A further water signal, shown for reference; above about 2.5 usually means open water. Not in the score."
+    }
+  ],
+  "water_test": {
+    "ndwi_above": 0,
+    "mndwi_above": 0
+  },
+  "min_water_pixels": 50,
+  "cloud_scl_classes": [3, 8, 9, 10],
+  "default_max_cloud_cover": 30,
+  "chlorophyll": {
+    "mishra_2012": [14.039, 86.115, 194.325],
+    "who_alert_levels_ug_l": [12, 24]
+  },
+  "weights": {
+    "ndci": 0.533,
+    "ndti": 0.333,
+    "ndvi": 0.133
+  },
+  "ranges": {
+    "ndci": [-0.1, 0.5],
+    "ndti": [-0.2, 0.6],
+    "ndvi": [0, 0.6]
+  },
+  "levels": {
+    "medium_from": 0.33,
+    "high_from": 0.66
+  },
+  "evidence_bonus_max": 0.5,
+  "confidence": {
+    "cloud_share_above": 0.3,
+    "glint_swir_above": 0.03,
+    "interval_width_above": 0.1
+  }
+}

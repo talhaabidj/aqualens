@@ -21,11 +21,11 @@ const ITEMS = [
   },
   {
     title: "Scene age and cloud cover.",
-    body: "Sentinel-2 revisit time is 5 days at the equator and varies elsewhere. A high-cloud day means the latest usable scene may be a week or two old. Every report shows the capture date and cloud percentage.",
+    body: "Sentinel-2 revisit time is 5 days at the equator and varies elsewhere. A high-cloud day means the latest usable scene may be a week or two old. The newest scene that sees the water is used even when cloud hides part of it; confidence then drops, and every report shows the capture date and cloud percentage.",
   },
   {
     title: "Mixed pixels.",
-    body: "Indices computed over the water mask still mix shallow vegetation, sediment plumes, and shoreline in their tails. Treat individual pixels with skepticism; aggregate means are more robust.",
+    body: "Water pixels next to the shore are left out, but shallow vegetation and sediment plumes still mix into some of the rest. Treat a single pixel with scepticism; the median over the water is more robust.",
   },
   {
     title: "Field evidence required.",

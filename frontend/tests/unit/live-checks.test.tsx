@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
-import { LiveChecksView, placeName } from "@/components/verified/live-checks";
+import { LiveChecksView, confidenceLine, placeName } from "@/components/verified/live-checks";
 import type { LiveReport } from "@/lib/api-types";
 
 const LIVE: LiveReport = {
@@ -53,6 +53,9 @@ describe("LiveChecks", () => {
     ).toBeInTheDocument();
     expect(within(lakes).getByText("cloud: no clear scene")).toBeInTheDocument();
     expect(screen.getByText("29")).toBeInTheDocument();
+    expect(
+      screen.getByText("Confidence: 21 high · 7 medium · 1 low · 0 not enough water"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/too few to compare/i)).toBeInTheDocument();
     expect(screen.getByText(/of 2 served/)).toBeInTheDocument();
   });
@@ -79,5 +82,13 @@ describe("LiveChecks, models not checked", () => {
     );
     expect(screen.getByText(/could not be checked just now/i)).toBeInTheDocument();
     expect(screen.queryByText(/of 1 served/)).toBeNull();
+  });
+});
+
+describe("confidenceLine", () => {
+  it("counts looks scored before confidence was recorded, so the parts add up", () => {
+    expect(confidenceLine({ high: 2, insufficient: 3, unknown: 4 })).toBe(
+      "Confidence: 2 high · 0 medium · 0 low · 3 not enough water · 4 not rated",
+    );
   });
 });

@@ -23,14 +23,14 @@ export const GLOSSARY = {
     term: "NDWI",
     short: "Tells us where water actually is in the scene.",
     detail:
-      "Built from near-infrared and short-wave infrared light. Values above zero usually mean open water.",
+      "Built from green and near-infrared light: water reflects more green. Above zero, together with MNDWI above zero, is the water test.",
     link: "/methodology",
   },
   mndwi: {
     term: "MNDWI",
     short: "A water-detection signal that holds up better in cities.",
     detail:
-      "Same idea as NDWI but uses green light instead of near-infrared so concrete and rooftops don't get mistaken for water.",
+      "Same idea as NDWI but uses short-wave infrared instead of near-infrared, so concrete and rooftops are not mistaken for water.",
     link: "/methodology",
   },
   ndti: {
@@ -49,15 +49,16 @@ export const GLOSSARY = {
   },
   ndvi: {
     term: "NDVI",
-    short: "How much living vegetation is around the shoreline.",
+    short: "Plants on the water: floating biomass or weed growing into the lake.",
     detail:
-      "Useful as a co-signal: dense or stressed shoreline vegetation often coincides with water-quality changes.",
+      "Read over the water only (shore pixels are left out). A smaller part of the score than chlorophyll or turbidity.",
     link: "/methodology",
   },
   wri: {
     term: "WRI",
     short: "A second water-vs-land moisture signal.",
-    detail: "Values above ~2.5 strongly suggest open water, complementing NDWI and MNDWI.",
+    detail:
+      "Values above about 2.5 usually mean open water. Shown for reference; not in the score.",
     link: "/methodology",
   },
 
