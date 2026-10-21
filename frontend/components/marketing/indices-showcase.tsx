@@ -7,64 +7,58 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TermInfo } from "@/components/ui/term-info";
 import type { GlossaryKey } from "@/lib/glossary";
+import { type IndexKey, ROLE_LABEL, indexFact, readableFormula } from "@/lib/science";
 import { cn } from "@/lib/utils";
 
 type Index = {
-  key: "NDWI" | "MNDWI" | "NDTI" | "NDCI" | "NDVI" | "WRI";
+  key: IndexKey;
   title: string;
-  formula: string;
   caption: string;
   glossary: GlossaryKey;
-  /** Value in (-1..1) used to colorize the heatmap preview. */
+  /** Value in (-1..1) used to colour the illustration. */
   drive: number;
 };
 
 const INDICES: Index[] = [
   {
     key: "NDWI",
-    title: "Normalized Difference Water Index",
-    formula: "(NIR − SWIR) / (NIR + SWIR)",
-    caption: "Tells us where water actually is in the scene.",
+    title: "Water index",
+    caption: "Where the water is: water reflects more green than near-infrared light.",
     glossary: "ndwi",
     drive: 0.55,
   },
   {
     key: "MNDWI",
-    title: "Modified NDWI",
-    formula: "(Green − SWIR) / (Green + SWIR)",
-    caption: "Same idea as NDWI but trustworthy in cities.",
+    title: "Modified water index",
+    caption: "Where the water is, without mistaking roofs and roads for it.",
     glossary: "mndwi",
     drive: 0.62,
   },
   {
     key: "NDTI",
     title: "Turbidity",
-    formula: "(Red − Green) / (Red + Green)",
-    caption: "How murky the water looks — a stand-in for suspended sediment.",
+    caption: "How murky the water looks, a stand-in for suspended sediment.",
     glossary: "ndti",
     drive: 0.22,
   },
   {
     key: "NDCI",
-    title: "Chlorophyll proxy",
-    formula: "(RedEdge − Red) / (RedEdge + Red)",
-    caption: "An early-warning for algal blooms (not a confirmed measurement).",
+    title: "Chlorophyll-a",
+    caption: "An early warning of algae, converted to µg/L (an estimate, not a lab result).",
     glossary: "ndci",
     drive: 0.46,
   },
   {
     key: "NDVI",
-    title: "Shoreline vegetation",
-    formula: "(NIR − Red) / (NIR + Red)",
-    caption: "Stress in the bordering vegetation often hints at water-quality changes.",
+    title: "Plants on the water",
+    caption: "Floating biomass or weed growing into the lake, read over the water only.",
     glossary: "ndvi",
     drive: 0.32,
   },
   {
     key: "WRI",
-    title: "Water Ratio Index",
-    formula: "(Green + Red) / (NIR + SWIR)",
-    caption: "A second water-vs-land moisture signal that complements NDWI.",
+    title: "Water ratio",
+    caption: "A further water signal, shown for reference and not in the score.",
     glossary: "wri",
     drive: 0.7,
   },
@@ -81,8 +75,8 @@ export function IndicesShowcase() {
             Six band-math views of the same scene.
           </h2>
           <p className="mt-4 text-balance text-muted-foreground">
-            Each index isolates a different water-quality signal. AquaLens computes them on the same
-            Sentinel-2 acquisition and aggregates over the water mask.
+            Each index isolates a different signal. AquaLens computes all six from the same
+            Sentinel-2 image and takes the median of each over the water.
           </p>
         </header>
       </FadeIn>
@@ -136,15 +130,15 @@ export function IndicesShowcase() {
               </div>
               <p className="font-mono text-sm">
                 <span className="text-muted-foreground">formula · </span>
-                {active.formula}
+                {readableFormula(indexFact(active.key).expr)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {ROLE_LABEL[indexFact(active.key).role]} · {indexFact(active.key).bands.join(" · ")}
               </p>
               <p className="text-sm text-muted-foreground">{active.caption}</p>
               <div className="flex flex-wrap gap-2 pt-2">
-                <Button asChild variant="outline" size="sm">
-                  <a href="/methodology">Open methodology</a>
-                </Button>
                 <Button asChild size="sm">
-                  <a href="/monitor">Try with your AOI</a>
+                  <a href="/monitor">Assess a water body</a>
                 </Button>
               </div>
             </div>
@@ -158,24 +152,32 @@ export function IndicesShowcase() {
 function Heatmap({ drive, indexKey }: { drive: number; indexKey: string }) {
   const cells = 12 * 8;
   return (
-    <div className="grid h-full min-h-[260px] grid-cols-12 grid-rows-8 gap-px bg-border p-2">
-      {Array.from({ length: cells }).map((_, i) => {
-        const row = Math.floor(i / 12);
-        const col = i % 12;
-        const dx = (col - 5.5) / 6;
-        const dy = (row - 3.5) / 4;
-        const r = Math.sqrt(dx * dx + dy * dy);
-        const noise = (Math.sin(i * 1.3) + Math.cos(i * 0.7) + 2) / 4;
-        const t = Math.max(0, Math.min(1, drive * (1 - r) + 0.3 * noise));
-        const hue = indexKey === "NDCI" ? 145 : indexKey === "NDTI" ? 40 : 200;
-        return (
-          <div
-            key={i}
-            className="rounded-[2px]"
-            style={{ background: `oklch(${0.34 + t * 0.45} ${0.08 + t * 0.12} ${hue})` }}
-          />
-        );
-      })}
+    <div className="relative">
+      <div
+        aria-hidden
+        className="grid h-full min-h-[260px] grid-cols-12 grid-rows-8 gap-px bg-border p-2"
+      >
+        {Array.from({ length: cells }).map((_, i) => {
+          const row = Math.floor(i / 12);
+          const col = i % 12;
+          const dx = (col - 5.5) / 6;
+          const dy = (row - 3.5) / 4;
+          const r = Math.sqrt(dx * dx + dy * dy);
+          const noise = (Math.sin(i * 1.3) + Math.cos(i * 0.7) + 2) / 4;
+          const t = Math.max(0, Math.min(1, drive * (1 - r) + 0.3 * noise));
+          const hue = indexKey === "NDCI" ? 145 : indexKey === "NDTI" ? 40 : 200;
+          return (
+            <div
+              key={i}
+              className="rounded-[2px]"
+              style={{ background: `oklch(${0.34 + t * 0.45} ${0.08 + t * 0.12} ${hue})` }}
+            />
+          );
+        })}
+      </div>
+      <p className="absolute bottom-3 left-3 rounded-xs bg-background/80 px-2 py-0.5 text-xs text-muted-foreground">
+        Illustration, not a real scene
+      </p>
     </div>
   );
 }

@@ -41,6 +41,8 @@ import type {
   SampleFirst,
   VerifiedReport,
 } from "@/lib/api-types";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { formatLatLng } from "@/lib/point";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
@@ -122,7 +124,7 @@ export function VerifiedReportView({
         <p className="mt-3 font-mono text-2xs text-muted-foreground">
           Science v{report.build.science_version} · build {report.build.version}
           {report.build.revision ? ` (${report.build.revision.slice(0, 8)})` : ""} · checked{" "}
-          {new Date(run.checked_at).toLocaleString()} in {Math.round(run.runtime_ms)} ms
+          {formatDateTime(run.checked_at)} in {Math.round(run.runtime_ms)} ms
         </p>
       </FadeIn>
 
@@ -414,8 +416,7 @@ function SiteCard({ site }: { site: ReferenceSite }) {
         <div>
           <h3 className="leading-snug font-medium">{site.name}</h3>
           <p className="mt-0.5 font-mono text-2xs text-muted-foreground">
-            {site.lat.toFixed(3)}°, {site.lon.toFixed(3)}° · ESA baseline{" "}
-            {site.processing_baseline ?? "n/a"}
+            {formatLatLng(site.lon, site.lat, 3)} · ESA baseline {site.processing_baseline ?? "n/a"}
           </p>
         </div>
         <Badge variant={tone}>
@@ -561,9 +562,7 @@ function RestatementLog({ total, rows: latest }: { total: number; rows: Restatem
           <tbody className="divide-y divide-border">
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="px-4 py-2 font-mono text-xs">
-                  {new Date(r.created_at).toLocaleDateString()}
-                </td>
+                <td className="px-4 py-2 font-mono text-xs">{formatDate(r.created_at)}</td>
                 <td className="px-4 py-2 font-mono text-xs">
                   v{r.from_version} → v{r.to_version}
                 </td>

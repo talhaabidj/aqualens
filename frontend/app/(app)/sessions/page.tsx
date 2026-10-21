@@ -70,7 +70,7 @@ function SessionsPageContent() {
         <PageHeader
           glyph={GlyphHistory}
           title="Assessments"
-          lead="Every satellite look at your water, newest first."
+          lead="Every satellite look on this service, newest first."
           actions={
             <Button asChild>
               <Link href="/monitor">
@@ -124,7 +124,7 @@ function SessionsPageContent() {
           <EmptyState
             art={<ArtNoAssessments className="w-48" />}
             title="No assessments yet"
-            body="Pick a lake or reservoir and AquaLens reads the clearest recent satellite image of it. It takes about a minute."
+            body="Pick a lake or reservoir and AquaLens reads the newest satellite image that sees it. It takes about a minute."
             action={
               <Button asChild>
                 <Link href="/monitor">Assess a water body</Link>

@@ -24,7 +24,11 @@ type Node = { Glyph: Glyph; title: string; note: string };
 /** The deterministic core: the same image always gives the same score. */
 const CORE: Node[] = [
   { Glyph: GlyphWaterMap, title: "The water", note: "outline traced from the map" },
-  { Glyph: GlyphSatelliteImage, title: "Sentinel-2 image", note: "the clearest recent scene" },
+  {
+    Glyph: GlyphSatelliteImage,
+    title: "Sentinel-2 image",
+    note: "the newest scene that sees the water",
+  },
   {
     Glyph: GlyphSpectralBands,
     title: "Six spectral indices",

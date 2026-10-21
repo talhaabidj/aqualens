@@ -10,7 +10,7 @@ import { DownloadReportButton } from "@/components/report/download-button";
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
 import { IndexTable } from "@/components/session/index-table";
-import { RiskCard } from "@/components/session/risk-card";
+import { RiskCard, summaryQuotesLimitations } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/hooks/use-sessions";
@@ -75,7 +75,10 @@ export default function ReportPage() {
       {data.risk ? (
         <FadeIn>
           <div className="mt-8">
-            <RiskCard risk={data.risk} />
+            <RiskCard
+              risk={data.risk}
+              hideLimitations={summaryQuotesLimitations(data.risk, data.citizen_summary)}
+            />
           </div>
         </FadeIn>
       ) : null}
