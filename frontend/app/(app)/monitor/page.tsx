@@ -283,7 +283,8 @@ export default function MonitorPage() {
         <NewSessionWizard
           polygon={polygon}
           polygonSource={usingLake ? "jrc_gsw_snap" : "user_drawn"}
-          suggestedName={suggestedName}
+          // A searched place's name first, else the traced lake's OpenStreetMap name.
+          suggestedName={suggestedName ?? (usingLake ? (lake.name ?? null) : null)}
           onSearchPick={handleSearchPick}
         />
       </aside>

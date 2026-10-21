@@ -33,15 +33,17 @@ cloud limit saved in Settings. The page is split:
 
 - **Left** — a full-bleed MapLibre map with a street / satellite /
   terrain basemap switcher. Pick an AOI three ways: type a place name
-  into the search bar (Nominatim autocomplete), paste decimal
+  into the search bar and press Enter (Nominatim), paste decimal
   coordinates as `lat, lng`, or click anywhere on the map to drop a
   pin. Tap a lake and AquaLens outlines it from the JRC Global Surface
   Water map; elsewhere it uses a square around the pin. The wizard shows
   the live area readout.
 - **Right** — a three-step wizard:
-  1. *Water*: confirm the name (filled from the place search), switch on *Supplies drinking
-     water* if it does; coordinates are under *Enter coordinates instead*. Outlines larger than
-     2,500 km² are refused.
+  1. *Water*: confirm the name (filled from the place search, or for a traced lake its
+     OpenStreetMap name; an outline left with only coordinates is named from OpenStreetMap when
+     its assessment starts, "Near <place>" when the water itself has no name), switch on
+     *Supplies drinking water* if it does; coordinates are under *Enter coordinates instead*.
+     Outlines larger than 2,500 km² are refused.
   2. *Dates*: one click for the last 2 weeks, month or 3 months, or exact dates, and the most
      cloud allowed (defaults from Settings).
   3. *Check*: confirm, then *Start assessment*.
