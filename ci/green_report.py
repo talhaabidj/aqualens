@@ -12,7 +12,10 @@ Outputs ``reports/green/report.json``, ``summary.md`` and ``metrics.txt`` (GitLa
 merge requests show the change against the target branch in the widget).
 
 Regression alarm: with ``--fetch-previous`` (CI) or ``--previous FILE``, each job's energy is compared
-with the same job in the last report on the default branch. A job that grew by more than
+with the median of the same job over the last ``HISTORY`` reports on the default branch (each report
+carries that history forward), not with one earlier run: on 21 October a single low Earth Truth
+reading (62.6 J, where the last 25 main runs read 62 to 99 J, median about 80 J) made the next
+ordinary run (87.8 J) an alarm. A job that grew by more than
 ``--warn-pct`` (default 30 %) and by more than ``MIN_DELTA_J`` makes the script exit 3, which CI shows
 as a warning: Eco CI estimates move with runner load, so the alarm asks a person to look rather than
 blocking a merge. Jobs under 20 J are not compared (their energy is mostly noise), and growth under
@@ -53,6 +56,7 @@ _INTENSITY = re.compile(r"for this location:\s*(?:<b>)?([0-9.]+)\s*gCO₂eq/kWh"
 EXIT_REGRESSED = 3
 MIN_COMPARABLE_J = 20.0
 MIN_DELTA_J = 25.0  # growth smaller than this is runner noise on a short job, never an alarm
+HISTORY = 10  # the baseline is the median of a job's last this-many measured runs
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,10 +228,7 @@ def compare(
     """Per-job energy against the previous report; ``regressed`` when it grew past ``warn_pct``."""
     if not previous:
         return []
-    # A report that measured nothing carries the last measured jobs forward as its baseline.
-    before = {
-        j["job"]: j["joules"] for j in previous.get("jobs") or previous.get("baseline_jobs", [])
-    }
+    before = {job: _median(runs) for job, runs in history_of(previous).items() if runs}
     rows = []
     for j in summary["jobs"]:
         prev = before.get(j["job"])
@@ -238,6 +239,31 @@ def compare(
                      "change_pct": round(change, 1),
                      "regressed": change > warn_pct and j["joules"] - prev > MIN_DELTA_J})  # fmt: skip
     return rows
+
+
+def history_of(previous: dict[str, Any] | None) -> dict[str, list[float]]:
+    """Each job's last measured energies (oldest first) as a previous report recorded them.
+
+    Reports from before the history was kept give their measured jobs as one run each; a report
+    that measured nothing carries the last measured jobs forward as ``baseline_jobs``.
+    """
+    if not previous:
+        return {}
+    if isinstance(previous.get("history"), dict):
+        return {job: [float(v) for v in runs] for job, runs in previous["history"].items()}
+    jobs = previous.get("jobs") or previous.get("baseline_jobs") or []
+    return {j["job"]: [float(j["joules"])] for j in jobs if j.get("joules")}
+
+
+def extend_history(
+    previous: dict[str, Any] | None, summary: dict[str, Any]
+) -> dict[str, list[float]]:
+    """The previous history with this report's measured jobs appended, ``HISTORY`` runs per job."""
+    history = history_of(previous)
+    for j in summary["jobs"]:
+        if j["joules"]:
+            history[j["job"]] = [*history.get(j["job"], []), float(j["joules"])][-HISTORY:]
+    return history
 
 
 def fetch_previous() -> dict[str, Any] | None:
@@ -367,7 +393,7 @@ def _comparison_md(rows: list[dict[str, Any]] | None) -> str:
         for r in rows
     )
     return (
-        "\n#### Energy against the last default-branch pipeline\n\n"
+        "\n#### Energy against the median of the last default-branch runs\n\n"
         "| Job | Before (J) | Now (J) | Change | |\n|---|---|---|---|---|\n" + lines + "\n"
     )
 
@@ -402,6 +428,7 @@ def main(argv: list[str] | None = None) -> int:
         else fetch_previous() if args.fetch_previous else None
     )  # fmt: skip
     summary["comparison"] = compare(summary, previous, args.warn_pct)
+    summary["history"] = extend_history(previous, summary)
     last_measured = (previous or {}).get("jobs") or (previous or {}).get("baseline_jobs") or []
     if not jobs:
         summary["baseline_jobs"] = last_measured  # the next comparison keeps its baseline

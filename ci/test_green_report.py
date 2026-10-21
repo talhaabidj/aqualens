@@ -211,3 +211,32 @@ def test_nothing_measured_writes_no_manifest(tmp_path):
     gr.write({"jobs": [], "energy_joules": 0, "energy_wh": 0, "sci_g_per_pipeline": 0, "method": "m"},
              tmp_path)  # fmt: skip
     assert not (tmp_path / "impact.yml").exists()
+
+
+def test_the_baseline_is_the_median_of_recent_runs_not_one_low_reading():
+    # 21 October: Earth Truth read 62.6 J once among runs near 80 J; the next ordinary 87.8 J run
+    # was an alarm against that one reading.
+    previous = {"history": {"earth-truth": [81.5, 98.7, 95.7, 90.3, 95.9, 82.0, 71.4, 62.6]}}
+    row = gr.compare({"jobs": [{"job": "earth-truth", "joules": 87.8}]}, previous, 30.0)[0]
+    assert row["previous_joules"] == pytest.approx(86.15) and not row["regressed"]
+    # Real growth against the same history still raises it.
+    assert gr.compare({"jobs": [{"job": "earth-truth", "joules": 140.0}]}, previous, 30.0)[0][
+        "regressed"
+    ]
+
+
+def test_each_report_carries_the_last_runs_forward(tmp_path):
+    eco = _eco(tmp_path, ["backend"])  # measures 215.1 J
+    prev = tmp_path / "previous.json"
+    prev.write_text(json.dumps({"history": {"backend": [200.0] * 10, "e2e": [800.0]}}))
+    out = tmp_path / "out"
+    gr.main(["--eco-dir", str(eco), "--out", str(out), "--previous", str(prev)])
+    history = json.loads((out / "report.json").read_text())["history"]
+    assert history["backend"] == [200.0] * 9 + [215.1]  # the oldest run drops out
+    assert history["e2e"] == [800.0]  # a job not measured this time keeps its runs
+
+
+def test_a_report_from_before_the_history_counts_as_one_run():
+    assert gr.history_of({"jobs": [{"job": "backend", "joules": 150.0}]}) == {"backend": [150.0]}
+    assert gr.history_of({"baseline_jobs": [{"job": "e2e", "joules": 700.0}]}) == {"e2e": [700.0]}
+    assert gr.history_of(None) == {}
