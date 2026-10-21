@@ -82,17 +82,20 @@ def build_citizen_summary(
     nothing meaningful to say yet (session still processing, no risk
     row, no AOI classification)."""
     aoi = _coerce_aoi(aoi_type)
+    insufficient = bool(quality) and quality.get("level") == "insufficient"
 
-    # An outline that is mostly land (or part land): no verdict, and the agent layer does not
-    # run; the risk row may exist with the deterministic narrative.
-    if aoi in (AOIType.LAND, AOIType.MIXED):
-        return _not_water_summary(aoi=aoi, water_fraction=water_fraction)
+    # Mostly land with too little clear water (or no confidence record, from before science
+    # 1.1.0): no verdict, and the agent layer does not run. Whatever the outline's land share,
+    # only its water away from the shore is scored, so with enough clear water the verdict below
+    # stands, about that water, and says so.
+    if aoi == AOIType.LAND and (insufficient or not quality):
+        return _not_water_summary(water_fraction=water_fraction)
 
     if risk is None:
         return None
 
     # Too little clear water to score (app.services.confidence): say so, never a verdict.
-    if quality and quality.get("level") == "insufficient":
+    if insufficient:
         summary = _insufficient_summary(quality)
         summary.activities = activities_for(summary.tone)
         return summary
@@ -106,6 +109,10 @@ def build_citizen_summary(
             summary = _high_summary(risk=risk, evidence_count=evidence_count)
         else:
             summary = _medium_summary(risk=risk, evidence_count=evidence_count)
+    if aoi in (AOIType.LAND, AOIType.MIXED):
+        summary.what_we_could_not_check = (
+            f"{_part_land_note(water_fraction)} {summary.what_we_could_not_check}"
+        )
     # Activity verdicts follow the deterministic band, whoever wrote the prose.
     summary.activities = activities_for(summary.tone)
     return summary
@@ -116,43 +123,38 @@ def build_citizen_summary(
 # ---------------------------------------------------------------------
 
 
-def _not_water_summary(
-    *,
-    aoi: AOIType,
-    water_fraction: float | None,
-) -> CitizenSummary:
+def _not_water_summary(*, water_fraction: float | None) -> CitizenSummary:
     pct = (
         f"Only about {water_fraction * 100:.0f}% of the area you picked is water."
         if water_fraction is not None and water_fraction > 0
         else "The area you picked doesn't appear to contain open water."
     )
     # Only water pixels away from the shore are ever scored (app.services.indices), so the land in
-    # an outline never enters the numbers. The verdict is withheld because an outline that is
-    # mostly land may not be the water body the person meant.
-    if aoi == AOIType.MIXED:
-        headline = "The area you picked is part land, part water"
-        bottom_line = (
-            "Only the water in it was measured, but much of the outline is land, so the reading "
-            "may describe a different patch of water than you meant. Draw a tighter outline "
-            "over the water itself for a full reading."
-        )
-        humans = "No verdict for this outline: draw one over the water to get one."
-    else:
-        headline = "The area you picked is land, not water"
-        bottom_line = (
-            "We can't tell you about water quality here: there is little or no water for the "
-            "satellite to measure. Pick a lake, river, or coastal patch and try again."
-        )
-        humans = "Nothing to assess: there is too little water in this area for a reading."
+    # an outline never enters the numbers; here there is too little clear water for a verdict.
     return CitizenSummary(
         tone="not_water",
-        headline=headline,
-        bottom_line=bottom_line,
-        safety_for_humans=humans,
+        headline="The area you picked is land, not water",
+        bottom_line=(
+            "We can't tell you about water quality here: there is little or no water for the "
+            "satellite to measure. Pick a lake, river, or coastal patch and try again."
+        ),
+        safety_for_humans="Nothing to assess: there is too little water in this area for a reading.",
         safety_for_pets_and_kids="Same: no verdict for this area.",
         what_we_could_not_check=(
             f"{pct} The agents' analysis is skipped for an outline that is mostly land."
         ),
+    )
+
+
+def _part_land_note(water_fraction: float | None) -> str:
+    share = (
+        f"about {water_fraction * 100:.0f}% of the area you picked"
+        if water_fraction is not None
+        else "part of the area you picked"
+    )
+    return (
+        f"This verdict is about the water only: {share} is water, and only that water, away "
+        "from the shore, was measured. Draw a tighter outline if you meant different water."
     )
 
 

@@ -23,7 +23,7 @@
     "Did the limitations section mention at least one concrete data caveat (cloud cover, scene age, in-situ sampling, etc.)?",
     "Did the draft use advisory framing (no certified / toxin-detection / public-safety claims)?",
     "Did the draft contain marketing tone, hype, or emoji?",
-    "If aoi.type == 'land', did the reasoning open with the 'mostly land' disclosure and did the recommendation tell the user to move the AOI? If 'mixed', did it mention land-pixel dilution?"
+    "If aoi.type is 'land' or 'mixed', did the reasoning say only the water, away from the shore, was scored (never a land-diluted score)?"
   ],
   "decision_rule": "Set accept_draft to true only when ALL hard rules pass. If any rule fails, set accept_draft to false and list each violation with one concrete suggested edit.",
   "output_contract": {

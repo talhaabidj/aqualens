@@ -178,11 +178,10 @@ def _fake_bundle(
     if aoi_type == "land":
         intro = (
             "The selected area is mostly land: less than 20% of it passes the water "
-            "test, so the score describes only the little water in it. "
+            "test. Only that water is scored, away from the shore, so the land does not "
+            "change the score; a tighter outline over the water reads one water body. "
         )
-        recommendation = (
-            "Move the AOI over an actual water body and re-run before drawing conclusions."
-        )
+        recommendation = recommendation_map[score.level]
     elif aoi_type == "mixed":
         intro = (
             "The area is part water, part land. Only the water is scored, away from "

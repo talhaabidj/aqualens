@@ -172,8 +172,8 @@ def plan(
     out: list[Priority] = []
     for wb_id, history in by_body.items():
         sess, risk, wb = history[0]
-        if sess.aoi_type == AOIType.LAND:  # no water to sample
-            continue
+        if sess.aoi_type == AOIType.LAND and (not sess.quality or _unscored(sess)):
+            continue  # no water to sample
         seen = sess.scene_capture_date or sess.created_at
         seen = seen if seen.tzinfo else seen.replace(tzinfo=UTC)
         days = max(0, (now - seen).days)
