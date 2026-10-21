@@ -47,7 +47,7 @@ const TREND: SatelliteTrend = {
 describe("satellite trend", () => {
   it("summarises persistence and the peak month in plain words", () => {
     expect(trendSentence(TREND.summary)).toBe(
-      "Chlorophyll was at or above the WHO alert level (12 µg/L) in 1 of the 2 months seen. Highest in June 2026.",
+      "In 1 of the 2 months seen, the satellite read algae at the WHO's first alert level or above, where Medium starts. Highest in June 2026.",
     );
     expect(trendSentence({ ...TREND.summary, months_seen: 0 })).toMatch(/No clear satellite view/);
   });
@@ -67,5 +67,12 @@ describe("satellite trend", () => {
     expect(screen.getByText("July 2026: no clear view")).toBeInTheDocument();
     expect(screen.getByText("June 2026: score 79, high")).toBeInTheDocument();
     expect(screen.getByText(/same month in two different years/)).toBeInTheDocument();
+  });
+
+  it("names the level each bar colour is, as a reading against the WHO levels", () => {
+    render(<TrendBars trend={TREND} />);
+    expect(screen.getByText(/Low: no sign of WHO alert/)).toBeInTheDocument();
+    expect(screen.getByText(/Medium: reads like WHO/)).toBeInTheDocument();
+    expect(screen.getByText(/High: reads like WHO alert level 2/)).toBeInTheDocument();
   });
 });

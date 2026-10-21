@@ -4,6 +4,7 @@ import { ACTIVITY_GLYPH } from "@/components/art/glyphs";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import type { ActivityVerdict, CitizenSummary } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
+import { TermInfo } from "@/components/ui/term-info";
 
 const VERDICT: Record<ActivityVerdict, { label: string; chip: string }> = {
   ok: {
@@ -77,7 +78,9 @@ export function ActivityCards({ summary }: { summary: CitizenSummary }) {
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <HelpCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
-          <span className="font-medium text-foreground">What a satellite cannot check: </span>
+          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+            What a satellite cannot see: <TermInfo termKey="cannotSee" />
+          </span>{" "}
           {firstSentences(summary.what_we_could_not_check, 2)}
         </span>
       </p>

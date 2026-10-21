@@ -11,6 +11,7 @@ import { api } from "@/lib/api-client";
 import type { SamplingPlan } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { TermInfo } from "@/components/ui/term-info";
 
 const LEVEL = {
   low: {
@@ -84,8 +85,14 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
                   <span className="block text-2xl font-semibold tabular-nums">
                     {Math.round(p.p_other_band * 100)} %
                   </span>
-                  <span className="block text-xs leading-tight text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 text-xs leading-tight text-muted-foreground sm:flex sm:justify-end">
                     chance a lab sample changes the level
+                    {/* One explainer per list; the other rows keep its space, so captions align. */}
+                    {i === 0 ? (
+                      <TermInfo termKey="changeChance" />
+                    ) : (
+                      <span className="inline-block size-3.5" aria-hidden />
+                    )}
                   </span>
                 </p>
               </div>
@@ -97,6 +104,10 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
         <summary className="cursor-pointer list-none font-medium text-primary marker:hidden">
           How this is ranked
         </summary>
+        <p className="mt-2 inline-flex items-center gap-1.5 text-foreground/85">
+          In short: a lab sample tells you most where the satellite is least sure.
+          <TermInfo termKey="sampleFirst" />
+        </p>
         <p className="mt-2 text-muted-foreground">
           By the chance that a lab sample would put the water body in a different risk level than
           the satellite did. Uncertainty: the spread of the last {plan.assumptions.history} scores,

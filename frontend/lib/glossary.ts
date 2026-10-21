@@ -6,6 +6,8 @@
  * the session detail screen, the PDF report, and tooltips.
  */
 
+import type { ExplainerKey } from "@/components/art/explainers";
+
 export type GlossaryEntry = {
   /** Short label as it appears in the UI (NDWI, "Cloud cover", "Risk score"). */
   term: string;
@@ -15,6 +17,8 @@ export type GlossaryEntry = {
   detail?: string;
   /** Optional in-app link to a more thorough explanation. */
   link?: string;
+  /** Optional small diagram shown above the sentence (components/art/explainers). */
+  visual?: ExplainerKey;
 };
 
 export const GLOSSARY = {
@@ -36,13 +40,15 @@ export const GLOSSARY = {
   ndti: {
     term: "NDTI",
     short: "How murky or sediment-loaded the water looks.",
+    visual: "murky",
     detail:
       "Higher values mean the water is reflecting more red light, which often comes from suspended sediment.",
     link: "/methodology",
   },
   ndci: {
     term: "NDCI",
-    short: "A proxy for chlorophyll — a precursor for algal blooms.",
+    short: "How much algae the water holds, read from its colour: an early sign of a bloom.",
+    visual: "algae",
     detail:
       "Uses the red-edge band that healthy algae reflect strongly. Elevated values are a heads-up, not a confirmed bloom.",
     link: "/methodology",
@@ -50,6 +56,7 @@ export const GLOSSARY = {
   ndvi: {
     term: "NDVI",
     short: "Plants on the water: floating biomass or weed growing into the lake.",
+    visual: "plants",
     detail:
       "Read over the water only (shore pixels are left out). A smaller part of the score than chlorophyll or turbidity.",
     link: "/methodology",
@@ -72,19 +79,70 @@ export const GLOSSARY = {
     link: "/methodology",
   },
   riskLow: {
-    term: "Low risk",
-    short: "Nothing in the data suggests immediate concern.",
-    detail: "Keep the routine monitoring cadence and re-image in a couple of weeks.",
+    term: "Low",
+    short: "The satellite sees little algae, mud or floating plants: no sign of WHO alert level 1.",
+    detail: "It cannot see bacteria or chemicals, so untreated water is still not drinking water.",
+    visual: "levels",
   },
   riskMedium: {
-    term: "Medium risk",
-    short: "One or more indicators are elevated.",
-    detail: "Schedule a sampling visit within about a week.",
+    term: "Medium",
+    short:
+      "The water reads like the WHO's first alert level (algae building up), or it is murky or weedy.",
+    detail:
+      "Keep pets out, avoid swallowing the water, and stay out where it looks green or scummy.",
+    visual: "levels",
   },
   riskHigh: {
-    term: "High risk",
-    short: "Multiple indicators are elevated together.",
-    detail: "Send a sampling team within 48 hours and consider alerting the local authority.",
+    term: "High",
+    short:
+      "The water reads like the WHO's second alert level (a bloom may be under way), or shows several signs together.",
+    detail: "Keep people and pets out of the water and tell whoever manages it.",
+    visual: "levels",
+  },
+  riskLevels: {
+    term: "Low, Medium, High",
+    short: "What one satellite photo suggests, read against the WHO's algae alert levels.",
+    detail: "The 0–100 score behind it: below 33 Low, 33–65 Medium, 66 and above High.",
+    visual: "levels",
+    link: "/methodology",
+  },
+  whoLevels: {
+    term: "WHO alert levels",
+    short:
+      "The World Health Organization's two warning points for algae in water people swim in: 12 and 24 µg/L of chlorophyll.",
+    detail: "Medium starts at the first, High at the second.",
+    visual: "who",
+  },
+  seenAgo: {
+    term: "When the satellite saw it",
+    short:
+      "The date of the satellite photo used. Sentinel-2 passes about every 5 days, and cloud can hide the water, so the newest clear photo can be a week or two old.",
+    visual: "seenAgo",
+  },
+  sampleFirst: {
+    term: "Where to sample first",
+    short:
+      "Lakes in the order a lab sample would tell you most: those close to a level boundary, seen longest ago, or supplying drinking water come first.",
+    visual: "sampleFirst",
+    link: "/methodology",
+  },
+  changeChance: {
+    term: "Chance a sample changes the level",
+    short:
+      "How likely a lab test is to put this water in a different level than the satellite did. It is higher near a boundary and when the photo is old.",
+    visual: "changeChance",
+  },
+  drinkingSource: {
+    term: "Drinking-water source",
+    short:
+      "Water that supplies a tap. It is sampled first, and its alerts stay on screen until someone acknowledges them.",
+    visual: "drinking",
+  },
+  cannotSee: {
+    term: "What a satellite cannot see",
+    short:
+      "Bacteria, parasites, toxins and dissolved chemicals are invisible from space. Only a water sample finds them.",
+    visual: "cannotSee",
   },
   urgency: {
     term: "Urgency",
@@ -145,7 +203,9 @@ export const GLOSSARY = {
   },
   confidence: {
     term: "Confidence",
-    short: "How well the satellite saw the water. It never changes the score.",
+    short:
+      "How well the satellite saw the water: how much of it was clear of cloud, haze and glare. It never changes the score.",
+    visual: "confidence",
     detail:
       "Lowered one step each by cloud over the area, sun glint or haze on the water, a water body so narrow that every pixel touches the shore, or very patchy water. Fewer than 50 clear water pixels (0.5 ha) is not enough to score at all.",
   },
@@ -158,13 +218,16 @@ export const GLOSSARY = {
   },
   chla: {
     term: "Chlorophyll-a (estimated)",
-    short: "Algae pigment estimated from the NDCI index (Mishra & Mishra 2012). Experimental.",
+    visual: "algae",
+    short:
+      "How much algae is in the water, estimated from its colour. The WHO's alert levels are 12 and 24 µg/L.",
     detail:
-      "WHO recreational alert levels: 12 µg/L (level 1) and 24 µg/L (level 2). Against 213 NOAA lab samples in Lake Erie the estimate's median error is about 8 µg/L, and it tends to read low.",
+      "Experimental: against 213 lab samples from Lake Erie it is off by about 8 µg/L and tends to read low, so a lab test is the precise number.",
   },
   limitations: {
-    term: "Limitations",
-    short: "What this report explicitly is not — including the advisory-only disclaimer.",
+    term: "What a satellite cannot tell",
+    short:
+      "What this result cannot say. It screens the water; it does not certify that it is safe.",
   },
 } as const satisfies Record<string, GlossaryEntry>;
 

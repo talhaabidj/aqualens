@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 
-import { IndicesShowcase } from "@/components/marketing/indices-showcase";
+import {
+  GlyphAgents,
+  GlyphGauge,
+  GlyphSatelliteImage,
+  GlyphSpectralBands,
+  GlyphWaterMap,
+} from "@/components/art/glyphs";
 import { Workflow } from "@/components/marketing/workflow";
 import { FadeIn } from "@/components/motion/fade-in";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +42,30 @@ function Code({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The method in five plain steps, for readers who stop here (QA doc 28). */
+const IN_SHORT = [
+  {
+    Glyph: GlyphSatelliteImage,
+    text: "Find the newest satellite photo that sees the water clearly.",
+  },
+  {
+    Glyph: GlyphWaterMap,
+    text: "Find the water in it, leaving out land, cloud and the shoreline.",
+  },
+  {
+    Glyph: GlyphSpectralBands,
+    text: "Read its colour: green means algae, brown means mud, leaves mean plants.",
+  },
+  {
+    Glyph: GlyphGauge,
+    text: "Place the algae on the WHO alert levels: Low, Medium or High, as a 0–100 score.",
+  },
+  {
+    Glyph: GlyphAgents,
+    text: "AI agents add history and write the summary; they cannot change the result.",
+  },
+];
+
 export default function MethodologyPage() {
   return (
     <>
@@ -52,6 +82,27 @@ export default function MethodologyPage() {
             Then five Gemini agents add context and write the brief and the public summary. They
             never change the score. Every step is recorded.
           </p>
+        </FadeIn>
+
+        <FadeIn>
+          <section
+            aria-labelledby="short-heading"
+            className="mt-10 rounded-2xl border border-border bg-card p-6"
+          >
+            <h2 id="short-heading" className="text-lg font-semibold tracking-tight">
+              In short
+            </h2>
+            <ol className="space-y-3 mt-4">
+              {IN_SHORT.map(({ Glyph, text }, i) => (
+                <li key={text} className="flex items-center gap-3 text-sm">
+                  <Glyph className="size-10 shrink-0" />
+                  <span>
+                    <span className="font-semibold text-primary">{i + 1}</span> {text}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
         </FadeIn>
 
         <FadeIn>
@@ -222,7 +273,6 @@ export default function MethodologyPage() {
           </section>
         </FadeIn>
       </article>
-      <IndicesShowcase />
       <Workflow />
     </>
   );

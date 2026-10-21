@@ -19,6 +19,8 @@ type Release = {
   version: string;
   date: string;
   headline: string;
+  /** What changed for someone using AquaLens, in plain words. */
+  inShort: string;
   summary: string;
   groups: ReleaseGroup[];
 };
@@ -28,6 +30,8 @@ const RELEASES: Release[] = [
     version: "1.1.0",
     date: "2026-10-17",
     headline: "Science that matches the lab",
+    inShort:
+      "Results agree better with lab tests, cloud is never read as water, every result shows its satellite photo, what it means for swimming, pets, fishing and drinking water, and how sure it is.",
     summary:
       "Science version 1.1.0: six evidence-led fixes, each checked against reference scenes and signed off, and public scores restated where they moved. The score now measures water quality on the WHO chlorophyll alert levels; how well the water was seen is reported beside it as confidence.",
     groups: [
@@ -66,6 +70,8 @@ const RELEASES: Release[] = [
     version: "1.0.0",
     date: "2026-05-16",
     headline: "Initial release",
+    inShort:
+      "The first version: pick a lake on a map and get a risk level from a satellite photo, with a written explanation and a PDF report.",
     summary:
       "Production-grade rewrite. Real Sentinel-2 retrieval via Microsoft Planetary Computer, six band-math indices over an NDWI ∧ MNDWI water mask, deterministic risk scoring, Gemini 2.5 Flash narrative grounded in the numbers, branded WeasyPrint PDF reports, and a polished Next.js 15 frontend.",
     groups: [
@@ -171,6 +177,7 @@ export default function ChangelogPage() {
             <div className="space-y-5 rounded-md border border-border bg-card p-6">
               <div className="space-y-2">
                 <h2 className="text-xl font-semibold tracking-tight">{release.headline}</h2>
+                <p className="text-base">{release.inShort}</p>
                 <p className="text-sm text-muted-foreground">{release.summary}</p>
               </div>
               <div className="space-y-5">

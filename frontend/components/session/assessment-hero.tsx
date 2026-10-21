@@ -16,6 +16,7 @@ import type {
 } from "@/lib/api-types";
 import { formatDate, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { TermInfo } from "@/components/ui/term-info";
 
 export const LEVEL_STYLE: Record<
   RiskLevel,
@@ -181,7 +182,9 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
           ) : style && risk ? (
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="eyebrow">Risk level</p>
+                <p className="inline-flex items-center gap-1.5 eyebrow">
+                  Risk level <TermInfo termKey="riskLevels" />
+                </p>
                 <p
                   className={cn(
                     "mt-1 flex items-center gap-2 text-3xl font-semibold tracking-tight sm:text-4xl",
@@ -228,6 +231,7 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
                     </span>
                   ) : null}
                 </span>
+                <TermInfo termKey="confidence" className="mt-0.5" />
               </span>
             ) : null}
             {session.scene_capture_date ? (
@@ -237,6 +241,7 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
                 <span className="text-muted-foreground">
                   · {formatRelative(session.scene_capture_date)}
                 </span>
+                <TermInfo termKey="seenAgo" />
               </span>
             ) : null}
           </div>
