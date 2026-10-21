@@ -65,4 +65,54 @@ describe("MapSearch and the Nominatim usage policy", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByText(/not coordinates on earth/i)).toBeInTheDocument();
   });
+
+  it("never picks a row of the previous search while the new one is on its way", async () => {
+    const SIMLY = [{ ...PLACE[0], place_id: 2, name: "Simly Dam", display_name: "Simly Dam" }];
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify(PLACE), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(SIMLY), { status: 200 }));
+    const onPick = vi.fn();
+    render(<MapSearch onPick={onPick} />);
+    const box = screen.getByRole("combobox");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "Rawal Lake" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByText("Rawal Lake, Islamabad, Pakistan")).toBeInTheDocument();
+
+    fireEvent.change(box, { target: { value: "Simly Dam" } });
+    fireEvent.keyDown(box, { key: "Enter" }); // searches, after the one-second gap
+    fireEvent.keyDown(box, { key: "Enter" }); // pressed again while it waits
+    expect(onPick).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(1100);
+    });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ name: "Simly Dam" }));
+  });
+
+  it("tries again when Enter is pressed after a failed search", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(PLACE), { status: 200 }));
+    render(<MapSearch onPick={() => {}} />);
+    const box = screen.getByRole("combobox");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "Rawal Lake" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByText(/couldn.t reach/i)).toBeInTheDocument();
+
+    fireEvent.keyDown(box, { key: "Enter" });
+    await act(async () => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Rawal Lake, Islamabad, Pakistan")).toBeInTheDocument();
+  });
 });

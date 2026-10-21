@@ -27,6 +27,8 @@ export function MapSearch({
   // The query the person pressed Enter on: places are searched for that one only (no
   // autocomplete, as Nominatim's usage policy asks).
   const [submitted, setSubmitted] = useState("");
+  // Raised by Enter after a failed search, so the same query is tried again.
+  const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState(false);
   // The highlighted row belongs to one result list; a new list starts at the top.
   const [active, setActive] = useState<{ list: unknown; idx: number }>({ list: null, idx: 0 });
@@ -38,6 +40,7 @@ export function MapSearch({
   const { results, coords, outOfRange, loading, error } = useGeocodeSearch(
     open ? query : "",
     submitted,
+    attempt,
   );
   const searched = submitted.trim() !== "" && submitted.trim() === query.trim();
 
@@ -106,6 +109,7 @@ export function MapSearch({
       else if (outOfRange) return;
       else if (searched && results[activeIdx]) pickResult(results[activeIdx]);
       else if (query.trim()) {
+        if (searched && error) setAttempt((n) => n + 1);
         setSubmitted(query.trim());
         setOpen(true);
       }

@@ -21,18 +21,21 @@ let lastRequestAt = 0;
 /**
  * Coordinates are read as they are typed; a place search runs only for ``submitted`` (the query
  * the person pressed Enter on), at most once a second, and each answer is kept for the page's
- * life. The previous results stay on screen while a new search is on its way.
+ * life. Results always belong to ``submitted``: none are returned while its search is on the way,
+ * so a row from an earlier query can never be picked. A failed search is not kept; raising
+ * ``attempt`` tries it again.
  */
-export function useGeocodeSearch(query: string, submitted: string): State {
+export function useGeocodeSearch(query: string, submitted: string, attempt = 0): State {
   const trimmed = query.trim();
   const coords = useMemo(() => (trimmed ? parseCoords(trimmed) : null), [trimmed]);
   const outOfRange = Boolean(trimmed) && !coords && looksLikeCoords(trimmed);
   const target = submitted.trim();
   const [remote, setRemote] = useState<{
     query: string;
+    attempt: number;
     results: GeocodeResult[];
     error: string | null;
-  }>({ query: "", results: [], error: null });
+  }>({ query: "", attempt: 0, results: [], error: null });
 
   useEffect(() => {
     if (!target || looksLikeCoords(target) || answers.has(target)) return;
@@ -43,17 +46,17 @@ export function useGeocodeSearch(query: string, submitted: string): State {
       try {
         const results = await geocode(target, controller.signal);
         answers.set(target, results);
-        setRemote({ query: target, results, error: null });
+        setRemote({ query: target, attempt, results, error: null });
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
-        setRemote({ query: target, results: [], error: (err as Error).message });
+        setRemote({ query: target, attempt, results: [], error: (err as Error).message });
       }
     }, wait);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [target]);
+  }, [target, attempt]);
 
   if (!trimmed) return EMPTY;
   if (coords) return { ...EMPTY, coords };
@@ -61,13 +64,10 @@ export function useGeocodeSearch(query: string, submitted: string): State {
   if (!target) return EMPTY;
   const cached = answers.get(target);
   if (cached) return { ...EMPTY, results: cached };
-  const answered = remote.query === target;
-  return {
-    ...EMPTY,
-    results: remote.results,
-    loading: !answered,
-    error: answered ? remote.error : null,
-  };
+  const answered = remote.query === target && remote.attempt === attempt;
+  return answered
+    ? { ...EMPTY, results: remote.results, error: remote.error }
+    : { ...EMPTY, loading: true };
 }
 
 /** For tests: forget cached answers and the request clock. */
