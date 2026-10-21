@@ -255,15 +255,36 @@ function SampleFirst() {
 
 /** What the satellite says, and the chance a lab would say another level. */
 function ChangeChance() {
+  // Illustrative, not data (Duo on !138): three levels, the satellite's reading marked, and a
+  // separate "for example" line for the chance that a lab test lands elsewhere.
+  const boxes: [number, string, string][] = [
+    [10, "Low", LOW],
+    [85, "Medium", MED],
+    [160, "High", HIGH],
+  ];
   return (
     <Frame label="changeChance">
-      <rect x="10" y="26" width="220" height="12" rx="6" fill={MED} fillOpacity="0.35" />
-      <rect x="10" y="26" width="95" height="12" rx="6" fill={MED} />
-      <Text x={57} y={18}>
-        satellite: Medium
+      {boxes.map(([x, label, fill]) => (
+        <g key={label}>
+          <rect
+            x={x}
+            y="14"
+            width="70"
+            height="20"
+            rx="5"
+            fill={fill}
+            fillOpacity={label === "Medium" ? 1 : 0.3}
+          />
+          <Text x={x + 35} y={28}>
+            {label}
+          </Text>
+        </g>
+      ))}
+      <Text x={120} y={46}>
+        the satellite says Medium
       </Text>
-      <Text x={120} y={58}>
-        43 % chance a lab test says Low or High instead
+      <Text x={120} y={62}>
+        for example, 4 in 10 lab tests would say Low or High
       </Text>
     </Frame>
   );

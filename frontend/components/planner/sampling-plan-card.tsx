@@ -87,7 +87,12 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs leading-tight text-muted-foreground sm:flex sm:justify-end">
                     chance a lab sample changes the level
-                    {i === 0 ? <TermInfo termKey="changeChance" /> : null}
+                    {/* One explainer per list; the other rows keep its space, so captions align. */}
+                    {i === 0 ? (
+                      <TermInfo termKey="changeChance" />
+                    ) : (
+                      <span className="inline-block size-3.5" aria-hidden />
+                    )}
                   </span>
                 </p>
               </div>

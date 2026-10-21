@@ -243,11 +243,10 @@ export function NewSessionWizard({
                     Supplies drinking water
                   </Label>
                   {/* Outside the label, which is set in capitals: help text reads as a sentence. */}
-                  <p
-                    id="drinking-water-help"
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                  >
-                    Water that supplies a tap is checked first.
+                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <span id="drinking-water-help">
+                      Checked first for lab sampling, and its alerts stay on screen.
+                    </span>
                     <TermInfo termKey="drinkingSource" />
                   </p>
                 </div>

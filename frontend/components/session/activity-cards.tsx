@@ -79,7 +79,7 @@ export function ActivityCards({ summary }: { summary: CitizenSummary }) {
         <HelpCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
-            What a satellite cannot see <TermInfo termKey="cannotSee" />
+            What a satellite cannot see: <TermInfo termKey="cannotSee" />
           </span>{" "}
           {firstSentences(summary.what_we_could_not_check, 2)}
         </span>

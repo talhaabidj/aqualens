@@ -100,9 +100,9 @@ function SessionsPageContent() {
               className="pl-9"
             />
           </label>
-          <TermInfo termKey="riskLevels" side="bottom" />
           <FilterGroup
             label="Level"
+            info={<TermInfo termKey="riskLevels" side="bottom" />}
             value={risk}
             options={RISK_FILTERS}
             onChange={(v) => setRisk(v)}

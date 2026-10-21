@@ -5,11 +5,14 @@ import { cn } from "@/lib/utils";
 /** A labelled row of toggle buttons, one pressed; wraps on a narrow screen. */
 export function FilterGroup<T extends string>({
   label,
+  info,
   value,
   options,
   onChange,
 }: {
   label: string;
+  /** Optional explainer beside the label (e.g. a TermInfo). */
+  info?: React.ReactNode;
   value: T | null;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
@@ -18,8 +21,9 @@ export function FilterGroup<T extends string>({
   const labelId = useId();
   return (
     <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="text-sm text-muted-foreground" id={labelId}>
-        {label}
+      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+        <span id={labelId}>{label}</span>
+        {info}
       </span>
       <div
         role="group"
