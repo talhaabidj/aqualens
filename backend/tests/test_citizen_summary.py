@@ -87,7 +87,8 @@ def test_mixed_aoi_note_also_heads_the_reporters_summary() -> None:
     )
     assert summary is not None
     assert summary.what_we_could_not_check.startswith("This verdict is about the water only")
-    assert summary.what_we_could_not_check.endswith("Bacteria cannot be seen from space.")
+    # The public card's limits are always the plain paragraph, after the part-land note.
+    assert "cannot be seen from space" in summary.what_we_could_not_check
 
 
 def test_mixed_aoi_with_too_little_clear_water_still_has_no_verdict() -> None:
@@ -139,10 +140,10 @@ def test_low_risk_summary_is_safe_branch() -> None:
     )
     assert summary is not None
     assert summary.tone == "safe"
-    # The "what we couldn't check" paragraph always mentions in-situ gaps.
-    assert "satellite" in summary.what_we_could_not_check.lower()
-    # When no evidence has been submitted the paragraph calls that out.
-    assert "evidence" in summary.what_we_could_not_check.lower()
+    # The "what we couldn't check" paragraph always says what space cannot see.
+    assert "cannot be seen from space" in summary.what_we_could_not_check.lower()
+    # When nobody has reported from the water the paragraph says so.
+    assert "nobody has reported" in summary.what_we_could_not_check.lower()
 
 
 def test_high_risk_immediate_summary_escalates() -> None:
@@ -154,9 +155,10 @@ def test_high_risk_immediate_summary_escalates() -> None:
     )
     assert summary is not None
     assert summary.tone == "avoid"
-    assert "immediate" in summary.bottom_line.lower()
+    # Urgent: it says to tell whoever manages the water today, in plain words.
+    assert "tell whoever manages this water today" in summary.bottom_line.lower()
     # Evidence count > 0 → drop the "no evidence yet" disclaimer.
-    assert "evidence" not in summary.what_we_could_not_check.lower()
+    assert "nobody has reported" not in summary.what_we_could_not_check.lower()
 
 
 def test_returns_none_when_no_risk_and_no_aoi() -> None:
@@ -327,3 +329,31 @@ def test_one_rule_says_when_an_outline_has_no_water_to_judge(aoi, quality, expec
     from app.services.citizen_summary import land_without_water
 
     assert land_without_water(aoi, quality) is expected
+
+
+def test_the_reporters_disclaimer_and_jargon_sentences_stay_off_the_card() -> None:
+    """QA doc 28: the Reporter kept a disclaimer and remote-sensing words in its first lines."""
+    payload = {
+        "tone": "avoid",
+        "headline": "Avoid water contact today",
+        "bottom_line": (
+            "Do not enter the water today because the satellite shows a dense algae buildup. "
+            "This assessment is based entirely on remote sensing without local testing."
+        ),
+        "safety_for_humans": "Stay out.",
+        "safety_for_pets_and_kids": "Keep pets out.",
+        "what_we_could_not_check": "Based solely on remote sensing indices without in-situ samples.",
+    }
+    summary = build_citizen_summary(
+        risk=_risk("high"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.95,
+        evidence_count=0,
+        reporter_payload=payload,
+    )
+    assert summary is not None
+    assert summary.bottom_line == (
+        "Do not enter the water today because the satellite shows a dense algae buildup."
+    )
+    card = (summary.bottom_line + " " + summary.what_we_could_not_check).lower()
+    assert "remote sensing" not in card and "in-situ" not in card

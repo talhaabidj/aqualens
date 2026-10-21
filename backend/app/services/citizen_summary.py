@@ -22,6 +22,7 @@ guidance; drinking untreated surface water is never endorsed.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -98,7 +99,9 @@ def build_citizen_summary(
         summary.activities = activities_for(summary.tone)
         return summary
 
-    summary = _reporter_summary_or_none(reporter_payload=reporter_payload, risk=risk)
+    summary = _reporter_summary_or_none(
+        reporter_payload=reporter_payload, risk=risk, evidence_count=evidence_count
+    )
     if summary is None:
         level = str(risk.level)
         if level == "low":
@@ -190,11 +193,11 @@ def _insufficient_summary(quality: dict[str, Any]) -> CitizenSummary:
 def _low_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSummary:
     return CitizenSummary(
         tone="safe",
-        headline="No warning signs today, based on what the satellite can see",
+        headline="No warning signs today",
         bottom_line=(
-            "Indicators are in the calm range — no signs of an active algal "
-            "bloom, heavy sediment plume, or other visible disturbance from "
-            "above. That is not a guarantee: keep normal precautions."
+            "Fine for swimming, boating and fishing with the usual care. From space the water "
+            "shows no sign of an algae bloom, mud or floating weed; germs cannot be seen from "
+            "space, so never drink it untreated."
         ),
         safety_for_humans=(
             "Typical recreational contact (paddling, fishing, brief swimming) "
@@ -213,11 +216,10 @@ def _low_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSum
 def _medium_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSummary:
     return CitizenSummary(
         tone="caution",
-        headline="Use caution — some indicators are elevated",
+        headline="Take care: the water is greener or murkier than usual",
         bottom_line=(
-            "One or more water-quality indicators are above the calm range. "
-            "It's not a full alarm, but conditions warrant a closer look "
-            "before significant contact."
+            "Boating and fishing are fine with care; keep dogs out and don't swallow the water. "
+            "From space it shows more algae, mud or floating weed than calm water does."
         ),
         safety_for_humans=(
             "Avoid swallowing the water and limit prolonged immersion. If "
@@ -237,19 +239,16 @@ def _medium_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> Citizen
 def _high_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSummary:
     immediate = str(risk.urgency) == "immediate"
     bottom = (
-        "Indicators suggest an active water-quality problem — possible algal "
-        "bloom, pollution plume, or major sediment event. "
+        "Keep people and pets out of the water. From space it shows the signs of an algae "
+        "bloom or heavy pollution. "
     )
     if immediate:
-        bottom += (
-            "This warrants immediate action: notify the relevant local "
-            "authority and avoid contact until a field sample confirms it's safe."
-        )
+        bottom += "Tell whoever manages this water today; a water sample confirms it."
     else:
-        bottom += "Avoid contact until you can confirm conditions with a field sample."
+        bottom += "A water sample confirms it."
     return CitizenSummary(
         tone="avoid",
-        headline="Avoid contact — conditions look unsafe today",
+        headline="Stay out of the water today",
         bottom_line=bottom,
         safety_for_humans=(
             "Don't swim, don't wade, and don't drink — even after boiling, "
@@ -370,26 +369,32 @@ def _limitations_paragraph(
     risk: RiskAssessmentRead,
     evidence_count: int,
 ) -> str:
-    """Combine the model's structured limitations with the obvious gaps.
+    """What a satellite cannot see, in plain words, for the public card.
 
-    The risk model already produces a ``limitations`` string, but it
-    tends to be technical. We prepend a citizen-readable lead-in and
-    fall back to a generic note when the field is empty.
+    The analyst's own limitations are technical ("remote sensing indices", "in-situ"); they stay
+    with the score under "How the score was worked out" and are not repeated here (QA doc 28).
     """
     base = (
-        "Satellites can't see dissolved chemicals, bacteria, or anything "
-        "underneath the water's surface — so a clean satellite reading "
-        "isn't a certificate."
+        "Bacteria, parasites, toxins and dissolved chemicals cannot be seen from space, so a "
+        "calm reading is not a promise that the water is clean."
     )
     if evidence_count == 0:
-        base += (
-            " No one has submitted on-the-ground evidence for this session yet, "
-            "which would normally tighten the verdict."
-        )
-    raw = (risk.limitations or "").strip()
-    if raw:
-        base += f" Model notes: {raw}"
+        base += " Nobody has reported what they saw at the water for this look yet."
     return base
+
+
+_JARGON = re.compile(
+    r"remote[- ]sensing|in[- ]situ|spectral|\bindices\b|\b(NDCI|NDTI|NDVI|NDWI|MNDWI)\b|advisory"
+    r"|certif|does not constitute|based (entirely|solely|only) on",
+    re.IGNORECASE,
+)
+
+
+def _without_jargon(text: str) -> str:
+    """``text`` without its disclaimer and jargon sentences; unchanged if nothing else is left."""
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    kept = [s for s in sentences if not _JARGON.search(s)]
+    return " ".join(kept) if kept else text
 
 
 def _coerce_aoi(value: AOIType | str | None) -> AOIType | None:
@@ -407,6 +412,7 @@ def _reporter_summary_or_none(
     *,
     reporter_payload: dict[str, Any] | None,
     risk: RiskAssessmentRead,
+    evidence_count: int = 0,
 ) -> CitizenSummary | None:
     """Validate and normalise a Reporter-produced summary payload.
 
@@ -432,6 +438,14 @@ def _reporter_summary_or_none(
     }.get(str(risk.level), "unknown")
     if summary.tone != expected_tone:
         return None
+
+    # Plain words on the public card: the model's disclaimer and jargon sentences go, and what a
+    # satellite cannot see is always the plain paragraph (QA doc 28: the Reporter kept adding "This
+    # assessment is based entirely on remote sensing" despite its brief).
+    summary.bottom_line = _without_jargon(summary.bottom_line)
+    summary.what_we_could_not_check = _limitations_paragraph(
+        risk=risk, evidence_count=evidence_count
+    )
 
     # Keep only URL-like citations so we never render junk links.
     filtered: list[CitizenCitation] = []

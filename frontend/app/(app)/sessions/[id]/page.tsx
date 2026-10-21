@@ -27,6 +27,7 @@ import { OpenDataCard } from "@/components/session/open-data-card";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
 import { RiskCard, summaryQuotesLimitations } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
+import { ShareButton } from "@/components/session/share-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -118,6 +119,12 @@ export default function SessionDetailPage() {
             {data.status === "failed" ? null : (
               // a stopped run offers the same action in its notice
               <AssessAgainButton waterBodyId={data.water_body.id} variant="outline" size="sm" />
+            )}
+            {stillRunning ? null : (
+              <ShareButton
+                title={`${title} · AquaLens`}
+                text={data.citizen_summary?.headline ?? `Water assessment of ${title}`}
+              />
             )}
             {data.report_id ? (
               <DownloadReportButton sessionId={data.id} className="h-9 px-3 text-sm" />

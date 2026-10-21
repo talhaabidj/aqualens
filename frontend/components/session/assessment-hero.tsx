@@ -163,9 +163,10 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
           level={level}
           alt={`Sentinel-2 image of ${session.water_body.name}`}
           priority
-          className="rounded-none lg:aspect-auto lg:min-h-full"
+          // On a phone the answer comes first and the picture after it (QA doc 28).
+          className="order-2 rounded-none lg:order-1 lg:aspect-auto lg:min-h-full"
         />
-        <div className="flex flex-col gap-5 p-6 sm:p-8">
+        <div className="order-1 flex flex-col gap-5 p-6 sm:p-8 lg:order-2">
           {insufficient ? (
             <div className="flex items-center gap-4">
               <ArtCloudy className="w-28 shrink-0" />
