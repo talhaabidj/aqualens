@@ -2,19 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { env } from "@/lib/env";
 
-const ROUTES = [
-  "",
-  "/verified",
-  "/methodology",
-  "/limitations",
-  "/about",
-  "/changelog",
-  "/dashboard",
-  "/monitor",
-  "/sessions",
-  "/water-bodies",
-  "/settings",
-];
+const ROUTES = ["", "/verified", "/methodology", "/limitations", "/about", "/changelog"]; // the app pages are noindex (app/(app)/layout.tsx)
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

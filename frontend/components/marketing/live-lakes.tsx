@@ -139,6 +139,7 @@ export function LiveLakes() {
                     showOutline={false}
                     caption={false}
                     priority={i < 2}
+                    renderWidth={480} // a quarter of the hero row: about 250 px wide
                     className="rounded-none"
                   />
                   <span

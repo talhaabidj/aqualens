@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { ArtSatelliteReads } from "@/components/art/illustrations";
 import type { RiskLevel, SceneImage } from "@/lib/api-types";
+import { sceneImageAt } from "@/lib/scene-image";
 import { cn } from "@/lib/utils";
 
 type Polygon = { type: string; coordinates: number[][][] };
@@ -46,6 +47,7 @@ export function ScenePicture({
   className,
   showOutline = true,
   caption = true,
+  renderWidth,
 }: {
   image?: SceneImage | null;
   geometry?: Polygon | null;
@@ -55,6 +57,8 @@ export function ScenePicture({
   className?: string;
   showOutline?: boolean;
   caption?: boolean;
+  /** Pixels wide to render the picture at, for small places (thumbnails); full size if unset. */
+  renderWidth?: number;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -74,7 +78,7 @@ export function ScenePicture({
             <div className="absolute inset-0 animate-shimmer shimmer" aria-hidden />
           ) : null}
           <Image
-            src={image.url}
+            src={renderWidth ? sceneImageAt(image.url, renderWidth) : image.url}
             alt={alt}
             fill
             unoptimized
