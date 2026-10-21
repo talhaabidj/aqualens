@@ -23,6 +23,7 @@ from app.schemas.risk import RiskAssessmentRead
 from app.services.citizen_summary import build_citizen_summary
 from app.utils.charts import index_bar_svg
 from app.utils.location import format_location_label
+from app.utils.numbers import finite_or_none
 from app.utils.pdf import render_pdf
 
 LOGGER = get_logger(__name__)
@@ -77,10 +78,13 @@ def render_report_html(
     indices_rendered = [
         {
             "name": idx.name.value,
-            "value": idx.value,
+            "value": finite_or_none(idx.value),
             "bands": idx.bands,
             "interpretation": idx.interpretation,
-            "chart_svg": index_bar_svg(idx.name, idx.value),
+            # An index that was not measurable has no bar; its interpretation says so.
+            "chart_svg": (
+                index_bar_svg(idx.name, idx.value) if finite_or_none(idx.value) is not None else ""
+            ),
         }
         for idx in indices
     ]

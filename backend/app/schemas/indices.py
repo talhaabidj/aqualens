@@ -17,7 +17,7 @@ class SpectralIndexRead(BaseModel):
     id: UUID
     session_id: UUID
     name: IndexName
-    value: float
+    value: float | None  # null: not measurable over this water
     min_value: float | None
     max_value: float | None
     stddev: float | None

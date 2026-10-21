@@ -80,7 +80,8 @@ export type SpectralIndex = {
   id: UUID;
   session_id: UUID;
   name: IndexName;
-  value: number;
+  /** null: not measurable over this water (one of its bands read at or below zero). */
+  value: number | null;
   min_value: number | null;
   max_value: number | null;
   stddev: number | null;

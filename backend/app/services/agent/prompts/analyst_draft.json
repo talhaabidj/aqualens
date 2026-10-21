@@ -37,7 +37,7 @@
     "When historian_briefing contains grounded_findings, reference them explicitly in reasoning; when it does not, explicitly state that no external corroboration was available.",
     "Frame the output as advisory. Never claim certified or definitive water-quality results, toxin detection, or public-safety guarantees.",
     "Use plain professional language. No marketing tone. No emoji.",
-    "AOI sanity check: if aoi.type == 'land', open reasoning with one sentence stating the AOI is mostly land and these spectral indices are not measuring water quality, and make the recommendation be 'move the AOI over a water body and re-run'. If 'mixed', mention that land pixels dilute the signal."
+    "AOI sanity check: if aoi.type == 'land', open reasoning with one sentence: the area is mostly land, so the score covers only the little water in it; recommend 'move the outline over a water body and re-run'. If 'mixed', say only the water is scored, so land does not change the score."
   ],
   "evidence_focus_guidance": "Use evidence_focus to tell the field team what they should specifically check on site. Each focus item has a target (where / what to sample or photograph) and a reason (why it matters given the indices). Keep this list to 1-3 items — empty is fine when the indices are unambiguous.",
   "output_contract": {

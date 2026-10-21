@@ -261,3 +261,23 @@ def test_an_index_with_no_measurable_pixel_over_water_is_unknown_not_land():
     assert np.isnan(ndvi.value) and ndvi.sample_count == 0
     ndti = next(a for a in bundle.aggregates if a.name is IndexName.NDTI)
     assert ndti.sample_count == bundle.scored_pixels  # unaffected: red and green read above 0
+
+
+def test_an_unmeasurable_index_says_so_and_is_stored_and_served_as_null(client, sample_polygon):
+    from sqlmodel import Session
+
+    from app.core.database import get_engine
+    from app.services.pipeline import store_indices
+    from tests.test_pipeline import _seed_session, _seed_water_body
+
+    bundle = compute_all(_dark_lake(1.0))
+    ndvi = next(a for a in bundle.aggregates if a.name is IndexName.NDVI)
+    assert ndvi.interpretation == "not measurable over this water"
+    with Session(get_engine()) as db:
+        sess = _seed_session(db, _seed_water_body(db, sample_polygon))
+        store_indices(db, sess, bundle.aggregates)
+        session_id = sess.id
+    served = client.get(f"/api/v1/sessions/{session_id}/indices")
+    assert served.status_code == 200  # null, not a bare NaN the JSON encoder refuses
+    by_name = {i["name"]: i for i in served.json()}
+    assert by_name["NDVI"]["value"] is None and by_name["NDTI"]["value"] is not None

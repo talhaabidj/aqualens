@@ -19,6 +19,7 @@ import numpy as np
 
 from app.models.spectral_index import IndexName
 from app.services.satellite.base import BandStack
+from app.utils.numbers import NOT_MEASURABLE
 
 
 def _safe_div(num: np.ndarray, den: np.ndarray) -> np.ndarray:
@@ -268,7 +269,10 @@ def aggregate_index(
         max_value=max_val,
         stddev=stddev,
         sample_count=int(samples.size),
-        interpretation=_interpret(name, value if np.isfinite(value) else 0.0),
+        # No measurable pixel: say so, never the reading of a value that was not measured.
+        interpretation=(
+            _interpret(name, value) if np.isfinite(value) else f"{NOT_MEASURABLE} over this water"
+        ),
         bands=_BAND_MAP[name],
         mad=mad,
         n_effective=effective_n(array, valid),
