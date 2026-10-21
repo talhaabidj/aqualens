@@ -66,6 +66,21 @@ describe("latestLooks", () => {
       "30.066°N · 70.809°E",
     ]);
   });
+
+  it("puts clear, confident looks before cloudy ones, keeping each lake's newest look", () => {
+    const clear = { scene_cloud_cover: 2 };
+    const picked = latestLooks(
+      [
+        look("atitlan-new", "Lake Atitlán", { scene_cloud_cover: 51, water_body_id: "atitlan" }),
+        look("atitlan-old", "Lake Atitlán", { ...clear, water_body_id: "atitlan" }),
+        look("manchar", "Manchar Lake", { ...clear, confidence: "medium" }),
+        look("coords", "30.066°N · 70.809°E", clear),
+        look("titicaca", "Lake Titicaca", clear),
+      ],
+      4,
+    );
+    expect(picked.map((s) => s.id)).toEqual(["titicaca", "coords", "atitlan-new", "manchar"]);
+  });
 });
 
 describe("Features", () => {
