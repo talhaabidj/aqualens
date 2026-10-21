@@ -235,7 +235,7 @@ export default function MonitorPage() {
     setSuggestedName(pick.name || null);
     setAoiMode("lake");
   }, []);
-  const knownLakes = useKnownLakes(map, pickKnownLake, !nearHome);
+  const knownLakes = useKnownLakes(map, pickKnownLake, !nearHome && !point);
 
   const handleMapClick = useCallback(
     (lngLat: { lng: number; lat: number }) => {
@@ -267,6 +267,21 @@ export default function MonitorPage() {
     },
     [map],
   );
+
+  // What a screen reader hears after each pick. A known lake's outline is saved, so its snap query
+  // is off (and reads as pending): it is checked before the tracing states (Duo on !144).
+  const squareWords = `${POINT_BUFFER_KM * 2} kilometre square at ${locationLabel}`;
+  const announcement = !point
+    ? "Click the map to pick a target."
+    : known
+      ? usingLake
+        ? `Picked ${known.name}, with the outline it was checked with before. Continue in the panel to start the assessment.`
+        : `Using a ${squareWords}. Continue in the panel to start the assessment.`
+      : snap.isPending
+        ? `Point selected at ${locationLabel}. Looking for the water body.`
+        : usingLake
+          ? `Traced the lake outline at ${locationLabel}. Continue in the panel to start the assessment.`
+          : `Using a ${squareWords}. Continue in the panel to start the assessment.`;
 
   return (
     <div className="flex flex-col lg:grid lg:h-screen lg:min-h-[640px] lg:grid-cols-[1fr_400px]">
@@ -314,13 +329,7 @@ export default function MonitorPage() {
         </div>
 
         <p className="sr-only" aria-live="polite">
-          {point
-            ? snap.isPending
-              ? `Point selected at ${locationLabel}. Looking for the water body.`
-              : usingLake
-                ? `Traced the lake outline at ${locationLabel}. Continue in the panel to choose dates and start the assessment.`
-                : `Using a ${POINT_BUFFER_KM * 2} kilometre square at ${locationLabel}. Continue in the panel to choose dates and start the assessment.`
-            : "Click the map to pick a target."}
+          {announcement}
         </p>
       </div>
       <aside className="flex flex-col bg-surface-1 lg:h-full lg:min-h-0">

@@ -35,7 +35,7 @@ export function hitsKnownLake(map: MapLibreMap, lngLat: { lng: number; lat: numb
 export function useKnownLakes(
   map: MapLibreMap | null,
   onPick: (pick: KnownLakePick) => void,
-  /** Frame the dots once on arrival, unless the map already starts somewhere chosen. */
+  /** Frame the dots once on arrival, unless the map starts near home or a point is already picked. */
   frame: boolean,
 ): number {
   const lakes = useQuery({
