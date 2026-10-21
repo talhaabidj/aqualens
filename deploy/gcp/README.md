@@ -9,7 +9,7 @@ key exists anywhere, and only this project's `main` branch can deploy.
 |---|---|
 | Cloud Run (API + web, scale to zero, max 2 instances) | 180,000 vCPU-s, 360,000 GiB-s, 2 M requests per month |
 | Artifact Registry (5 newest images kept) | 0.5 GB storage |
-| Secret Manager (3 secrets: database URL, Gemini key, Web Push signing key) | 6 active secret versions, 10,000 accesses per month |
+| Secret Manager (5 secrets: database URL, Gemini key, fallback Gemini keys, Web Push signing key, operator key) | 6 active secret versions, 10,000 accesses per month (a sixth version, such as a rotated key, is the most the free tier holds; disable old versions after a rotation) |
 | Database | provider's free plan (e.g. Neon) |
 
 A budget alert at 5 USD (10 / 50 / 100 %) warns long before any real cost.
