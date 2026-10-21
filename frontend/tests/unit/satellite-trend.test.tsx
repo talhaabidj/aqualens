@@ -68,4 +68,11 @@ describe("satellite trend", () => {
     expect(screen.getByText("June 2026: score 79, high")).toBeInTheDocument();
     expect(screen.getByText(/same month in two different years/)).toBeInTheDocument();
   });
+
+  it("names the level each bar colour is, as a reading against the WHO levels", () => {
+    render(<TrendBars trend={TREND} />);
+    expect(screen.getByText(/Low: no sign of WHO alert/)).toBeInTheDocument();
+    expect(screen.getByText(/Medium: reads like WHO/)).toBeInTheDocument();
+    expect(screen.getByText(/High: reads like WHO alert level 2/)).toBeInTheDocument();
+  });
 });

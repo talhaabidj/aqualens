@@ -33,7 +33,9 @@ export function hectares(pixels: number): string {
 function whoBand(chla: number): string {
   if (chla >= WHO_LEVELS[1]) return "like WHO alert level 2 (High)";
   if (chla >= WHO_LEVELS[0]) return "like WHO alert level 1 (Medium)";
-  return "no sign of WHO alert level 1 (Low)";
+  // No tier name here: below level 1 the result can still be Medium (murky or weedy water), while
+  // at or above it the score is always Medium or higher (the hazard is the larger reading).
+  return "below WHO alert level 1";
 }
 
 /**
