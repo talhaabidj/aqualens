@@ -51,15 +51,25 @@ class Settings(BaseSettings):
     )
 
     google_api_key: str | None = Field(default=None)
-    # Two tiers: the main model for the agents that reason over evidence (Coordinator, Analyst)
-    # and a lite model for the ones that call tools or rewrite structured facts (Scout, Historian,
-    # Reporter, Field Liaison). See app.services.agent.gemini_runtime.model_for. Defaults were
-    # chosen by measurement on the free tier (Oct 2026): gemini-3.5/3.8-flash returned 503 or
-    # timed out under load, gemini-2.5-flash answered in ~1.5 s, gemini-3.5-flash-lite in ~0.8 s.
-    gemini_model: str = Field(default="gemini-2.5-flash")
+    google_api_key_fallbacks: str | None = Field(
+        default=None,
+        description=(
+            "Comma-separated Gemini keys tried, in order, only when the main key is out of quota "
+            "(each cools down like the main key). Unset: one key."
+        ),
+    )
+    # Two settings remain (reasoning agents, light agents; app.services.agent.gemini_runtime.model_for)
+    # so a deployment can split them again. Measured on the free tier in Oct 2026:
+    # gemini-3.5-flash-lite answered in ~0.8 s; gemini-3.5/3.8-flash returned 503 under load.
+    # Since 21 Oct 2026 every agent uses gemini-3.5-flash-lite. On the free tier AI Studio showed
+    # gemini-2.5-flash at 5 requests a minute and 20 a day (one agent run makes 4-8 calls) against
+    # 15 a minute and 500 a day for gemini-3.5-flash-lite; with one model there is one quota to
+    # budget (AQUALENS_GEMINI_CALLS_PER_DAY). A model that fails falls back to the standard
+    # explanation, never to a model with a separate quota.
+    gemini_model: str = Field(default="gemini-3.5-flash-lite")
     gemini_model_lite: str = Field(default="gemini-3.5-flash-lite")
     gemini_fallback_models: str = Field(
-        default="gemini-2.5-flash,gemini-3.5-flash-lite,gemini-flash-lite-latest",
+        default="gemini-3.5-flash-lite",
         description=(
             "Comma-separated models tried in order when an agent's model is overloaded, "
             "retired, timing out or out of quota on every key."
@@ -93,12 +103,17 @@ class Settings(BaseSettings):
 
     @property
     def gemini_api_keys(self) -> list[str]:
-        """The Gemini API key, as a list for the runtime's retry loop.
+        """The main Gemini key, then any fallback keys, for the runtime's retry loop.
 
-        AquaLens uses exactly one key. On quota errors it backs off and retries, then falls back
-        to the next model or the deterministic narrator; it never rotates across keys.
+        The main key is always tried first; a fallback is used only while the keys before it are
+        cooling down after a quota error. When every key is out of quota the assessment completes
+        with the standard explanation.
         """
-        return [self.google_api_key] if self.google_api_key else []
+        keys = [self.google_api_key] if self.google_api_key else []
+        for key in (self.google_api_key_fallbacks or "").split(","):
+            if key.strip() and key.strip() not in keys:
+                keys.append(key.strip())
+        return keys
 
     pc_stac_url: str = Field(
         default="https://planetarycomputer.microsoft.com/api/stac/v1",

@@ -401,7 +401,8 @@ export function NewSessionWizard({
               >
                 Today&apos;s AI budget for public assessments is used. This one still reads the
                 satellite image and is scored the same way; the written explanation will be the
-                standard one instead of the agents&apos;. The budget resets at midnight UTC.
+                standard one instead of the agents&apos;. The budget resets at midnight Pacific
+                time.
               </p>
             ) : null}
           </dl>

@@ -46,6 +46,10 @@ done
 
 SECRETS="DATABASE_URL=aqualens-database-url:latest,GOOGLE_API_KEY=aqualens-gemini-api-key:latest"
 API_SECRETS="$SECRETS,AQUALENS_VAPID_PRIVATE_KEY=aqualens-vapid-private-key:latest,AQUALENS_ADMIN_TOKEN=aqualens-admin-token:latest"
+# Optional fallback Gemini keys (comma-separated), used only when the main key is out of quota.
+if gc secrets describe aqualens-gemini-api-key-fallbacks >/dev/null 2>&1; then
+  API_SECRETS="$API_SECRETS,GOOGLE_API_KEY_FALLBACKS=aqualens-gemini-api-key-fallbacks:latest"
+fi
 
 echo "==> Migrate the database (Cloud Run job, before the new API serves traffic)"
 gc run jobs deploy aqualens-migrate --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
@@ -60,7 +64,7 @@ echo "==> API"
 # (measured on the QA stack); 1 GiB was exceeded by two 12-month views at once.
 gc run deploy aqualens-api --region "$GCP_REGION" --image "$AR/api:$RELEASE_TAG" \
   --service-account "$GCP_RUNTIME_SA" --set-secrets "$API_SECRETS" \
-  --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown},AQUALENS_TRUSTED_PROXY_HOPS=${AQUALENS_TRUSTED_PROXY_HOPS:-1},AQUALENS_ENVIRONMENT=production,AQUALENS_GEMINI_CALLS_PER_DAY=${AQUALENS_GEMINI_CALLS_PER_DAY:-100},GITLAB_PROJECT_ID=${CI_PROJECT_ID:-},GITLAB_PROJECT_NAME=${CI_PROJECT_NAME:-}${OTEL_EXPORTER_OTLP_ENDPOINT:+,OTEL_EXPORTER_OTLP_ENDPOINT=$OTEL_EXPORTER_OTLP_ENDPOINT}" \
+  --set-env-vars "CORS_ALLOW_ORIGINS=$WEB_URL,AQUALENS_GRID_REGION=$GCP_REGION,AQUALENS_VERSION=${RELEASE_TAG#v},AQUALENS_REVISION=${CI_COMMIT_SHA:-unknown},AQUALENS_TRUSTED_PROXY_HOPS=${AQUALENS_TRUSTED_PROXY_HOPS:-1},AQUALENS_ENVIRONMENT=production,AQUALENS_GEMINI_CALLS_PER_DAY=${AQUALENS_GEMINI_CALLS_PER_DAY:-350},GITLAB_PROJECT_ID=${CI_PROJECT_ID:-},GITLAB_PROJECT_NAME=${CI_PROJECT_NAME:-}${OTEL_EXPORTER_OTLP_ENDPOINT:+,OTEL_EXPORTER_OTLP_ENDPOINT=$OTEL_EXPORTER_OTLP_ENDPOINT}" \
   --port 8000 --cpu 1 --memory 2Gi --no-cpu-throttling --min-instances 0 --max-instances 2 \
   --allow-unauthenticated
 

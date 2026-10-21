@@ -61,12 +61,12 @@ docs/                   architecture, agents, risk model, indices, API, user man
 | `AQUALENS_FAKE_GEMINI` | `0` | No model calls at all (CI, offline demos). |
 | `AQUALENS_ADMIN_TOKEN` | none | Operator key for deleting or editing shared water bodies. Unset leaves them open; a public deployment must set it. |
 | `AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR` · `AQUALENS_ASSESSMENTS_PER_HOUR` | `6` · `60` | Rate limits for new assessments and evidence. |
-| `AQUALENS_GEMINI_CALLS_PER_DAY` | `0` (no limit); `deploy.sh` sets `100` unless the CI variable says otherwise | Gemini calls a day (UTC) for assessments started without the operator key or an API key. Set it below the key's daily request quota so the operator's own runs keep a share. Past it, public runs get the same science, score and confidence with the standard explanation and no model call; `/health/ai-budget` shows the state. |
+| `AQUALENS_GEMINI_CALLS_PER_DAY` | `0` (no limit); `deploy.sh` sets `350` unless the CI variable says otherwise | Gemini calls a day (Google's quota day, from midnight Pacific time) for assessments started without the operator key or an API key. Set it below the key's daily request quota so the operator's own runs keep a share (free tier, Flash Lite: 500 a day, so 350 leaves 150). Past it, public runs get the same science, score and confidence with the standard explanation and no model call; `/health/ai-budget` shows the state. |
 | `AQUALENS_VAPID_PRIVATE_KEY` | none | Signs browser alerts for watched water bodies; unset disables them. |
 | `AQUALENS_SMTP_HOST` (+ `_PORT`, `_USER`, `_PASSWORD`, `_STARTTLS`, `AQUALENS_MAIL_FROM`) | none | Email alerts for watched water bodies, double opt-in with one-click unsubscribe; unset disables them. |
 | `AQUALENS_PUBLIC_API_URL` | none | Public API base for the links in emails (unset: the URL the sign-up came in on). |
 | `AQUALENS_LLM_CACHE_TTL_HOURS` | `168` | How long an identical model request reuses its stored answer. |
-| `GEMINI_MODEL` · `GEMINI_MODEL_LITE` | `gemini-2.5-flash` · `gemini-3.5-flash-lite` | Models for reasoning agents and light agents. |
+| `GEMINI_MODEL` · `GEMINI_MODEL_LITE` | `gemini-3.5-flash-lite` · `gemini-3.5-flash-lite` | Since 21 Oct 2026 every agent uses Flash Lite: on the free tier it allows 15 requests a minute and 500 a day, against 5 and 20 for `gemini-2.5-flash`. `GEMINI_FALLBACK_MODELS` is the same single model, so a failed call falls back to the standard explanation, never to a model with a separate quota. |
 
 Every setting, with its description: [`backend/app/core/config.py`](../backend/app/core/config.py) and
 [`.env.example`](../.env.example). Every endpoint: [`docs/api_contract.md`](api_contract.md).
@@ -77,7 +77,7 @@ Every layer has a deterministic safety net so a session always produces a usable
 
 | Failure | Fallback |
 |---|---|
-| Gemini quota / 429 (one key, never rotated) | Back off and retry, then the next model in `GEMINI_FALLBACK_MODELS`, then the deterministic narrator; the assessment always completes, labelled `deterministic-narrator`. |
+| Gemini quota / 429 | Back off and retry; then each key in `GOOGLE_API_KEY_FALLBACKS` (optional, Secret Manager `aqualens-gemini-api-key-fallbacks`), tried only while the keys before it cool down; then the deterministic narrator. The assessment always completes, labelled `deterministic-narrator` when no model answered. |
 | Coordinator parse error | Baseline plan: Scout + Analyst + Reporter (Historian when history exists). |
 | Scout place lookup fails | Keep the water body name the user picked. |
 | Historian failure | Analyst runs without the briefing; memory write is skipped. |

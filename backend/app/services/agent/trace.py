@@ -167,7 +167,7 @@ class TraceRecorder:
 
     Usage:
 
-        rec = TraceRecorder(gemini_model="gemini-2.5-flash")
+        rec = TraceRecorder(gemini_model="gemini-3.5-flash-lite")
         rec.set_coordinator_plan(plan_dict)
         with rec.record_agent("scout") as scout:
             with scout.record_tool("list_recent_scenes", {...}) as tc:
@@ -176,7 +176,7 @@ class TraceRecorder:
         rec.compile()  # -> dict matching AgentTrace columns
     """
 
-    def __init__(self, *, gemini_model: str = "gemini-2.5-flash") -> None:
+    def __init__(self, *, gemini_model: str = "gemini-3.5-flash-lite") -> None:
         self.gemini_model = gemini_model
         self.coordinator_plan: dict[str, Any] = {}
         self.agent_runs: list[AgentRunRecord] = []
