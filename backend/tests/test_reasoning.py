@@ -135,13 +135,29 @@ def test_missing_api_key_raises_configuration_error(monkeypatch):
         )
 
 
-def test_one_key_only_extra_keys_are_ignored(monkeypatch):
-    """No key rotation: a leftover GOOGLE_API_KEY_FALLBACK is not read."""
+def test_fallback_keys_come_after_the_main_key_and_old_names_are_ignored(monkeypatch):
+    """The main key first; GOOGLE_API_KEY_FALLBACKS only after it; leftover old names unread."""
     from app.core import config as config_module
 
     monkeypatch.setenv("GOOGLE_API_KEY", "primary-key")
-    monkeypatch.setenv("GOOGLE_API_KEY_FALLBACK", "another-key")
-    monkeypatch.setenv("GOOGLE_API_KEY_FALLBACK_2", "third-key")
+    monkeypatch.setenv("GOOGLE_API_KEY_FALLBACK", "old-name-key")
+    monkeypatch.setenv("GOOGLE_API_KEY_FALLBACKS", " second-key, primary-key ,third-key,")
+    config_module.get_settings.cache_clear()
+    try:
+        assert config_module.get_settings().gemini_api_keys == [
+            "primary-key",
+            "second-key",
+            "third-key",
+        ]
+    finally:
+        config_module.get_settings.cache_clear()
+
+
+def test_without_fallbacks_there_is_one_key(monkeypatch):
+    from app.core import config as config_module
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "primary-key")
+    monkeypatch.delenv("GOOGLE_API_KEY_FALLBACKS", raising=False)
     config_module.get_settings.cache_clear()
     try:
         assert config_module.get_settings().gemini_api_keys == ["primary-key"]

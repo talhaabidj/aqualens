@@ -73,7 +73,8 @@ def test_the_budget_state_is_public_as_counts_only(client, db_engine, sample_pol
     body = client.get("/api/v1/health/ai-budget").json()
     assert body["calls_per_day"] == 20 and body["calls_today"] == 15
     assert body["ai_explanation_available"] is False
-    assert body["resets_at"].endswith("T00:00:00+00:00")
+    resets = datetime.fromisoformat(body["resets_at"])
+    assert resets.astimezone(ai_budget.QUOTA_DAY).hour == 0  # Google's midnight, Pacific time
 
 
 def test_a_run_past_the_budget_is_scored_and_explained_without_any_model_call(
@@ -152,3 +153,17 @@ def test_the_public_budget_state_is_cached_briefly(client, db_engine, sample_pol
     first = client.get("/api/v1/health/ai-budget").json()["calls_today"]
     _spent(sample_polygon, 5)
     assert client.get("/api/v1/health/ai-budget").json()["calls_today"] == first  # cached
+
+
+def test_the_budget_day_is_googles_pacific_day(db_engine, sample_polygon, budget):
+    """Google resets daily limits at midnight Pacific time: so does the budget."""
+    budget(100)
+    # 06:30 UTC on 21 Oct is 23:30 on 20 Oct in California (PDT): the previous quota day.
+    _spent(sample_polygon, 7, when=datetime(2026, 10, 21, 6, 30, tzinfo=UTC))
+    _spent(sample_polygon, 3, when=datetime(2026, 10, 21, 7, 30, tzinfo=UTC))  # 00:30 PDT
+    with Session(get_engine()) as db:
+        assert ai_budget.calls_today(db, now=datetime(2026, 10, 21, 12, 0, tzinfo=UTC)) == 3
+    winter = ai_budget._next_day_start(datetime(2026, 12, 1, 12, 0, tzinfo=UTC))
+    assert winter == datetime(2026, 12, 2, 8, 0, tzinfo=UTC)  # PST, UTC-8
+    change = ai_budget._next_day_start(datetime(2026, 11, 1, 6, 0, tzinfo=UTC))  # 31 Oct, PDT
+    assert change == datetime(2026, 11, 1, 7, 0, tzinfo=UTC)  # midnight before the clocks go back

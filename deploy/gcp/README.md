@@ -28,12 +28,17 @@ A budget alert at 5 USD (10 / 50 / 100 %) warns long before any real cost.
    Secret Manager (nobody sees it). At the end it prints five non-secret values and two commands.
 4. **Secrets:** run the two printed `gcloud secrets versions add` commands and paste the database
    URL (`postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require`) and the Gemini API key when
-   asked. Nothing is echoed or stored in shell history.
+   asked. Nothing is echoed or stored in shell history. A third printed command is optional: it adds
+   fallback Gemini keys (comma-separated, used only while the main key is out of quota).
 5. **GitLab:** add the five printed values as CI/CD variables (Settings > CI/CD > Variables:
    `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOYER_SA`, `GCP_RUNTIME_SA`). They are
    not secret.
 
 ## Every release
+
+`deploy.sh` passes every secret `bootstrap.sh` creates. When an update adds a secret (the fallback
+Gemini keys did), re-run `bootstrap.sh` once before the next production deploy; it is idempotent
+and only adds what is missing. Otherwise the API deploy stops on the missing secret.
 
 Merging a release merge request (Release Scribe) runs the release pipeline: images are built,
 scanned and published with their evidence bundle. **deploy-staging** (manual, needs no cloud

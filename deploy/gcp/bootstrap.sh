@@ -49,9 +49,13 @@ gc artifacts repositories set-cleanup-policies "$AR_REPO" --location "$REGION" -
 JSON
 
 echo "==> Secrets (values are added by you below; this only creates the containers)"
-for secret in aqualens-database-url aqualens-gemini-api-key aqualens-vapid-private-key aqualens-admin-token; do
+for secret in aqualens-database-url aqualens-gemini-api-key aqualens-gemini-api-key-fallbacks aqualens-vapid-private-key aqualens-admin-token; do
   exists gc secrets describe "$secret" || gc secrets create "$secret" --replication-policy automatic
 done
+# Fallback Gemini keys start blank (a space: no fallbacks), so deploy.sh can always pass the secret.
+if [ -z "$(gc secrets versions list aqualens-gemini-api-key-fallbacks --format 'value(name)' --limit 1)" ]; then
+  printf ' ' | gc secrets versions add aqualens-gemini-api-key-fallbacks --data-file=- >/dev/null
+fi
 # The Web Push signing key is generated straight into Secret Manager: nobody ever sees it.
 if [ -z "$(gc secrets versions list aqualens-vapid-private-key --format 'value(name)' --limit 1)" ]; then
   openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt |
@@ -70,7 +74,7 @@ for sa in "$RUNTIME_SA" "$DEPLOYER_SA"; do
 done
 RUNTIME="$RUNTIME_SA@$PROJECT_ID.iam.gserviceaccount.com"
 DEPLOYER="$DEPLOYER_SA@$PROJECT_ID.iam.gserviceaccount.com"
-for secret in aqualens-database-url aqualens-gemini-api-key aqualens-vapid-private-key aqualens-admin-token; do
+for secret in aqualens-database-url aqualens-gemini-api-key aqualens-gemini-api-key-fallbacks aqualens-vapid-private-key aqualens-admin-token; do
   gc secrets add-iam-policy-binding "$secret" --member "serviceAccount:$RUNTIME" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -114,4 +118,6 @@ then Ctrl-D, so the value never appears on screen or in shell history:
   gcloud --project $PROJECT_ID secrets versions add aqualens-database-url --data-file=-
     (format: postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require)
   gcloud --project $PROJECT_ID secrets versions add aqualens-gemini-api-key --data-file=-
+  Optional, keys used only when that one is out of quota (comma-separated, same way):
+  gcloud --project $PROJECT_ID secrets versions add aqualens-gemini-api-key-fallbacks --data-file=-
 EOF

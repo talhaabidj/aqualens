@@ -274,8 +274,8 @@ def _single_call_narrative(
 ) -> tuple[reasoning.ReasoningBundle, bool]:
     """One Gemini narrative, or the deterministic narrator when Gemini is unavailable.
 
-    AquaLens uses a single API key. When it is out of quota or Gemini keeps failing, the
-    assessment still completes with the deterministic narrative (the score never depends on the
+    The main key, then any fallback keys (``GOOGLE_API_KEY_FALLBACKS``). When all are out of
+    quota or Gemini keeps failing, the assessment still completes with the deterministic narrative (the score never depends on the
     model). A missing key is a configuration error and is not hidden.
     Returns (bundle, written_by_model).
     """
@@ -629,7 +629,7 @@ def _upsert_agent_trace_row(
             total_tokens_in=int(trace_payload.get("total_tokens_in", 0)),
             total_tokens_out=int(trace_payload.get("total_tokens_out", 0)),
             total_latency_ms=int(trace_payload.get("total_latency_ms", 0)),
-            gemini_model=str(trace_payload.get("gemini_model", "gemini-2.5-flash")),
+            gemini_model=str(trace_payload.get("gemini_model", "gemini-3.5-flash-lite")),
         )
         db.add(existing)
     else:
@@ -639,7 +639,7 @@ def _upsert_agent_trace_row(
         existing.total_tokens_out = int(trace_payload.get("total_tokens_out", 0))
         existing.total_latency_ms = int(trace_payload.get("total_latency_ms", 0))
         existing.gemini_model = str(
-            trace_payload.get("gemini_model", existing.gemini_model or "gemini-2.5-flash")
+            trace_payload.get("gemini_model", existing.gemini_model or "gemini-3.5-flash-lite")
         )
         existing.updated_at = utcnow()  # when the agents last wrote it (a re-run rewrites it)
     db.commit()
