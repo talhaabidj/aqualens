@@ -331,29 +331,58 @@ def test_one_rule_says_when_an_outline_has_no_water_to_judge(aoi, quality, expec
     assert land_without_water(aoi, quality) is expected
 
 
-def test_the_reporters_disclaimer_and_jargon_sentences_stay_off_the_card() -> None:
-    """QA doc 28: the Reporter kept a disclaimer and remote-sensing words in its first lines."""
+def _reporter_card(bottom_line: str, could_not_check: str = "") -> object:
     payload = {
         "tone": "avoid",
         "headline": "Avoid water contact today",
-        "bottom_line": (
-            "Do not enter the water today because the satellite shows a dense algae buildup. "
-            "This assessment is based entirely on remote sensing without local testing."
-        ),
+        "bottom_line": bottom_line,
         "safety_for_humans": "Stay out.",
         "safety_for_pets_and_kids": "Keep pets out.",
-        "what_we_could_not_check": "Based solely on remote sensing indices without in-situ samples.",
+        "what_we_could_not_check": could_not_check,
     }
-    summary = build_citizen_summary(
+    return build_citizen_summary(
         risk=_risk("high"),
         aoi_type=AOIType.WATER,
         water_fraction=0.95,
         evidence_count=0,
         reporter_payload=payload,
     )
-    assert summary is not None
+
+
+def test_a_disclaimer_sentence_stays_off_the_card() -> None:
+    """QA doc 28: the Reporter added a disclaimer to its first lines despite its brief."""
+    summary = _reporter_card(
+        "Do not enter the water today because the satellite shows a dense algae buildup. "
+        "This assessment is based entirely on remote sensing without local testing."
+    )
     assert summary.bottom_line == (
         "Do not enter the water today because the satellite shows a dense algae buildup."
     )
-    card = (summary.bottom_line + " " + summary.what_we_could_not_check).lower()
-    assert "remote sensing" not in card and "in-situ" not in card
+
+
+def test_jargon_in_the_lead_is_translated_not_dropped() -> None:
+    """Duo on !140: the action sentence must survive a specialist word in it."""
+    summary = _reporter_card(
+        "Do not enter the water today because remote sensing shows a dense algae bloom. "
+        "Keep pets away."
+    )
+    assert summary.bottom_line == (
+        "Do not enter the water today because the satellite shows a dense algae bloom. "
+        "Keep pets away."
+    )
+
+
+def test_real_advice_with_advisory_in_it_stays() -> None:
+    summary = _reporter_card("Stay out today. Check for a local health advisory before swimming.")
+    assert "local health advisory" in summary.bottom_line
+
+
+def test_the_reporters_own_limits_follow_the_plain_paragraph() -> None:
+    summary = _reporter_card(
+        "Stay out today.",
+        "No local news sources were found, and NDCI was read through thin cloud.",
+    )
+    text = summary.what_we_could_not_check
+    assert text.startswith("Bacteria, parasites, toxins")
+    assert "No local news sources were found" in text
+    assert "NDCI" not in text and "the algae reading" in text

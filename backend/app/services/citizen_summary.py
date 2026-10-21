@@ -383,18 +383,42 @@ def _limitations_paragraph(
     return base
 
 
-_JARGON = re.compile(
-    r"remote[- ]sensing|in[- ]situ|spectral|\bindices\b|\b(NDCI|NDTI|NDVI|NDWI|MNDWI)\b|advisory"
-    r"|certif|does not constitute|based (entirely|solely|only) on",
+# A sentence that only disclaims (never an action or a warning): dropped from the card's lead.
+_DISCLAIMER = re.compile(
+    r"advisory only|does not constitute|not (a )?certif|certified (water|safety)"
+    r"|based (entirely|solely|only) on (remote[- ]sensing|satellite)",
     re.IGNORECASE,
 )
+# Specialist words, translated in place so the sentence (and any advice in it) stays.
+_PLAIN_TERMS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(p, re.IGNORECASE), plain)
+    for p, plain in (
+        (r"remote[- ]sensing (data|indices|imagery)", "satellite data"),
+        (r"remote[- ]sensing", "the satellite"),
+        (r"\bin[- ]situ\b", "on-site"),
+        (r"spectral indices|\bindices\b", "satellite readings"),
+        (r"\bNDCI\b", "the algae reading"),
+        (r"\bNDTI\b", "the murkiness reading"),
+        (r"\bNDVI\b", "the plant reading"),
+        (r"\bM?NDWI\b", "the water test"),
+        (r"\bturbidity\b", "murkiness"),
+    )
+]
 
 
-def _without_jargon(text: str) -> str:
-    """``text`` without its disclaimer and jargon sentences; unchanged if nothing else is left."""
+def _plain(text: str) -> str:
+    """``text`` in plain words: disclaimer sentences out, specialist terms translated.
+
+    Only sentences that do nothing but disclaim are removed, so the lead (what to do today) and any
+    real advice ("check for a local health advisory") stay; everything else keeps its sentence
+    with the terms translated (Duo on !140). Unchanged if only disclaimers were there.
+    """
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    kept = [s for s in sentences if not _JARGON.search(s)]
-    return " ".join(kept) if kept else text
+    kept = [s for s in sentences if not _DISCLAIMER.search(s)] or sentences
+    out = " ".join(kept)
+    for pattern, plain in _PLAIN_TERMS:
+        out = pattern.sub(plain, out)
+    return out
 
 
 def _coerce_aoi(value: AOIType | str | None) -> AOIType | None:
@@ -439,13 +463,14 @@ def _reporter_summary_or_none(
     if summary.tone != expected_tone:
         return None
 
-    # Plain words on the public card: the model's disclaimer and jargon sentences go, and what a
-    # satellite cannot see is always the plain paragraph (QA doc 28: the Reporter kept adding "This
-    # assessment is based entirely on remote sensing" despite its brief).
-    summary.bottom_line = _without_jargon(summary.bottom_line)
-    summary.what_we_could_not_check = _limitations_paragraph(
-        risk=risk, evidence_count=evidence_count
-    )
+    # Plain words on the public card (QA doc 28: the Reporter kept adding "This assessment is based
+    # entirely on remote sensing" despite its brief): disclaimer sentences go, specialist terms are
+    # translated. What a satellite cannot see leads in plain words; the Reporter's own limits for
+    # this look (weak sources, cloud) follow, so run-specific uncertainty is kept.
+    summary.bottom_line = _plain(summary.bottom_line)
+    own = _plain(summary.what_we_could_not_check or "")
+    plain = _limitations_paragraph(risk=risk, evidence_count=evidence_count)
+    summary.what_we_could_not_check = f"{plain} {own}".strip() if own else plain
 
     # Keep only URL-like citations so we never render junk links.
     filtered: list[CitizenCitation] = []
