@@ -84,11 +84,9 @@ def build_citizen_summary(
     aoi = _coerce_aoi(aoi_type)
     insufficient = bool(quality) and quality.get("level") == "insufficient"
 
-    # Mostly land with too little clear water (or no confidence record, from before science
-    # 1.1.0): no verdict, and the agent layer does not run. Whatever the outline's land share,
-    # only its water away from the shore is scored, so with enough clear water the verdict below
-    # stands, about that water, and says so.
-    if aoi == AOIType.LAND and (insufficient or not quality):
+    # Whatever the outline's land share, only its water away from the shore is scored, so with
+    # enough clear water the verdict below stands, about that water, and says so.
+    if land_without_water(aoi, quality):
         return _not_water_summary(water_fraction=water_fraction)
 
     if risk is None:
@@ -116,6 +114,15 @@ def build_citizen_summary(
     # Activity verdicts follow the deterministic band, whoever wrote the prose.
     summary.activities = activities_for(summary.tone)
     return summary
+
+
+def land_without_water(aoi_type: AOIType | str | None, quality: dict[str, Any] | None) -> bool:
+    """A mostly-land outline with too little clear water to score, or with no confidence record
+    (assessed before science 1.1.0): no verdict, no agents, nothing to sample. One rule for the
+    summary, the pipeline's agent gate and the sampling planner."""
+    if _coerce_aoi(aoi_type) != AOIType.LAND:
+        return False
+    return not quality or quality.get("level") == "insufficient"
 
 
 # ---------------------------------------------------------------------

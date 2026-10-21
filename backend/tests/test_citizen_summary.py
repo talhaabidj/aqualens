@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import uuid4
 
+import pytest
+
 from app.models.session import AOIType
 from app.schemas.risk import RiskAssessmentRead
 from app.services.citizen_summary import build_citizen_summary
@@ -308,3 +310,20 @@ def test_too_little_clear_water_gives_no_verdict_even_on_a_high_score() -> None:
     assert summary.headline == "Not enough clear water to score"
     assert "12 clear water pixels" in summary.what_we_could_not_check
     assert "80%" in summary.what_we_could_not_check
+
+
+@pytest.mark.parametrize(
+    ("aoi", "quality", "expected"),
+    [
+        (AOIType.LAND, None, True),  # before science 1.1.0: no confidence record
+        (AOIType.LAND, {"level": "insufficient"}, True),
+        (AOIType.LAND, {"level": "high"}, False),  # the lake in a wide box was measured
+        (AOIType.MIXED, None, False),
+        (AOIType.WATER, {"level": "insufficient"}, False),  # cloud: unscored, but water
+        ("land", None, True),
+    ],
+)
+def test_one_rule_says_when_an_outline_has_no_water_to_judge(aoi, quality, expected) -> None:
+    from app.services.citizen_summary import land_without_water
+
+    assert land_without_water(aoi, quality) is expected

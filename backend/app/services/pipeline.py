@@ -33,6 +33,7 @@ from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
 from app.services import ai_budget, confidence, explanation_cache, reasoning, watchlist
+from app.services.citizen_summary import land_without_water
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -345,12 +346,12 @@ def score_and_explain(
     # ``generate_reasoning`` remains the fallback for ``AQUALENS_FAKE_GEMINI``
     # mode and when the agentic flag is off.
     #
-    # Too little clear water to score: nothing for the agents to explain, and the
-    # deterministic summary already says so; burning Gemini tokens on it would be
-    # wasted. Otherwise the agents run whatever the outline's land share: only its
-    # water, away from the shore, is scored (app.services.citizen_summary).
+    # Too little clear water to score, or a mostly-land outline with no confidence record:
+    # nothing for the agents to explain, and the deterministic summary already says so;
+    # burning Gemini tokens on it would be wasted. Otherwise the agents run whatever the
+    # outline's land share: only its water, away from the shore, is scored.
     insufficient = (sess.quality or {}).get("level") == "insufficient"
-    has_clear_water = not insufficient
+    has_clear_water = not insufficient and not land_without_water(sess.aoi_type, sess.quality)
     use_agentic = (
         settings.aqualens_agentic_mode
         and not settings.aqualens_fake_gemini
