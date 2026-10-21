@@ -36,16 +36,20 @@ function Figures({ report }: { report: VerifiedReport }) {
   const checks = [...run.sites.flatMap((s) => s.invariants), ...run.cross_baseline];
   const passed = checks.filter((c) => c.passed).length;
   const lab = report.lab_truth?.overall;
+  // Plain figures: the reference scenes and the lab check. Known issues and the daily lake checks
+  // are on /verified with what they cover; a bare count here read as a claim about every lake.
   const items = [
-    { value: String(run.summary.sites), label: "real reference scenes" },
-    { value: `${passed}/${checks.length}`, label: "physics checks passing" },
-    { value: String(run.summary.known_violations.length), label: "known issues, published" },
+    { value: String(run.summary.sites), label: "real satellite scenes re-scored on every change" },
+    { value: `${passed}/${checks.length}`, label: "physics checks pass on them" },
     lab && lab.spearman_rho !== null
-      ? { value: `ρ ${lab.spearman_rho.toFixed(2)}`, label: `vs ${lab.n} NOAA lab samples` }
+      ? {
+          value: lab.spearman_rho.toFixed(2),
+          label: `agreement with ${lab.n} lab samples (1.00 would be perfect)`,
+        }
       : null,
   ].filter((x): x is { value: string; label: string } => x !== null);
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
       {items.map((it) => (
         <div key={it.label} className="bg-card p-4 sm:p-5">
           <dd className="text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">

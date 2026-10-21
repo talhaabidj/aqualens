@@ -170,6 +170,10 @@ or:
 }
 ```
 
+A `new_water_body` whose outline matches one already on the service (intersection over union of
+at least 0.9, as a second tap on the same lake gives) joins that water body instead of creating a
+copy; its name and drinking-water flag stay as they are.
+
 The session is returned immediately with `status="pending"`, then
 transitions through `processing` to `complete` (or `failed`). The
 frontend polls `/sessions/{id}` every two seconds while processing.

@@ -52,6 +52,31 @@ export function looksFrom(sessions: MonitoringSessionListItem[]): Look[] {
   return [...byScene.values()].sort((a, b) => a.sceneDate.localeCompare(b.sceneDate));
 }
 
+/**
+ * True when two consecutive looks jump straight between Low and High. Lake Titicaca's Puno Bay read
+ * High, Low, High, Low on four monthly images from the same satellite (QA doc 28, P0-3): wind,
+ * floating plants and short blooms change the surface from one image to the next, and a visitor
+ * who sees only the flips reads the tool as random.
+ */
+export function jumpsAcrossLevels(looks: Look[]): boolean {
+  return looks.some((look, i) => {
+    if (i === 0) return false;
+    const pair = [looks[i - 1]!.level, look.level];
+    return pair.includes("low") && pair.includes("high");
+  });
+}
+
+/** Why this water's readings jump, and what to do about it. */
+export function VariableReadingsNote() {
+  return (
+    <p className="mt-4 rounded-md border border-border bg-surface-1/60 p-3 text-sm text-foreground/85">
+      Readings at this water jump between Low and High from one image to the next. Wind, floating
+      plants and short-lived blooms change the surface within days, so read the run of results
+      rather than one image, and confirm with a water sample before acting.
+    </p>
+  );
+}
+
 const BANDS = [
   { y1: 0, y2: 33, fill: "var(--risk-low)" },
   { y1: 33, y2: 66, fill: "var(--risk-medium)" },

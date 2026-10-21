@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { looksFrom } from "@/components/water-body/risk-history-chart";
+import { jumpsAcrossLevels, looksFrom } from "@/components/water-body/risk-history-chart";
 import type { MonitoringSessionListItem } from "@/lib/api-types";
 
 function session(
@@ -36,5 +36,36 @@ describe("looksFrom", () => {
     ]);
     expect(looks.map((l) => l.sessionId)).toEqual(["september", "newest"]);
     expect(looks[1]).toMatchObject({ score: 30, assessments: 2, range: [28, 30] });
+  });
+});
+
+describe("jumpsAcrossLevels", () => {
+  const look = (sceneDate: string, level: "low" | "medium" | "high") => ({
+    sceneDate,
+    score: level === "low" ? 20 : level === "medium" ? 50 : 70,
+    level,
+    sessionId: sceneDate,
+    assessments: 1,
+    range: [0, 0] as [number, number],
+  });
+
+  it("flags a straight jump between Low and High, as at Puno Bay", () => {
+    const looks = [
+      look("2026-07-29", "high"),
+      look("2026-08-28", "low"),
+      look("2026-09-27", "high"),
+    ];
+    expect(jumpsAcrossLevels(looks)).toBe(true);
+  });
+
+  it("does not flag gradual change through Medium, or a single look", () => {
+    expect(
+      jumpsAcrossLevels([
+        look("2026-07-01", "low"),
+        look("2026-08-01", "medium"),
+        look("2026-09-01", "high"),
+      ]),
+    ).toBe(false);
+    expect(jumpsAcrossLevels([look("2026-07-01", "high")])).toBe(false);
   });
 });
