@@ -14,6 +14,7 @@ import { distanceKm, formatKm } from "@/lib/distance";
 import { formatRelative } from "@/lib/format";
 import { waterBodyTitle } from "@/lib/location";
 import { queryKeys } from "@/lib/query-keys";
+import { hasName, showsWell } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 
 const LEVEL: Record<RiskLevel, { label: string; chip: string }> = {
@@ -22,7 +23,10 @@ const LEVEL: Record<RiskLevel, { label: string; chip: string }> = {
   high: { label: "High", chip: "bg-risk-high-solid text-white" },
 };
 
-/** The newest scored look of each water body that has a satellite picture, newest first. */
+/**
+ * The newest scored look of each water body that has a satellite picture. Clear, confident looks
+ * first (so the hero is not a row of cloud), then named lakes, newest first within each group.
+ */
 export function latestLooks(sessions: MonitoringSessionListItem[], count: number) {
   const seen = new Set<string>();
   const out: MonitoringSessionListItem[] = [];
@@ -32,10 +36,9 @@ export function latestLooks(sessions: MonitoringSessionListItem[], count: number
     seen.add(s.water_body_id);
     out.push(s);
   }
-  // Named lakes first, newest first within each group.
-  const named = /[A-Za-z\u00C0-\u024F]{3}/;
+  // Array.sort is stable, so the newest stays first within each group.
   const score = (s: MonitoringSessionListItem) =>
-    named.test(s.water_body_name.replace(/[NSEW]\b/g, "")) ? 0 : 1;
+    (showsWell(s) ? 0 : 2) + (hasName(s.water_body_name) ? 0 : 1);
   return out.sort((a, b) => score(a) - score(b)).slice(0, count);
 }
 

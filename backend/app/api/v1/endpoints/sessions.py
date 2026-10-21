@@ -178,6 +178,7 @@ def list_sessions(
                 risk_score=risk.score if risk else None,
                 confidence=(sess.quality or {}).get("level"),
                 scene_capture_date=sess.scene_capture_date,
+                scene_cloud_cover=sess.scene_cloud_cover,
                 scene_image=scene_image(sess.scene_id, wb.geometry),
                 created_at=sess.created_at,
                 updated_at=sess.updated_at,

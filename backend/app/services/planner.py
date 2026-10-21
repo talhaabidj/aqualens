@@ -24,6 +24,8 @@ is used instead; a pixel bootstrap understates the truth, so it only ever widens
 Where the satellite saw too little clear water to score ("insufficient" confidence), it has no
 answer at all, so a sample there is worth the most a sample can be worth with three bands:
 P(other band) = 2/3, the chance a lab lands outside any one band under an uninformed prior.
+That holds for water the satellite could not see (cloud, glint), not for an outline drawn on land:
+a water body whose latest look classed the area as land is left out of the plan.
 
 SIGMA_DEFAULT and DRIFT_PER_DAY
 are measured against NOAA lab samples from western Lake Erie for the chlorophyll part of the score
@@ -44,7 +46,7 @@ from uuid import UUID
 from sqlmodel import Session, select
 
 from app.models.risk_assessment import RiskAssessment
-from app.models.session import MonitoringSession, SessionStatus
+from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
 
 BANDS = ((-math.inf, 33.0, "low"), (33.0, 66.0, "medium"), (66.0, math.inf, "high"))
@@ -170,6 +172,8 @@ def plan(
     out: list[Priority] = []
     for wb_id, history in by_body.items():
         sess, risk, wb = history[0]
+        if sess.aoi_type == AOIType.LAND:  # no water to sample
+            continue
         seen = sess.scene_capture_date or sess.created_at
         seen = seen if seen.tzinfo else seen.replace(tzinfo=UTC)
         days = max(0, (now - seen).days)

@@ -325,6 +325,8 @@ export type MonitoringSessionListItem = {
   /** "insufficient": too little clear water to score; the client then clears level and score. */
   confidence?: ConfidenceLevel | null;
   scene_capture_date: ISODateTime | null;
+  /** Cloud over the whole Sentinel-2 tile (%); null without a scene. */
+  scene_cloud_cover?: number | null;
   scene_image?: SceneImage | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;

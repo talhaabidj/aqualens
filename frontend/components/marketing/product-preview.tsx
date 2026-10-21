@@ -8,9 +8,7 @@ import { FadeIn } from "@/components/motion/fade-in";
 import { AssessmentHero } from "@/components/session/assessment-hero";
 import { useSession, useSessions } from "@/hooks/use-sessions";
 import { waterBodyTitle } from "@/lib/location";
-
-/** Lakes with a real name first (a name made of coordinates says little on a landing page). */
-const hasName = (name: string) => /[A-Za-z\u00C0-\u024F]{3}/.test(name.replace(/[NSEW]\b/g, ""));
+import { pickPreview } from "@/lib/showcase";
 
 const NOTES = [
   {
@@ -31,17 +29,12 @@ const NOTES = [
 ];
 
 /**
- * A real assessment from this service, as the app shows it: the newest scored one with a satellite
- * picture. Left out when the service has none (or does not answer), so the page never shows a
+ * A real assessment from this service, as the app shows it (see `pickPreview`). Left out when the service has none (or does not answer), so the page never shows a
  * broken preview.
  */
 export function ProductPreview() {
   const list = useSessions({ limit: 30 });
-  const usable = (list.data ?? []).filter(
-    (s) =>
-      s.status === "complete" && s.scene_image && s.risk_level && s.confidence !== "insufficient",
-  );
-  const pick = usable.find((s) => hasName(s.water_body_name)) ?? usable[0];
+  const pick = pickPreview(list.data ?? []);
   const detail = useSession(pick?.id ?? "", { polling: false });
   const session = pick ? detail.data : undefined;
   // Left out, not a skeleton forever, when the assessment cannot be loaded.
