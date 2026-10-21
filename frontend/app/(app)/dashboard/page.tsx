@@ -82,7 +82,7 @@ export default function DashboardPage() {
         <PageHeader
           glyph={GlyphWaterMap}
           title="Overview"
-          lead="The water you monitor, what needs attention, and where to sample first."
+          lead="The water bodies on this service, what needs attention, and where to sample first."
           actions={
             <>
               <WelcomeTour />
@@ -140,7 +140,7 @@ export default function DashboardPage() {
           <div className="flex items-end justify-between gap-3">
             <div>
               <h2 id="water-heading" className="text-xl font-semibold tracking-tight">
-                Your water
+                Water bodies
               </h2>
               <p className="text-sm text-muted-foreground">
                 Highest risk first, drinking-water sources before others.

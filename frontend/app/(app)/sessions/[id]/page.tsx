@@ -25,7 +25,7 @@ import { IndexGrid } from "@/components/session/index-grid";
 import { IndexTable } from "@/components/session/index-table";
 import { OpenDataCard } from "@/components/session/open-data-card";
 import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
-import { RiskCard } from "@/components/session/risk-card";
+import { RiskCard, summaryQuotesLimitations } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,7 +42,7 @@ import { WatchButton } from "@/components/water-body/watch-button";
 import { useSession } from "@/hooks/use-sessions";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
-import { pointToLatLng, waterBodyTitle } from "@/lib/location";
+import { looksLikeCoords, pointToLatLng, waterBodyTitle } from "@/lib/location";
 import { formatLatLng } from "@/lib/point";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -82,6 +82,8 @@ export default function SessionDetailPage() {
   });
   const insufficient = data.quality?.level === "insufficient";
   const showActivities = Boolean(data.citizen_summary) && aoiIsWater && !insufficient;
+  // Older assessments have no per-use verdicts and show the full summary card instead.
+  const summaryCardShown = showActivities && !data.citizen_summary?.activities?.length;
 
   return (
     <div className="container max-w-6xl py-8 sm:py-10">
@@ -99,7 +101,8 @@ export default function SessionDetailPage() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Satellite images from {formatDate(data.start_date)} to {formatDate(data.end_date)}
-              {centroid ? (
+              {/* An unnamed water body is already titled by its coordinates. */}
+              {centroid && !looksLikeCoords(title) ? (
                 <span className="font-mono text-xs">
                   {" "}
                   · {formatLatLng(centroid.lng, centroid.lat, 3)}
@@ -165,7 +168,10 @@ export default function SessionDetailPage() {
                 />
               </FadeIn>
             ) : null}
-            {data.aoi_type && data.aoi_type !== "water" ? (
+            {/* A land outline's summary already says it is land ("not water"); say it once. */}
+            {data.aoi_type &&
+            data.aoi_type !== "water" &&
+            !(data.aoi_type === "land" && data.citizen_summary?.tone === "not_water") ? (
               <FadeIn>
                 <AOIBanner aoiType={data.aoi_type} waterFraction={data.water_fraction} />
               </FadeIn>
@@ -212,7 +218,12 @@ export default function SessionDetailPage() {
                   summary="What pushed the score up or down, how to read it, and its limits."
                   icon={<GlyphGauge className="size-10" />}
                 >
-                  <RiskCard risk={data.risk} />
+                  <RiskCard
+                    risk={data.risk}
+                    hideLimitations={
+                      summaryCardShown && summaryQuotesLimitations(data.risk, data.citizen_summary)
+                    }
+                  />
                   {data.citizen_summary?.citations.length ? (
                     <div className="mt-6">
                       <p className="eyebrow">Sources the explanation cites</p>

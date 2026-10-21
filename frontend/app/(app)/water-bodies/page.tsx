@@ -95,7 +95,7 @@ export default function WaterBodiesPage() {
         <PageHeader
           glyph={GlyphLakes}
           title="Water bodies"
-          lead="Each lake, reservoir or river you monitor. Open one for its history and a year of satellite images."
+          lead="Each lake, reservoir or river on this service. Open one for its history and a year of satellite images."
           actions={
             <>
               {selectionMode ? (

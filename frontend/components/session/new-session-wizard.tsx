@@ -35,7 +35,7 @@ const STEPS: Record<Step, { label: string; hint: string }> = {
   3: { label: "Check", hint: "Confirm and start" },
 };
 
-/** One-click windows; the clearest image inside the window is used. */
+/** One-click windows; the newest image inside the window with a clear view of the water is used. */
 const PRESETS = [
   { days: 14, label: "2 weeks" },
   { days: 30, label: "1 month" },
@@ -321,7 +321,8 @@ export function NewSessionWizard({
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                The clearest image in that time is used. Or choose exact dates:
+                The newest image in that time with a clear view of the water is used. Or choose
+                exact dates:
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3">

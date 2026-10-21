@@ -90,11 +90,12 @@ def retrieve_imagery(sess: MonitoringSession, water_body: WaterBody) -> ImageryB
     )
 
 
-# Thresholds for the AOI water/land classification. Two cuts on the
-# fraction of NDWI-positive pixels in the AOI:
-#   >= 0.50  → primarily water (analysis is meaningful as designed)
-#   >= 0.20  → mixed water/land (indices reflect both surfaces)
-#   <  0.20  → primarily land (water-quality indices are not meaningful)
+# Thresholds for the AOI water/land classification. Two cuts on the share of
+# valid pixels passing the water test (NDWI > 0 and MNDWI > 0). Indices are
+# medians over water pixels only, so this says how much of the area was scored:
+#   >= 0.50  → primarily water
+#   >= 0.20  → mixed water/land
+#   <  0.20  → primarily land (a small part of the area is scored, if any)
 WATER_FRACTION_WATER_THRESHOLD = 0.50
 WATER_FRACTION_MIXED_THRESHOLD = 0.20
 

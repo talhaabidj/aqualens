@@ -10,7 +10,7 @@ export const STEPS = [
   {
     Art: ArtSatelliteReads,
     title: "The satellite reads it",
-    body: "The clearest free Sentinel-2 image of the last weeks is scored for algae, sediment and how much water it could see.",
+    body: "The newest free Sentinel-2 image of the last weeks that sees the water through the cloud is scored for algae and sediment, with how much water it could see.",
   },
   {
     Art: ArtClearAnswer,

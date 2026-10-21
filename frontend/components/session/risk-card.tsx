@@ -5,7 +5,7 @@ import { RiskLegend } from "@/components/session/risk-legend";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TermInfo } from "@/components/ui/term-info";
-import type { RiskAssessment, RiskLevel } from "@/lib/api-types";
+import type { CitizenSummary, RiskAssessment, RiskLevel } from "@/lib/api-types";
 import type { GlossaryKey } from "@/lib/glossary";
 
 const LEVEL_KEY: Record<RiskLevel, GlossaryKey> = {
@@ -14,7 +14,27 @@ const LEVEL_KEY: Record<RiskLevel, GlossaryKey> = {
   high: "riskHigh",
 };
 
-export function RiskCard({ risk }: { risk: RiskAssessment }) {
+/**
+ * Whether a summary shown on the same page already quotes the score's limitations word for word
+ * (the deterministic summary's "What we could not check" ends with them), so the card leaves its
+ * own copy out instead of printing the paragraph twice.
+ */
+export function summaryQuotesLimitations(
+  risk: RiskAssessment,
+  summary: CitizenSummary | null | undefined,
+): boolean {
+  const limitations = risk.limitations?.trim();
+  return Boolean(limitations && summary?.what_we_could_not_check.includes(limitations));
+}
+
+export function RiskCard({
+  risk,
+  hideLimitations = false,
+}: {
+  risk: RiskAssessment;
+  /** True when the same text is already on the page (see `summaryQuotesLimitations`). */
+  hideLimitations?: boolean;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -51,13 +71,15 @@ export function RiskCard({ risk }: { risk: RiskAssessment }) {
 
         <RiskLegend className="mt-6" />
 
-        <div className="mt-4 rounded-md border border-risk-high/30 bg-risk-high/10 p-4 text-sm">
-          <p className="inline-flex items-center gap-1.5 eyebrow text-risk-high-fg dark:text-risk-high">
-            Limitations
-            <TermInfo termKey="limitations" />
-          </p>
-          <p className="mt-1 text-foreground/85">{risk.limitations}</p>
-        </div>
+        {hideLimitations ? null : (
+          <div className="mt-4 rounded-md border border-risk-high/30 bg-risk-high/10 p-4 text-sm">
+            <p className="inline-flex items-center gap-1.5 eyebrow text-risk-high-fg dark:text-risk-high">
+              Limitations
+              <TermInfo termKey="limitations" />
+            </p>
+            <p className="mt-1 text-foreground/85">{risk.limitations}</p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

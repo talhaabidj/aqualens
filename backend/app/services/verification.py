@@ -36,6 +36,24 @@ DATA_SOURCES: tuple[dict[str, str], ...] = (
         "url": "https://planetarycomputer.microsoft.com/dataset/jrc-gsw",
     },
     {
+        "name": "Landsat 8/9 Collection 2 Level-2",
+        "role": "Water surface temperature around each image",
+        "licence": "Courtesy of the U.S. Geological Survey; public domain",
+        "url": "https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2",
+    },
+    {
+        "name": "ESA WorldCover 2021 v200",
+        "role": "Cropland and built-up land around the water (10 m)",
+        "licence": "CC BY 4.0",
+        "url": "https://planetarycomputer.microsoft.com/dataset/esa-worldcover",
+    },
+    {
+        "name": "NASA POWER",
+        "role": "Daily rainfall before each image",
+        "licence": "NASA Langley Research Center POWER Project; free and open",
+        "url": "https://power.larc.nasa.gov/",
+    },
+    {
         "name": "Microsoft Planetary Computer",
         "role": "STAC catalogue and cloud-optimised access to the data above",
         "licence": "Per-dataset licences; no API key required",
@@ -48,6 +66,12 @@ DATA_SOURCES: tuple[dict[str, str], ...] = (
         "url": "https://doi.org/10.1594/PANGAEA.948492",
     },
     {
+        "name": "NOAA GLERL / CIGLR western Lake Erie samples",
+        "role": "Lab chlorophyll-a and microcystin for the lab check (NCEI archive)",
+        "licence": "U.S. Government data, free to use",
+        "url": "https://doi.org/10.25921/11da-3x54",
+    },
+    {
         "name": "OpenStreetMap via OpenFreeMap",
         "role": "Street base map and labels",
         "licence": "ODbL 1.0",
@@ -58,6 +82,12 @@ DATA_SOURCES: tuple[dict[str, str], ...] = (
         "role": "Satellite base map",
         "licence": "CC BY 4.0",
         "url": "https://s2maps.eu/",
+    },
+    {
+        "name": "Nominatim (OpenStreetMap)",
+        "role": "Place search on the map",
+        "licence": "ODbL 1.0; OSMF usage policy",
+        "url": "https://operations.osmfoundation.org/policies/nominatim/",
     },
 )
 

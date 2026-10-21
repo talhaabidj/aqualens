@@ -109,7 +109,7 @@ function progressFor(stageIndex: number): number {
 
 /** The backend's step names, as a person would say them. Unknown messages are shown as they are. */
 const FRIENDLY: [RegExp, string][] = [
-  [/^fetching imagery/i, "Finding the clearest recent satellite image…"],
+  [/^fetching imagery/i, "Finding the newest satellite image that sees the water…"],
   [/^computing indices/i, "Reading the water in the image…"],
   [/^scoring/i, "Scoring the risk…"],
   [/^handing over|^handover/i, "Handing the result to the agents…"],

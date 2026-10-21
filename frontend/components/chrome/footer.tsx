@@ -45,8 +45,8 @@ export function Footer() {
           <div className="space-y-3">
             <Logo />
             <p className="max-w-sm text-sm text-muted-foreground">
-              AquaLens is an autonomous freshwater monitoring agent. It produces advisory risk
-              indicators, not certified water-safety results.
+              AquaLens shows which water to sample first, from free Sentinel-2 images. Its results
+              are advisory, not certified water-safety results.
             </p>
             <p className="eyebrow">© {new Date().getFullYear()} Talha Abid · MIT License</p>
           </div>
