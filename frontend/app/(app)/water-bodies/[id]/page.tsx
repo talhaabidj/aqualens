@@ -15,7 +15,12 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { AssessAgainButton } from "@/components/water-body/assess-again-button";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { DrinkingWaterToggle } from "@/components/water-body/drinking-water-toggle";
-import { looksFrom, RiskHistoryChart } from "@/components/water-body/risk-history-chart";
+import {
+  jumpsAcrossLevels,
+  looksFrom,
+  RiskHistoryChart,
+  VariableReadingsNote,
+} from "@/components/water-body/risk-history-chart";
 import { SatelliteTrendCard } from "@/components/water-body/satellite-trend";
 import { EmailWatch } from "@/components/water-body/email-watch";
 import { WatchButton } from "@/components/water-body/watch-button";
@@ -195,7 +200,10 @@ export default function WaterBodyDetail() {
               {sessions.isLoading ? (
                 <div className="h-64 animate-shimmer rounded-md shimmer" />
               ) : (
-                <RiskHistoryChart looks={looks} />
+                <>
+                  <RiskHistoryChart looks={looks} />
+                  {jumpsAcrossLevels(looks) ? <VariableReadingsNote /> : null}
+                </>
               )}
             </SectionCard>
           </FadeIn>
