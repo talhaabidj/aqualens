@@ -68,7 +68,12 @@ export function WaterCard({
       </div>
       <div className="space-y-1 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold tracking-tight group-hover:text-primary">{title}</h3>
+          <h3
+            className="line-clamp-2 font-semibold tracking-tight group-hover:text-primary"
+            title={title}
+          >
+            {title}
+          </h3>
           {body.drinking_water_source ? <DrinkingWaterBadge /> : null}
         </div>
         <p className="text-sm text-muted-foreground">

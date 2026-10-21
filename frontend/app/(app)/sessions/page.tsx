@@ -12,12 +12,12 @@ import { ArtNoAssessments, ArtNoWater } from "@/components/art/illustrations";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { FilterGroup } from "@/components/session/filter-group";
 import { SessionCard } from "@/components/session/session-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FadeIn } from "@/components/motion/fade-in";
 import { useSessions } from "@/hooks/use-sessions";
 import type { RiskLevel, SessionStatus } from "@/lib/api-types";
-import { cn } from "@/lib/utils";
 
 const STATUS_FILTERS: { value: SessionStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -169,44 +169,6 @@ function SessionsPageSkeleton() {
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-20 w-full rounded-lg" />
         ))}
-      </div>
-    </div>
-  );
-}
-
-function FilterGroup<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T | null;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="inline-flex items-center gap-2">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <div className="inline-flex rounded-lg border border-border bg-card p-1">
-        {options.map((option) => {
-          const active = (value ?? options[0]?.value) === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-sm transition-colors",
-                active
-                  ? "bg-secondary text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
       </div>
     </div>
   );

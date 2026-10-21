@@ -197,7 +197,8 @@ export function EvidenceForm({
         </div>
       </Field>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Bottoms aligned: a label that wraps to two lines does not push its box down. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
         <Field id="dead-fish" label="Dead fish seen" error={errors.dead_fish_count?.message}>
           <Input id="dead-fish" type="number" min={0} {...register("dead_fish_count")} />
         </Field>

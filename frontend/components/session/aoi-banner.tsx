@@ -56,7 +56,7 @@ export function AOIBanner({
             </>
           )}
         </p>
-        {fractionLabel ? <p className="eyebrow opacity-80">{fractionLabel}</p> : null}
+        {fractionLabel ? <p className="eyebrow">{fractionLabel}</p> : null}
       </div>
     </div>
   );

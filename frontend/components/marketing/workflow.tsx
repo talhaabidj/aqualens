@@ -61,7 +61,7 @@ const DETERMINISTIC_STEPS: DeterministicStep[] = [
     subtitle: "search, paste coordinates, or tap the map",
     body: "Tap a lake and AquaLens outlines it from the JRC Global Surface Water map, or uses a square around the point. A water check classifies the area as water, mixed, or land.",
     icon: Compass,
-    tint: "text-aqua-300",
+    tint: "text-aqua-700 dark:text-aqua-300",
   },
   {
     n: "02",
@@ -69,7 +69,7 @@ const DETERMINISTIC_STEPS: DeterministicStep[] = [
     subtitle: "Microsoft Planetary Computer · STAC query",
     body: "The backend searches the Sentinel-2 L2A archive for the freshest scene that intersects the AOI under the cloud-cover ceiling, signs the COG asset URLs, and reads only the bands it needs.",
     icon: Satellite,
-    tint: "text-sky-300",
+    tint: "text-sky-700 dark:text-sky-300",
   },
   {
     n: "03",
@@ -77,7 +77,7 @@ const DETERMINISTIC_STEPS: DeterministicStep[] = [
     subtitle: "deterministic numpy + audit-friendly weights",
     body: "Six band-math indices (NDWI · MNDWI · NDTI · NDCI · NDVI · WRI) are computed over the water mask, with full provenance for every value.",
     icon: Waves,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
   },
   {
     n: "04",
@@ -85,7 +85,7 @@ const DETERMINISTIC_STEPS: DeterministicStep[] = [
     subtitle: "weighted, unit-tested, reproducible",
     body: "A deterministic weighted model turns the index aggregates into a 0–100 score, a level (low / medium / high), and an urgency tier. The agent layer is never allowed to move these numbers.",
     icon: Gauge,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
   },
 ];
 
@@ -100,9 +100,9 @@ const AGENT_STEPS: AgentStep[] = [
     capability: "Gemini thinking mode",
     body: "Looks at the water body and whether it has history or field evidence, then decides which specialists run: Scout, Analyst and Reporter always, Historian only when there is history. A repeat of the same situation reuses the plan from a cache.",
     icon: Network,
-    tint: "text-aqua-300",
+    tint: "text-aqua-700 dark:text-aqua-300",
     ring: "ring-aqua-400/30",
-    chip: "border-aqua-400/30 bg-aqua-400/5 text-aqua-300",
+    chip: "border-aqua-400/30 bg-aqua-400/5 text-aqua-700 dark:text-aqua-300",
   },
   {
     n: "2",
@@ -111,9 +111,9 @@ const AGENT_STEPS: AgentStep[] = [
     capability: "Google Search grounding",
     body: "Records the scene the deterministic pipeline chose. When the spot on the map has no name, it asks Gemini, grounded in Google Search, to identify the lake.",
     icon: Satellite,
-    tint: "text-sky-300",
+    tint: "text-sky-700 dark:text-sky-300",
     ring: "ring-sky-400/30",
-    chip: "border-sky-400/30 bg-sky-400/5 text-sky-300",
+    chip: "border-sky-400/30 bg-sky-400/5 text-sky-700 dark:text-sky-300",
   },
   {
     n: "3",
@@ -122,9 +122,9 @@ const AGENT_STEPS: AgentStep[] = [
     capability: "Search grounding + memory",
     body: "Receives earlier assessments with trends and a Mann-Kendall significance test already computed in code, reasons over them, cites local reporting through Google Search grounding and URL Context when available, and writes a short note to the lake's memory for next time.",
     icon: BookOpenText,
-    tint: "text-amber-300",
+    tint: "text-amber-700 dark:text-amber-300",
     ring: "ring-amber-400/30",
-    chip: "border-amber-400/30 bg-amber-400/5 text-amber-300",
+    chip: "border-amber-400/30 bg-amber-400/5 text-amber-700 dark:text-amber-300",
   },
   {
     n: "4",
@@ -133,9 +133,9 @@ const AGENT_STEPS: AgentStep[] = [
     capability: "Structured output + critique loop",
     body: "Drafts recommendation + reasoning + limitations against the deterministic numbers. A separate Gemini call critiques the draft against the hard rules; the Analyst rewrites once if anything fails. Both drafts land in the trace.",
     icon: Microscope,
-    tint: "text-violet-300",
+    tint: "text-violet-700 dark:text-violet-300",
     ring: "ring-violet-400/30",
-    chip: "border-violet-400/30 bg-violet-400/5 text-violet-300",
+    chip: "border-violet-400/30 bg-violet-400/5 text-violet-700 dark:text-violet-300",
   },
   {
     n: "5",
@@ -144,9 +144,9 @@ const AGENT_STEPS: AgentStep[] = [
     capability: "Structured response schema",
     body: "Turns the deterministic numbers plus Scout / Historian / Analyst outputs into the public-facing card: likely-safe · use caution · avoid, guidance for adults and for pets and kids, explicit limitations, and citations when grounded context exists. Falls back to a deterministic summary if the Gemini call fails.",
     icon: Newspaper,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
     ring: "ring-emerald-400/30",
-    chip: "border-emerald-400/30 bg-emerald-400/5 text-emerald-300",
+    chip: "border-emerald-400/30 bg-emerald-400/5 text-emerald-700 dark:text-emerald-300",
   },
 ];
 
@@ -179,7 +179,7 @@ export function Workflow() {
               <h3 className="text-xl font-semibold tracking-tight">
                 Pipeline 1<span className="text-muted-foreground"> · deterministic core</span>
               </h3>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-400/5 px-2 py-0.5 text-2xs font-medium text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400/30 bg-emerald-400/5 px-2 py-0.5 text-2xs font-medium text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="size-3" aria-hidden />
                 Source of truth for the numbers
               </span>
@@ -209,7 +209,7 @@ export function Workflow() {
               <h3 className="text-xl font-semibold tracking-tight">
                 Pipeline 2<span className="text-muted-foreground"> · Gemini agent layer</span>
               </h3>
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-aqua-400/30 bg-aqua-400/5 px-2 py-0.5 text-2xs font-medium text-aqua-300">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-aqua-400/30 bg-aqua-400/5 px-2 py-0.5 text-2xs font-medium text-aqua-700 dark:text-aqua-300">
                 <Sparkles className="size-3" aria-hidden />
                 Agents choose inputs &amp; write prose
               </span>
@@ -293,12 +293,12 @@ function AgentCard({ agent }: { agent: AgentStep }) {
 const KIND_BADGE = {
   deterministic: {
     label: "Deterministic core",
-    className: "border-emerald-400/30 bg-emerald-400/5 text-emerald-300",
+    className: "border-emerald-400/30 bg-emerald-400/5 text-emerald-700 dark:text-emerald-300",
     icon: CheckCircle2,
   },
   agent: {
     label: "Gemini agent",
-    className: "border-aqua-400/30 bg-aqua-400/5 text-aqua-300",
+    className: "border-aqua-400/30 bg-aqua-400/5 text-aqua-700 dark:text-aqua-300",
     icon: Sparkles,
   },
 } as const;

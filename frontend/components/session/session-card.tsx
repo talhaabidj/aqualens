@@ -32,11 +32,28 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
   const running = session.status === "processing" || session.status === "pending";
   const unscored = session.confidence === "insufficient";
   const level = !unscored && session.risk_level ? LEVEL[session.risk_level] : null;
+  const chip = "rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
+  const result = running ? (
+    <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground">
+      <Loader2 className="size-4 animate-spin" aria-hidden /> Running
+    </span>
+  ) : session.status === "failed" ? (
+    <span className={cn(chip, "border-border text-muted-foreground")}>Stopped</span>
+  ) : unscored ? (
+    <span className={cn(chip, "border-border text-muted-foreground")}>No clear view</span>
+  ) : level && session.risk_score !== null ? (
+    <span className="inline-flex items-center gap-3">
+      <span className={cn(chip, level.chip)}>{level.label}</span>
+      <span className="text-lg font-semibold tabular-nums sm:w-8 sm:text-right">
+        {Math.round(session.risk_score * 100)}
+      </span>
+    </span>
+  ) : null;
   return (
     <Link
       href={`/sessions/${session.id}`}
       prefetch={false}
-      className="group flex items-center gap-4 rounded-lg p-2 transition-colors hover:bg-secondary/60"
+      className="group flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-secondary/60 sm:gap-4"
     >
       <ScenePicture
         image={session.scene_image}
@@ -44,7 +61,7 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
         level={session.risk_level}
         showOutline={false}
         caption={false}
-        className="w-24 shrink-0 rounded-md sm:w-28"
+        className="w-20 shrink-0 rounded-md sm:w-28"
       />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium group-hover:text-primary">{title}</p>
@@ -56,32 +73,11 @@ export function SessionCard({ session }: { session: MonitoringSessionListItem })
               : "No image used"}
           <span className="hidden sm:inline"> · assessed {formatRelative(session.created_at)}</span>
         </p>
+        {/* Phones: the result sits under the name, so the name keeps the width. */}
+        {result ? <div className="mt-1.5 sm:hidden">{result}</div> : null}
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        {running ? (
-          <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> Running
-          </span>
-        ) : session.status === "failed" ? (
-          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            Stopped
-          </span>
-        ) : unscored ? (
-          <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-            No clear view
-          </span>
-        ) : level && session.risk_score !== null ? (
-          <>
-            <span
-              className={cn("rounded-full border px-2.5 py-0.5 text-xs font-medium", level.chip)}
-            >
-              {level.label}
-            </span>
-            <span className="w-8 text-right text-lg font-semibold tabular-nums">
-              {Math.round(session.risk_score * 100)}
-            </span>
-          </>
-        ) : null}
+        {result ? <div className="hidden sm:block">{result}</div> : null}
         <ChevronRight
           className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
           aria-hidden

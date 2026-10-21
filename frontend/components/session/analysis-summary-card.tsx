@@ -255,7 +255,7 @@ export function AnalysisSummaryNotice({ summary }: { summary: CitizenSummary }) 
     >
       <Icon className="size-3.5" aria-hidden />
       <span className="font-medium">{TONE_LABEL[summary.tone]}</span>
-      <span className="opacity-80">— {summary.headline}</span>
+      <span>— {summary.headline}</span>
     </p>
   );
 }

@@ -111,7 +111,7 @@ export default function DashboardPage() {
       {empty ? <GettingStarted /> : null}
 
       {!empty && !failed ? (
-        <section aria-label="Summary" className="grid grid-cols-3 gap-3">
+        <section aria-label="Summary" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
           <Stat
             glyph={GlyphLakes}
             label="Water bodies"

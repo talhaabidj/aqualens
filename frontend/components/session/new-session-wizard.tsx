@@ -224,14 +224,18 @@ export function NewSessionWizard({
               />
               <div className="flex items-center justify-between gap-3 pt-1">
                 <GlyphUtility className="size-9 shrink-0" />
-                <Label htmlFor="drinking-water" className="mr-auto leading-snug font-normal">
-                  Supplies drinking water
-                  <span className="block text-xs text-muted-foreground">
+                <div className="mr-auto">
+                  <Label htmlFor="drinking-water" className="leading-snug">
+                    Supplies drinking water
+                  </Label>
+                  {/* Outside the label, which is set in capitals: help text reads as a sentence. */}
+                  <p id="drinking-water-help" className="text-xs text-muted-foreground">
                     It is ranked first for lab sampling, and its alerts stay on screen.
-                  </span>
-                </Label>
+                  </p>
+                </div>
                 <Switch
                   id="drinking-water"
+                  aria-describedby="drinking-water-help"
                   checked={drinkingWater}
                   onCheckedChange={setDrinkingWater}
                 />
