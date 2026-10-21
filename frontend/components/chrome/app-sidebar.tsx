@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/dashboard", label: "Overview", short: "Overview", icon: LayoutGrid },
   { href: "/monitor", label: "New assessment", short: "New", icon: Plus },
+  // Short labels: the full names do not fit five tabs on a 320 px phone (76 px in 64).
   { href: "/sessions", label: "Assessments", short: "History", icon: History },
   { href: "/water-bodies", label: "Water bodies", short: "Water", icon: Droplet },
   { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
@@ -80,7 +81,8 @@ export function MobileTabBar() {
             title={label}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 px-3 py-2 text-2xs transition-colors",
+              // Five equal tabs, so a longer label never pushes the others off a small phone.
+              "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-center text-2xs whitespace-nowrap transition-colors",
               active ? "text-primary" : "text-muted-foreground",
             )}
           >

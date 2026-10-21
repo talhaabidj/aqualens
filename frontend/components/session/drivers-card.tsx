@@ -210,9 +210,11 @@ function RainBars({ daily }: { daily: RainDays }) {
   const max = Math.max(5, ...daily.map((d) => d.mm ?? 0));
   return (
     <>
-      <div className="mt-3 flex h-12 items-end gap-1" aria-hidden>
+      {/* Each column fills the chart's height, so a bar's percentage height has something to
+          be a percentage of (with items-end the columns were content-high and no bar showed). */}
+      <div className="mt-3 flex h-12 gap-1" aria-hidden>
         {daily.map((d) => (
-          <div key={d.day} className="flex flex-1 flex-col items-center justify-end">
+          <div key={d.day} className="flex h-full flex-1 flex-col items-center justify-end">
             <div
               className={cn("w-full rounded-sm", d.mm === null ? "h-1 bg-border" : "bg-sky-500/70")}
               style={d.mm === null ? undefined : { height: `${Math.max(4, (d.mm / max) * 100)}%` }}

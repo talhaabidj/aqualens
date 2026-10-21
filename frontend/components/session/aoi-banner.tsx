@@ -45,7 +45,7 @@ export function AOIBanner({
             ? "Less than 20% of it passes the water test. Only those water pixels are scored, so the result describes a small part of the area, and with too few there is no score. Check that the outline covers the water body you mean."
             : "Only the water part is scored and its shore pixels are left out, so the land does not change the score. Fewer water pixels can lower the confidence."}
         </p>
-        {fractionLabel ? <p className="eyebrow opacity-80">{fractionLabel}</p> : null}
+        {fractionLabel ? <p className="eyebrow">{fractionLabel}</p> : null}
       </div>
     </div>
   );

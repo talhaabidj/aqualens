@@ -64,7 +64,7 @@ const TONES: Record<CitizenSummaryTone, ToneMeta> = {
     Icon: AlertTriangle,
   },
   not_water: {
-    badge: "border-amber-500/60 bg-amber-500/10 text-amber-300",
+    badge: "border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-300",
     tile: "border-amber-500/40 bg-amber-500/6",
     ring: "ring-amber-500/30",
     Icon: Mountain,
@@ -170,7 +170,7 @@ export function AnalysisSummaryCard({
             {summary.citations.slice(0, 4).map((c) => (
               <li key={c.uri}>
                 <a
-                  className="inline-flex items-center gap-1 text-aqua-300 hover:text-aqua-200 hover:underline"
+                  className="inline-flex items-center gap-1 text-aqua-700 hover:text-aqua-800 hover:underline dark:text-aqua-300 dark:hover:text-aqua-200"
                   href={c.uri}
                   target="_blank"
                   rel="noreferrer noopener"
@@ -255,7 +255,7 @@ export function AnalysisSummaryNotice({ summary }: { summary: CitizenSummary }) 
     >
       <Icon className="size-3.5" aria-hidden />
       <span className="font-medium">{TONE_LABEL[summary.tone]}</span>
-      <span className="opacity-80">— {summary.headline}</span>
+      <span>— {summary.headline}</span>
     </p>
   );
 }

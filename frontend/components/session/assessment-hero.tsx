@@ -104,13 +104,16 @@ function RestatementChip({ restatement }: { restatement: Restatement }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/8 px-2.5 py-1 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/15 dark:text-sky-300"
+        className="inline-flex items-start gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/8 px-2.5 py-1 text-left text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/15 sm:rounded-full dark:text-sky-300"
       >
-        <History className="size-3.5" aria-hidden />
-        Corrected {formatDate(restatement.created_at)}: {(restatement.old_score * 100).toFixed(0)}
-        <ArrowRight className="size-3" aria-hidden />
-        {(restatement.new_score * 100).toFixed(0)}
-        {changed ? ` (${restatement.old_level} → ${restatement.new_level})` : null}
+        <History className="mt-px size-3.5 shrink-0" aria-hidden />
+        {/* One run of text, so a narrow screen wraps it as a line, not as columns. */}
+        <span>
+          Corrected {formatDate(restatement.created_at)}: {(restatement.old_score * 100).toFixed(0)}{" "}
+          <ArrowRight className="inline size-3 align-[-2px]" aria-hidden />{" "}
+          {(restatement.new_score * 100).toFixed(0)}
+          {changed ? ` (${restatement.old_level} → ${restatement.new_level})` : null}
+        </span>
       </button>
       {open ? (
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">
@@ -178,7 +181,7 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
                 <p className="eyebrow">Risk level</p>
                 <p
                   className={cn(
-                    "mt-1 flex items-center gap-2 text-4xl font-semibold tracking-tight",
+                    "mt-1 flex items-center gap-2 text-3xl font-semibold tracking-tight sm:text-4xl",
                     style.text,
                   )}
                 >
@@ -206,19 +209,22 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
             {quality && !insufficient ? (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
+                  "inline-flex items-start gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium sm:rounded-full",
                   quality.level === "high" || quality.level === "medium"
                     ? "border-border bg-secondary/60"
                     : "border-risk-medium/40 bg-risk-medium/10",
                 )}
               >
-                <Satellite className="size-3.5" aria-hidden />
-                {CONFIDENCE_TEXT[quality.level]}
-                {clearHa ? (
-                  <span className="text-muted-foreground">
-                    · {clearHa.toLocaleString()} ha of clear water scored
-                  </span>
-                ) : null}
+                <Satellite className="mt-px size-3.5 shrink-0" aria-hidden />
+                <span>
+                  {CONFIDENCE_TEXT[quality.level]}
+                  {clearHa ? (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {clearHa.toLocaleString()} ha of clear water scored
+                    </span>
+                  ) : null}
+                </span>
               </span>
             ) : null}
             {session.scene_capture_date ? (

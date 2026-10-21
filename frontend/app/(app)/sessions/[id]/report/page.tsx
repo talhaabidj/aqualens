@@ -72,6 +72,8 @@ export default function ReportPage() {
         </div>
       </FadeIn>
 
+      {/* The cards are h3; these keep the outline h1 → h2 → h3 for screen readers. */}
+      <h2 className="sr-only">Result</h2>
       {data.risk ? (
         <FadeIn>
           <div className="mt-8">
@@ -91,6 +93,7 @@ export default function ReportPage() {
         </FadeIn>
       ) : null}
 
+      <h2 className="sr-only">How it was measured</h2>
       <FadeIn>
         <div className="mt-8">
           <SceneMetadata session={data} />
