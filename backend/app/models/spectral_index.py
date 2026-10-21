@@ -48,7 +48,8 @@ class SpectralIndex(IDMixin, TimestampMixin, SQLModel, table=True):
             nullable=False,
         )
     )
-    value: float = Field(nullable=False)
+    # None: not measurable over this water (science 1.2.0, app.services.indices.measurable).
+    value: float | None = Field(default=None, nullable=True)
     min_value: float | None = Field(default=None)
     max_value: float | None = Field(default=None)
     stddev: float | None = Field(default=None)

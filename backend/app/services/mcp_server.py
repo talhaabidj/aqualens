@@ -28,6 +28,7 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
 from app.science import version as science_version
+from app.utils.numbers import finite_or_none
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_INFO = {"name": "aqualens", "title": "AquaLens water-quality records", "version": "1.1.0"}
@@ -171,7 +172,10 @@ def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
         "urgency": d.risk.urgency if d.risk else None,
         "science_version": d.risk.science_version if d.risk else None,
         "confidence": quality,
-        "indices": {i.name: round(i.value, 4) for i in d.indices},
+        "indices": {
+            i.name: (None if (v := finite_or_none(i.value)) is None else round(v, 4))
+            for i in d.indices
+        },
         "summary": d.citizen_summary.headline if d.citizen_summary else None,
         "restatements": [
             {

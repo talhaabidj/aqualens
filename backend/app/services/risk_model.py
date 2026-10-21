@@ -22,6 +22,7 @@ from app.models.risk_assessment import RiskLevel, Urgency
 from app.models.spectral_index import IndexName
 from app.services import hazard
 from app.services.indices import IndexAggregate
+from app.utils.numbers import as_float
 
 # How much each evidence flag contributes to the bonus.
 EVIDENCE_WEIGHTS: dict[str, float] = {
@@ -61,7 +62,7 @@ class RiskScore:
 
 
 def _index_lookup(indices: Iterable[IndexAggregate]) -> dict[IndexName, float]:
-    return {idx.name: idx.value for idx in indices}
+    return {idx.name: as_float(idx.value) for idx in indices}
 
 
 def _evidence_bonus(evidence: Iterable[FieldEvidence]) -> tuple[float, dict[str, float]]:

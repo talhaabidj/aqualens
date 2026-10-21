@@ -36,7 +36,7 @@ export function IndexTable({ indices }: { indices: SpectralIndex[] }) {
     const rows = indices.map((i) =>
       [
         i.name,
-        i.value.toFixed(4),
+        i.value === null ? "" : i.value.toFixed(4),
         (i.min_value ?? "").toString(),
         (i.max_value ?? "").toString(),
         (i.stddev ?? "").toString(),

@@ -60,6 +60,12 @@ def test_mixed_aoi_returns_not_water_with_mixed_copy() -> None:
     assert summary is not None
     assert summary.tone == "not_water"
     assert "part land" in summary.headline
+    # Only water pixels are scored: the copy must not say the land is in the numbers.
+    text = " ".join(
+        [summary.bottom_line, summary.safety_for_humans, summary.what_we_could_not_check]
+    ).lower()
+    assert "only the water in it was measured" in text
+    assert "vegetation" not in text and "soil" not in text and "mixes" not in text
 
 
 def test_low_risk_summary_is_safe_branch() -> None:

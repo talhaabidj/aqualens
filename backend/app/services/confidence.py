@@ -29,6 +29,7 @@ low (``/verified``).
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -42,6 +43,7 @@ from app.services.indices import (
     compute_ndci,
     compute_ndti,
     compute_ndvi,
+    measurable,
 )
 from app.services.satellite.base import BandStack
 
@@ -85,8 +87,13 @@ class Confidence:
 def hazard_interval(
     ndci: np.ndarray, ndti: np.ndarray, ndvi: np.ndarray, *, resamples: int = RESAMPLES
 ) -> tuple[float, float] | None:
-    """90 % pixel-bootstrap interval of the hazard of the medians. Deterministic (fixed seed)."""
-    ok = np.isfinite(ndci) & np.isfinite(ndti) & np.isfinite(ndvi)
+    """90 % pixel-bootstrap interval of the hazard of the medians. Deterministic (fixed seed).
+
+    A pixel where an index is not measurable (NaN: one of its bands at or below zero) still counts
+    for the other two; each median leaves out the pixels its index cannot use, as the published
+    medians do (app.services.indices.measurable).
+    """
+    ok = np.isfinite(ndci) | np.isfinite(ndti) | np.isfinite(ndvi)
     ndci, ndti, ndvi = ndci[ok], ndti[ok], ndvi[ok]
     n = ndci.size
     if n < MIN_WATER_PIXELS:
@@ -96,9 +103,13 @@ def hazard_interval(
         keep = rng.choice(n, MAX_PIXELS, replace=False)
         ndci, ndti, ndvi, n = ndci[keep], ndti[keep], ndvi[keep], MAX_PIXELS
     idx = rng.integers(0, n, size=(resamples, n))
-    scores = hazard.hazard(
-        np.median(ndci[idx], axis=1), np.median(ndti[idx], axis=1), np.median(ndvi[idx], axis=1)
-    )
+    with warnings.catch_warnings():  # a resample with no measurable pixel for an index: NaN, 0
+        warnings.simplefilter("ignore", RuntimeWarning)
+        scores = hazard.hazard(
+            np.nanmedian(ndci[idx], axis=1),
+            np.nanmedian(ndti[idx], axis=1),
+            np.nanmedian(ndvi[idx], axis=1),
+        )
     lo, hi = np.percentile(scores, [5, 95])
     return round(float(lo), 4), round(float(hi), 4)
 
@@ -131,8 +142,14 @@ def assess(stack: BandStack, bundle: IndexBundle) -> Confidence:
     swir = stack.swir[scored]
     swir = swir[np.isfinite(swir)]
     report.swir_water_p50 = round(float(np.median(swir)), 4) if swir.size else None
+
+    def usable(name: IndexName, values: np.ndarray) -> np.ndarray:
+        return np.asarray(np.where(measurable(stack, name), values, np.nan)[scored])
+
     report.hazard_ci = hazard_interval(
-        compute_ndci(stack)[scored], compute_ndti(stack)[scored], compute_ndvi(stack)[scored]
+        usable(IndexName.NDCI, compute_ndci(stack)),
+        usable(IndexName.NDTI, compute_ndti(stack)),
+        usable(IndexName.NDVI, compute_ndvi(stack)),
     )
     medians = {a.name: a.value for a in bundle.aggregates}
     report.chla_ug_l = chla_estimate(medians.get(IndexName.NDCI, float("nan")))
