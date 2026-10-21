@@ -16,7 +16,7 @@ function s(id: string, name: string, extra: Partial<MonitoringSessionListItem> =
     risk_level: "low",
     risk_score: 0.3,
     confidence: "high",
-    scene_image: "/scenes/x.png",
+    scene_image: { url: "x", bbox: [0, 0, 1, 1], width: 720, height: 480 },
     scene_cloud_cover: 3,
     created_at: "2026-10-01T00:00:00Z",
     updated_at: "2026-10-01T00:00:00Z",
