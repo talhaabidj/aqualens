@@ -132,6 +132,9 @@ class Settings(BaseSettings):
     # Compute /verified's Earth Truth and lab checks in the background when the API starts, so the
     # first visitor does not wait (off in the tests: a thread outliving its test reads patched state).
     aqualens_warm_verified: bool = Field(default=True)
+    # Name outlines picked on the map from OpenStreetMap (app.services.place_names); always off
+    # with the sample provider, so the offline demo, the tests and CI never call Nominatim.
+    aqualens_place_names: bool = Field(default=True)
     # Mark assessments whose process stopped mid-run as interrupted (app.services.run_liveness);
     # off in the tests, which call the sweep directly.
     aqualens_sweep_interrupted: bool = Field(default=True)

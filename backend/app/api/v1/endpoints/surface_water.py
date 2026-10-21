@@ -6,9 +6,10 @@ import logging
 from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException, Query, Response
+from shapely.geometry import shape
 
 from app.schemas.surface_water import SurfaceWaterSnap
-from app.services import surface_water
+from app.services import place_names, surface_water
 
 LOGGER = logging.getLogger(__name__)
 router = APIRouter(prefix="/surface-water", tags=["surface-water"])
@@ -40,4 +41,7 @@ def snap_to_water(
     response.headers["Cache-Control"] = "public, max-age=86400"
     payload = asdict(result)
     payload["source_items"] = list(result.source_items)
+    # Named from a point inside the traced water, so a tap beside the lake still names the lake.
+    inside = shape(result.geometry).representative_point()
+    payload["name"] = place_names.name_at(inside.x, inside.y)
     return SurfaceWaterSnap.model_validate(payload)

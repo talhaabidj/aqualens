@@ -28,7 +28,7 @@ export function nearest(rows: Row[], lat: number, lon: number, count = 5) {
 }
 
 /**
- * "Water near me": the monitored water bodies closest to where the person is, with their latest
+ * "Near me": the monitored water bodies closest to where the person is, with their latest
  * status. The position is used in the browser only and never sent anywhere.
  */
 export function NearMe({ rows }: { rows: Row[] }) {
@@ -57,7 +57,7 @@ export function NearMe({ rows }: { rows: Row[] }) {
   return (
     <SectionCard
       glyph={GlyphNearMe}
-      title="Water near me"
+      title="Near me"
       action={
         <Button size="sm" variant="outline" onClick={locate} disabled={state.kind === "locating"}>
           <LocateFixed className="size-3.5" aria-hidden />

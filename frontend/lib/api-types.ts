@@ -28,6 +28,8 @@ export type SurfaceWaterSnap = {
   threshold: number;
   source_items: string[];
   attribution: string;
+  /** OpenStreetMap name of the water, else "Near <place>"; null when unknown. */
+  name?: string | null;
 };
 
 export type GeoJSONPoint = {

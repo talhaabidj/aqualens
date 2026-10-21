@@ -21,6 +21,12 @@ def _looks_like_coords(value: str) -> bool:
     return bool(_HEMISPHERE_COORDS_RE.match(value) or _DECIMAL_COORDS_RE.match(value))
 
 
+def is_placeholder_name(name: str | None) -> bool:
+    """True for a name that is empty or only coordinates: it says nothing about the water."""
+    base = _strip_trailing_coords(name or "")
+    return not base or _looks_like_coords(base)
+
+
 def _strip_trailing_coords(name: str) -> str:
     trimmed = name.strip()
     match = re.match(r"^(.*)\(([^()]*)\)\s*$", trimmed)
@@ -33,7 +39,7 @@ def _strip_trailing_coords(name: str) -> str:
     return base if _looks_like_coords(suffix) else trimmed
 
 
-def _centroid_lat_lng(
+def centroid_lat_lng(
     centroid: dict[str, object] | None,
 ) -> tuple[float | None, float | None]:
     if not isinstance(centroid, dict):
@@ -53,7 +59,7 @@ def format_location_label(
     centroid: dict[str, object] | None,
     digits: int = 3,
 ) -> str:
-    lat, lng = _centroid_lat_lng(centroid)
+    lat, lng = centroid_lat_lng(centroid)
     coords = format_lat_lng(lng, lat, digits) if lat is not None and lng is not None else None
 
     trimmed = (name or "").strip()
@@ -78,5 +84,5 @@ def stored_name(name: str, centroid: dict[str, object] | None) -> str:
     base = _strip_trailing_coords(name)
     if not _looks_like_coords(base):
         return base
-    lat, lng = _centroid_lat_lng(centroid)
+    lat, lng = centroid_lat_lng(centroid)
     return format_lat_lng(lng, lat) if lat is not None and lng is not None else base

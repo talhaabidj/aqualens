@@ -25,3 +25,7 @@ class SurfaceWaterSnap(BaseModel):
     threshold: int = Field(description="Water occurrence threshold used, percent of observations.")
     source_items: list[str]
     attribution: str
+    name: str | None = Field(
+        default=None,
+        description="OpenStreetMap name of the water (else 'Near <place>'); None if unknown.",
+    )

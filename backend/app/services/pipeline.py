@@ -32,7 +32,14 @@ from app.models.session import AOIType, MonitoringSession, SessionStatus
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.science import version as science_version
-from app.services import ai_budget, confidence, explanation_cache, reasoning, watchlist
+from app.services import (
+    ai_budget,
+    confidence,
+    explanation_cache,
+    place_names,
+    reasoning,
+    watchlist,
+)
 from app.services.indices import IndexAggregate, compute_all
 from app.services.report_generator import (
     persist_report,
@@ -43,6 +50,7 @@ from app.services.risk_model import RiskScore, score_risk
 from app.services.run_liveness import heartbeat
 from app.services.satellite.base import ImageryBundle, NoClearViewError, SceneNotFoundError
 from app.services.satellite.factory import get_satellite_provider
+from app.utils.location import centroid_lat_lng, is_placeholder_name
 from app.utils.numbers import as_float, finite_or_none
 
 LOGGER = get_logger(__name__)
@@ -651,6 +659,24 @@ def _upsert_agent_trace_row(
 DELETED_DURING_RUN = (ObjectDeletedError, StaleDataError)
 
 
+def _name_outline(db: DBSession, water_body: WaterBody) -> None:
+    """Give an outline named only by its coordinates the name of its water (or place).
+
+    Best effort, before the imagery read: a failed lookup keeps the coordinates and never fails
+    the assessment (app.services.place_names).
+    """
+    if not place_names.enabled() or not is_placeholder_name(water_body.name):
+        return
+    lat, lng = centroid_lat_lng(water_body.centroid)
+    if lat is None or lng is None:
+        return
+    name = place_names.name_at(lng, lat)
+    if name:
+        water_body.name = name
+        db.add(water_body)
+        db.commit()
+
+
 def _deleted(db: DBSession, session_id: UUID) -> bool:
     db.rollback()
     return db.get(MonitoringSession, session_id) is None
@@ -673,6 +699,7 @@ def _run_full(session_id: UUID) -> None:
             return
         span.set_attribute("aqualens.session_id", str(sess.id))
         _set_status(db, sess, SessionStatus.PROCESSING, IMAGERY_STAGE)
+        _name_outline(db, water_body)
 
         try:
             with telemetry.tracer.start_as_current_span("assessment.imagery"):

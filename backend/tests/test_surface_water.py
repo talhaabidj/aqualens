@@ -129,7 +129,32 @@ def test_api_snap_ok_and_not_found(monkeypatch):
     body = ok.json()
     assert body["geometry"]["type"] == "Polygon" and body["area_km2"] == real.area_km2
     assert "JRC Global Surface Water" in body["attribution"]
+    assert body["name"] is None  # no OpenStreetMap lookups with the sample provider
     missing = client.get("/api/v1/surface-water/snap", params={"lon": -10, "lat": 10})
     assert missing.status_code == 404
     bad = client.get("/api/v1/surface-water/snap", params={"lon": 0, "lat": 85})
     assert bad.status_code == 422
+
+
+def test_api_snap_names_the_water_from_a_point_inside_it(monkeypatch):
+    from shapely.geometry import Point, shape
+
+    from app.services import place_names
+
+    data = np.load(FIXTURE)
+    real = sw.snap_from_occurrence(data["occurrence"], Affine(*data["transform"]), 73.125, 33.70)
+    monkeypatch.setattr(sw, "snap", lambda lon, lat, params: real)
+    asked: list[tuple[float, float]] = []
+
+    def fake_name(lon, lat):
+        asked.append((lon, lat))
+        return "Rawal Lake"
+
+    monkeypatch.setattr(place_names, "name_at", fake_name)
+    body = (
+        TestClient(app)
+        .get("/api/v1/surface-water/snap", params={"lon": 73.125, "lat": 33.7})
+        .json()
+    )
+    assert body["name"] == "Rawal Lake"
+    assert shape(real.geometry).contains(Point(asked[0]))
