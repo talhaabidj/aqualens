@@ -132,6 +132,25 @@ def trusted_submitter(request: Request, db: Session) -> bool:
     return False
 
 
+def requester(request: Request, db: Session) -> str | None:
+    """Who is asking: "operator" (the operator key), "organisation" (a valid API key) or None.
+
+    Unlike ``trusted_submitter`` this never answers for an open local deployment: it names a
+    requester only from what the request carries.
+    """
+    token = get_settings().aqualens_admin_token
+    scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+    if token and scheme.lower() == "bearer" and hmac.compare_digest(supplied.strip(), token):
+        return "operator"
+    api_key = request.headers.get("x-api-key", "").strip()
+    if api_key:
+        from app.services import api_keys
+
+        if api_keys.verify(db, api_key) is not None:
+            return "organisation"
+    return None
+
+
 def require_configured_operator(request: Request) -> None:
     """Like ``require_operator``, but refuses when no operator key is configured."""
     if not get_settings().aqualens_admin_token:

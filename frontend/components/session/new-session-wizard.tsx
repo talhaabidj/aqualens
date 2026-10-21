@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -14,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { useCreateSession } from "@/hooks/use-sessions";
+import { api } from "@/lib/api-client";
 import type { GeoJSONPolygon } from "@/lib/api-types";
 import { parseCoords } from "@/lib/geocode";
 import { polygonAreaKm2, polygonCentroid } from "@/lib/geo";
@@ -24,7 +26,9 @@ import { DEFAULT_PREFS, PREFS_KEY, parsePrefs } from "@/lib/preferences";
 
 /** The API's limit (backend MAX_AREA_KM2): about 50 km by 50 km. */
 const MAX_AREA_KM2 = 2500;
+import { getOperatorKey } from "@/lib/operator-key";
 import { formatLatLng } from "@/lib/point";
+import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 type Step = 1 | 2 | 3;
@@ -69,6 +73,15 @@ export function NewSessionWizard({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
+  // Asked on the last step: whether today's AI budget for public runs still has room.
+  const aiBudget = useQuery({
+    queryKey: queryKeys.aiBudget,
+    queryFn: api.getAiBudget,
+    enabled: step === 3,
+    staleTime: 60_000,
+  });
+  // The operator's own runs are not limited by the budget.
+  const budgetUsed = aiBudget.data?.ai_explanation_available === false && !getOperatorKey();
   const [name, setName] = useState("");
   const [nameEdited, setNameEdited] = useState(false);
   const [coordsInput, setCoordsInput] = useState("");
@@ -381,6 +394,16 @@ export function NewSessionWizard({
             <p className="pt-2 text-sm text-muted-foreground">
               It takes about a minute. You can leave the page; the result is saved.
             </p>
+            {budgetUsed ? (
+              <p
+                role="status"
+                className="rounded-md border border-border bg-secondary/60 p-3 text-sm text-foreground"
+              >
+                Today&apos;s AI budget for public assessments is used. This one still reads the
+                satellite image and is scored the same way; the written explanation will be the
+                standard one instead of the agents&apos;. The budget resets at midnight UTC.
+              </p>
+            ) : null}
           </dl>
         ) : null}
       </div>

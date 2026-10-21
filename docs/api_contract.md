@@ -25,6 +25,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 |---|---|---|
 | `GET` | `/health` | Liveness probe. |
 | `GET` | `/health/science` | Confidence levels of the assessments of the last 7 days against the 7 before; `degraded` when insufficient looks (too little clear water to score) jump. The daily production check fails on it. |
+| `GET` | `/health/ai-budget` | Whether a new public assessment gets the AI explanation today: `AQUALENS_GEMINI_CALLS_PER_DAY` (null when unlimited), the Gemini calls used since midnight UTC, `ai_explanation_available` and `resets_at`. Runs started with the operator key or an API key are not limited by it; past it, public runs get the same science and score with the standard explanation and no model call. |
 | `GET` | `/health/models` | Whether the configured Gemini models are still served (`retired` when one is gone, asked at most once an hour). The daily production check fails on it. |
 | `GET` | `/water-bodies` | List saved water bodies, newest first (`limit` up to 500, `offset`). `X-Total-Count` gives the number in all. |
 | `POST` | `/water-bodies` | Create from a GeoJSON polygon; optional `drinking_water_source`. |

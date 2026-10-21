@@ -10,11 +10,12 @@ from fastapi import APIRouter, Depends, Response
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.services import model_health, science_health
+from app.services import ai_budget, model_health, science_health
 
 router = APIRouter()
 
 CACHE_S = 60.0
+AI_BUDGET_CACHE_S = 15.0
 _now = time.monotonic  # patched in tests
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _CACHE_LOCK = threading.Lock()
@@ -23,6 +24,21 @@ _CACHE_LOCK = threading.Lock()
 @router.get("/health", tags=["system"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@router.get("/health/ai-budget", tags=["system"])
+def ai_budget_status(response: Response, db: Session = Depends(get_session)) -> dict[str, Any]:
+    """Whether a new public assessment gets the AI explanation today (the daily Gemini budget for
+    runs without the operator key or an API key). Counts only, nothing about who ran what."""
+    response.headers["Cache-Control"] = "no-store"
+    # Public: repeated calls within a few seconds reuse one count instead of reading the receipts.
+    with _CACHE_LOCK:
+        cached = _CACHE.get("ai-budget")
+        if cached and cached[0] > _now():
+            return cached[1]
+        result = ai_budget.status(db)
+        _CACHE["ai-budget"] = (_now() + AI_BUDGET_CACHE_S, result)
+        return result
 
 
 @router.get("/health/science", tags=["system"])

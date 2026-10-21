@@ -5,12 +5,21 @@ from __future__ import annotations
 from datetime import date, timedelta
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from sqlmodel import Session, col, func, select
 
 from app.core.config import get_settings
 from app.core.database import get_session
-from app.core.guard import limit_assessments
+from app.core.guard import limit_assessments, requester
 from app.core.tasks import InProcessJobRunner
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
@@ -102,6 +111,7 @@ def _centroid_lat_lng(centroid: dict[str, object] | None) -> tuple[float | None,
 def create_session(
     payload: SessionCreate,
     background: BackgroundTasks,
+    request: Request,
     db: Session = Depends(get_session),
 ) -> SessionDetailRead:
     default_start, default_end = _default_window()
@@ -132,6 +142,7 @@ def create_session(
         end_date=end_date,
         max_cloud_cover=payload.max_cloud_cover,
         status=SessionStatus.PENDING,
+        requested_by=requester(request, db),
     )
     db.add(sess)
     db.commit()

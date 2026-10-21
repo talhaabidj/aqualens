@@ -110,7 +110,11 @@ export default function ReportPage() {
 
       <FadeIn>
         <div className="mt-8">
-          <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />
+          <AgentTraceCard
+            sessionId={data.id}
+            sessionStatus={data.status}
+            modelId={data.risk?.model_id}
+          />
         </div>
       </FadeIn>
 

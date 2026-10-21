@@ -127,12 +127,18 @@ function isProcessing(status?: SessionStatus): boolean {
   return status === "processing" || status === "pending";
 }
 
+/** The model id of an explanation written without Gemini because the day's budget was used. */
+export const BUDGET_NARRATOR = "deterministic-budget";
+
 export function AgentTraceCard({
   sessionId,
   sessionStatus,
+  modelId,
 }: {
   sessionId: UUID;
   sessionStatus?: SessionStatus;
+  /** The risk row's model id: says why a finished run has no trace. */
+  modelId?: string | null;
 }) {
   const { data, isLoading } = useAgentTrace(sessionId, sessionStatus);
   const processing = isProcessing(sessionStatus);
@@ -154,6 +160,22 @@ export function AgentTraceCard({
             <h3 className="font-medium">Agentic workflow</h3>
           </header>
           <p className="mt-2">Loading…</p>
+        </section>
+      );
+    }
+    if (modelId === BUDGET_NARRATOR) {
+      return (
+        <section className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
+          <header className="flex items-center gap-2 text-foreground">
+            <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
+            <h3 className="font-medium">The AI agents did not run</h3>
+          </header>
+          <p className="mt-2">
+            Today&apos;s AI budget for public assessments was used when this one ran. The satellite
+            image, the score, the level and the confidence are worked out exactly as with the
+            agents; only the written explanation is the standard one. Assess again tomorrow for the
+            agents&apos; explanation.
+          </p>
         </section>
       );
     }
