@@ -29,11 +29,15 @@ class LlmUsage:
     tokens_out: int | None
 
 
+# The API's Cloud Run memory (deploy/gcp/deploy.sh --memory); tests/test_memory.py keeps them equal.
+API_MEMORY_GB = 2.0
+
+
 @dataclass(frozen=True, slots=True)
 class Measurement:
     cpu_seconds: float
     wall_seconds: float
-    memory_gb: float = 0.5  # Cloud Run allocation for the API
+    memory_gb: float = API_MEMORY_GB
     llm: tuple[LlmUsage, ...] = ()
 
 

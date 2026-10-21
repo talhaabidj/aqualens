@@ -69,7 +69,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         fonts-liberation \
     && fc-cache -f
 
+# MALLOC_ARENA_MAX: imagery reads run in thread pools, and glibc gives each thread its own arena,
+# which fragments freed band stacks (a 12-month trend peaked 50 MiB higher with the default).
 ENV PATH=/opt/venv/bin:$PATH \
+    MALLOC_ARENA_MAX=2 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONFAULTHANDLER=1 \
