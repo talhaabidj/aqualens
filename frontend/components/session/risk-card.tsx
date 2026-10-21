@@ -72,9 +72,9 @@ export function RiskCard({
         <RiskLegend className="mt-6" />
 
         {hideLimitations ? null : (
-          <div className="mt-4 rounded-md border border-risk-high/30 bg-risk-high/10 p-4 text-sm">
-            <p className="inline-flex items-center gap-1.5 eyebrow text-risk-high-fg dark:text-risk-high">
-              Limitations
+          <div className="mt-4 rounded-md border border-border bg-surface-1/60 p-4 text-sm">
+            <p className="inline-flex items-center gap-1.5 eyebrow text-muted-foreground">
+              What a satellite cannot tell
               <TermInfo termKey="limitations" />
             </p>
             <p className="mt-1 text-foreground/85">{risk.limitations}</p>

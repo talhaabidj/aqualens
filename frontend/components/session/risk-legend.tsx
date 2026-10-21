@@ -5,25 +5,26 @@ const TIERS = [
     color: "var(--risk-low)",
     label: "Low",
     range: "0–32",
-    hint: "Routine monitoring is fine.",
+    hint: "Below the WHO alert levels.",
   },
   {
     color: "var(--risk-medium)",
     label: "Medium",
     range: "33–65",
-    hint: "Sample within a week.",
+    hint: "WHO alert level 1: algae building up.",
   },
   {
     color: "var(--risk-high)",
     label: "High",
     range: "66–100",
-    hint: "Sample within 48 hours.",
+    hint: "WHO alert level 2: a bloom is likely.",
   },
 ] as const;
 
 /**
- * A small, screen-reader-friendly legend explaining what the risk
- * colours mean. Reused by the session detail risk card and the PDF report.
+ * A small, screen-reader-friendly legend explaining what the risk colours mean. It says what each
+ * level is, not what to do: the action is the assessment's own recommendation and urgency, and a
+ * fixed "sample within a week" beside a "routine" recommendation contradicted it (QA doc 28, P0-5).
  */
 export function RiskLegend({ className }: { className?: string }) {
   return (
