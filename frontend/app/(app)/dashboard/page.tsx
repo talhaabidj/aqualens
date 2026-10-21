@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { PageHeader } from "@/components/app/page-header";
 import { SectionCard } from "@/components/app/section-card";
 import {
@@ -61,6 +62,8 @@ export default function DashboardPage() {
   const sessions = useSessions({ limit: 100 });
   const waterBodies = useWaterBodies();
   const loading = sessions.isLoading || waterBodies.isLoading;
+  // A failed load is not an empty account: say so instead of "Getting started".
+  const failed = (sessions.error && !sessions.data) || (waterBodies.error && !waterBodies.data);
   const rows = latestPerWaterBody(waterBodies.data ?? [], sessions.data ?? []);
   const attention = rows.filter(
     (r) => r.latest?.risk_level === "medium" || r.latest?.risk_level === "high",
@@ -71,7 +74,7 @@ export default function DashboardPage() {
     .filter((d): d is string => Boolean(d))
     .sort()
     .at(-1);
-  const empty = !loading && rows.length === 0;
+  const empty = !loading && !failed && rows.length === 0;
 
   return (
     <div className="container space-y-10 max-w-7xl py-8 sm:py-10">
@@ -94,9 +97,20 @@ export default function DashboardPage() {
         />
       </FadeIn>
 
+      {failed ? (
+        <LoadProblem
+          error={sessions.error ?? waterBodies.error}
+          what="overview"
+          onRetry={() => {
+            sessions.refetch();
+            waterBodies.refetch();
+          }}
+        />
+      ) : null}
+
       {empty ? <GettingStarted /> : null}
 
-      {!empty ? (
+      {!empty && !failed ? (
         <section aria-label="Summary" className="grid grid-cols-3 gap-3">
           <Stat
             glyph={GlyphLakes}
@@ -121,7 +135,7 @@ export default function DashboardPage() {
         </section>
       ) : null}
 
-      {!empty ? (
+      {!empty && !failed ? (
         <section aria-labelledby="water-heading" className="space-y-4">
           <div className="flex items-end justify-between gap-3">
             <div>
@@ -157,7 +171,7 @@ export default function DashboardPage() {
         </section>
       ) : null}
 
-      {!empty ? (
+      {!empty && !failed ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">
           <FadeIn>
             <SamplingPlanCard />

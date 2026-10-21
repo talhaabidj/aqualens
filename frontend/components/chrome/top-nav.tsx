@@ -53,6 +53,7 @@ export function TopNav() {
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative rounded-xs px-3 py-1.5 text-sm transition-colors hover:text-foreground",
                   active ? "text-foreground" : "text-muted-foreground",

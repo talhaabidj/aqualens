@@ -31,13 +31,14 @@ export function AppSidebar() {
         </Link>
         <ThemeToggle />
       </div>
-      <nav className="space-y-0.5 flex-1 p-3">
+      <nav aria-label="Primary navigation" className="space-y-0.5 flex-1 p-3">
         {ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}
               href={href}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition-colors",
                 active
@@ -45,7 +46,7 @@ export function AppSidebar() {
                   : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
               )}
             >
-              <Icon className="size-4" />
+              <Icon className="size-4" aria-hidden />
               {label}
             </Link>
           );
@@ -77,6 +78,7 @@ export function MobileTabBar() {
             key={href}
             href={href}
             title={label}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "flex flex-col items-center justify-center gap-0.5 px-3 py-2 text-2xs transition-colors",
               active ? "text-primary" : "text-muted-foreground",

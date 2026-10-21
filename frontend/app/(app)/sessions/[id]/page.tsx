@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Droplet, FileText, MoreHorizontal, Mountain, Plus, Trash2 } from "lucide-react";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { GlyphGauge, GlyphSpectralBands } from "@/components/art/glyphs";
 import { ArtCloudy, ArtError } from "@/components/art/illustrations";
 import { EvidenceList } from "@/components/evidence/evidence-list";
@@ -35,7 +36,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { EmptyState } from "@/components/ui/empty-state";
 import { EmailWatch } from "@/components/water-body/email-watch";
 import { AssessAgainButton } from "@/components/water-body/assess-again-button";
 import { WatchButton } from "@/components/water-body/watch-button";
@@ -49,22 +49,25 @@ import { queryKeys } from "@/lib/query-keys";
 export default function SessionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const { data, isLoading, isError } = useSession(id, { polling: true });
+  const { data, error, refetch } = useSession(id, { polling: true });
 
-  if (isLoading || !data) {
-    return <AssessmentLoading />;
-  }
-
-  if (isError) {
+  // A failed load is checked first: with no data, the loading branch below would show a skeleton
+  // for ever. Data already on screen stays when a later poll fails.
+  if (!data && error) {
     return (
       <div className="container max-w-6xl py-16">
-        <EmptyState
-          art={<ArtError className="w-48" />}
-          title="This assessment could not be loaded"
-          body="The service did not answer. Check your connection and refresh the page."
+        <LoadProblem
+          error={error}
+          what="assessment"
+          back={{ href: "/sessions", label: "All assessments" }}
+          onRetry={() => refetch()}
         />
       </div>
     );
+  }
+
+  if (!data) {
+    return <AssessmentLoading />;
   }
 
   const stillRunning = data.status === "processing" || data.status === "pending";
