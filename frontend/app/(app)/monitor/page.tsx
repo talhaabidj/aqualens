@@ -282,7 +282,9 @@ export default function MonitorPage() {
       <aside className="flex flex-col bg-surface-1 lg:h-full lg:min-h-0">
         <NewSessionWizard
           polygon={polygon}
-          polygonSource={usingLake ? "jrc_gsw_snap" : "user_drawn"}
+          polygonSource={
+            usingLake ? (lake.source === "osm" ? "osm_snap" : "jrc_gsw_snap") : "user_drawn"
+          }
           // A searched place's name first, else the traced lake's OpenStreetMap name.
           suggestedName={suggestedName ?? (usingLake ? (lake.name ?? null) : null)}
           onSearchPick={handleSearchPick}

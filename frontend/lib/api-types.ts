@@ -18,14 +18,16 @@ export type GeoJSONPolygon = {
 export type SurfaceWaterSnap = {
   geometry: GeoJSONPolygon;
   area_km2: number;
-  /** Share of the outline's water that is water >= 90 % of the time (0-1). */
-  permanent_fraction: number;
+  /** Share of the outline's water that is water >= 90 % of the time (0-1); null from OpenStreetMap. */
+  permanent_fraction: number | null;
   /** Tap-to-water distance in metres; 0 when the tap is on water. */
   distance_m: number;
   /** True when a large lake was clipped to a monitorable square. */
   clipped: boolean;
   eroded: boolean;
-  threshold: number;
+  threshold: number | null;
+  /** Where the outline comes from: JRC Global Surface Water, or OpenStreetMap where JRC has none. */
+  source?: "jrc_gsw" | "osm";
   source_items: string[];
   attribution: string;
   /** OpenStreetMap name of the water, else "Near <place>"; null when unknown. */

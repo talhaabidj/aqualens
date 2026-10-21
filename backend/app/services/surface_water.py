@@ -27,10 +27,12 @@ from __future__ import annotations
 
 import math
 import re
+from collections import OrderedDict
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
+import httpx
 import numpy as np
 import planetary_computer
 import rasterio
@@ -43,13 +45,18 @@ from shapely import ops
 from shapely.geometry import MultiPolygon, Point, Polygon, box, mapping, shape
 
 from app.core.config import get_settings
+from app.core.logging import get_logger
 from app.science.fetch import GDAL_CLOUD_ENV
+from app.services import osm_water, place_names
 from app.utils.geo import MIN_AREA_KM2, reproject
 
 COLLECTION = "jrc-gsw"
 ASSET = "occurrence"
 NODATA = 255
 PERMANENT_OCCURRENCE = 90
+# OpenStreetMap outlines are tidied as if on a ~10 m grid (a Sentinel-2 pixel): 0.0001 degree.
+OSM_TIDY_DEG = 0.0001
+LOGGER = get_logger(__name__)
 ATTRIBUTION = (
     "Water outline: JRC Global Surface Water v1.3 (EC JRC / Google; Pekel et al., 2016), "
     "via Microsoft Planetary Computer"
@@ -73,13 +80,14 @@ class SnapParams:
 class SnapResult:
     geometry: dict[str, Any]
     area_km2: float
-    permanent_fraction: float
+    permanent_fraction: float | None  # JRC only: OpenStreetMap does not say how often it is wet
     distance_m: float
     clipped: bool
     eroded: bool
-    threshold: int
+    threshold: int | None  # JRC occurrence threshold; None for an OpenStreetMap outline
     source_items: tuple[str, ...]
     attribution: str = ATTRIBUTION
+    source: str = "jrc_gsw"  # or "osm"
 
 
 class NoSurfaceWaterError(LookupError):
@@ -323,6 +331,91 @@ def _snap_cached(lon: float, lat: float, params: SnapParams) -> SnapResult:
     return snap_from_occurrence(occurrence, transform, lon, lat, params, items)
 
 
+def snap_from_polygons(
+    polygons: list[tuple[Polygon, str]], lon: float, lat: float, params: SnapParams = SnapParams()
+) -> SnapResult:
+    """Snap ``(lon, lat)`` to one of OpenStreetMap's water areas, clipped and tidied like a JRC
+    outline. Raises NoSurfaceWaterError."""
+    tap = Point(lon, lat)
+    refs = {id(p): ref for p, ref in polygons}
+    regions = [p for p, _ in polygons if _approx_area_km2(p, lat) >= MIN_AREA_KM2]
+    picked = _nearest_region(regions, tap, params.max_distance_m, _local_metric(lon, lat))
+    if picked is None:
+        raise NoSurfaceWaterError(
+            f"no OpenStreetMap water area within {params.max_distance_m:.0f} m of "
+            f"{lat:.5f}, {lon:.5f}"
+        )
+    region, distance_m = picked
+    ref = refs[id(region)]
+    anchor = tap if distance_m == 0 else ops.nearest_points(region, tap)[0]
+    square = _clip_square(anchor.x, anchor.y, params.max_side_km)
+    clipped = not square.covers(region)
+    if clipped:
+        region = _piece_at(region.intersection(square), anchor)
+    shrunk = osm_water.eroded(region, anchor.x, anchor.y)
+    poly = _tidy(shrunk, OSM_TIDY_DEG, params.max_vertices)
+    area_m2, _ = _GEOD.geometry_area_perimeter(poly)
+    if abs(area_m2) / 1e6 < MIN_AREA_KM2:
+        raise NoSurfaceWaterError(
+            f"only a patch of water smaller than {MIN_AREA_KM2 * 1e6:,.0f} m² near "
+            f"{lat:.5f}, {lon:.5f}; too small to assess"
+        )
+    return SnapResult(
+        geometry=_rounded(poly),
+        area_km2=round(abs(area_m2) / 1e6, 4),
+        permanent_fraction=None,
+        distance_m=round(distance_m, 1),
+        clipped=clipped,
+        eroded=shrunk is not region,
+        threshold=None,
+        source_items=(f"osm:{ref}",),
+        attribution=osm_water.ATTRIBUTION,
+        source="osm",
+    )
+
+
+# Bounded like the place-name caches: a result holds an outline, and the snap endpoint is public.
+OSM_CACHE = 256
+_osm_cache: OrderedDict[tuple[float, float, SnapParams], SnapResult | None] = OrderedDict()
+
+
+def _snap_osm(lon: float, lat: float, params: SnapParams) -> SnapResult | None:
+    """OpenStreetMap's outline at the tap, or None (none, off, or the service failed)."""
+    if not osm_water.enabled():
+        return None
+    key = (lon, lat, params)
+    if key not in _osm_cache:
+        try:
+            polygons = osm_water.water_areas(lon, lat)
+            found: SnapResult | None = snap_from_polygons(polygons, lon, lat, params)
+        except NoSurfaceWaterError:
+            found = None
+        except (httpx.HTTPError, ValueError, place_names.BusyError) as exc:  # not cached
+            LOGGER.warning("OpenStreetMap water lookup at %s,%s failed (%s)", lat, lon, exc)
+            return None
+        place_names.remember(_osm_cache, key, found, OSM_CACHE)
+    return _osm_cache[key]
+
+
 def snap(lon: float, lat: float, params: SnapParams = SnapParams()) -> SnapResult:
-    """Snap a tap to its water body. ~10 m tap rounding makes repeated taps cache hits."""
-    return _snap_cached(round(lon, 4), round(lat, 4), params)
+    """Snap a tap to its water body. ~10 m tap rounding makes repeated taps cache hits.
+
+    JRC first: a tap on its water is that outline. Otherwise OpenStreetMap is asked too (named
+    lakes and reservoirs JRC does not have, such as those filled since 2020) and the closer of the
+    two wins.
+    """
+    lon, lat = round(lon, 4), round(lat, 4)
+    jrc: SnapResult | None = None
+    missing: NoSurfaceWaterError | None = None
+    try:
+        jrc = _snap_cached(lon, lat, params)
+    except NoSurfaceWaterError as exc:
+        missing = exc
+    if jrc is not None and jrc.distance_m == 0:
+        return jrc
+    osm = _snap_osm(lon, lat, params)
+    if osm is not None and (jrc is None or osm.distance_m < jrc.distance_m):
+        return osm
+    if jrc is not None:
+        return jrc
+    raise missing or NoSurfaceWaterError(f"no mapped water near {lat:.5f}, {lon:.5f}")
