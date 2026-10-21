@@ -30,6 +30,7 @@ import type { MonitoringSessionListItem, RiskLevel, WaterBody } from "@/lib/api-
 import { formatDate, formatRelative } from "@/lib/format";
 import { waterBodyTitle } from "@/lib/location";
 import { cn } from "@/lib/utils";
+import { TermInfo } from "@/components/ui/term-info";
 
 const LEVEL_DOT: Record<RiskLevel, string> = {
   low: "bg-risk-low",
@@ -144,8 +145,9 @@ export default function DashboardPage() {
               <h2 id="water-heading" className="text-xl font-semibold tracking-tight">
                 Water bodies
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Highest risk first, drinking-water sources before others.
+              <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                Highest risk first, drinking-water sources before others. What the levels mean
+                <TermInfo termKey="riskLevels" />
               </p>
             </div>
             <Link

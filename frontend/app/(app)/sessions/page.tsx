@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FadeIn } from "@/components/motion/fade-in";
 import { useSessionPages } from "@/hooks/use-sessions";
 import type { RiskLevel, SessionStatus } from "@/lib/api-types";
+import { TermInfo } from "@/components/ui/term-info";
 
 const STATUS_FILTERS: { value: SessionStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -99,6 +100,7 @@ function SessionsPageContent() {
               className="pl-9"
             />
           </label>
+          <TermInfo termKey="riskLevels" side="bottom" />
           <FilterGroup
             label="Level"
             value={risk}

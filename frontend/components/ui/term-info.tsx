@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Info } from "lucide-react";
 
+import { Explainer } from "@/components/art/explainers";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,8 @@ export function TermInfo({
           <Info className="size-3.5" aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent side={side} className="space-y-1 w-auto max-w-xs p-3 text-xs">
+      <PopoverContent side={side} className="space-y-1 w-72 max-w-[calc(100vw-2rem)] p-3 text-xs">
+        {"visual" in entry && entry.visual ? <Explainer visual={entry.visual} /> : null}
         <p className="font-medium text-foreground">{entry.term}</p>
         <p className="text-muted-foreground">{entry.short}</p>
         {"detail" in entry && entry.detail ? (

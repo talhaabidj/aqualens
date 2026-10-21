@@ -30,6 +30,7 @@ import { getOperatorKey } from "@/lib/operator-key";
 import { formatLatLng } from "@/lib/point";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { TermInfo } from "@/components/ui/term-info";
 
 type Step = 1 | 2 | 3;
 
@@ -242,8 +243,12 @@ export function NewSessionWizard({
                     Supplies drinking water
                   </Label>
                   {/* Outside the label, which is set in capitals: help text reads as a sentence. */}
-                  <p id="drinking-water-help" className="text-xs text-muted-foreground">
-                    It is ranked first for lab sampling, and its alerts stay on screen.
+                  <p
+                    id="drinking-water-help"
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                  >
+                    Water that supplies a tap is checked first.
+                    <TermInfo termKey="drinkingSource" />
                   </p>
                 </div>
                 <Switch
