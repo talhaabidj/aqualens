@@ -75,7 +75,7 @@ export function TopNav() {
           {/* Below 360 px there is no room beside the menu: the menu carries it instead. */}
           <Button asChild size="sm" className="hidden min-[360px]:inline-flex">
             <Link href="/monitor" aria-label="Check a lake">
-              <span className="sm:hidden">Assess</span>
+              <span className="sm:hidden">Check</span>
               <span className="hidden sm:inline">Check a lake</span>
             </Link>
           </Button>

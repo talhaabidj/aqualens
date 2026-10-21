@@ -50,7 +50,7 @@ export function Hero() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="#example">See an example</Link>
+            <Link href="#how-it-works">How it works</Link>
           </Button>
         </div>
 
