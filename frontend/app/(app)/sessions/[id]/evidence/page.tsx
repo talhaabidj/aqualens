@@ -19,7 +19,7 @@ export default function EvidencePage() {
         <PageHeader
           glyph={GlyphFieldObservation}
           title="Add a field observation"
-          lead="What someone saw at the water today. The assessment is scored again with it, and its summary is rewritten."
+          lead="What someone saw at the water today. It is kept with the assessment, and it changes the score once it is verified: sent by the operator or an organisation key, or confirmed by the operator."
           back={{ href: `/sessions/${id}`, label: "Back to the assessment" }}
         />
       </FadeIn>

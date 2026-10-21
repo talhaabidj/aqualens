@@ -51,4 +51,5 @@ class EvidenceRead(BaseModel):
     latitude: float | None
     longitude: float | None
     reporter_name: str | None
+    verified: bool
     created_at: datetime

@@ -319,7 +319,7 @@ def _build_detail(
         risk=risk_full,
         aoi_type=sess.aoi_type,
         water_fraction=sess.water_fraction,
-        evidence_count=len(evidence),
+        evidence_count=sum(1 for e in evidence if e.verified),
         reporter_payload=risk.field_brief if risk else None,
         quality=sess.quality,
     )

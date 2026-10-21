@@ -12,6 +12,8 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Request,
+    Response,
     UploadFile,
     status,
 )
@@ -20,12 +22,12 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.errors import public_errors
-from app.core.guard import limit_assessments
+from app.core.guard import limit_assessments, require_operator, trusted_submitter
 from app.core.tasks import InProcessJobRunner
 from app.models.evidence import FieldEvidence, Odor, WaterColor
 from app.models.session import MonitoringSession
 from app.schemas.evidence import EvidenceCreate, EvidenceRead
-from app.services.evidence_handler import save_photo
+from app.services.evidence_handler import delete_photo, save_photo
 from app.services.pipeline import rescore_with_new_evidence
 
 router = APIRouter(prefix="/sessions/{session_id}/evidence", tags=["evidence"])
@@ -54,6 +56,7 @@ def _parse_payload(payload_json: str | None, fields: dict[str, str | None]) -> E
 )
 async def submit_evidence(
     session_id: UUID,
+    request: Request,
     background: BackgroundTasks,
     db: Session = Depends(get_session),
     payload: str | None = Form(default=None),
@@ -109,13 +112,16 @@ async def submit_evidence(
         longitude=parsed.longitude,
         reporter_name=parsed.reporter_name,
         photo_url=photo_url,
+        verified=trusted_submitter(request, db),
     )
     db.add(record)
     db.commit()
     db.refresh(record)
 
-    runner = InProcessJobRunner(background)
-    runner.enqueue(rescore_with_new_evidence, session_id)
+    # Anyone may report what they saw, but only a verified observation moves a public score:
+    # otherwise a few anonymous posts could raise any lake to high risk.
+    if record.verified:
+        InProcessJobRunner(background).enqueue(rescore_with_new_evidence, session_id)
 
     return record
 
@@ -132,3 +138,56 @@ def list_evidence(session_id: UUID, db: Session = Depends(get_session)) -> list[
         )
     )
     return rows
+
+
+def _evidence(db: Session, session_id: UUID, evidence_id: UUID) -> FieldEvidence:
+    record = db.get(FieldEvidence, evidence_id)
+    if record is None or record.session_id != session_id:
+        raise HTTPException(status_code=404, detail="Observation not found")
+    return record
+
+
+@router.post(
+    "/{evidence_id}/confirm",
+    response_model=EvidenceRead,
+    dependencies=[Depends(require_operator)],
+)
+def confirm_evidence(
+    session_id: UUID,
+    evidence_id: UUID,
+    background: BackgroundTasks,
+    db: Session = Depends(get_session),
+) -> FieldEvidence:
+    """The operator vouches for an observation: from now on it counts, and the score is redone."""
+    record = _evidence(db, session_id, evidence_id)
+    if not record.verified:
+        record.verified = True
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+        InProcessJobRunner(background).enqueue(rescore_with_new_evidence, session_id)
+    return record
+
+
+@router.delete(
+    "/{evidence_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    dependencies=[Depends(require_operator)],
+)
+def delete_evidence(
+    session_id: UUID,
+    evidence_id: UUID,
+    background: BackgroundTasks,
+    db: Session = Depends(get_session),
+) -> Response:
+    """The operator removes an observation (spam, a mistake); the score is redone if it counted."""
+    record = _evidence(db, session_id, evidence_id)
+    counted, photo = record.verified, record.photo_url
+    db.delete(record)
+    db.commit()
+    if photo:
+        delete_photo(photo)
+    if counted:
+        InProcessJobRunner(background).enqueue(rescore_with_new_evidence, session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

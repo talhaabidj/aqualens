@@ -94,6 +94,26 @@ def require_operator(request: Request) -> None:
         )
 
 
+def trusted_submitter(request: Request, db: Session) -> bool:
+    """Whether field evidence from this request may change a public score straight away.
+
+    True with the operator key or a valid organisation API key, and on a deployment with no
+    operator key (local or private, where everything is open, as in ``require_operator``).
+    """
+    token = get_settings().aqualens_admin_token
+    if not token:
+        return True
+    scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "bearer" and hmac.compare_digest(supplied.strip(), token):
+        return True
+    api_key = request.headers.get("x-api-key", "").strip()
+    if api_key:
+        from app.services import api_keys
+
+        return api_keys.verify(db, api_key) is not None
+    return False
+
+
 def require_configured_operator(request: Request) -> None:
     """Like ``require_operator``, but refuses when no operator key is configured."""
     if not get_settings().aqualens_admin_token:
