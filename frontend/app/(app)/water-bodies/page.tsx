@@ -166,7 +166,11 @@ export default function WaterBodiesPage() {
         />
       </FadeIn>
 
-      <section className="mt-8">
+      <section className="mt-8" aria-labelledby="water-bodies-list">
+        {/* The cards are h3: this keeps the outline h1 → h2 → h3 for screen readers. */}
+        <h2 id="water-bodies-list" className="sr-only">
+          All water bodies
+        </h2>
         {error && !data ? (
           <LoadProblem error={error} what="list" onRetry={() => refetch()} />
         ) : isLoading ? (

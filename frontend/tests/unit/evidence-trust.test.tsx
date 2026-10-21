@@ -74,3 +74,18 @@ describe("photoProblem", () => {
     expect(photoProblem(new File(["x"], "ok.jpg", { type: "image/jpeg" }))).toBeNull();
   });
 });
+
+describe("evidence form messages", () => {
+  it("say what to enter, in the API's limits", async () => {
+    const { SCHEMA } = await import("@/components/evidence/evidence-form");
+    const base = { water_color: "green", odor: "none", algae_present: false, rainfall_mm: 0 };
+    const message = (fields: Record<string, unknown>) =>
+      SCHEMA.safeParse({ ...base, dead_fish_count: 0, complaints_count: 0, ...fields }).error
+        ?.issues[0]?.message;
+    expect(message({ dead_fish_count: -1 })).toBe("Enter 0 or more.");
+    expect(message({ complaints_count: 2.5 })).toBe("Enter a whole number.");
+    expect(message({ dead_fish_count: 100_001 })).toBe("At most 100,000.");
+    expect(message({ rainfall_mm: 2_001 })).toBe("At most 2,000 mm in 24 hours.");
+    expect(message({})).toBeUndefined();
+  });
+});

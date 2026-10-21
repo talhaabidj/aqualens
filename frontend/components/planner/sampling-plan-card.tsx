@@ -46,7 +46,10 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
         {plan.priorities.map((p, i) => {
           const level = LEVEL[p.level];
           return (
-            <li key={p.water_body_id} className="flex items-center gap-4 py-3 first:pt-0">
+            <li
+              key={p.water_body_id}
+              className="flex items-start gap-3 py-3 first:pt-0 sm:items-center sm:gap-4"
+            >
               <span
                 className={cn(
                   "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums",
@@ -55,34 +58,37 @@ export function SamplingPlanView({ plan }: { plan: SamplingPlan }) {
               >
                 {i + 1}
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Link
-                    href={`/sessions/${p.session_id}`}
-                    className="font-medium underline-offset-4 hover:underline"
-                  >
-                    {p.water_body}
-                  </Link>
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-medium",
-                      level.chip,
-                    )}
-                  >
-                    {level.label}
-                  </span>
-                  {p.drinking_water_source ? <DrinkingWaterBadge /> : null}
+              {/* Phones: the chance goes under the reason, so the reason keeps the width. */}
+              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Link
+                      href={`/sessions/${p.session_id}`}
+                      className="font-medium underline-offset-4 hover:underline"
+                    >
+                      {p.water_body}
+                    </Link>
+                    <span
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-xs font-medium",
+                        level.chip,
+                      )}
+                    >
+                      {level.label}
+                    </span>
+                    {p.drinking_water_source ? <DrinkingWaterBadge /> : null}
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">{p.reason}</p>
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">{p.reason}</p>
+                <p className="flex items-baseline gap-2 sm:block sm:w-36 sm:shrink-0 sm:text-right">
+                  <span className="block text-2xl font-semibold tabular-nums">
+                    {Math.round(p.p_other_band * 100)} %
+                  </span>
+                  <span className="block text-xs leading-tight text-muted-foreground">
+                    chance a lab sample changes the level
+                  </span>
+                </p>
               </div>
-              <p className="w-36 shrink-0 text-right">
-                <span className="block text-2xl font-semibold tabular-nums">
-                  {Math.round(p.p_other_band * 100)} %
-                </span>
-                <span className="block text-xs leading-tight text-muted-foreground">
-                  chance a lab sample changes the level
-                </span>
-              </p>
             </li>
           );
         })}

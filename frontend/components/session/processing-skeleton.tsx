@@ -40,7 +40,7 @@ const STAGES: PipelineStage[] = [
     key: "fetch",
     label: "Finding a clear image",
     icon: Satellite,
-    tint: "text-sky-300",
+    tint: "text-sky-700 dark:text-sky-300",
     frame: {
       done: "border-sky-400/35 bg-sky-400/8",
       running: "border-sky-300/45 bg-sky-400/6",
@@ -51,7 +51,7 @@ const STAGES: PipelineStage[] = [
     key: "indices",
     label: "Reading the water",
     icon: Waves,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
     frame: {
       done: "border-emerald-400/35 bg-emerald-400/8",
       running: "border-emerald-300/45 bg-emerald-400/6",
@@ -62,7 +62,7 @@ const STAGES: PipelineStage[] = [
     key: "risk",
     label: "Scoring the risk",
     icon: Gauge,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
     frame: {
       done: "border-emerald-400/35 bg-emerald-400/8",
       running: "border-emerald-300/45 bg-emerald-400/6",
@@ -73,7 +73,7 @@ const STAGES: PipelineStage[] = [
     key: "handoff",
     label: "Handing to the agents",
     icon: Network,
-    tint: "text-aqua-300",
+    tint: "text-aqua-700 dark:text-aqua-300",
     frame: {
       done: "border-aqua-400/35 bg-aqua-400/8",
       running: "border-aqua-300/45 bg-aqua-400/6",
@@ -134,25 +134,35 @@ type AgentWarmupRow = {
 // workflow section and the live AgentTraceCard so the
 // warm-up scaffold is the same visual vocabulary.
 const AGENT_WARMUP_ROWS: AgentWarmupRow[] = [
-  { name: "Coordinator", action: "plans the workflow", icon: Network, tint: "text-aqua-300" },
-  { name: "Scout", action: "picks the satellite scene", icon: Satellite, tint: "text-sky-300" },
+  {
+    name: "Coordinator",
+    action: "plans the workflow",
+    icon: Network,
+    tint: "text-aqua-700 dark:text-aqua-300",
+  },
+  {
+    name: "Scout",
+    action: "picks the satellite scene",
+    icon: Satellite,
+    tint: "text-sky-700 dark:text-sky-300",
+  },
   {
     name: "Historian",
     action: "pulls trends and grounded context",
     icon: BookOpenText,
-    tint: "text-amber-300",
+    tint: "text-amber-700 dark:text-amber-300",
   },
   {
     name: "Analyst",
     action: "writes and self-critiques the brief",
     icon: Microscope,
-    tint: "text-violet-300",
+    tint: "text-violet-700 dark:text-violet-300",
   },
   {
     name: "Reporter",
     action: "writes the citizen summary",
     icon: Newspaper,
-    tint: "text-emerald-300",
+    tint: "text-emerald-700 dark:text-emerald-300",
   },
 ];
 
@@ -160,7 +170,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
   return (
     <section className="rounded-lg border border-border bg-card p-5" aria-live="polite">
       <header className="flex items-center gap-2">
-        <Sparkles className="size-4 text-aqua-400" aria-hidden />
+        <Sparkles className="size-4 text-aqua-700 dark:text-aqua-400" aria-hidden />
         <h3 className="font-medium text-foreground">Step 2 of 2 · writing the explanation</h3>
       </header>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -204,7 +214,7 @@ function AgentSkipped({
   return (
     <section className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-5">
       <header className="flex items-center gap-2">
-        <Sparkles className="size-4 text-amber-300" aria-hidden />
+        <Sparkles className="size-4 text-amber-700 dark:text-amber-300" aria-hidden />
         <h3 className="font-medium text-foreground">Agentic workflow skipped</h3>
       </header>
       <p className="mt-2 text-sm text-foreground/90">
