@@ -43,6 +43,7 @@ from app.services.risk_model import RiskScore, score_risk
 from app.services.run_liveness import heartbeat
 from app.services.satellite.base import ImageryBundle, NoClearViewError, SceneNotFoundError
 from app.services.satellite.factory import get_satellite_provider
+from app.utils.numbers import as_float, finite_or_none
 
 LOGGER = get_logger(__name__)
 
@@ -145,10 +146,10 @@ def store_indices(
         row = SpectralIndex(
             session_id=sess.id,
             name=agg.name,
-            value=agg.value,
-            min_value=agg.min_value,
-            max_value=agg.max_value,
-            stddev=agg.stddev,
+            value=finite_or_none(agg.value),
+            min_value=finite_or_none(agg.min_value),
+            max_value=finite_or_none(agg.max_value),
+            stddev=finite_or_none(agg.stddev),
             interpretation=agg.interpretation,
             bands=agg.bands,
             sample_count=agg.sample_count,
@@ -311,7 +312,7 @@ def score_and_explain(
     aggregates = [
         IndexAggregate(
             name=row.name,
-            value=row.value,
+            value=as_float(row.value),
             min_value=row.min_value or 0.0,
             max_value=row.max_value or 0.0,
             stddev=row.stddev or 0.0,
@@ -458,10 +459,10 @@ def _run_agent_layer(
     indices_payload = [
         {
             "name": agg.name.value,
-            "value": agg.value,
-            "min_value": agg.min_value,
-            "max_value": agg.max_value,
-            "stddev": agg.stddev,
+            "value": finite_or_none(agg.value),
+            "min_value": finite_or_none(agg.min_value),
+            "max_value": finite_or_none(agg.max_value),
+            "stddev": finite_or_none(agg.stddev),
             "sample_count": agg.sample_count,
             "interpretation": agg.interpretation,
             "bands": agg.bands,

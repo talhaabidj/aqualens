@@ -19,6 +19,7 @@ import numpy as np
 
 from app.models.spectral_index import IndexName
 from app.services.satellite.base import BandStack
+from app.utils.numbers import NOT_MEASURABLE
 
 
 def _safe_div(num: np.ndarray, den: np.ndarray) -> np.ndarray:
@@ -240,18 +241,20 @@ def _interpret(name: IndexName, value: float) -> str:
             return "dry surface dominant"
 
 
-def aggregate_index(name: IndexName, array: np.ndarray, mask: np.ndarray) -> IndexAggregate:
+def aggregate_index(
+    name: IndexName, array: np.ndarray, mask: np.ndarray, *, describe_land: bool = True
+) -> IndexAggregate:
     """Median (robust to mixed and glinting pixels), spread and range of ``array`` over ``mask``.
 
-    When the mask is empty (a land area), every finite pixel is described instead, so a land or
-    mixed area still gets descriptive numbers; confidence marks such an assessment as having too
-    little water to score. O(n).
+    When the mask is empty (a land area) and ``describe_land`` is set, every finite pixel is
+    described instead, so a land or mixed area still gets descriptive numbers; confidence marks
+    such an assessment as having too little water to score. O(n).
     """
     if mask.shape != array.shape:
         raise ValueError("mask and array shapes must match")
     valid = mask & np.isfinite(array)
     samples = array[valid]
-    if samples.size == 0:
+    if samples.size == 0 and describe_land:
         valid = np.isfinite(array)
         samples = array[valid]
     value = float(np.median(samples)) if samples.size else float("nan")
@@ -266,11 +269,41 @@ def aggregate_index(name: IndexName, array: np.ndarray, mask: np.ndarray) -> Ind
         max_value=max_val,
         stddev=stddev,
         sample_count=int(samples.size),
-        interpretation=_interpret(name, value if np.isfinite(value) else 0.0),
+        # No measurable pixel: say so, never the reading of a value that was not measured.
+        interpretation=(
+            _interpret(name, value) if np.isfinite(value) else f"{NOT_MEASURABLE} over this water"
+        ),
         bands=_BAND_MAP[name],
         mad=mad,
         n_effective=effective_n(array, valid),
     )
+
+
+# The bands each index is a ratio of. Where one of them reads at or below zero (dark water under
+# the BOA offset, clipped to 0 by bandstack_from_cut), the ratio is exactly +1 or -1 whatever the
+# water is, so such a pixel says nothing about that index.
+_INPUTS: dict[IndexName, tuple[str, ...]] = {
+    IndexName.NDWI: ("green", "nir"),
+    IndexName.MNDWI: ("green", "swir"),
+    IndexName.NDTI: ("red", "green"),
+    IndexName.NDCI: ("red_edge", "red"),
+    IndexName.NDVI: ("nir", "red"),
+    IndexName.WRI: ("green", "red", "nir", "swir"),
+}
+
+
+def measurable(stack: BandStack, name: IndexName) -> np.ndarray:
+    """Pixels where every band of index ``name`` reads above zero. O(n).
+
+    Science 1.2.0: at Indus (Hyderabad) 71 % of the scored water read 0 in near infrared, so the
+    published NDVI median was exactly -1.000 (and NDWI +1.000) whatever the water held; from the
+    pixels that read above zero NDVI is -0.79. The water test still uses every pixel (dark water
+    is water); only the index medians and the confidence interval leave such pixels out.
+    """
+    ok = np.ones(stack.green.shape, dtype=bool)
+    for band in _INPUTS[name]:
+        ok &= getattr(stack, band) > 0
+    return ok
 
 
 _COMPUTERS = {
@@ -316,7 +349,15 @@ def compute_all(stack: BandStack) -> IndexBundle:
     water_count = int(np.count_nonzero(mask))
     fraction = water_count / valid_count if valid_count > 0 else 0.0
     scored, shoreline_only = scoring_mask(stack, mask)
-    aggregates = [aggregate_index(name, fn(stack), scored) for name, fn in _COMPUTERS.items()]
+    has_water = bool(scored.any())
+    aggregates = [
+        # Over water, an index with too few measurable pixels is unknown (NaN), never a
+        # description of the land around it; a land area is still described (no water at all).
+        aggregate_index(
+            name, fn(stack), scored & measurable(stack, name), describe_land=not has_water
+        )
+        for name, fn in _COMPUTERS.items()
+    ]
     return IndexBundle(
         aggregates=aggregates,
         water_fraction=fraction,

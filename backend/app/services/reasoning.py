@@ -31,6 +31,7 @@ from app.models.water_body import WaterBody
 from app.services.gemini_client import make_client
 from app.services.indices import IndexAggregate
 from app.services.risk_model import RiskScore
+from app.utils.numbers import finite_or_none, fmt
 
 LOGGER = get_logger(__name__)
 
@@ -124,7 +125,7 @@ def _build_facts(
         "indices": [
             {
                 "name": idx.name.value,
-                "value": round(idx.value, 4),
+                "value": None if (v := finite_or_none(idx.value)) is None else round(v, 4),
                 "interpretation": idx.interpretation,
                 "bands": idx.bands,
                 "sample_count": idx.sample_count,
@@ -176,18 +177,16 @@ def _fake_bundle(
     }
     if aoi_type == "land":
         intro = (
-            "The selected AOI is mostly land (NDWI ≤ 0 across the polygon), so "
-            "these spectral indices reflect vegetation and bare ground rather than "
-            "water quality. Treat the score as a ground reflectance summary, not a "
-            "water assessment. "
+            "The selected area is mostly land: less than 20% of it passes the water "
+            "test, so the score describes only the little water in it. "
         )
         recommendation = (
             "Move the AOI over an actual water body and re-run before drawing conclusions."
         )
     elif aoi_type == "mixed":
         intro = (
-            "The AOI includes a mix of water and land. Water-quality indices over "
-            "the water portion still apply, but land pixels dilute the signal. "
+            "The area is part water, part land. Only the water is scored, away from "
+            "the shore, so the land does not change the score. "
         )
         recommendation = recommendation_map[score.level]
     else:
@@ -195,8 +194,8 @@ def _fake_bundle(
         recommendation = recommendation_map[score.level]
     body = (
         f"The deterministic model assigned a {level} risk with {urgency} urgency. "
-        f"NDCI={ndci.value:.3f} ({ndci.interpretation}) and "
-        f"NDTI={ndti.value:.3f} ({ndti.interpretation}) drive the bulk of the score. "
+        f"NDCI={fmt(ndci.value)} ({ndci.interpretation}) and "
+        f"NDTI={fmt(ndti.value)} ({ndti.interpretation}) drive the bulk of the score. "
         "Field observations were folded in where available."
         if ndci and ndti
         else f"The deterministic model assigned a {level} risk with {urgency} urgency."

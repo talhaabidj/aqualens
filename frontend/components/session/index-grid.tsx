@@ -59,7 +59,8 @@ function IndexCard({ index }: { index: SpectralIndex }) {
   const [min, max] = RANGE[index.name];
   // Synthesize a small distribution from the aggregate stats so the chart
   // shows where the median sits within the index's typical range.
-  const series = synthesise(index, min, max);
+  const value = index.value;
+  const series = value === null ? [] : synthesise(value, index.stddev, min, max);
 
   return (
     <Card>
@@ -76,49 +77,55 @@ function IndexCard({ index }: { index: SpectralIndex }) {
         <p className="eyebrow">{index.bands.join(" · ")}</p>
       </CardHeader>
       <CardContent className="pt-0">
-        <div className="h-24 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={series} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
-              <defs>
-                <linearGradient id={`grad-${index.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--aqua-500)" stopOpacity={0.5} />
-                  <stop offset="95%" stopColor="var(--aqua-500)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
-              <XAxis dataKey="x" hide />
-              <YAxis hide domain={[min, max]} />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--popover)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                }}
-                labelFormatter={() => ""}
-                formatter={(v) => [typeof v === "number" ? formatNumber(v) : "–", index.name]}
-              />
-              <ReferenceLine y={index.value} stroke="var(--aqua-500)" strokeDasharray="3 3" />
-              <Area
-                type="monotone"
-                dataKey="y"
-                stroke="var(--aqua-500)"
-                strokeWidth={1.5}
-                fill={`url(#grad-${index.id})`}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        {value === null ? (
+          // Not measurable over this water: no curve to draw; the interpretation says why.
+          <div className="flex h-24 w-full items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">
+            Not measurable here
+          </div>
+        ) : (
+          <div className="h-24 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={series} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
+                <defs>
+                  <linearGradient id={`grad-${index.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--aqua-500)" stopOpacity={0.5} />
+                    <stop offset="95%" stopColor="var(--aqua-500)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" vertical={false} />
+                <XAxis dataKey="x" hide />
+                <YAxis hide domain={[min, max]} />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 11,
+                  }}
+                  labelFormatter={() => ""}
+                  formatter={(v) => [typeof v === "number" ? formatNumber(v) : "–", index.name]}
+                />
+                <ReferenceLine y={value} stroke="var(--aqua-500)" strokeDasharray="3 3" />
+                <Area
+                  type="monotone"
+                  dataKey="y"
+                  stroke="var(--aqua-500)"
+                  strokeWidth={1.5}
+                  fill={`url(#grad-${index.id})`}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
         <p className="mt-3 text-xs text-muted-foreground">{index.interpretation}</p>
       </CardContent>
     </Card>
   );
 }
 
-function synthesise(index: SpectralIndex, min: number, max: number) {
-  const center = index.value;
-  const sd = index.stddev ?? (max - min) * 0.05;
+function synthesise(center: number, stddev: number | null, min: number, max: number) {
+  const sd = stddev ?? (max - min) * 0.05;
   return Array.from({ length: 24 }).map((_, i) => {
     const t = i / 23;
     const x = min + (max - min) * t;

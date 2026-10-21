@@ -29,11 +29,9 @@ class SessionStatus(StrEnum):
 class AOIType(StrEnum):
     """Coarse classification of what's actually inside the AOI.
 
-    Derived from the fraction of NDWI-positive pixels: a high fraction
-    means the polygon is over open water and AquaLens's water-quality
-    indices are meaningful; a low fraction means it's mostly land and
-    the indices are measuring vegetation, soil, or built-up surfaces
-    instead.
+    Derived from the share of pixels passing the water test (NDWI > 0 and
+    MNDWI > 0). Indices are only ever computed over water pixels, so the
+    type says how much of the area was scored, not what the indices measure.
     """
 
     WATER = "water"

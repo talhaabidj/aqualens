@@ -72,8 +72,8 @@
   "aoi_handling": {
     "description": "Driven by aoi.type and aoi.water_fraction.",
     "rules": {
-      "land": "AOI water_fraction below ~0.20. Open the reasoning with one sentence stating the AOI is mostly land and these spectral indices are not measuring water quality. Make the recommendation be 'move the AOI over a water body and re-run'.",
-      "mixed": "Mention that land pixels dilute the signal.",
+      "land": "AOI water_fraction below ~0.20. Open the reasoning with one sentence stating the area is mostly land, so the score describes only the little water in it. Make the recommendation be 'move the outline over a water body and re-run'.",
+      "mixed": "Mention that only the water is scored (shore pixels are left out), so the land does not change the score, and that a tighter outline over the water gives a fuller reading.",
       "water": "No special treatment needed."
     }
   },

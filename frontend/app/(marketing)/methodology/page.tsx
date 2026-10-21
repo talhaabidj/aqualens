@@ -92,7 +92,10 @@ export default function MethodologyPage() {
               chlorophyll at every shore, so those pixels are left out unless fewer than{" "}
               {SCIENCE.min_water_pixels} would remain (a river reach or a small pond). Each index is
               then the <strong className="text-foreground">median</strong> over the scored pixels,
-              which a few glinting or mixed pixels cannot move.
+              which a few glinting or mixed pixels cannot move. A pixel where one of an index&apos;s
+              bands reads at or below zero (very dark water, under the sensor&apos;s floor) is left
+              out of that index, because the ratio there is exactly +1 or −1 whatever the water
+              holds.
             </p>
             <p className="text-muted-foreground">
               Fewer than {SCIENCE.min_water_pixels} scored water pixels ({MIN_WATER_HA} ha) is too
