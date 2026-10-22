@@ -21,6 +21,8 @@ describe("ConfidenceCard", () => {
     render(<ConfidenceCard quality={quality} />);
     expect(screen.getByText("Lab-checked accuracy")).toBeInTheDocument();
     expect(screen.getByText(/± 24/)).toBeInTheDocument();
+    // Measured on the NOAA match-ups (science.json, tested against the calibration), not assumed.
+    expect(screen.getByText(/algae reading on 64% of samples/)).toBeInTheDocument();
     expect(screen.queryByText(/likely range/i)).toBeNull();
     expect(screen.queryByText("51–52")).toBeNull();
   });

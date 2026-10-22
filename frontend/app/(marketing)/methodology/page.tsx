@@ -255,10 +255,13 @@ export default function MethodologyPage() {
             </p>
             <p className="text-muted-foreground">
               That pixel interval is narrow because neighbouring pixels are alike. Lab tests are the
-              real check: against {SCIENCE.confidence.lab_rms_samples} lab samples from western Lake
-              Erie, a score lands within about {Math.round(SCIENCE.confidence.lab_rms_points)}{" "}
-              points of the lab about 2 times in 3, so each result shows that figure as its
-              lab-checked accuracy. The level says where to sample first; it is not a lab result.
+              real check: on {SCIENCE.confidence.lab_rms_samples} lab samples from western Lake
+              Erie, the algae part of the score was within{" "}
+              {Math.round(SCIENCE.confidence.lab_rms_points)} points of the lab on{" "}
+              {Math.round(SCIENCE.confidence.lab_within_rms_share * 100)}% of them and read{" "}
+              {Math.abs(Math.round(SCIENCE.confidence.lab_bias_points))} points low on average, so
+              each result shows that figure as its lab-checked accuracy. The level says where to
+              sample first; it is not a lab result.
             </p>
           </section>
         </FadeIn>

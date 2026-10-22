@@ -97,7 +97,8 @@ export function ConfidenceCard({ quality }: { quality: Confidence }) {
                 <span className="text-sm text-muted-foreground"> points</span>
               </dd>
               <dd className="text-xs text-muted-foreground">
-                how close lab tests usually come to the score
+                lab tests came this close to the algae reading on{" "}
+                {Math.round(SCIENCE.confidence.lab_within_rms_share * 100)}% of samples
               </dd>
             </div>
             {quality.chla_ug_l !== null ? (

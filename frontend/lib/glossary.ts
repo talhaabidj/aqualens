@@ -214,8 +214,8 @@ export const GLOSSARY = {
   },
   labAccuracy: {
     term: "Lab-checked accuracy",
-    short: `How close a lab test of the same water usually comes to this score: within about ${Math.round(LAB.lab_rms_points)} points, about 2 times in 3.`,
-    detail: `Measured by comparing AquaLens with ${LAB.lab_rms_samples} lab samples from western Lake Erie taken on the same days as a clear satellite image. A satellite reads the colour of the water, not a lab measurement, so a score of 50 could be Low or High in the lab. The level is a guide to where to sample first, not a result.`,
+    short: `How close lab tests came to the algae part of the score: within ${Math.round(LAB.lab_rms_points)} points on ${Math.round(LAB.lab_within_rms_share * 100)}% of samples.`,
+    detail: `Measured on ${LAB.lab_rms_samples} lab samples from western Lake Erie taken on the same days as a clear satellite image: the algae part of the score was within ${Math.round(LAB.lab_rms_points)} points of the lab on ${Math.round(LAB.lab_within_rms_share * 100)}% of them, and read ${Math.abs(Math.round(LAB.lab_bias_points))} points low on average. Labs did not measure the other parts (murkiness, plants). A score of 50 could be Low or High in the lab: the level says where to sample first, it is not a lab result.`,
   },
   chla: {
     term: "Chlorophyll-a (estimated)",
