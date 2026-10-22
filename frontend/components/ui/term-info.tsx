@@ -37,6 +37,8 @@ export function TermInfo({
   const [open, setOpen] = useState(false);
   // Opened by a click, tap or key (stays until dismissed), rather than by hovering.
   const pinned = useRef(false);
+  // Closed by the pointer leaving, not by Escape or a click: focus stays where the user has it.
+  const closedByHover = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const clear = () => window.clearTimeout(timer.current);
   useEffect(() => clear, []);
@@ -49,7 +51,10 @@ export function TermInfo({
   const hoverOut = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" || pinned.current) return;
     clear();
-    timer.current = window.setTimeout(() => setOpen(false), HOVER_CLOSE_MS);
+    timer.current = window.setTimeout(() => {
+      closedByHover.current = true;
+      setOpen(false);
+    }, HOVER_CLOSE_MS);
   };
 
   return (
@@ -57,6 +62,7 @@ export function TermInfo({
       open={open}
       onOpenChange={(next) => {
         clear();
+        closedByHover.current = false;
         pinned.current = next;
         setOpen(next);
       }}
@@ -91,6 +97,11 @@ export function TermInfo({
         // A hover shows the note without taking focus from where the user is.
         onOpenAutoFocus={(e) => {
           if (!pinned.current) e.preventDefault();
+        }}
+        // Closing after a hover does not send focus to the icon (Duo on MR 147).
+        onCloseAutoFocus={(e) => {
+          if (closedByHover.current) e.preventDefault();
+          closedByHover.current = false;
         }}
       >
         {"visual" in entry && entry.visual ? <Explainer visual={entry.visual} /> : null}

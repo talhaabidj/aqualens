@@ -23,6 +23,24 @@ describe("TermInfo", () => {
     expect(note()).toBeNull();
   });
 
+  it("leaves focus where it was when a hover-opened note closes", () => {
+    render(
+      <>
+        <input aria-label="search" />
+        <TermInfo termKey="riskLevels" />
+      </>,
+    );
+    const input = screen.getByRole("textbox", { name: "search" });
+    input.focus();
+    fireEvent.pointerEnter(trigger(), mouse);
+    act(() => vi.advanceTimersByTime(150));
+    fireEvent.pointerLeave(trigger(), mouse);
+    act(() => vi.advanceTimersByTime(250));
+    expect(note()).toBeNull();
+    act(() => vi.runAllTimers()); // the focus scope restores focus on a timer after closing
+    expect(document.activeElement).toBe(input);
+  });
+
   it("stays open while the pointer moves from the icon into the note", () => {
     render(<TermInfo termKey="riskLevels" />);
     fireEvent.pointerEnter(trigger(), mouse);
