@@ -352,6 +352,8 @@ class LiveCheck(BaseModel):
     check: str
     value: float
     limit: float
+    known: str | None = None
+    """The reason a person recorded it as a known condition of the lake (watch_decisions.json)."""
 
 
 class LiveLake(BaseModel):

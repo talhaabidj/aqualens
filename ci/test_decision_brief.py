@@ -215,3 +215,47 @@ def test_the_inbox_names_every_kind_of_open_item():
         db.mr_step({}, ["Run the manual `science-gate` job"]) == "Run the manual `science-gate` job"
     )
     assert db.mr_step({}, []) == "every go-ahead is given"
+
+
+def _watch(known=None, healthy=False):
+    return {
+        "healthy": healthy,
+        "fingerprint": "dfbaf40832ba",
+        "sites": [
+            {
+                "site": "winam_gulf",
+                "acquired": "2026-10-14T08:04:51Z",
+                "invariants": [
+                    {"name": "dark_water_nir_p10", "passed": False, "value": 0.04,
+                     "threshold": 0.03, "known": known},
+                    {"name": "water_swir_p50", "passed": True, "value": 0.01, "threshold": 0.03},
+                ],
+            }
+        ],
+    }
+
+
+CLOSED_9 = {"iid": 9, "state": "closed", "web_url": "https://g/9", "description": "fp dfbaf40832ba"}
+
+
+def test_a_watched_failure_only_on_a_closed_issue_waits_for_a_decision():
+    [(kind, text, step)] = db.undecided_watch(_watch(), [CLOSED_9])
+    assert kind == "Watched lake"
+    assert text.startswith("Winam Gulf: `dark_water_nir_p10` 0.040 (limit 0.030), newest scene 2026-10-14")
+    assert "[#9](https://g/9), which is closed" in text
+    assert "watch_decisions.json" in step
+
+
+def test_a_watched_failure_on_an_open_issue_is_not_listed_twice():
+    assert db.undecided_watch(_watch(), [{**CLOSED_9, "state": "opened"}]) == []
+
+
+def test_a_recorded_decision_or_a_healthy_watch_lists_nothing():
+    assert db.undecided_watch(_watch(known="a real bloom"), [CLOSED_9]) == []
+    assert db.undecided_watch(_watch(healthy=True), []) == []
+    assert db.undecided_watch(None, []) == []
+
+
+def test_a_failure_nobody_filed_is_listed_without_an_issue_link():
+    [(_, text, _)] = db.undecided_watch(_watch(), [])
+    assert "closed" not in text

@@ -828,7 +828,8 @@ export type LiveLake = {
   level?: string | null;
   skipped?: string | null;
   error?: string | null;
-  failing: { check: string; value: number; limit: number }[];
+  /** `known`: the reason a person recorded it as a known condition of the lake. */
+  failing: { check: string; value: number; limit: number; known?: string | null }[];
 };
 
 export type LiveReport = {

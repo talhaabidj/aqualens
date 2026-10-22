@@ -15,6 +15,12 @@ defect or real water change) through GitLab's flows API, so the issue arrives
 analysed. A person decides what happens next: moving the issue to In progress
 starts Science Triage (Assisted autonomy).
 
+A failing check that a person has recorded as a known condition of that lake, with
+the reason, in ``backend/truth/watch_decisions.json`` is reported as known and
+does not file anything. Closing an issue is not such a decision: a failure that
+was only reported on a closed issue, and is not recorded, stays in the go-ahead
+inbox (ci/decision_brief.py) until a person decides.
+
 Usage (from ``backend/``)::
 
     python -m app.science.upstream_watch [--days 30] [--report-dir reports/upstream-watch] [--file-issue]
@@ -72,6 +78,7 @@ ISSUE_LABEL = "earth-truth"
 ISSUE_TITLE = "Earth Truth: upstream check failing on live Sentinel-2 imagery"
 ANALYST = "AquaLens · Upstream Analyst"
 EXPECTATIONS_FILE = TRUTH_DIR / "expectations.json"
+DECISIONS_FILE = TRUTH_DIR / "watch_decisions.json"
 CONFIDENCE_FIELDS = (
     "level",
     "reasons",
@@ -328,9 +335,22 @@ def recent_baselines(days: int, client: Any) -> dict[str, int]:  # pragma: no co
     return counts
 
 
-def build_report(results: list[LiveResult], baselines: dict[str, int]) -> dict[str, Any]:
+def load_known(path: Path = DECISIONS_FILE) -> dict[str, dict[str, Any]]:
+    """``"<site>:<check>"`` -> the recorded decision (reason, who, when, issue)."""
+    if not path.exists():
+        return {}
+    return dict(json.loads(path.read_text()).get("known") or {})
+
+
+def build_report(
+    results: list[LiveResult],
+    baselines: dict[str, int],
+    known: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    known = load_known() if known is None else known
     new = sorted(b for b in baselines if b not in KNOWN_BASELINES)
-    failing = [r for r in results if r.failing]
+    unknown = [replace(r, invariants=_unknown(r, known)) for r in results]
+    failing = [r for r in unknown if r.failing]
     errors = [r for r in results if r.error]
     return {
         "checked_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -344,7 +364,10 @@ def build_report(results: list[LiveResult], baselines: dict[str, int]) -> dict[s
                 "level": r.level,
                 "error": r.error,
                 "skipped": r.skipped,
-                "invariants": [i.as_dict() for i in r.invariants],
+                "invariants": [
+                    {**i.as_dict(), "known": known.get(f"{r.site}:{i.name}", {}).get("reason")}
+                    for i in r.invariants
+                ],
                 "diagnostics": _clean(r.diagnostics),
             }
             for r in results
@@ -352,9 +375,14 @@ def build_report(results: list[LiveResult], baselines: dict[str, int]) -> dict[s
         "baselines_seen": baselines,
         "new_baselines": new,
         "healthy": not failing and not new and not errors,
-        "fingerprint": fingerprint(results, new),
-        "scene_key": scene_key(results, new),
+        "fingerprint": fingerprint(unknown, new),
+        "scene_key": scene_key(unknown, new),
     }
+
+
+def _unknown(r: LiveResult, known: dict[str, dict[str, Any]]) -> list[inv.InvariantResult]:
+    """The site's checks without the failing ones a person recorded as known."""
+    return [i for i in r.invariants if i.passed or f"{r.site}:{i.name}" not in known]
 
 
 def fingerprint(results: list[LiveResult], new_baselines: list[str]) -> str:
@@ -418,7 +446,7 @@ def issue_body(report: dict[str, Any], pictures: dict[str, str] | None = None) -
         "|---|---|---|---|---|---|---|",
     ]
     for s in report["sites"]:
-        bad = [i for i in s["invariants"] if not i["passed"]]
+        bad = [i for i in s["invariants"] if not i["passed"] and not i.get("known")]
         skipped = f"skipped: {s['skipped']}" if s.get("skipped") else None
         cell = "; ".join(f"`{i['name']}` {i['value']:.3f} / {i['threshold']:.3f}" for i in bad) or (
             s["error"] or skipped or "—"
@@ -617,6 +645,12 @@ def file_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
             notes = _paged(f"/projects/{pid}/issues/{issue['iid']}/notes")
             texts = [issue.get("description") or "", *(n.get("body") or "" for n in notes)]
             if already_reported(report["scene_key"], texts):
+                if issue.get("state") != "opened":
+                    print(
+                        f"this scene was reported on #{issue['iid']}, which is closed, and no "
+                        "decision is recorded in backend/truth/watch_decisions.json: the go-ahead "
+                        "inbox lists it until a person decides"
+                    )
                 return str(issue["web_url"])
     for issue in same:
         if issue.get("state") == "opened":

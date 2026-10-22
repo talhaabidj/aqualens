@@ -1,0 +1,4 @@
+{
+  "$comment": "A person's decision on a check that fails on a watched lake's newest scene (app.science.upstream_watch). Closing an evidence issue is not a decision: until a failing check is recorded here, the go-ahead inbox lists it. 'known' means a real condition of that lake that the check does not fit, with the reason; the watch then reports it as known, not as new. Changed only by merge request (backend/truth is owned by the science owners in .gitlab/CODEOWNERS).",
+  "known": {}
+}

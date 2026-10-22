@@ -27,9 +27,20 @@ export function confidenceLine(byLevel: Record<string, number>): string {
   return `Confidence: ${parts.join(" · ")}`;
 }
 
+/** A lake fails when a check fails that no person has recorded as a known condition of it. */
+const fails = (lake: LiveLake) => lake.failing.some((f) => !f.known);
+const onlyKnown = (lake: LiveLake) => lake.failing.length > 0 && !fails(lake);
+
 function failingCount(lakes: LiveLake[]): string {
-  const n = lakes.filter((l) => l.failing.length).length;
+  const n = lakes.filter(fails).length;
   return n === 1 ? "1 lake fails" : `${n} lakes fail`;
+}
+
+/** ", apart from 1 known lake condition" when a person recorded one; "" otherwise. */
+export function knownNote(lakes: LiveLake[]): string {
+  const n = lakes.filter(onlyKnown).length;
+  if (!n) return "";
+  return `, apart from ${n === 1 ? "1 known lake condition" : `${n} known lake conditions`}`;
 }
 
 /** "winam_gulf" → "Winam Gulf". */
@@ -119,7 +130,7 @@ export function LiveChecksView({ live }: { live: LiveReport }) {
           <>
             <p className={cn("font-medium", up.healthy ? "text-foreground" : "text-risk-high-fg")}>
               {up.healthy
-                ? "Today every watched lake passes the physics checks."
+                ? `Today every watched lake passes the physics checks${knownNote(up.lakes)}.`
                 : `Today ${failingCount(up.lakes)} a physics check on the newest image${
                     up.new_baselines.length
                       ? `; new processing baseline ${up.new_baselines.join(", ")}`
@@ -204,7 +215,8 @@ const CHECK_WORDS: Record<string, string> = {
 };
 
 function LakeRow({ lake }: { lake: LiveLake }) {
-  const failing = lake.failing.length > 0;
+  const failing = fails(lake);
+  const known = onlyKnown(lake);
   return (
     <li className="border-b border-border/60 py-1 text-sm">
       <div className="flex items-baseline justify-between gap-3">
@@ -215,9 +227,11 @@ function LakeRow({ lake }: { lake: LiveLake }) {
               "me-2 inline-block size-2 rounded-full",
               failing
                 ? "bg-risk-high"
-                : lake.skipped || lake.error
-                  ? "bg-muted-foreground/50"
-                  : "bg-risk-low",
+                : known
+                  ? "bg-risk-medium"
+                  : lake.skipped || lake.error
+                    ? "bg-muted-foreground/50"
+                    : "bg-risk-low",
             )}
           />
           {placeName(lake.site)}
@@ -225,16 +239,23 @@ function LakeRow({ lake }: { lake: LiveLake }) {
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
           {failing
             ? `fails · ${lake.acquired ?? ""}`
-            : lake.skipped
-              ? "cloud: no clear scene"
-              : lake.error
-                ? "not read"
-                : `passes · ${lake.acquired ?? ""}`}
+            : known
+              ? `known condition · ${lake.acquired ?? ""}`
+              : lake.skipped
+                ? "cloud: no clear scene"
+                : lake.error
+                  ? "not read"
+                  : `passes · ${lake.acquired ?? ""}`}
         </span>
       </div>
       {lake.failing.map((f) => (
-        <p key={f.check} className="ms-4 text-xs text-risk-high-fg" title={f.check}>
+        <p
+          key={f.check}
+          className={cn("ms-4 text-xs", f.known ? "text-muted-foreground" : "text-risk-high-fg")}
+          title={f.check}
+        >
           {CHECK_WORDS[f.check] ?? f.check}: {f.value.toFixed(3)}, limit {f.limit.toFixed(3)}
+          {f.known ? ` · known lake condition: ${f.known}` : null}
         </p>
       ))}
     </li>

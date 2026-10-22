@@ -450,6 +450,51 @@ def release_step(notes: list[dict[str, Any]]) -> str:
     return f"**assign the issue to** `@{RELEASE_PROPOSAL}-gitlab-ai-hackathon` for the notes"
 
 
+WATCH_STEP = (
+    "decide: if it is a real condition of that lake, record it with the reason in "
+    "`backend/truth/watch_decisions.json` (a merge request); if it is not, reopen the issue and "
+    "move it to **In progress** for Science Triage"
+)
+
+
+def undecided_watch(
+    report: dict[str, Any] | None, issues: list[dict[str, Any]]
+) -> list[tuple[str, str, str]]:
+    """Inbox rows for checks failing on a watched lake's newest scene that wait for a decision.
+
+    A failure waits when no open ``earth-truth`` issue carries the report's fingerprint and no
+    person recorded it as known (``known`` in the report, from watch_decisions.json). Closing an
+    issue is not a decision: on 14-22 October Winam Gulf failed every day after #9 was closed by a
+    fix to the reporting, and nothing listed it. ``issues``: every earth-truth issue, any state.
+    """
+    if not report or report.get("healthy"):
+        return []
+    fingerprint = report.get("fingerprint") or ""
+    carrying = [i for i in issues if fingerprint and fingerprint in (i.get("description") or "")]
+    if any(i.get("state") == "opened" for i in carrying):
+        return []  # the open issue is already a row
+    closed = carrying[0] if carrying else None
+    where = (
+        f"; reported on [#{closed['iid']}]({closed['web_url']}), which is closed" if closed else ""
+    )
+    rows = []
+    for site in report.get("sites") or []:
+        for check in site.get("invariants") or []:
+            if check.get("passed") or check.get("known"):
+                continue
+            place = " ".join(w.capitalize() for w in str(site["site"]).split("_"))
+            value, limit = check.get("value"), check.get("threshold")
+            measured = (
+                f" {value:.3f} (limit {limit:.3f})"
+                if isinstance(value, int | float) and isinstance(limit, int | float)
+                else ""
+            )
+            seen = str(site.get("acquired") or "")[:10]
+            text = f"{place}: `{check['name']}`{measured}, newest scene {seen}{where}"
+            rows.append(("Watched lake", text, WATCH_STEP))
+    return rows
+
+
 def render_inbox(rows: list[tuple[str, str, str]], when: str) -> str:
     """(kind, link, next action) rows as the inbox description."""
     lines = [
@@ -623,6 +668,10 @@ def main(
         else:
             step = {"Release": release_step}.get(kind, evidence_step)(notes)
         rows.append((kind, link, step))
+    watch = json.loads(
+        project.main_artifact("reports/upstream-watch/report.json", "upstream-watch") or "null"
+    )
+    rows += undecided_watch(watch, project.pages("issues?state=all&labels=earth-truth"))
     since = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
     for mr in project.pages(f"merge_requests?state=merged&updated_after={since}"):
         if is_science_change(project.paths(mr["iid"])):
