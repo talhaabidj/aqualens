@@ -898,6 +898,19 @@ validate-items:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
     - changes: *catalog-files
 
+# Developer Certificate of Origin 1.1 (hackathon rules §4): every commit a person makes in a merge
+# request is signed off, or signed off later by a remediation commit in the same merge request
+# (ci/dco_check.py). Commits by GitLab CI and the AquaLens flows' service accounts are left out.
+dco:
+  stage: verify
+  image: $PYTHON_IMAGE
+  needs: []
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - python ci/dco_check.py
+
 ci-tooling-tests:
   stage: verify
   image: $PYTHON_IMAGE
