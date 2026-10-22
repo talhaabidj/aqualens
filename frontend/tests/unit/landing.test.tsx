@@ -86,9 +86,11 @@ describe("latestLooks", () => {
 describe("Features", () => {
   it("is one product by what you do, in plain words, with no version badges", () => {
     render(<Features />);
-    for (const group of ["See", "Understand", "Act", "Trust"]) {
+    for (const group of ["See", "Understand", "Act"]) {
       expect(screen.getByRole("heading", { name: group })).toBeInTheDocument();
     }
+    // How the science is checked is its own section next (SelfCheck), not repeated here.
+    expect(screen.queryByRole("heading", { name: "Trust" })).toBeNull();
     // QA doc 28: "New in 1.1" badges read as a changelog to a first-time visitor.
     expect(screen.queryByText("New in 1.1")).toBeNull();
     expect(screen.getByText("A summary in plain words")).toBeInTheDocument();

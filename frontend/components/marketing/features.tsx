@@ -5,17 +5,10 @@ import {
   GlyphAlert,
   GlyphCalendar,
   GlyphConfidence,
-  GlyphCorrection,
   GlyphFieldObservation,
-  GlyphFootprint,
   GlyphGauge,
-  GlyphLab,
-  GlyphOpenData,
-  GlyphPdf,
   GlyphPicture,
   GlyphSampleFirst,
-  GlyphSelfCheck,
-  GlyphTrace,
   GlyphWaterMap,
 } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
@@ -28,7 +21,7 @@ type Feature = {
 };
 type Group = { name: string; lead: string; items: Feature[] };
 
-/** One product, by what you do with it. */
+/** One product, by what you do with it. How it is checked is the next section (SelfCheck). */
 const GROUPS: Group[] = [
   {
     name: "See",
@@ -70,11 +63,6 @@ const GROUPS: Group[] = [
         title: "How sure it is",
         text: "How much of the water the satellite could see through the cloud.",
       },
-      {
-        Glyph: GlyphPdf,
-        title: "A report to send",
-        text: "The result and how it was reached, as a PDF.",
-      },
     ],
   },
   {
@@ -95,42 +83,6 @@ const GROUPS: Group[] = [
         Glyph: GlyphAlert,
         title: "Alerts",
         text: "A browser or email alert when a lake you watch changes level.",
-      },
-      {
-        Glyph: GlyphOpenData,
-        title: "Open data",
-        text: "Every result as a spreadsheet or map data, for your own reports.",
-      },
-    ],
-  },
-  {
-    name: "Trust",
-    lead: "Science you can check.",
-    items: [
-      {
-        Glyph: GlyphSelfCheck,
-        title: "It checks itself",
-        text: "Real satellite photos are scored again by the live code on every change.",
-      },
-      {
-        Glyph: GlyphLab,
-        title: "Compared with lab tests",
-        text: "Against water samples from Lake Erie and lakes worldwide, published as they came out.",
-      },
-      {
-        Glyph: GlyphCorrection,
-        title: "Corrections in public",
-        text: "When the science improves, every past result is updated and listed.",
-      },
-      {
-        Glyph: GlyphTrace,
-        title: "Every step on the record",
-        text: "What each AI agent did, and why, kept with the result.",
-      },
-      {
-        Glyph: GlyphFootprint,
-        title: "Its own footprint",
-        text: "The carbon and energy each check used, measured.",
       },
     ],
   },
@@ -154,7 +106,7 @@ export function Features() {
           </p>
         </FadeIn>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {GROUPS.map((group) => (
             <FadeIn key={group.name}>
               <section
