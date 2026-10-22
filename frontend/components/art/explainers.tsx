@@ -255,7 +255,7 @@ function SampleFirst() {
 
 /** What the satellite says, and the chance a lab would say another level. */
 function ChangeChance() {
-  // Illustrative, not data (Duo on !138): three levels, the satellite's reading marked, and a
+  // Illustrative, not data (Duo on MR 138): three levels, the satellite's reading marked, and a
   // separate "for example" line for the chance that a lab test lands elsewhere.
   const boxes: [number, string, string][] = [
     [10, "Low", LOW],

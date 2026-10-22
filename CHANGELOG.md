@@ -9,7 +9,7 @@
   location for AquaLens it is read at once, otherwise a "Show water near me" button asks. Distances
   are computed in the browser; the position is never sent anywhere.
 
-- **One more outage outside a job is retried.** !108's pipeline failed when the runner could not pull
+- **One more outage outside a job is retried.** MR 108's pipeline failed when the runner could not pull
   GitLab's own helper image ("unauthorized"), reported as `runner_configuration_error`, which the
   retry list did not include. It does now.
 
@@ -36,8 +36,8 @@
   links when it links one.
 - **Development run 3, on a real security finding.** docs/assisted_loop.md records #13 step by step:
   Security Watch filed 17 Critical and 95 High findings, Security Triage traced most of them to a
-  stale lockfile, and two assignments and a merge removed it (!100); the 12 placeholders and false
-  positives were recorded as decisions (!106); an unused dependency went too (!104). The README links
+  stale lockfile, and two assignments and a merge removed it (MR 100); the 12 placeholders and false
+  positives were recorded as decisions (MR 106); an unused dependency went too (MR 104). The README links
   it as the third "check it yourself" item.
 
 - **Security decisions are recorded where a person can make them.** This project's roles cannot
@@ -59,7 +59,7 @@
   (`app/green/agents.py`, data in `app/green/data/agent_sessions.json`). Under SCI for AI the energy
   is estimated per call (Google's median prompt) and per output token (EcoLogits), and the higher is
   published. 131 sessions since 5 October: 635 calls, 47 M tokens, about 0.54 kg CO₂e. One science
-  fix: 17 to 69 g (#9 to !94: 45 calls, 69 g, 34–113). /verified shows the figure on each fix's
+  fix: 17 to 69 g (#9 to MR 94: 45 calls, 69 g, 34–113). /verified shows the figure on each fix's
   timeline; docs/green.md explains the method and shows that the rejected first proposal on #9 was
   that fix's most expensive step.
 
@@ -75,7 +75,7 @@
   (a maintainer's go-ahead, from CODEOWNERS) and can delete a file. The go-ahead inbox lists the
   security issue with its next step.
 - **Refusals on record.** The README and the step-by-step page list each time a check said no: the
-  science gate refused the agents' merge requests !42 and !53 eight times until a science owner
+  science gate refused the agents' merge requests 42 and MR 53 eight times until a science owner
   signed off, Science Fix Proposal refused to write a fix without a go-ahead, and three proposals
   were not approved.
 - The Duo platform page gave the wrong reason for not using approval steps inside flows: the
@@ -95,7 +95,7 @@
   `backend/ledgers/unreleased.json` is served as "Since v1.1.0, not released", first on /verified
   and at `/verified/releases/unreleased`, with the same SHA-256 chain check. The release rule shows
   as pending until a release exists. The native go-aheads of #9 (status change, assignments, ready,
-  sign-off, gate, merge of !94) are drawn from it.
+  sign-off, gate, merge of MR 94) are drawn from it.
 - **The go-ahead inbox lists everything open.** It read only issues labelled `earth-truth` and the
   science merge requests, so the science question #12 was missing; it now pages through every open
   issue and merge request, names the kind of each (evidence, release, science question, issue) and
@@ -122,7 +122,7 @@
   the release as it travelled through GitLab: the lifecycle stages it touched, the hours from the
   evidence issue to the merge and from the merge to the release, the go-aheads a person gave and the
   agent runs, then every step with a link to it; earlier fixes are listed with the same numbers. For
-  v1.1.0: #7 to !68 in 9.8 hours, 7 go-aheads, 7 agent runs, released 30 minutes after the merge. The
+  v1.1.0: #7 to MR 68 in 9.8 hours, 7 go-aheads, 7 agent runs, released 30 minutes after the merge. The
   API accepts the new ledger kinds (status change, assignment).
 - **A README a judge can check in a minute.** It opens with four links that need no login (a failure
   the satellite watch caught, one fix from evidence to release, what waits for a person, the science on
@@ -242,12 +242,12 @@
   offline from the frozen data (executed in the test suite).
 - **Footprint, second method:** EcoLogits estimates the recorded Gemini calls at 0.07–0.42 Wh per
   assessment against 0.72 Wh from Google's per-prompt figure, which the receipt keeps.
-- **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (!73).
+- **Security:** a Content-Security-Policy, HSTS and Cross-Origin-Opener-Policy on the web app (MR 73).
 
 ## v1.1.0 (science version 1.1.0)
 
 - **Science:** the 2022 Sentinel-2 offset is corrected, cloud is never scored, bands are aligned by geolocation, and the water test uses the standard green/near-infrared NDWI. The risk level follows the WHO chlorophyll alert levels: against 213 NOAA lab samples the level matches the lab's band 58 % of the time (33 % before) and catches all 3 toxic samples (122 of 143 alert-level samples; 20 of 70 below it flagged too). Confidence is reported beside every score, and too little clear water gives no score. Earth Truth: 20 reference scenes, 87 checks, 0 failures. Past assessments are restated on deploy.
-- **Evidence tooling:** Upstream Watch now records scene diagnostics for each lake (index medians, confidence reasons, the raw B08/B11 floor over water, the offset applied and the share of water it clips to 0) and shows them in the evidence issue (!68, #7). No public score or risk level moves: Earth Truth passes on all 20 reference scenes with exit 0 and 0 invariant failures. The Winam Gulf live check from #7 is unchanged.
+- **Evidence tooling:** Upstream Watch now records scene diagnostics for each lake (index medians, confidence reasons, the raw B08/B11 floor over water, the offset applied and the share of water it clips to 0) and shows them in the evidence issue (MR 68, #7). No public score or risk level moves: Earth Truth passes on all 20 reference scenes with exit 0 and 0 invariant failures. The Winam Gulf live check from #7 is unchanged.
 - **Product:** the confidence card; 12 months from space; land use around the water; a GEMS/Water export for SDG 6.3.2 Level 2; GeoJSON export; email alerts (double opt-in); an installable app that keeps its last data offline; organisation API keys; the sampling planner and drinking-water sources; NOAA lab truth; `/verified`; STAC and CSV exports; watch alerts; footprint receipts.
 - **Platform:** nine GitLab Duo flows that propose and then wait for a go-ahead (Science Fix and Release Scribe act only on a go-ahead to their proposal flow; the rest are advisory), manual `release`, `deploy-production` and re-baseline jobs, two agents (Science Reviewer, Water Analyst), a closed flow sandbox and a policy check on agent tools and go-aheads, Duo Code Review, an MCP server, OpenTelemetry, the Science Gate kit and a second adopter, a daily Upstream Watch, and CI that fails only when something is broken.
 - **Review fixes:** no level or score for an unscored look anywhere; API keys need an operator key; the MCP endpoint off the event loop with a batch cap; rate-limited live trend reads; email links only from the configured URL; an allowlist for Duo tools.

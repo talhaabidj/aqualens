@@ -10,11 +10,11 @@ changes). Past assessments made with an older version are restated by
 History:
     1.0.0  May 2026 release (lablab TechEx). Reflectance = DN / 10000.
     1.1.0  Oct 2026 (ships with release v1.1.0), three governed fixes:
-           - subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, !42, !46);
+           - subtract ESA BOA_ADD_OFFSET (-1000 DN) for baselines >= 04.00 (issue #1, MR 42, MR 46);
            - never score SCL cloud, cloud shadow or thin cirrus; refuse a scene with no clear
-             pixel over the AOI (issue #3, !53, !54);
+             pixel over the AOI (issue #3, MR 53, MR 54);
            - align the 20 m bands (B05, B11, SCL) to the 10 m grid by the affine transforms, not
-             by array position (issue #5, !58, !59).
+             by array position (issue #5, MR 58, MR 59).
            - the hazard measures water quality only: chlorophyll on the WHO (2021) alert levels
              (12 and 24 µg/L, Mishra & Mishra 2012), raised by turbidity and floating biomass;
              the old "weak water signal" penalties are gone (confidence, not hazard);

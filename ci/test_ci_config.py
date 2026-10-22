@@ -34,7 +34,7 @@ def _resolved(jobs: dict[str, Any], name: str) -> dict[str, Any]:
 def test_jobs_on_the_branch_ci_image_wait_for_it_to_be_built():
     """A job that switches to the branch-tagged CI image must need ci-image, or it can start first.
 
-    Seen on !62: pip-audit pulled `ci/python:<branch>` before ci-image had pushed it.
+    Seen on MR 62: pip-audit pulled `ci/python:<branch>` before ci-image had pushed it.
     """
     jobs = _jobs()
     late = []

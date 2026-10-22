@@ -269,7 +269,7 @@ export default function MonitorPage() {
   );
 
   // What a screen reader hears after each pick. A known lake's outline is saved, so its snap query
-  // is off (and reads as pending): it is checked before the tracing states (Duo on !144).
+  // is off (and reads as pending): it is checked before the tracing states (Duo on MR 144).
   const squareWords = `${POINT_BUFFER_KM * 2} kilometre square at ${locationLabel}`;
   const announcement = !point
     ? "Click the map to pick a target."
