@@ -8,20 +8,17 @@ const AUDIENCES = [
   {
     Art: GlyphUtility,
     who: "Drinking-water utilities",
-    need: "A warning between lab samples.",
-    what: "Watch every source reservoir from space; its alerts stay on screen until someone acknowledges them.",
+    what: "A warning between lab samples, for every source reservoir.",
   },
   {
     Art: GlyphReservoir,
     who: "Reservoir and lake managers",
-    need: "A lab budget that goes where it counts.",
-    what: "A ranked list of where a lab sample is most likely to change what the satellite says.",
+    what: "Where a lab sample would tell you most, ranked.",
   },
   {
     Art: GlyphAgency,
     who: "Agencies reporting water quality",
-    need: "Coverage for lakes nobody samples.",
-    what: "Every assessment is open data (STAC and CSV), with the image and the science version behind it.",
+    what: "Lakes nobody samples, as open data for your reports.",
   },
 ] as const;
 
@@ -39,19 +36,11 @@ export function WhoItsFor() {
             >
               A bloom at the intake can shut off a city&rsquo;s tap water.
             </h2>
-            <div className="space-y-4 mt-5 text-muted-foreground">
-              <p>
-                On 2 August 2014 a cyanobacteria bloom surrounded the Lake Erie intake that supplies
-                Toledo, Ohio. The toxin microcystin got through treatment, and more than 400,000
-                people were told not to drink their tap water until 4 August.
-              </p>
-              <p>
-                Lab samples are precise but few. Satellites see every lake every few days. AquaLens
-                uses the images to tell you where to look first, and in the poorer half of the
-                world, where only 3&nbsp;% of water-quality data comes from, they may be all there
-                is.
-              </p>
-            </div>
+            <p className="mt-5 text-muted-foreground">
+              In August 2014 a bloom at the Lake Erie intake left more than 400,000 people in
+              Toledo, Ohio, without safe tap water for two days. Lab samples are precise but few; a
+              satellite sees every lake every few days and shows where to look first.
+            </p>
             <ul className="space-y-1 mt-5 text-2xs text-muted-foreground">
               <li>
                 <a
@@ -64,29 +53,17 @@ export function WhoItsFor() {
                   <ExternalLink className="size-3" aria-hidden />
                 </a>
               </li>
-              <li>
-                <a
-                  href="https://gemstat.org/2024-sdg-632/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
-                >
-                  UNEP GEMS/Water: SDG 6.3.2 progress report, 2024
-                  <ExternalLink className="size-3" aria-hidden />
-                </a>
-              </li>
             </ul>
           </FadeIn>
 
           <div className="grid grid-cols-1 gap-3 self-start">
-            {AUDIENCES.map(({ Art, who, need, what }, i) => (
+            {AUDIENCES.map(({ Art, who, what }, i) => (
               <FadeIn key={who} delay={i * 0.05}>
                 <article className="group flex lift items-center gap-5 rounded-2xl border border-border bg-card p-5 shadow-elev-1">
                   <Art className="size-14" />
                   <div>
                     <h3 className="font-semibold">{who}</h3>
-                    <p className="text-sm text-foreground/80">{need}</p>
-                    <p className="mt-1.5 text-sm text-muted-foreground">{what}</p>
+                    <p className="text-sm text-muted-foreground">{what}</p>
                   </div>
                 </article>
               </FadeIn>

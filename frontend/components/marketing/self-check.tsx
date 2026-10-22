@@ -4,32 +4,12 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 
-import { GlyphApproval, GlyphLab, GlyphSelfCheck } from "@/components/art/glyphs";
-
 import { FadeIn } from "@/components/motion/fade-in";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api-client";
 import type { VerifiedReport } from "@/lib/api-types";
 import { formatDateTime } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
-
-const STEPS = [
-  {
-    Art: GlyphSelfCheck,
-    title: "Real images, re-scored",
-    text: "Twenty Sentinel-2 images on four continents are scored again by the live code on every change.",
-  },
-  {
-    Art: GlyphLab,
-    title: "Physics and the lab",
-    text: "Clear water must look dark, land must never look like water, and the scores are compared with lab samples.",
-  },
-  {
-    Art: GlyphApproval,
-    title: "A person approves",
-    text: "Agents investigate and propose; a scientist signs off. Corrected scores are published, not hidden.",
-  },
-] as const;
 
 function Figures({ report }: { report: VerifiedReport }) {
   const run = report.earth_truth;
@@ -82,9 +62,8 @@ export function SelfCheck() {
             Science that checks itself.
           </h2>
           <p className="mt-4 max-w-2xl text-muted-foreground">
-            Satellite data changes under you: in 2022 a format change made calm water read as bright
-            in code that missed it. So this service re-checks itself against real images and lab
-            samples, and publishes the result, including what is still wrong.
+            On every change, real satellite photos are scored again and compared with lab tests, and
+            the result is published here, including what is still wrong.
           </p>
         </FadeIn>
 
@@ -107,18 +86,6 @@ export function SelfCheck() {
             </p>
           )}
         </FadeIn>
-
-        <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
-          {STEPS.map(({ Art, title, text }, i) => (
-            <FadeIn key={title} delay={i * 0.05}>
-              <article className="group h-full lift rounded-2xl border border-border bg-card p-5 shadow-elev-1">
-                <Art className="size-14" />
-                <h3 className="mt-3 font-semibold">{title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-              </article>
-            </FadeIn>
-          ))}
-        </div>
 
         <FadeIn className="mt-6">
           <Link
