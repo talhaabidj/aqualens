@@ -11,7 +11,8 @@ dependencies, and nothing told anyone that main was red. Three parts close that 
   closed. A job this pipeline did not run stays on the list (main pipelines run only what changed).
 - ``check`` (every merge request pipeline, last): while the issue is open, the merge request
   fails unless its own pipeline ran every job main is failing and they passed, that is, unless it
-  is the fix. With "Pipelines must succeed" on, GitLab then refuses the merge.
+  is the fix. ("Pipelines must succeed" would make GitLab refuse that merge; this project's role
+  cannot turn it on, so the red job and the inbox are the stop.)
 
 The go-ahead inbox lists the open issue first (ci/decision_brief.py).
 

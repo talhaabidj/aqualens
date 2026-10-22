@@ -109,8 +109,9 @@ with Eco CI.
 something no open merge request runs (on 20 October, new advisories turned `pip-audit` red overnight
 and twelve merge requests were merged on top of it before anyone noticed). Now a failed job on main or
 on the daily schedule opens one issue labelled `main-failing`, listed first in the go-ahead inbox; every
-merge request then fails its last job, `main-health`, unless it is the fix, and "Pipelines must succeed"
-refuses the merge. The issue closes itself when the failed jobs pass on main again
+merge request then fails its last job, `main-health`, unless it is the fix. ("Pipelines must succeed",
+which would make GitLab refuse that merge, is a setting this project's role cannot change, so the red
+job, the inbox and the merge helper are the stop.) The issue closes itself when the failed jobs pass on main again
 (`ci/main_health.py`). Two limits: `main-health` runs only when a merge request's pipeline runs, so a
 merge request whose pipeline went green before main failed is not checked again (the inbox says not to
 merge anything else meanwhile), and one that failed the check stays red after main recovers until
