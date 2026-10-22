@@ -545,12 +545,22 @@ class Project:  # pragma: no cover - network
         return raw if isinstance(raw, str) else json.dumps(raw)
 
     def main_artifact(self, path: str, job: str) -> str | None:
-        q = urllib.parse.quote(path)
-        try:
-            raw = self.api("GET", f"{self.p}/jobs/artifacts/main/raw/{q}?job={job}", None)
-        except Exception:
-            return None
-        return raw if isinstance(raw, str) else json.dumps(raw)
+        """``path`` from the newest successful ``job`` on main.
+
+        Not GitLab's "latest artifact for a ref": that reads only the newest successful main
+        pipeline, and main pipelines run only what changed (and Upstream Watch runs only on the
+        schedule), so it is usually missing there. Searched over the newest 300 successful jobs.
+        """
+        for page in (1, 2, 3):
+            for j in self.get(f"jobs?scope[]=success&per_page=100&page={page}"):
+                if j["name"] == job and j.get("ref") == "main":
+                    return self.artifact(j["id"], path)
+        return None
+
+    def watch_report(self) -> dict[str, Any] | None:
+        """The newest Upstream Watch report (it runs in the daily scheduled pipeline)."""
+        raw = self.main_artifact("reports/upstream-watch/report.json", "upstream-watch")
+        return json.loads(raw) if raw else None
 
     def paths(self, iid: int) -> list[str]:
         return [d["new_path"] for d in self.get(f"merge_requests/{iid}/diffs?per_page=100")]
@@ -668,10 +678,9 @@ def main(
         else:
             step = {"Release": release_step}.get(kind, evidence_step)(notes)
         rows.append((kind, link, step))
-    watch = json.loads(
-        project.main_artifact("reports/upstream-watch/report.json", "upstream-watch") or "null"
+    rows += undecided_watch(
+        project.watch_report(), project.pages("issues?state=all&labels=earth-truth")
     )
-    rows += undecided_watch(watch, project.pages("issues?state=all&labels=earth-truth"))
     since = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")
     for mr in project.pages(f"merge_requests?state=merged&updated_after={since}"):
         if is_science_change(project.paths(mr["iid"])):
