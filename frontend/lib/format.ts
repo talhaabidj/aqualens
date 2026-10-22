@@ -84,3 +84,13 @@ export function formatRelative(value: string | Date | null | undefined): string 
   if (Math.abs(hours) < 24) return RELATIVE.format(hours, "hour");
   return RELATIVE.format(days, "day");
 }
+
+/**
+ * A GitLab reference in words: "!68" → "MR 68", "#7" → "Issue 7". The ledgers keep GitLab's own
+ * notation (they quote GitLab verbatim and are hash-chained); this is only how a page shows it.
+ */
+export function formatRef(ref: string): string {
+  if (/^!\d+$/.test(ref)) return `MR ${ref.slice(1)}`;
+  if (/^#\d+$/.test(ref)) return `Issue ${ref.slice(1)}`;
+  return ref;
+}

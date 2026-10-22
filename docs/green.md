@@ -141,12 +141,12 @@ precision is lower.
 
 | Change | Merge request | Effect, measured |
 |---|---|---|
-| **Deterministic-first Historian.** History, linear trends, a Mann-Kendall trend test and recalled notes are computed in code and handed to the Historian as one compact context, instead of being fetched by tool calls one metric at a time. | !12 | 12 → 5 calls, 63,057 → 13,054 tokens (−79 %); the Historian's input fell from 52,794 to 3,741 tokens. It also got *better*: before, it spent 8 calls and still fell back to "no briefing"; after, it returns a briefing with a significance-tested trend. |
-| **Reuse the explanation when nothing changed.** The score is deterministic; only its narrative costs model calls. A SHA-256 key over everything the narrative is written from (scene, score and contributors, index statistics, field evidence, science version) lets an identical re-assessment reuse the earlier explanation with no call. Only genuine model explanations are reused, never fallbacks or runs where an agent failed. | !14 | 6 calls, 0.428 g → **0 calls, 0.016 g** (−96 %) on an identical re-run. The page says so and links to the source assessment. |
-| **Compact prompts.** Every agent sent its system instruction pretty-printed, on every turn. | !16 | Fixed prompts 6,859 → 4,868 tokens (−29 %, Gemini `count_tokens`); a real assessment 13,662 → 12,212 tokens (−11 %). |
-| **Plan once per situation.** The Coordinator's playbook depends only on whether the lake has history and whether field evidence was submitted, so it now receives exactly that, and an identical request is answered from a response cache (SHA-256 of model, prompt, input and schema; 7-day TTL). The other agents read earlier model output or a growing history, so their requests never repeat and are not cached. | !19 | 5 → 4 calls, 0.337 g → 0.282 g per fresh assessment (−16 %): `c8bb4fbe` → `02744127`. |
+| **Deterministic-first Historian.** History, linear trends, a Mann-Kendall trend test and recalled notes are computed in code and handed to the Historian as one compact context, instead of being fetched by tool calls one metric at a time. | MR 12 | 12 → 5 calls, 63,057 → 13,054 tokens (−79 %); the Historian's input fell from 52,794 to 3,741 tokens. It also got *better*: before, it spent 8 calls and still fell back to "no briefing"; after, it returns a briefing with a significance-tested trend. |
+| **Reuse the explanation when nothing changed.** The score is deterministic; only its narrative costs model calls. A SHA-256 key over everything the narrative is written from (scene, score and contributors, index statistics, field evidence, science version) lets an identical re-assessment reuse the earlier explanation with no call. Only genuine model explanations are reused, never fallbacks or runs where an agent failed. | MR 14 | 6 calls, 0.428 g → **0 calls, 0.016 g** (−96 %) on an identical re-run. The page says so and links to the source assessment. |
+| **Compact prompts.** Every agent sent its system instruction pretty-printed, on every turn. | MR 16 | Fixed prompts 6,859 → 4,868 tokens (−29 %, Gemini `count_tokens`); a real assessment 13,662 → 12,212 tokens (−11 %). |
+| **Plan once per situation.** The Coordinator's playbook depends only on whether the lake has history and whether field evidence was submitted, so it now receives exactly that, and an identical request is answered from a response cache (SHA-256 of model, prompt, input and schema; 7-day TTL). The other agents read earlier model output or a growing history, so their requests never repeat and are not cached. | MR 19 | 5 → 4 calls, 0.337 g → 0.282 g per fresh assessment (−16 %): `c8bb4fbe` → `02744127`. |
 | **No agents without clear water.** When a look has too little clear water to score (a mostly-land outline, or water under cloud), the multi-agent layer is skipped and one short narrative call explains the result. | (existing) | 1 call instead of the agent chain for unscored looks. |
-| **Right-sized models.** Coordinator and Analyst on `gemini-2.5-flash`; Scout, Historian, Reporter and Field Liaison on `gemini-3.5-flash-lite`. | !9 | Not measured separately: the receipt charges every call the same, since per-model energy is not disclosed. |
+| **Right-sized models.** Coordinator and Analyst on `gemini-2.5-flash`; Scout, Historian, Reporter and Field Liaison on `gemini-3.5-flash-lite`. | MR 9 | Not measured separately: the receipt charges every call the same, since per-model energy is not disclosed. |
 
 The receipt charges Gemini per call, so the compact-prompt saving shows up in tokens, not grams:
 we do not credit it with carbon we cannot attribute.
@@ -154,7 +154,7 @@ we do not credit it with carbon we cannot attribute.
 ### Pipeline: stop repeating setup
 
 A per-command breakdown of the old pipeline showed most of its runner time was setup repeated on
-every run, not verification. !15 removed it:
+every run, not verification. MR 15 removed it:
 
 | Repeated work | Seconds per pipeline | Change |
 |---|---|---|
@@ -219,13 +219,13 @@ one pipeline per session (155 of 161 sessions matched).
 
 | Science fix | Agent runs | Model calls | Energy | Carbon | Water |
 |---|---|---|---|---|---|
-| [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) → [!94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94) | 7 | 45 | 242 Wh | **69 g** (34–113) | 0.27 L |
-| [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7) → [!68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) | 7 | 45 | 196 Wh | **56 g** (28–92) | 0.22 L |
-| [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) → [!58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/58) | 4 | 29 | 126 Wh | **36 g** (17–59) | 0.14 L |
-| [#3](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/3) → [!53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) | 4 | 29 | 100 Wh | **29 g** (14–47) | 0.11 L |
-| [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) → [!42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) | 4 | 27 | 60 Wh | **17 g** (9–28) | 0.07 L |
-| Security: [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) → [!100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100) | 5 | 44 | 67 Wh | **20 g** (10–31) | 0.08 L |
-| Security: [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) → [!106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106) | 6 | 55 | 74 Wh | **21 g** (10–35) | 0.08 L |
+| [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) → [MR 94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94) | 7 | 45 | 242 Wh | **69 g** (34–113) | 0.27 L |
+| [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7) → [MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) | 7 | 45 | 196 Wh | **56 g** (28–92) | 0.22 L |
+| [#5](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/5) → [MR 58](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/58) | 4 | 29 | 126 Wh | **36 g** (17–59) | 0.14 L |
+| [#3](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/3) → [MR 53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/53) | 4 | 29 | 100 Wh | **29 g** (14–47) | 0.11 L |
+| [#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1) → [MR 42](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/42) | 4 | 27 | 60 Wh | **17 g** (9–28) | 0.07 L |
+| Security: [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) → [MR 100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100) | 5 | 44 | 67 Wh | **20 g** (10–31) | 0.08 L |
+| Security: [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) → [MR 106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106) | 6 | 55 | 74 Wh | **21 g** (10–35) | 0.08 L |
 
 Every lifecycle session together: about **2.2 kWh (1.8–2.7), 0.63 kg CO₂e** (0.32–1.04 kg) and 2.5 L
 of water from 5 to 19 October; Duo Code Review is 106 of the 161 sessions. The model calls are 98 % of a fix's
@@ -246,10 +246,10 @@ sessions again every day, so new fixes appear without a commit.
 
 - **On every assessment:** a footprint card with carbon (and its 90 % interval), water, energy, the
   Gemini / compute / hardware split, and the call and token counts. When an explanation was reused,
-  it says "No Gemini call" and links to the assessment it came from (!11, !14).
+  it says "No Gemini call" and links to the assessment it came from (MR 11, MR 14).
 - **On `/verified`, publicly:** the typical assessment's footprint, its spread, totals for every
   assessment the service has run, and a bar per recent assessment, so a change in cost shows as a
-  step (!13).
+  step (MR 13).
 - **On every pipeline:** the `green-report` SCI table and a metrics report on the merge request.
 
 ## Guardrails

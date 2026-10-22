@@ -203,7 +203,7 @@ describe("LoopTimeline", () => {
       "href",
       "https://gitlab.example/issues/7#note_2",
     );
-    expect(screen.getByRole("region", { name: /earlier fixes/i })).toHaveTextContent("!42");
+    expect(screen.getByRole("region", { name: /earlier fixes/i })).toHaveTextContent("MR 42");
   });
 
   it("shows what the fix's agents cost when their sessions were counted", () => {

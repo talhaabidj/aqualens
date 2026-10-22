@@ -365,7 +365,7 @@ def test_a_disclaimer_sentence_stays_off_the_card() -> None:
 
 
 def test_jargon_in_the_lead_is_translated_not_dropped() -> None:
-    """Duo on !140: the action sentence must survive a specialist word in it."""
+    """Duo on MR 140: the action sentence must survive a specialist word in it."""
     summary = _reporter_card(
         "Do not enter the water today because remote sensing shows a dense algae bloom. "
         "Keep pets away."
@@ -377,7 +377,7 @@ def test_jargon_in_the_lead_is_translated_not_dropped() -> None:
 
 
 def test_a_term_that_opens_a_sentence_is_translated_with_a_capital() -> None:
-    """Duo on !140: no lowercase sentence starts, and no "the the" after an article."""
+    """Duo on MR 140: no lowercase sentence starts, and no "the the" after an article."""
     summary = _plain("Remote sensing shows a dense bloom. Turbidity is high. The NDCI is elevated.")
     assert summary == (
         "The satellite shows a dense bloom. Murkiness is high. The algae reading is elevated."
@@ -450,20 +450,20 @@ def test_the_card_leads_with_what_to_do_and_the_reporter_says_what_was_seen() ->
 
 
 def test_the_water_signal_after_the_reads_once() -> None:
-    """Duo on !145: "The strong water signal" must not become "The a clear view…"."""
+    """Duo on MR 145: "The strong water signal" must not become "The a clear view…"."""
     assert _plain("The strong water signal suggests open water.") == (
         "A clear view of the water suggests open water."
     )
 
 
 def test_a_disclaimer_naming_an_advisory_is_not_kept_as_local_advice() -> None:
-    """Duo on !145: "advisory" in a disclaimer is not a pointer to local information."""
+    """Duo on MR 145: "advisory" in a disclaimer is not a pointer to local information."""
     summary = _reporter_card("This advisory relies entirely on satellite observations.")
     assert "relies entirely" not in summary.bottom_line
 
 
 def test_a_low_card_keeps_never_drink_it_untreated() -> None:
-    """Duo on !145: the observation replaces only what was seen, not the drinking caveat."""
+    """Duo on MR 145: the observation replaces only what was seen, not the drinking caveat."""
     summary = build_citizen_summary(
         risk=_risk("low"),
         aoi_type=AOIType.WATER,

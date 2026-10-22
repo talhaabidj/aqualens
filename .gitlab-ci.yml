@@ -483,9 +483,9 @@ pip-audit:
   image: $CI_PY_IMAGE:$CI_PY_TAG
   # When the requirements change this job uses the branch's CI image, so it must wait for ci-image.
   needs: [{ job: ci-image, optional: true }]
+  # Also daily on the schedule: advisories are published without any push, and on 20 October one
+  # turned main red overnight; the schedule now finds it the same morning (ci/main_health.py).
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-      when: never
     - changes: *ci-image-files
       variables: { CI_PY_TAG: $CI_COMMIT_REF_SLUG }
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
@@ -1081,6 +1081,48 @@ go-ahead-inbox:
   script:
     - python ci/decision_brief.py inbox
   allow_failure: true
+
+# ---------------------------------------------------------------- A failing main
+# ci/main_health.py. When a job fails on main or on the daily schedule, one issue labelled
+# main-failing names it and the go-ahead inbox lists it first; when the failed jobs pass again the
+# issue is closed. Every merge request runs main-health last: while that issue is open it fails
+# unless the merge request is the fix, and "Pipelines must succeed" then refuses the merge.
+.main-state:
+  stage: .post  # no `needs`: these jobs wait for every job before them
+  image: $PYTHON_IMAGE
+  interruptible: false
+  variables:
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+
+main-failing:
+  extends: [.main-state]
+  rules:
+    - if: $CATALOG_SYNC_TOKEN == null || $CATALOG_SYNC_TOKEN == ""
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(push|schedule|web)$/
+      when: on_failure
+  script:
+    - python ci/main_health.py failing
+
+main-green:
+  extends: [.main-state]
+  rules:
+    - if: $CATALOG_SYNC_TOKEN == null || $CATALOG_SYNC_TOKEN == ""
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(push|schedule|web)$/
+      when: on_success
+  script:
+    - python ci/main_health.py green
+
+main-health:
+  extends: [.main-state]
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GITLAB_TOKEN: ""  # reads public data only
+  script:
+    - python ci/main_health.py check
 
 # ---------------------------------------------------------------- Sustainability report
 # Aggregates every job's Eco CI measurement into SCI per pipeline run (ISO/IEC 21031:2024) and publishes

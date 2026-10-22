@@ -101,10 +101,21 @@ All failures are recorded in the per-session trace — degraded behaviour is nev
 | NOAA lab truth | `python -m app.science.noaa check` | 213 lab match-ups |
 | CI tooling | `pytest -q ci/ kit/tests adopters/ndvi-drought/tests` | licence gate, science gate, release evidence, Science Gate kit and its adopter |
 | Sign-off | `python ci/dco_check.py` (merge requests) | every commit a person makes carries `Signed-off-by` (Developer Certificate of Origin 1.1); automation's commits are certified by the person who merges them |
-| Dependencies | `pip-audit` | no known vulnerabilities (35 fixed in October 2026) |
+| Dependencies | `pip-audit` | no known vulnerabilities (35 fixed in October 2026); also every morning, because advisories appear without a push |
 
 GitLab CI runs every gate on each merge request, scoped to what changed, and measures its own energy
 with Eco CI.
+
+**When main fails.** A merge request pipeline runs only what the change touches, so main can fail on
+something no open merge request runs (on 20 October, new advisories turned `pip-audit` red overnight
+and twelve merge requests were merged on top of it before anyone noticed). Now a failed job on main or
+on the daily schedule opens one issue labelled `main-failing`, listed first in the go-ahead inbox; every
+merge request then fails its last job, `main-health`, unless it is the fix, and "Pipelines must succeed"
+refuses the merge. The issue closes itself when the failed jobs pass on main again
+(`ci/main_health.py`). Two limits: `main-health` runs only when a merge request's pipeline runs, so a
+merge request whose pipeline went green before main failed is not checked again (the inbox says not to
+merge anything else meanwhile), and one that failed the check stays red after main recovers until
+`main-health` is retried or the branch is pushed again.
 
 ## Footprint
 

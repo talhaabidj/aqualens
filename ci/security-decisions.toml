@@ -39,3 +39,15 @@ ids = [410200479]
 kind = "false positive"
 reason = "Service-worker fetch of the visitor's own intercepted GET in the browser; it cannot make a server send a request."
 decided = "#13, Security Triage note 4044229994"
+
+[[decision]]
+ids = [407398428, 415871174]
+kind = "used in tests"
+reason = "braces@3.0.3 and picomatch@2.3.2 are reached only through eslint-config-next (a devDependency, lint on the repo's own files); neither ships in the web image. No fixed version exists."
+decided = "#13, Security Triage note 4065192678"
+
+[[decision]]
+ids = [414623295]
+kind = "false positive"
+reason = "fetch in send() uses the API origin fixed at build time (NEXT_PUBLIC_API_URL); callers choose only the path, never the host. Same as 407786319."
+decided = "#13, Security Triage note 4065192678"

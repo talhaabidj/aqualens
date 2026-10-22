@@ -424,7 +424,7 @@ _PLAIN_TERMS: list[tuple[re.Pattern[str], str]] = [
 ]
 # A Reporter sentence about what was seen (rather than advice): the lake-specific "why" on the card.
 _OBSERVATION = re.compile(r"satellite|from space|photo|image|shows|showed|reading|seen", re.I)
-# Advice that sends people to local information the satellite cannot have (Duo on !140): kept.
+# Advice that sends people to local information the satellite cannot have (Duo on MR 140): kept.
 _LOCAL_ADVICE = re.compile(r"advisor|local|authorit|notice|health department|warning sign", re.I)
 
 _DOUBLE_ARTICLE = re.compile(r"\b(the|an?) the\b", re.IGNORECASE)
@@ -435,7 +435,7 @@ def _plain(text: str, *, keep_if_only_disclaimers: bool = True) -> str:
 
     Only sentences that do nothing but disclaim are removed, so the lead (what to do today) and any
     real advice ("check for a local health advisory") stay; everything else keeps its sentence
-    with the terms translated (Duo on !140). Unchanged if only disclaimers were there, unless
+    with the terms translated (Duo on MR 140). Unchanged if only disclaimers were there, unless
     ``keep_if_only_disclaimers`` is off (the limits box, which already has its plain paragraph).
     """
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
