@@ -65,8 +65,20 @@ def test_a_remediation_must_itself_be_signed_by_the_same_person():
     assert [p.split()[0] for p in dco.problems([old, fix])] == ["12345678", "9abcdef0"]
 
 
+def test_a_remediation_cannot_sign_off_for_someone_else():
+    alice = "alice@example.com"
+    old = commit("12345678", "Fix it\n", email=alice)
+    bob = commit(
+        "9abcdef0",
+        f"Remediate\n\nI, Alice <{alice}>, hereby add my Signed-off-by to this commit: 12345678\n\n"
+        f"{SIGN}\n",
+    )
+    assert [p.split()[0] for p in dco.problems([old, bob])] == ["12345678"]
+
+
 def test_main_reads_every_page_and_fails_on_a_missing_sign_off(capsys):
-    pages = {1: [commit("bbbbbbbb", "Fix it\n")]}
+    signed = [commit(f"{n:08x}", f"Change {n}\n\n{SIGN}\n") for n in range(100)]
+    pages = {1: signed, 2: [commit("bbbbbbbb", "Fix it\n")]}
 
     def get(path):
         page = int(path.rsplit("page=", 1)[1])
@@ -74,4 +86,5 @@ def test_main_reads_every_page_and_fails_on_a_missing_sign_off(capsys):
 
     env = {"CI_PROJECT_ID": "1", "CI_MERGE_REQUEST_IID": "5"}
     assert dco.main(get, env) == 1
-    assert "git commit -s" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "bbbbbbbb Fix it" in out and "git commit -s" in out  # found on the second page

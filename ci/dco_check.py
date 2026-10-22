@@ -5,9 +5,10 @@ Certificate of Origin 1.1. From 21 October commits went in without the ``Signed-
 because nothing checked it. This job checks every commit of a merge request:
 
 - a person's commit needs ``Signed-off-by: Name <email>`` with its author's email;
-- a commit already pushed without one is fixed by a later commit in the same merge request whose
-  message says, for each SHA, ``I, Name <email>, hereby add my Signed-off-by to this commit: SHA``
-  (the remediation line the common DCO bots accept); history is never rewritten;
+- a commit already pushed without one is fixed by a later commit in the same merge request, by the
+  same author and signed off, whose message says, for each SHA,
+  ``I, Name <email>, hereby add my Signed-off-by to this commit: SHA`` with that author's email (the
+  remediation line the common DCO bots accept); history is never rewritten;
 - commits made by automation are not a person's certificate and are left out: GitLab CI's catalog
   sync, and the AquaLens flows' service accounts, which commit only after a person's go-ahead; the
   person who merges them certifies them.
@@ -54,12 +55,15 @@ def is_automation(email: str) -> bool:
 
 def problems(commits: list[dict[str, Any]]) -> list[str]:
     """One line per commit that a person made and did not sign off (or remediate)."""
+    # A remediation counts only for the person who carries it: their own commit, their own
+    # sign-off, their own email in the line. Otherwise anyone could sign off for someone else.
     remediated = {
         (m["email"].lower(), m["sha"])
         for c in commits
         if not is_automation(c["author_email"])
         and c["author_email"].lower() in {e.lower() for e in SIGNED.findall(c["message"])}
         for m in REMEDIATION.finditer(c["message"])
+        if m["email"].lower() == c["author_email"].lower()
     }
     found = []
     for c in commits:
