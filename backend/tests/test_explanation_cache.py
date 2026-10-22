@@ -85,6 +85,29 @@ def test_science_version_is_part_of_the_key(monkeypatch):
     assert _key() != before
 
 
+def test_a_prompt_change_gives_a_new_key(monkeypatch):
+    """Text written under an older prompt is not reused once the prompt changes (QA doc 28)."""
+    before = _key()
+    monkeypatch.setattr(explanation_cache, "prompts_fingerprint", lambda: "changed")
+    assert _key() != before
+
+
+def test_editing_the_reporter_prompt_changes_the_fingerprint(tmp_path, monkeypatch):
+    import shutil
+    from importlib import resources
+
+    copies = {}
+    for package in ("app.services.agent.prompts", "app.services.prompts"):
+        copies[package] = tmp_path / package
+        shutil.copytree(str(resources.files(package)), copies[package])
+    monkeypatch.setattr(explanation_cache.resources, "files", lambda package: copies[package])
+    fingerprint = explanation_cache.prompts_fingerprint.__wrapped__
+    before = fingerprint()
+    reporter = copies["app.services.agent.prompts"] / "reporter.json"
+    reporter.write_text(reporter.read_text().replace("cautious", "careful"))
+    assert fingerprint() != before
+
+
 def _assessment(
     db,
     wb,

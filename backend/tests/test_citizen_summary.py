@@ -14,7 +14,7 @@ import pytest
 
 from app.models.session import AOIType
 from app.schemas.risk import RiskAssessmentRead
-from app.services.citizen_summary import build_citizen_summary
+from app.services.citizen_summary import _plain, build_citizen_summary
 
 
 def _risk(
@@ -196,7 +196,10 @@ def test_reporter_payload_overrides_deterministic_copy_when_valid() -> None:
         },
     )
     assert summary is not None
-    assert summary.headline == "Custom reporter headline"
+    # The level's plain headline and first line stay; the Reporter's guidance and sources are used.
+    assert summary.headline == "Take care in the water today"
+    assert summary.safety_for_humans == "Reporter humans guidance."
+    assert "Reporter limitations." in summary.what_we_could_not_check
     assert len(summary.citations) == 1
 
 
@@ -356,7 +359,8 @@ def test_a_disclaimer_sentence_stays_off_the_card() -> None:
         "This assessment is based entirely on remote sensing without local testing."
     )
     assert summary.bottom_line == (
-        "Do not enter the water today because the satellite shows a dense algae buildup."
+        "Keep people and pets out of the water. Do not enter the water today because the "
+        "satellite shows a dense algae buildup. A water sample confirms it."
     )
 
 
@@ -367,20 +371,16 @@ def test_jargon_in_the_lead_is_translated_not_dropped() -> None:
         "Keep pets away."
     )
     assert summary.bottom_line == (
-        "Do not enter the water today because the satellite shows a dense algae bloom. "
-        "Keep pets away."
+        "Keep people and pets out of the water. Do not enter the water today because the "
+        "satellite shows a dense algae bloom. A water sample confirms it."
     )
 
 
 def test_a_term_that_opens_a_sentence_is_translated_with_a_capital() -> None:
     """Duo on !140: no lowercase sentence starts, and no "the the" after an article."""
-    summary = _reporter_card(
-        "Remote sensing shows a dense bloom. Turbidity is high. The NDCI is elevated. "
-        "Keep pets away."
-    )
-    assert summary.bottom_line == (
-        "The satellite shows a dense bloom. Murkiness is high. The algae reading is elevated. "
-        "Keep pets away."
+    summary = _plain("Remote sensing shows a dense bloom. Turbidity is high. The NDCI is elevated.")
+    assert summary == (
+        "The satellite shows a dense bloom. Murkiness is high. The algae reading is elevated."
     )
 
 
@@ -398,3 +398,88 @@ def test_the_reporters_own_limits_follow_the_plain_paragraph() -> None:
     assert text.startswith("Bacteria, parasites, toxins")
     assert "No local news sources were found" in text
     assert "NDCI" not in text and "the algae reading" in text
+
+
+def test_the_reporters_limits_do_not_repeat_the_plain_paragraph() -> None:
+    """QA doc 28 re-check: a fresh Manchar Lake run said twice that toxins and bacteria are unseen."""
+    summary = _reporter_card(
+        "Stay out today.",
+        "This advisory relies entirely on satellite observations. We could not check for "
+        "biological toxins, bacteria, or heavy metals due to a lack of recent on-site water "
+        "sampling. Thin cloud covered part of the lake, so toxins there may be missed.",
+    )
+    text = summary.what_we_could_not_check
+    assert text.count("acteria") == 1  # once, in the plain paragraph
+    assert "relies entirely" not in text
+    # A sentence about this look stays, even though it names toxins.
+    assert text.endswith("Thin cloud covered part of the lake, so toxins there may be missed.")
+
+
+def test_a_limits_box_of_only_disclaimers_keeps_just_the_plain_paragraph() -> None:
+    """QA doc 28 re-check: "This advisory relies entirely on satellite observations." stayed."""
+    summary = _reporter_card(
+        "Stay out today.", "This advisory relies entirely on satellite observations."
+    )
+    assert summary.what_we_could_not_check.startswith("Bacteria, parasites, toxins")
+    assert "relies entirely" not in summary.what_we_could_not_check
+
+
+def test_the_card_leads_with_what_to_do_and_the_reporter_says_what_was_seen() -> None:
+    """QA doc 28 re-check (Rawal Lake, flash-lite): the model opened with jargon despite its brief."""
+    summary = build_citizen_summary(
+        risk=_risk("medium"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.99,
+        evidence_count=0,
+        reporter_payload={
+            "tone": "caution",
+            "headline": "Exercise caution near Rawal Lake today due to elevated chlorophyll indicators.",
+            "bottom_line": "Satellite data shows background chlorophyll levels and a strong water "
+            "signal. Proceed with caution and avoid direct ingestion.",
+            "safety_for_humans": "Avoid swallowing the water.",
+            "safety_for_pets_and_kids": "Keep pets out.",
+            "what_we_could_not_check": "",
+        },
+    )
+    assert summary is not None
+    assert summary.headline == "Take care in the water today"
+    assert summary.bottom_line == (
+        "Boating and fishing are fine with care; keep dogs out and don't swallow the water. "
+        "Satellite data shows background algae and a clear view of the water."
+    )
+
+
+def test_the_water_signal_after_the_reads_once() -> None:
+    """Duo on !145: "The strong water signal" must not become "The a clear view…"."""
+    assert _plain("The strong water signal suggests open water.") == (
+        "A clear view of the water suggests open water."
+    )
+
+
+def test_a_disclaimer_naming_an_advisory_is_not_kept_as_local_advice() -> None:
+    """Duo on !145: "advisory" in a disclaimer is not a pointer to local information."""
+    summary = _reporter_card("This advisory relies entirely on satellite observations.")
+    assert "relies entirely" not in summary.bottom_line
+
+
+def test_a_low_card_keeps_never_drink_it_untreated() -> None:
+    """Duo on !145: the observation replaces only what was seen, not the drinking caveat."""
+    summary = build_citizen_summary(
+        risk=_risk("low"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.99,
+        evidence_count=0,
+        reporter_payload={
+            "tone": "safe",
+            "headline": "Clear today",
+            "bottom_line": "Satellite data shows clear water with little algae.",
+            "safety_for_humans": "Usual care.",
+            "safety_for_pets_and_kids": "Usual care.",
+            "what_we_could_not_check": "",
+        },
+    )
+    assert summary is not None
+    assert summary.bottom_line == (
+        "Fine for swimming, boating and fishing with the usual care. Satellite data shows clear "
+        "water with little algae. Germs cannot be seen from space, so never drink it untreated."
+    )
