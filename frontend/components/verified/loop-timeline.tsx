@@ -16,6 +16,7 @@ import { fmt } from "@/components/session/footprint-card";
 import { Disclosure } from "@/components/ui/disclosure";
 import { agentName } from "@/components/verified/ledger-view";
 import type { AgentFootprint, LifecycleStage, LoopStep, ScienceLoop } from "@/lib/api-types";
+import { formatRef } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const STAGES: { id: LifecycleStage; name: string; Glyph: ComponentType<{ className?: string }> }[] =
@@ -81,11 +82,11 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
             href={loop.issue_url ?? loop.mr_url}
             className="text-primary underline underline-offset-4"
           >
-            {loop.issue ?? loop.mr}
+            {formatRef(loop.issue ?? loop.mr)}
           </a>{" "}
           to{" "}
           <a href={loop.mr_url} className="text-primary underline underline-offset-4">
-            {loop.mr}
+            {formatRef(loop.mr)}
           </a>
           : {loop.title}. Agents did the work; a person gave every go-ahead.
         </p>
@@ -174,7 +175,7 @@ export function LoopTimeline({ loop, others = [] }: { loop: ScienceLoop; others?
                   <tr key={o.mr} className="border-t border-border">
                     <td className="px-3 py-2">
                       <a href={o.mr_url} className="text-primary underline underline-offset-4">
-                        {o.mr}
+                        {formatRef(o.mr)}
                       </a>{" "}
                       {o.kind === "security" ? "Security: " : ""}
                       {o.title}

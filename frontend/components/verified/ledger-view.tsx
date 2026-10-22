@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ChainBadge, ledgerFile, RuleList, utc } from "@/components/verified/approvals";
 import { api } from "@/lib/api-client";
 import type { Ledger, LedgerEntry, LedgerEntryKind } from "@/lib/api-types";
+import { formatRef } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
@@ -211,9 +212,11 @@ function GroupBlock({ group, filter, open }: { group: Group; filter: Filter; ope
     <details open={open} className="group rounded-md border border-border bg-card">
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
         <span className="font-mono text-sm">
-          {group.subject === "release" ? "Release" : group.subject}
+          {group.subject === "release" ? "Release" : formatRef(group.subject)}
         </span>
-        <span className="min-w-0 flex-1 font-medium">{group.title || group.subject}</span>
+        <span className="min-w-0 flex-1 font-medium">
+          {group.title || formatRef(group.subject)}
+        </span>
         <span className="text-2xs text-muted-foreground">
           {group.entries.length} entries{agents ? `, ${agents} by agents` : ""}
         </span>
