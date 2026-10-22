@@ -59,7 +59,9 @@ def test_the_newest_watch_is_read_with_its_evidence_issue():
     assert live["issue"] == {"iid": 9, "title": "Earth Truth: upstream", "url": "https://g/9"}
     assert live["inbox_url"] == "https://g/11"
     winam = next(lake for lake in live["lakes"] if lake["site"] == "winam_gulf")
-    assert winam["failing"] == [{"check": "dark_water_nir_p10", "value": 0.04, "limit": 0.03}]
+    assert winam["failing"] == [
+        {"check": "dark_water_nir_p10", "value": 0.04, "limit": 0.03, "known": None}
+    ]
     assert winam["acquired"] == "2026-10-14"
     assert next(lake for lake in live["lakes"] if lake["site"] == "atitlan")["skipped"]
     assert not any("private_token" in c.lower() for c in calls)
@@ -113,3 +115,25 @@ def test_a_caller_never_waits_for_another_callers_refresh(monkeypatch):
     finally:
         us._lock.release()
     us._cache.clear()
+
+
+def test_a_recorded_known_condition_reaches_the_page_with_its_reason():
+    report = {
+        "healthy": True,
+        "sites": [
+            {
+                "site": "winam_gulf",
+                "invariants": [
+                    {
+                        "name": "dark_water_nir_p10",
+                        "passed": False,
+                        "value": 0.04,
+                        "threshold": 0.03,
+                        "known": "a dense bloom",
+                    }
+                ],
+            }
+        ],
+    }
+    [lake] = us.summarise(report, None, "https://g/jobs/7")["lakes"]
+    assert lake["failing"][0]["known"] == "a dense bloom"

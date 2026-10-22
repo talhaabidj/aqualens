@@ -60,7 +60,13 @@ def summarise(
                 "skipped": s.get("skipped"),
                 "error": s.get("error"),
                 "failing": [
-                    {"check": i["name"], "value": i["value"], "limit": i["threshold"]}
+                    {
+                        "check": i["name"],
+                        "value": i["value"],
+                        "limit": i["threshold"],
+                        # A person recorded it as a known condition of this lake, with this reason.
+                        "known": i.get("known"),
+                    }
                     for i in failing
                 ],
             }

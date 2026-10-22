@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 from typing import Any
 
@@ -20,6 +21,7 @@ from app.science.upstream_watch import (
     build_report,
     fingerprint,
     issue_body,
+    load_known,
     reference_for,
     scene_diagnostics,
     watched_sites,
@@ -452,3 +454,54 @@ def test_file_issue_reads_every_page_of_the_issue_list(monkeypatch):
     assert uw.file_issue(_winam_report("S2_OLD")) == "https://gitlab.example/issues/9"
     assert fake.posts == []
     assert sum("/issues?" in g for g in fake.gets) == 2
+
+
+def _winam_today(value=0.040):
+    return [
+        LiveResult(
+            "winam_gulf",
+            "S2W",
+            "2026-10-14",
+            "05.13",
+            46.2,
+            "medium",
+            [_fail("dark_water_nir_p10", value)],
+        )
+    ]
+
+
+KNOWN = {"winam_gulf:dark_water_nir_p10": {"reason": "a real algal bloom", "issue": 9}}
+
+
+def test_a_failure_recorded_as_known_is_reported_as_known_and_files_nothing():
+    report = build_report(_winam_today(), {"05.13": 2}, known=KNOWN)
+    assert report["healthy"]
+    [check] = report["sites"][0]["invariants"]
+    assert check["known"] == "a real algal bloom" and check["passed"] is False
+    assert "0.040 / 0.030" not in issue_body(report)
+
+
+def test_an_unrecorded_failure_still_makes_the_watch_unhealthy():
+    report = build_report(_winam_today(), {"05.13": 2}, known={})
+    assert not report["healthy"]
+    assert report["sites"][0]["invariants"][0]["known"] is None
+
+
+def test_a_known_failure_does_not_change_the_fingerprint_of_another_one():
+    other = [
+        LiveResult("rawal", "S2R", "d", "05.11", 30.0, "medium", [_fail("water_swir_p50", 0.1)])
+    ]
+    alone = build_report(other, {}, known=KNOWN)
+    together = build_report(other + _winam_today(), {}, known=KNOWN)
+    assert alone["fingerprint"] == together["fingerprint"]
+    assert alone["scene_key"] == together["scene_key"]
+
+
+def test_the_decisions_file_holds_only_reasoned_decisions():
+    known = load_known()
+    names = {s.id for s in watched_sites()}
+    for key, decision in known.items():
+        site, check = key.split(":")
+        assert site in names, key
+        assert re.fullmatch(r"[a-z0-9_]+", check), key
+        assert decision.get("reason") and decision.get("decided_by") and decision.get("date"), key

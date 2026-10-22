@@ -65,6 +65,33 @@ describe("LiveChecks", () => {
     expect(screen.getByText(/could not be read from gitlab/i)).toBeInTheDocument();
   });
 
+  it("shows a failure a person recorded as known as a known lake condition, with the reason", () => {
+    const winam = LIVE.upstream!.lakes[1]!;
+    const known: LiveReport = {
+      ...LIVE,
+      upstream: {
+        ...LIVE.upstream!,
+        healthy: true,
+        issue: null,
+        lakes: [
+          LIVE.upstream!.lakes[0]!,
+          { ...winam, failing: [{ ...winam.failing[0]!, known: "a dense bloom in the gulf" }] },
+        ],
+      },
+    };
+    render(<LiveChecksView live={known} />);
+    expect(
+      screen.getByText(
+        "Today every watched lake passes the physics checks, apart from 1 known lake condition.",
+      ),
+    ).toBeInTheDocument();
+    const lakes = screen.getByRole("list", { name: /watched lakes/i });
+    expect(within(lakes).getByText(/known condition · 2026-10-14/)).toBeInTheDocument();
+    expect(
+      within(lakes).getByText(/known lake condition: a dense bloom in the gulf/),
+    ).toBeInTheDocument();
+  });
+
   it("names places plainly", () => {
     expect(placeName("titicaca_puno")).toBe("Titicaca Puno");
   });
