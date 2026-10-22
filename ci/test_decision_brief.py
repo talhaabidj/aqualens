@@ -226,8 +226,13 @@ def _watch(known=None, healthy=False):
                 "site": "winam_gulf",
                 "acquired": "2026-10-14T08:04:51Z",
                 "invariants": [
-                    {"name": "dark_water_nir_p10", "passed": False, "value": 0.04,
-                     "threshold": 0.03, "known": known},
+                    {
+                        "name": "dark_water_nir_p10",
+                        "passed": False,
+                        "value": 0.04,
+                        "threshold": 0.03,
+                        "known": known,
+                    },
                     {"name": "water_swir_p50", "passed": True, "value": 0.01, "threshold": 0.03},
                 ],
             }
@@ -241,7 +246,9 @@ CLOSED_9 = {"iid": 9, "state": "closed", "web_url": "https://g/9", "description"
 def test_a_watched_failure_only_on_a_closed_issue_waits_for_a_decision():
     [(kind, text, step)] = db.undecided_watch(_watch(), [CLOSED_9])
     assert kind == "Watched lake"
-    assert text.startswith("Winam Gulf: `dark_water_nir_p10` 0.040 (limit 0.030), newest scene 2026-10-14")
+    assert text.startswith(
+        "Winam Gulf: `dark_water_nir_p10` 0.040 (limit 0.030), newest scene 2026-10-14"
+    )
     assert "[#9](https://g/9), which is closed" in text
     assert "watch_decisions.json" in step
 
@@ -259,3 +266,39 @@ def test_a_recorded_decision_or_a_healthy_watch_lists_nothing():
 def test_a_failure_nobody_filed_is_listed_without_an_issue_link():
     [(_, text, _)] = db.undecided_watch(_watch(), [])
     assert "closed" not in text
+
+
+class _FakeApi:
+    """GET only: job listings by page, and artifacts by job id (None = expired)."""
+
+    def __init__(self, pages, artifacts, fail=False):
+        self.pages, self.artifacts, self.fail = pages, artifacts, fail
+
+    def __call__(self, method, path, body=None):
+        if "/jobs?" in path:
+            if self.fail:
+                raise OSError("502")
+            return self.pages.get(int(path.rsplit("page=", 1)[1]), [])
+        job_id = int(path.split("/jobs/")[1].split("/")[0])
+        if self.artifacts.get(job_id) is None:
+            raise OSError("404")
+        return self.artifacts[job_id]
+
+
+def _job(job_id, name="upstream-watch", ref="main"):
+    return {"id": job_id, "name": name, "ref": ref}
+
+
+def test_main_artifact_skips_other_jobs_refs_and_expired_artifacts():
+    pages = {1: [_job(9, "backend"), _job(8, ref="feature"), _job(7), _job(6)]}
+    api = _FakeApi(pages, {7: None, 6: '{"healthy": false}'})
+    project = db.Project(api, "1")
+    assert project.main_artifact("reports/upstream-watch/report.json", "upstream-watch") == (
+        '{"healthy": false}'
+    )
+
+
+def test_main_artifact_degrades_to_none_when_the_job_list_fails():
+    project = db.Project(_FakeApi({}, {}, fail=True), "1")
+    assert project.main_artifact("reports/noaa/metrics.txt", "earth-truth") is None
+    assert project.watch_report() is None

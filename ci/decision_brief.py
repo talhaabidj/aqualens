@@ -552,9 +552,18 @@ class Project:  # pragma: no cover - network
         schedule), so it is usually missing there. Searched over the newest 300 successful jobs.
         """
         for page in (1, 2, 3):
-            for j in self.get(f"jobs?scope[]=success&per_page=100&page={page}"):
-                if j["name"] == job and j.get("ref") == "main":
-                    return self.artifact(j["id"], path)
+            try:
+                jobs = self.get(f"jobs?scope[]=success&per_page=100&page={page}")
+            except Exception:  # an API error leaves the brief without main's numbers, not broken
+                return None
+            for j in jobs:
+                # An expired or missing artifact: try the next-newest job of that name.
+                if (
+                    j["name"] == job
+                    and j.get("ref") == "main"
+                    and (raw := self.artifact(j["id"], path)) is not None
+                ):
+                    return raw
         return None
 
     def watch_report(self) -> dict[str, Any] | None:
