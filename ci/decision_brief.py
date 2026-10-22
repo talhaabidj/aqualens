@@ -529,6 +529,7 @@ class Project:  # pragma: no cover - network
     def __init__(self, api: Api, pid: str):
         self.api, self.pid = api, pid
         self.p = f"projects/{pid}"
+        self._jobs: dict[tuple[str, str | None], list[int]] = {}
 
     def get(self, path: str) -> Any:
         return self.api("GET", f"{self.p}/{path}", None)
@@ -552,31 +553,51 @@ class Project:  # pragma: no cover - network
             return None
         return raw if isinstance(raw, str) else json.dumps(raw)
 
-    def main_artifact(self, path: str, job: str) -> str | None:
+    def main_artifact(self, path: str, job: str, source: str | None = None) -> str | None:
         """``path`` from the newest successful ``job`` on main.
 
         Not GitLab's "latest artifact for a ref": that reads only the newest successful main
-        pipeline, and main pipelines run only what changed (and Upstream Watch runs only on the
-        schedule), so it is usually missing there. Searched over the newest 300 successful jobs.
+        pipeline, and main pipelines run only what changed (Upstream Watch runs only on the
+        schedule), so it is usually missing there. Not the newest N jobs either: on a busy day the
+        morning's scheduled job is already older than that. This walks main's pipelines, newest
+        first, whatever their status (a scheduled pipeline can fail on pip-audit while its
+        upstream-watch job succeeded) (``source`` narrows them, e.g. "schedule"), up to 60, and reads
+        the job's artifact; an expired one moves on to the next pipeline. The job ids found are
+        remembered for the rest of the run. An API error leaves the caller without the artifact.
         """
-        for page in (1, 2, 3):
-            try:
-                jobs = self.get(f"jobs?scope[]=success&per_page=100&page={page}")
-            except Exception:  # an API error leaves the brief without main's numbers, not broken
-                return None
-            for j in jobs:
-                # An expired or missing artifact: try the next-newest job of that name.
-                if (
-                    j["name"] == job
-                    and j.get("ref") == "main"
-                    and (raw := self.artifact(j["id"], path)) is not None
-                ):
-                    return raw
+        key = (job, source)
+        if key not in self._jobs:
+            self._jobs[key] = self._find_jobs(job, source)
+        for job_id in self._jobs[key]:
+            if (raw := self.artifact(job_id, path)) is not None:
+                return raw
         return None
+
+    def _find_jobs(self, job: str, source: str | None) -> list[int]:
+        """Ids of successful ``job`` runs on main, newest first, from at most 60 pipelines of any
+        status: the job's own status is what counts."""
+        found: list[int] = []
+        narrow = f"&source={source}" if source else ""
+        try:
+            for page in (1, 2, 3):
+                pipelines = self.get(f"pipelines?ref=main{narrow}&per_page=20&page={page}")
+                for pipeline in pipelines:
+                    for j in self.get(f"pipelines/{pipeline['id']}/jobs?per_page=100"):
+                        if j["name"] == job and j["status"] == "success":
+                            found.append(j["id"])
+                    if len(found) >= 3:
+                        return found
+                if len(pipelines) < 20:
+                    break
+        except Exception:
+            return found
+        return found
 
     def watch_report(self) -> dict[str, Any] | None:
         """The newest Upstream Watch report (it runs in the daily scheduled pipeline)."""
-        raw = self.main_artifact("reports/upstream-watch/report.json", "upstream-watch")
+        raw = self.main_artifact(
+            "reports/upstream-watch/report.json", "upstream-watch", source="schedule"
+        )
         return json.loads(raw) if raw else None
 
     def paths(self, iid: int) -> list[str]:

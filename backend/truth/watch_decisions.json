@@ -1,4 +1,13 @@
 {
-  "$comment": "A person's decision on a check that fails on a watched lake's newest scene (app.science.upstream_watch). Closing an evidence issue is not a decision: until a failing check is recorded here, the go-ahead inbox lists it. 'known' means a real condition of that lake that the check does not fit, with the reason; the watch then reports it as known, not as new. Changed only by merge request (backend/truth is owned by the science owners in .gitlab/CODEOWNERS).",
-  "known": {}
+  "$comment": "A person's decision on a check that fails on a watched lake's newest scene (app.science.upstream_watch). Closing an evidence issue is not a decision: until a failing check is recorded here, the go-ahead inbox lists it. 'known' means a real condition of that lake on the named scene that the check does not fit, with the reason; the watch then reports it as known, not as new. A decision covers only that scene: a newer failing scene goes back to a person. Changed only by merge request (backend/truth is owned by the science owners in .gitlab/CODEOWNERS).",
+  "known": {
+    "winam_gulf:dark_water_nir_p10": {
+      "scene": "S2A_MSIL2A_20261014T080451_R135_T36MXE_20261014T110829",
+      "reason": "murky or hazy water on this date; no science or data fault found (#9)",
+      "evidence": "near-infrared p10 0.040 against 0.030 while short-wave infrared passes (0.027); every other lake on ESA baseline 05.13 matches its reference, and Winam's own 2025 reference scene passes. Upstream Analyst: a lake or optical condition (turbidity or haze), medium-low confidence; Science Triage: the production science is correct, no change proposed.",
+      "decided_by": "@talhaabidj1",
+      "date": "2026-10-22",
+      "issue": 9
+    }
+  }
 }

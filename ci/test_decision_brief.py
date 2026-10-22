@@ -270,36 +270,73 @@ def test_a_failure_nobody_filed_is_listed_without_an_issue_link():
 
 
 class _FakeApi:
-    """GET only: job listings by page, and artifacts by job id (None = expired)."""
+    """GET only: main pipelines by page (each with its jobs), artifacts by job id (None = expired)."""
 
-    def __init__(self, pages, artifacts, fail=False):
-        self.pages, self.artifacts, self.fail = pages, artifacts, fail
+    def __init__(self, pipelines, artifacts, fail=False):
+        self.pipelines, self.artifacts, self.fail = pipelines, artifacts, fail
+        self.calls = []
 
     def __call__(self, method, path, body=None):
-        if "/jobs?" in path:
-            if self.fail:
-                raise OSError("502")
-            return self.pages.get(int(path.rsplit("page=", 1)[1]), [])
+        self.calls.append(path)
+        if self.fail:
+            raise OSError("502")
+        if "/pipelines?" in path:
+            rows = [p for p in self.pipelines if "source=" not in path or p["source"] in path]
+            if "status=success" in path:
+                rows = [p for p in rows if p.get("status", "success") == "success"]
+            page = int(path.rsplit("page=", 1)[1])
+            return [{"id": p["id"]} for p in rows[(page - 1) * 20 : page * 20]]
+        if "/pipelines/" in path:
+            pid = int(path.split("/pipelines/")[1].split("/")[0])
+            return next(p["jobs"] for p in self.pipelines if p["id"] == pid)
         job_id = int(path.split("/jobs/")[1].split("/")[0])
         if self.artifacts.get(job_id) is None:
             raise OSError("404")
         return self.artifacts[job_id]
 
 
-def _job(job_id, name="upstream-watch", ref="main"):
-    return {"id": job_id, "name": name, "ref": ref}
+def _pipe(pid, source, *jobs):
+    return {
+        "id": pid,
+        "source": source,
+        "jobs": [{"id": j, "name": n, "status": "success"} for j, n in jobs],
+    }
 
 
-def test_main_artifact_skips_other_jobs_refs_and_expired_artifacts():
-    pages = {1: [_job(9, "backend"), _job(8, ref="feature"), _job(7), _job(6)]}
-    api = _FakeApi(pages, {7: None, 6: '{"healthy": false}'})
+def test_main_artifact_walks_pipelines_past_a_busy_day_and_expired_artifacts():
+    # 30 push pipelines without the job, then two scheduled ones: the newer artifact expired
+    pushes = [_pipe(100 + n, "push", (1000 + n, "backend")) for n in range(30)]
+    pipelines = [
+        *pushes,
+        _pipe(50, "schedule", (7, "upstream-watch")),
+        _pipe(40, "schedule", (6, "upstream-watch")),
+    ]
+    api = _FakeApi(pipelines, {7: None, 6: '{"healthy": false}'})
     project = db.Project(api, "1")
-    assert project.main_artifact("reports/upstream-watch/report.json", "upstream-watch") == (
-        '{"healthy": false}'
-    )
+    assert project.watch_report() == {"healthy": False}
+    assert not any("/pipelines/10" in c for c in api.calls)  # source=schedule skipped the pushes
+    calls = len(api.calls)
+    project.watch_report()
+    assert len(api.calls) - calls == 2  # job ids remembered: only the two artifact reads again
 
 
-def test_main_artifact_degrades_to_none_when_the_job_list_fails():
-    project = db.Project(_FakeApi({}, {}, fail=True), "1")
+def test_main_artifact_finds_a_job_on_push_pipelines_too():
+    pipelines = [_pipe(9, "push", (90, "frontend")), _pipe(8, "push", (80, "earth-truth"))]
+    project = db.Project(_FakeApi(pipelines, {80: "noaa_matchups 213"}), "1")
+    assert project.main_artifact("reports/noaa/metrics.txt", "earth-truth") == "noaa_matchups 213"
+
+
+def test_main_artifact_degrades_to_none_when_the_api_fails():
+    project = db.Project(_FakeApi([], {}, fail=True), "1")
     assert project.main_artifact("reports/noaa/metrics.txt", "earth-truth") is None
     assert project.watch_report() is None
+
+
+def test_main_artifact_reads_a_successful_job_in_a_pipeline_that_failed_elsewhere():
+    # the morning's scheduled pipeline failed on pip-audit, but its upstream-watch job passed
+    today = {**_pipe(60, "schedule", (8, "upstream-watch")), "status": "failed"}
+    pipelines = [today, _pipe(50, "schedule", (7, "upstream-watch"))]
+    project = db.Project(
+        _FakeApi(pipelines, {8: '{"checked_at": "today"}', 7: '{"checked_at": "yesterday"}'}), "1"
+    )
+    assert project.watch_report() == {"checked_at": "today"}
