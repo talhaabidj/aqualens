@@ -447,3 +447,39 @@ def test_the_card_leads_with_what_to_do_and_the_reporter_says_what_was_seen() ->
         "Boating and fishing are fine with care; keep dogs out and don't swallow the water. "
         "Satellite data shows background algae and a clear view of the water."
     )
+
+
+def test_the_water_signal_after_the_reads_once() -> None:
+    """Duo on !145: "The strong water signal" must not become "The a clear view…"."""
+    assert _plain("The strong water signal suggests open water.") == (
+        "A clear view of the water suggests open water."
+    )
+
+
+def test_a_disclaimer_naming_an_advisory_is_not_kept_as_local_advice() -> None:
+    """Duo on !145: "advisory" in a disclaimer is not a pointer to local information."""
+    summary = _reporter_card("This advisory relies entirely on satellite observations.")
+    assert "relies entirely" not in summary.bottom_line
+
+
+def test_a_low_card_keeps_never_drink_it_untreated() -> None:
+    """Duo on !145: the observation replaces only what was seen, not the drinking caveat."""
+    summary = build_citizen_summary(
+        risk=_risk("low"),
+        aoi_type=AOIType.WATER,
+        water_fraction=0.99,
+        evidence_count=0,
+        reporter_payload={
+            "tone": "safe",
+            "headline": "Clear today",
+            "bottom_line": "Satellite data shows clear water with little algae.",
+            "safety_for_humans": "Usual care.",
+            "safety_for_pets_and_kids": "Usual care.",
+            "what_we_could_not_check": "",
+        },
+    )
+    assert summary is not None
+    assert summary.bottom_line == (
+        "Fine for swimming, boating and fishing with the usual care. Satellite data shows clear "
+        "water with little algae. Germs cannot be seen from space, so never drink it untreated."
+    )

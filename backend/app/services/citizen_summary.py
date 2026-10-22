@@ -200,7 +200,7 @@ def _low_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSum
         headline="No warning signs today",
         bottom_line=(
             "Fine for swimming, boating and fishing with the usual care. From space the water "
-            "shows no sign of an algae bloom, mud or floating weed; germs cannot be seen from "
+            "shows no sign of an algae bloom, mud or floating weed. Germs cannot be seen from "
             "space, so never drink it untreated."
         ),
         safety_for_humans=(
@@ -418,7 +418,7 @@ _PLAIN_TERMS: list[tuple[re.Pattern[str], str]] = [
         (r"\bM?NDWI\b", "the water test"),
         (r"\bturbidity\b", "murkiness"),
         (r"chlorophyll(?:-a)?(?: levels?| concentrations?)?", "algae"),
-        (r"\b(?:an? )?(?:strong|clear|good) water signal", "a clear view of the water"),
+        (r"\b(?:(?:an?|the) )?(?:strong|clear|good) water signal", "a clear view of the water"),
         (r"\bindicators?\b", "signs"),
     )
 ]
@@ -458,7 +458,14 @@ def _lead(fixed: str, reporter: str) -> str:
     the Reporter's pointer to local information (an advisory, the authority) after it."""
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", reporter.strip()) if s]
     why = next((s for s in sentences if _OBSERVATION.search(s) and not _DISCLAIMER.search(s)), None)
-    local = next((s for s in sentences if s != why and _LOCAL_ADVICE.search(s)), None)
+    local = next(
+        (
+            s
+            for s in sentences
+            if s != why and _LOCAL_ADVICE.search(s) and not _DISCLAIMER.search(s)
+        ),
+        None,
+    )
     parts = re.split(r"(?<=[.!?])\s+", fixed)
     if why is not None:
         parts = [why if p.startswith("From space") else p for p in parts]
