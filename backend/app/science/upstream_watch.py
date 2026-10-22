@@ -15,9 +15,10 @@ defect or real water change) through GitLab's flows API, so the issue arrives
 analysed. A person decides what happens next: moving the issue to In progress
 starts Science Triage (Assisted autonomy).
 
-A failing check that a person has recorded as a known condition of that lake, with
-the reason, in ``backend/truth/watch_decisions.json`` is reported as known and
-does not file anything. Closing an issue is not such a decision: a failure that
+A failing check that a person has recorded as a known condition of that lake on
+that scene, with the reason, in ``backend/truth/watch_decisions.json`` is reported
+as known and does not file anything. A decision covers only the scene it names: a
+newer scene that fails the same check is new evidence and goes back to a person. Closing an issue is not such a decision: a failure that
 was only reported on a closed issue, and is not recorded, stays in the go-ahead
 inbox (ci/decision_brief.py) until a person decides.
 
@@ -336,7 +337,7 @@ def recent_baselines(days: int, client: Any) -> dict[str, int]:  # pragma: no co
 
 
 def load_known(path: Path = DECISIONS_FILE) -> dict[str, dict[str, Any]]:
-    """``"<site>:<check>"`` -> the recorded decision (reason, who, when, issue)."""
+    """``"<site>:<check>"`` -> the recorded decision (scene, reason, who, when, issue)."""
     if not path.exists():
         return {}
     return dict(json.loads(path.read_text()).get("known") or {})
@@ -365,8 +366,7 @@ def build_report(
                 "error": r.error,
                 "skipped": r.skipped,
                 "invariants": [
-                    {**i.as_dict(), "known": known.get(f"{r.site}:{i.name}", {}).get("reason")}
-                    for i in r.invariants
+                    {**i.as_dict(), "known": _known_reason(r, i.name, known)} for i in r.invariants
                 ],
                 "diagnostics": _clean(r.diagnostics),
             }
@@ -380,9 +380,17 @@ def build_report(
     }
 
 
+def _known_reason(r: LiveResult, check: str, known: dict[str, dict[str, Any]]) -> str | None:
+    """The recorded reason when a person decided this check on this very scene, else None."""
+    decision = known.get(f"{r.site}:{check}")
+    if decision and r.item_id and decision.get("scene") == r.item_id:
+        return str(decision.get("reason") or "") or None
+    return None
+
+
 def _unknown(r: LiveResult, known: dict[str, dict[str, Any]]) -> list[inv.InvariantResult]:
-    """The site's checks without the failing ones a person recorded as known."""
-    return [i for i in r.invariants if i.passed or f"{r.site}:{i.name}" not in known]
+    """The site's checks without the failing ones a person recorded as known on this scene."""
+    return [i for i in r.invariants if i.passed or _known_reason(r, i.name, known) is None]
 
 
 def fingerprint(results: list[LiveResult], new_baselines: list[str]) -> str:

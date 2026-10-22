@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.parse
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -470,7 +471,9 @@ def _winam_today(value=0.040):
     ]
 
 
-KNOWN = {"winam_gulf:dark_water_nir_p10": {"reason": "a real algal bloom", "issue": 9}}
+KNOWN = {
+    "winam_gulf:dark_water_nir_p10": {"scene": "S2W", "reason": "a real algal bloom", "issue": 9}
+}
 
 
 def test_a_failure_recorded_as_known_is_reported_as_known_and_files_nothing():
@@ -479,6 +482,19 @@ def test_a_failure_recorded_as_known_is_reported_as_known_and_files_nothing():
     [check] = report["sites"][0]["invariants"]
     assert check["known"] == "a real algal bloom" and check["passed"] is False
     assert "0.040 / 0.030" not in issue_body(report)
+
+
+def test_a_decision_covers_only_its_scene_and_a_newer_failing_scene_goes_back_to_a_person():
+    newer = [replace(_winam_today()[0], item_id="S2W_NEWER", acquired="2026-10-30")]
+    report = build_report(newer, {"05.13": 2}, known=KNOWN)
+    assert not report["healthy"]
+    assert report["sites"][0]["invariants"][0]["known"] is None
+    assert "0.040 / 0.030" in issue_body(report)
+
+
+def test_a_decision_without_a_scene_covers_nothing():
+    unscoped = {"winam_gulf:dark_water_nir_p10": {"reason": "a real algal bloom"}}
+    assert not build_report(_winam_today(), {"05.13": 2}, known=unscoped)["healthy"]
 
 
 def test_an_unrecorded_failure_still_makes_the_watch_unhealthy():
@@ -505,3 +521,4 @@ def test_the_decisions_file_holds_only_reasoned_decisions():
         assert site in names, key
         assert re.fullmatch(r"[a-z0-9_]+", check), key
         assert decision.get("reason") and decision.get("decided_by") and decision.get("date"), key
+        assert str(decision.get("scene", "")).startswith("S2"), key  # one Sentinel-2 scene
