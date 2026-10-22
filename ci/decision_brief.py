@@ -421,6 +421,8 @@ def issue_kind(labels: list[str]) -> str | None:
     """What an open issue is, for the inbox; None for issues the inbox leaves out."""
     if SKIP_LABELS & set(labels):
         return None
+    if "main-failing" in labels:
+        return "Main is failing"
     if "security" in labels:
         return "Security"
     if "earth-truth" in labels:
@@ -430,6 +432,12 @@ def issue_kind(labels: list[str]) -> str | None:
     if "science" in labels:
         return "Science question"
     return "Issue"
+
+
+MAIN_FAILING_STEP = (
+    "read which jobs fail, then fix them in a merge request; nothing else can be merged until "
+    "main passes (the issue closes itself then)"
+)
 
 
 def mr_step(mr: dict[str, Any], brief_missing: list[str] | None) -> str:
@@ -616,6 +624,9 @@ def main(
         link = f"[#{issue['iid']}]({issue['web_url']}) {issue['title']}"
         if kind == "Issue":
             rows.append((kind, link, "read it, then assign, answer or close it"))
+            continue
+        if kind == "Main is failing":  # first: nothing else can be merged until it is fixed
+            rows.insert(0, (kind, link, MAIN_FAILING_STEP))
             continue
         notes = project.get(f"issues/{issue['iid']}/notes?per_page=100&sort=asc")
         if kind == "Security":
