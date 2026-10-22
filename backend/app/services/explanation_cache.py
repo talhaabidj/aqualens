@@ -18,6 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable
+from functools import cache
+from importlib import resources
 from typing import Any
 
 from sqlmodel import Session, select
@@ -30,8 +32,10 @@ from app.science import version as science_version
 from app.services.indices import IndexAggregate
 from app.services.risk_model import RiskScore
 
-# Bump when the explanation's inputs or prompts change shape, so older explanations stop matching.
+# Bump when the explanation's inputs change shape, so older explanations stop matching. Prompt
+# changes need no bump: their fingerprint is part of the key.
 KEY_VERSION = 1
+_PROMPT_PACKAGES = ("app.services.agent.prompts", "app.services.prompts")
 # How many earlier matches to inspect before giving up (newest first).
 _CANDIDATES = 5
 
@@ -39,6 +43,23 @@ _CANDIDATES = 5
 def _num(value: float | None) -> float | None:
     """Round to 6 significant digits so float noise from re-reading a scene cannot break a match."""
     return None if value is None else float(f"{value:.6g}")
+
+
+@cache
+def prompts_fingerprint() -> str:
+    """SHA-256 of every prompt file the explanation is written with (agents and narrator).
+
+    A better prompt only helps if it is used: without this, an assessment of an unchanged scene
+    kept reusing text written under the old prompt until a new photo arrived (QA doc 28).
+    """
+    h = hashlib.sha256()
+    for package in _PROMPT_PACKAGES:
+        for entry in sorted(resources.files(package).iterdir(), key=lambda e: e.name):
+            if entry.name.endswith(".json"):
+                h.update(entry.name.encode())
+                h.update(b"\x00")
+                h.update(entry.read_bytes())
+    return h.hexdigest()
 
 
 def explanation_key(
@@ -54,6 +75,7 @@ def explanation_key(
         "v": KEY_VERSION,
         "mode": mode,
         "science": science_version.SCIENCE_VERSION,
+        "prompts": prompts_fingerprint(),
         "water_body": str(sess.water_body_id),
         "scene": sess.scene_id,
         "aoi": sess.aoi_type.value if sess.aoi_type else None,

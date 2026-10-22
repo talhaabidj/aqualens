@@ -103,13 +103,7 @@ def build_citizen_summary(
         reporter_payload=reporter_payload, risk=risk, evidence_count=evidence_count
     )
     if summary is None:
-        level = str(risk.level)
-        if level == "low":
-            summary = _low_summary(risk=risk, evidence_count=evidence_count)
-        elif level == "high":
-            summary = _high_summary(risk=risk, evidence_count=evidence_count)
-        else:
-            summary = _medium_summary(risk=risk, evidence_count=evidence_count)
+        summary = _band_summary(risk=risk, evidence_count=evidence_count)
     if aoi in (AOIType.LAND, AOIType.MIXED):
         summary.what_we_could_not_check = (
             f"{_part_land_note(water_fraction)} {summary.what_we_could_not_check}"
@@ -117,6 +111,16 @@ def build_citizen_summary(
     # Activity verdicts follow the deterministic band, whoever wrote the prose.
     summary.activities = activities_for(summary.tone)
     return summary
+
+
+def _band_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSummary:
+    """The plain, fixed copy for the risk level."""
+    level = str(risk.level)
+    if level == "low":
+        return _low_summary(risk=risk, evidence_count=evidence_count)
+    if level == "high":
+        return _high_summary(risk=risk, evidence_count=evidence_count)
+    return _medium_summary(risk=risk, evidence_count=evidence_count)
 
 
 def land_without_water(aoi_type: AOIType | str | None, quality: dict[str, Any] | None) -> bool:
@@ -216,7 +220,7 @@ def _low_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSum
 def _medium_summary(*, risk: RiskAssessmentRead, evidence_count: int) -> CitizenSummary:
     return CitizenSummary(
         tone="caution",
-        headline="Take care: the water is greener or murkier than usual",
+        headline="Take care in the water today",
         bottom_line=(
             "Boating and fishing are fine with care; keep dogs out and don't swallow the water. "
             "From space it shows more algae, mud or floating weed than calm water does."
@@ -386,7 +390,18 @@ def _limitations_paragraph(
 # A sentence that only disclaims (never an action or a warning): dropped from the card's lead.
 _DISCLAIMER = re.compile(
     r"advisory only|does not constitute|not (a )?certif|certified (water|safety)"
-    r"|based (entirely|solely|only) on (remote[- ]sensing|satellite)",
+    r"|(based|relies|relying) (entirely|solely|only) on (remote[- ]sensing|satellite)",
+    re.IGNORECASE,
+)
+# The plain limits paragraph already says what no satellite can see. A Reporter sentence that only
+# repeats it ("we could not check for toxins, bacteria or heavy metals") is dropped; one that says
+# something about this look (cloud, the sources, an old photo) stays, even if it names a toxin.
+_STANDARD_LIMIT = re.compile(
+    r"bacteri|parasit|toxin|pathogen|heavy metal|chemical|contaminant|microb", re.IGNORECASE
+)
+_THIS_LOOK = re.compile(
+    r"cloud|haze|smoke|shadow|glint|source|news|report|older|out of date|days? (old|ago)|part of"
+    r"|edge|shore",
     re.IGNORECASE,
 )
 # Specialist words, translated in place so the sentence (and any advice in it) stays.
@@ -402,21 +417,31 @@ _PLAIN_TERMS: list[tuple[re.Pattern[str], str]] = [
         (r"\bNDVI\b", "the plant reading"),
         (r"\bM?NDWI\b", "the water test"),
         (r"\bturbidity\b", "murkiness"),
+        (r"chlorophyll(?:-a)?(?: levels?| concentrations?)?", "algae"),
+        (r"\b(?:an? )?(?:strong|clear|good) water signal", "a clear view of the water"),
+        (r"\bindicators?\b", "signs"),
     )
 ]
+# A Reporter sentence about what was seen (rather than advice): the lake-specific "why" on the card.
+_OBSERVATION = re.compile(r"satellite|from space|photo|image|shows|showed|reading|seen", re.I)
+# Advice that sends people to local information the satellite cannot have (Duo on !140): kept.
+_LOCAL_ADVICE = re.compile(r"advisor|local|authorit|notice|health department|warning sign", re.I)
 
 _DOUBLE_ARTICLE = re.compile(r"\b(the|an?) the\b", re.IGNORECASE)
 
 
-def _plain(text: str) -> str:
+def _plain(text: str, *, keep_if_only_disclaimers: bool = True) -> str:
     """``text`` in plain words: disclaimer sentences out, specialist terms translated.
 
     Only sentences that do nothing but disclaim are removed, so the lead (what to do today) and any
     real advice ("check for a local health advisory") stay; everything else keeps its sentence
-    with the terms translated (Duo on !140). Unchanged if only disclaimers were there.
+    with the terms translated (Duo on !140). Unchanged if only disclaimers were there, unless
+    ``keep_if_only_disclaimers`` is off (the limits box, which already has its plain paragraph).
     """
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    kept = [s for s in sentences if not _DISCLAIMER.search(s)] or sentences
+    kept = [s for s in sentences if s and not _DISCLAIMER.search(s)]
+    if not kept and keep_if_only_disclaimers:
+        kept = sentences
     translated = []
     for sentence in kept:
         for pattern, plain in _PLAIN_TERMS:
@@ -426,6 +451,28 @@ def _plain(text: str) -> str:
         # A sentence that opened with a term ("Turbidity is high") starts in capitals again.
         translated.append(sentence[:1].upper() + sentence[1:])
     return " ".join(translated)
+
+
+def _lead(fixed: str, reporter: str) -> str:
+    """The fixed copy with its "From space…" sentence replaced by the Reporter's observation, and
+    the Reporter's pointer to local information (an advisory, the authority) after it."""
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", reporter.strip()) if s]
+    why = next((s for s in sentences if _OBSERVATION.search(s) and not _DISCLAIMER.search(s)), None)
+    local = next((s for s in sentences if s != why and _LOCAL_ADVICE.search(s)), None)
+    parts = re.split(r"(?<=[.!?])\s+", fixed)
+    if why is not None:
+        parts = [why if p.startswith("From space") else p for p in parts]
+    if local is not None:
+        parts.append(local)
+    return " ".join(parts)
+
+
+def _this_look_only(text: str) -> str:
+    """The Reporter's limits without sentences that repeat the standard ones (QA doc 28)."""
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    return " ".join(
+        s for s in sentences if s and (_THIS_LOOK.search(s) or not _STANDARD_LIMIT.search(s))
+    )
 
 
 def _coerce_aoi(value: AOIType | str | None) -> AOIType | None:
@@ -474,8 +521,15 @@ def _reporter_summary_or_none(
     # entirely on remote sensing" despite its brief): disclaimer sentences go, specialist terms are
     # translated. What a satellite cannot see leads in plain words; the Reporter's own limits for
     # this look (weak sources, cloud) follow, so run-specific uncertainty is kept.
-    summary.bottom_line = _plain(summary.bottom_line)
-    own = _plain(summary.what_we_could_not_check or "")
+    # The first lines are what to do today, in the fixed plain copy for the level: the model was
+    # told the same and still opened with "Satellite data shows background chlorophyll levels and a
+    # strong water signal" (QA doc 28 re-check). Its own sentence about this lake is the "why".
+    fixed = _band_summary(risk=risk, evidence_count=evidence_count)
+    summary.headline = fixed.headline
+    summary.bottom_line = _lead(fixed.bottom_line, _plain(summary.bottom_line))
+    own = _plain(
+        _this_look_only(summary.what_we_could_not_check or ""), keep_if_only_disclaimers=False
+    )
     plain = _limitations_paragraph(risk=risk, evidence_count=evidence_count)
     summary.what_we_could_not_check = f"{plain} {own}".strip() if own else plain
 
