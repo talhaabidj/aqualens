@@ -71,8 +71,9 @@ export function VariableReadingsNote() {
   return (
     <p className="mt-4 rounded-md border border-border bg-surface-1/60 p-3 text-sm text-foreground/85">
       Readings at this water jump between Low and High from one image to the next. Wind, floating
-      plants and short-lived blooms change the surface within days, so read the run of results
-      rather than one image, and confirm with a water sample before acting.
+      plants and short-lived blooms change the surface within days, and on very clear, dark water a
+      small difference in how each photo is corrected for haze moves the reading a long way. Read
+      the run of results rather than one image, and confirm with a water sample before acting.
     </p>
   );
 }

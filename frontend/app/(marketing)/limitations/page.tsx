@@ -40,6 +40,11 @@ const ITEMS = [
     body: "Only where it sees at least half a hectare of clear water (about 70 by 70 metres). Water next to the shore mixes with the land, so small or narrow water is read less surely, and the result says how sure it is.",
   },
   {
+    Glyph: GlyphConfidence,
+    title: "Why can a lake read High one month and Low the next?",
+    body: "On very clear, dark water the algae signal is faint, so a small difference in how each photo is corrected for haze can move the reading a long way. The open water of Lake Titicaca's Puno Bay read High, Low, High and Low in four photos in 2026 while its inner bay read the same each time. Look at several months together, and trust a lab sample over any single photo.",
+  },
+  {
     Glyph: GlyphSampleFirst,
     title: "Can it replace water testing?",
     body: "No. It tells you where a test would tell you most, so a limited lab budget goes further.",
