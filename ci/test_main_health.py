@@ -101,11 +101,19 @@ def test_green_keeps_the_issue_when_this_pipeline_did_not_run_the_failed_job():
     assert fake.writes() == []
 
 
-def test_green_crosses_off_what_passed_and_keeps_the_rest():
-    fake = Fake([job("pip-audit", "success")], [issue_with(["pip-audit", "e2e"])])
+def test_green_crosses_off_what_passed_and_keeps_the_failed_run_links_of_the_rest():
+    failed = [job("pip-audit", "failed"), job("e2e", "failed")]
+    original = mh.describe(
+        ["e2e", "pip-audit"], failed, {**ENV, "CI_PIPELINE_URL": "https://g/p/40"}
+    )
+    issue = {"iid": 7, "web_url": "https://g/issues/7", "description": original}
+    fake = Fake([job("pip-audit", "success")], [issue])
     mh.green(fake, ENV)
     put = next(c for c in fake.writes() if c[0] == "PUT")
     assert mh.listed_jobs(put[2]) == ["e2e"]
+    assert "https://g/p/40" in put[2]["description"]  # still the failing pipeline
+    assert "[job " in put[2]["description"].split("| `e2e` |")[1].splitlines()[0]
+    assert "| `pip-audit` |" not in put[2]["description"]
 
 
 def test_check_passes_while_main_passes():
@@ -115,7 +123,8 @@ def test_check_passes_while_main_passes():
 def test_check_blocks_a_merge_request_that_does_not_fix_main(capsys):
     fake = Fake([job("frontend", "success")], [issue_with(["pip-audit"])])
     assert mh.main(["check"], call=fake, env=ENV) == 1
-    assert "does not fix pip-audit" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "does not fix pip-audit" in out and "retry this `main-health` job" in out
 
 
 def test_check_lets_the_fix_through():

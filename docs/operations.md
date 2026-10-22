@@ -111,7 +111,10 @@ and twelve merge requests were merged on top of it before anyone noticed). Now a
 on the daily schedule opens one issue labelled `main-failing`, listed first in the go-ahead inbox; every
 merge request then fails its last job, `main-health`, unless it is the fix, and "Pipelines must succeed"
 refuses the merge. The issue closes itself when the failed jobs pass on main again
-(`ci/main_health.py`).
+(`ci/main_health.py`). Two limits: `main-health` runs only when a merge request's pipeline runs, so a
+merge request whose pipeline went green before main failed is not checked again (the inbox says not to
+merge anything else meanwhile), and one that failed the check stays red after main recovers until
+`main-health` is retried or the branch is pushed again.
 
 ## Footprint
 

@@ -82,10 +82,26 @@ def jobs_table(jobs: list[dict[str, Any]], names: list[str]) -> str:
     for name in names:
         job = next((j for j in jobs if j["name"] == name), None)
         if job:
-            rows.append(f"| `{name}` | {job.get('stage', '')} | [job {job['id']}]({job['web_url']}) |")
+            rows.append(
+                f"| `{name}` | {job.get('stage', '')} | [job {job['id']}]({job['web_url']}) |"
+            )
         else:
             rows.append(f"| `{name}` | | |")
     return "\n".join(rows)
+
+
+def cross_off(description: str, fixed: list[str], left: list[str]) -> str:
+    """The issue as it was, minus the table rows of ``fixed`` jobs, with the list set to ``left``.
+
+    The rows that stay keep the links to the failed run; a passing pipeline has none to give.
+    """
+    lines = [
+        line
+        for line in description.splitlines()
+        if not any(line.startswith(f"| `{name}` |") for name in fixed)
+    ]
+    kept = JOBS_BLOCK.sub(f"<!-- failing-jobs: {json.dumps(left)} -->", "\n".join(lines))
+    return kept + ("\n" if description.endswith("\n") else "")
 
 
 def describe(names: list[str], jobs: list[dict[str, Any]], env: dict[str, str]) -> str:
@@ -131,7 +147,9 @@ def failing(call: Call, env: dict[str, str]) -> str:
     call(
         "POST",
         f"{path}/notes",
-        {"body": f"{lead}. {env.get('CI_PIPELINE_URL', '(local run)')}\n\n{jobs_table(jobs, names)}"},
+        {
+            "body": f"{lead}. {env.get('CI_PIPELINE_URL', '(local run)')}\n\n{jobs_table(jobs, names)}"
+        },
     )
     return f"noted on #{issue['iid']}"
 
@@ -151,7 +169,7 @@ def green(call: Call, env: dict[str, str]) -> str:
     if left == known:
         return f"#{issue['iid']} stays open: this pipeline did not run {', '.join(left)}"
     if left:
-        call("PUT", path, {"description": describe(left, jobs, env)})
+        call("PUT", path, {"description": cross_off(issue.get("description") or "", fixed, left)})
         done = ", ".join(f"`{n}`" for n in fixed)
         call("POST", f"{path}/notes", {"body": f"{done} passed again on main: {url}"})
         return f"#{issue['iid']}: {len(left)} job(s) still failing"
@@ -174,7 +192,8 @@ def check(call: Call, env: dict[str, str]) -> tuple[int, str]:
     return 1, (
         f"Main is failing: {issue['web_url']}\n"
         f"This merge request does not fix {', '.join(missing)}, so it cannot be merged until main "
-        "passes again. Fix main first, or make this merge request the fix."
+        "passes again. Fix main first, or make this merge request the fix; once main is green, "
+        "retry this `main-health` job."
     )
 
 

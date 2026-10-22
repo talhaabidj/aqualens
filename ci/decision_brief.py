@@ -435,8 +435,8 @@ def issue_kind(labels: list[str]) -> str | None:
 
 
 MAIN_FAILING_STEP = (
-    "read which jobs fail, then fix them in a merge request; nothing else can be merged until "
-    "main passes (the issue closes itself then)"
+    "read which jobs fail, then fix them in a merge request; merge nothing else until main "
+    "passes (the issue closes itself then)"
 )
 
 
