@@ -7,6 +7,9 @@
  */
 
 import type { ExplainerKey } from "@/components/art/explainers";
+import { SCIENCE } from "@/lib/science";
+
+const LAB = SCIENCE.confidence;
 
 export type GlossaryEntry = {
   /** Short label as it appears in the UI (NDWI, "Cloud cover", "Risk score"). */
@@ -209,12 +212,10 @@ export const GLOSSARY = {
     detail:
       "Lowered one step each by cloud over the area, sun glint or haze on the water, a water body so narrow that every pixel touches the shore, or very patchy water. Fewer than 50 clear water pixels (0.5 ha) is not enough to score at all.",
   },
-  scoreRange: {
-    term: "Likely range",
-    short:
-      "Where the score would land 90 % of the time if the satellite had sampled other pixels of the same water.",
-    detail:
-      "From a bootstrap over the water pixels. Neighbouring pixels are alike, so the true uncertainty is larger; lab samples put it at about 24 points.",
+  labAccuracy: {
+    term: "Lab-checked accuracy",
+    short: `How close a lab test of the same water usually comes to this score: within about ${Math.round(LAB.lab_rms_points)} points, about 2 times in 3.`,
+    detail: `Measured by comparing AquaLens with ${LAB.lab_rms_samples} lab samples from western Lake Erie taken on the same days as a clear satellite image. A satellite reads the colour of the water, not a lab measurement, so a score of 50 could be Low or High in the lab. The level is a guide to where to sample first, not a result.`,
   },
   chla: {
     term: "Chlorophyll-a (estimated)",

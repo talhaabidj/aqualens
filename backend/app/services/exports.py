@@ -21,6 +21,7 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession
 from app.models.spectral_index import IndexName, SpectralIndex
 from app.models.water_body import WaterBody
+from app.services.planner import SIGMA_DEFAULT
 
 STAC_VERSION = "1.1.0"
 COLLECTION_ID = "aqualens-assessments"
@@ -87,7 +88,11 @@ def stac_item(
         "aqualens:urgency": risk.urgency.value if scored else None,
         "aqualens:confidence": quality.get("level"),
         "aqualens:confidence_reasons": quality.get("reasons", []),
-        "aqualens:score_ci": (
+        # How far lab samples land from a score (RMS, points; the sampling planner's figure), and
+        # the 90 % pixel-bootstrap range of this look, which is far narrower: it only says how
+        # the score varies across the image's pixels.
+        "aqualens:score_lab_rms": SIGMA_DEFAULT if scored else None,
+        "aqualens:score_pixel_range_90": (
             [round(v * 100.0, 1) for v in quality["hazard_ci"]]
             if scored and quality.get("hazard_ci")
             else None

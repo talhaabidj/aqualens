@@ -101,6 +101,7 @@ def test_exports_carry_confidence_and_publish_no_score_for_an_insufficient_look(
         db.commit()
     item = client.get(f"/api/v1/stac/items/{unscored}").json()["properties"]
     assert item["aqualens:score"] is None and item["aqualens:level"] is None
+    assert item["aqualens:score_lab_rms"] is None
     assert (
         item["aqualens:confidence"] == "insufficient" and "not enough clear water" in item["title"]
     )
@@ -108,6 +109,9 @@ def test_exports_carry_confidence_and_publish_no_score_for_an_insufficient_look(
     assert (
         ok["aqualens:confidence"] in {"high", "medium", "low"} and ok["aqualens:score"] is not None
     )
+    # How far lab samples land from a score, next to the much narrower pixel range of this look.
+    assert ok["aqualens:score_lab_rms"] == 24.2
+    assert "aqualens:score_ci" not in ok and "aqualens:score_pixel_range_90" in ok
 
     gems = client.get(f"/api/v1/exports/gems.csv?water_body_id={wb_id}")
     assert "not SDG 6.3.2 core parameters" in gems.headers["x-aqualens-note"]

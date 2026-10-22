@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { hectares, scoreRange } from "@/components/session/confidence-card";
+import { LAB_ACCURACY_POINTS, hectares } from "@/components/session/confidence-card";
 import { withoutUnscoredLevel } from "@/lib/api-client";
-import type { Confidence, MonitoringSessionListItem, RiskAssessment } from "@/lib/api-types";
+import type { Confidence, MonitoringSessionListItem } from "@/lib/api-types";
 
 const quality: Confidence = {
   level: "high",
@@ -17,11 +17,11 @@ const quality: Confidence = {
 };
 
 describe("confidence card helpers", () => {
-  it("adds the field-evidence bonus to the score range and caps it at 100", () => {
-    expect(scoreRange(quality, null)).toEqual([31, 36]);
-    const risk = { contributors: { __evidence_bonus: 0.7 } } as unknown as RiskAssessment;
-    expect(scoreRange(quality, risk)).toEqual([100, 100]);
-    expect(scoreRange({ ...quality, hazard_ci: null }, null)).toBeNull();
+  it("states the lab-checked accuracy, not the much narrower pixel spread", () => {
+    // 24.2 points RMS against NOAA lab samples (backend/tests/test_public_science.py ties it to
+    // the sampling planner); the pixel bootstrap of this look spans only 5 points.
+    expect(LAB_ACCURACY_POINTS).toBe(24);
+    expect(quality.hazard_ci![1] - quality.hazard_ci![0]).toBeLessThan(0.1);
   });
 
   it("reports clear water in hectares (100 pixels of 10 m per hectare)", () => {

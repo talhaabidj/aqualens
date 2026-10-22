@@ -21,7 +21,7 @@ from app.models.risk_assessment import RiskLevel
 from app.models.spectral_index import IndexName
 from app.schemas.session import SessionCreate
 from app.science.quality import CLOUDY
-from app.services import confidence, hazard, indices, risk_model
+from app.services import confidence, hazard, indices, planner, risk_model
 from app.services.satellite import planetary_provider
 
 SCIENCE = json.loads(
@@ -133,6 +133,14 @@ def test_the_confidence_limits():
     assert published["cloud_share_above"] == confidence.CLOUD_FRACTION_MAX
     assert published["glint_swir_above"] == confidence.GLINT_SWIR_P50_MAX
     assert published["interval_width_above"] == confidence.CI_WIDTH_MAX
+
+
+def test_the_lab_checked_accuracy_is_the_one_the_planner_uses():
+    # The result page states how far lab samples land from a score; the sampling planner uses the
+    # same measured figure (RMS over the NOAA match-ups before baseline 04.00).
+    published = SCIENCE["confidence"]
+    assert published["lab_rms_points"] == planner.SIGMA_DEFAULT
+    assert f"{published['lab_rms_samples']} NOAA match-ups" in inspect.getsource(planner)
 
 
 def test_the_bands_read_and_the_area_of_the_minimum():
