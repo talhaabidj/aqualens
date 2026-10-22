@@ -210,6 +210,6 @@ merge given after reading what the step proposed. The reference run above is the
 | 14 | Monitor | Outcome Reporter, advisory: not in production yet (no deployment) | Left #7 closed; deployment follows on Google Cloud | [outcome](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7#note_4034152888) |
 | 15 | Monitor | The next scheduled Upstream Watch filed #9 with the new Diagnostics table | Left open for the next loop | [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) |
 
-Earlier runs (13 and 14 October 2026, issues #1, #3 and #5, merge requests 42, MR 53 and MR 58) used a
+Earlier runs (13 and 14 October 2026, issues #1, #3 and #5, MR 42, MR 53 and MR 58) used a
 one-step design in which the reply approving a triage plan also started the commit, and were run
 from the owner's account during development. They remain in the project history as earlier work.

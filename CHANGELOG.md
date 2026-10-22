@@ -75,7 +75,7 @@
   (a maintainer's go-ahead, from CODEOWNERS) and can delete a file. The go-ahead inbox lists the
   security issue with its next step.
 - **Refusals on record.** The README and the step-by-step page list each time a check said no: the
-  science gate refused the agents' merge requests 42 and MR 53 eight times until a science owner
+  science gate refused the agents' MR 42 and MR 53 eight times until a science owner
   signed off, Science Fix Proposal refused to write a fix without a go-ahead, and three proposals
   were not approved.
 - The Duo platform page gave the wrong reason for not using approval steps inside flows: the
