@@ -58,6 +58,9 @@ export const CHECK_LABELS: Record<string, string> = {
   cross_baseline_nir_p10: "Same lake reads the same across ESA processing versions",
 };
 
+/** Land and city scenes in the reference set: checked so that they never read as water. */
+const CONTROL_KINDS = new Set(["land", "urban"]);
+
 const KIND_LABELS: Record<string, string> = {
   water: "Lake",
   river: "River",
@@ -425,7 +428,11 @@ function SiteCard({ site }: { site: ReferenceSite }) {
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <Badge variant="outline">{KIND_LABELS[site.kind] ?? site.kind}</Badge>
-        {site.score !== null ? (
+        {CONTROL_KINDS.has(site.kind) ? (
+          // A control must never look like water. The app gives land no verdict, so the page
+          // shows none either; the score Earth Truth still tracks for regressions stays in the API.
+          <Badge variant="muted">not water · no score</Badge>
+        ) : site.score !== null ? (
           <Badge variant="muted">
             score {site.score.toFixed(1)} · {site.level}
           </Badge>

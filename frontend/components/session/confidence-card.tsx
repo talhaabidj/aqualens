@@ -1,7 +1,8 @@
 import { GlyphConfidence, GlyphLab, GlyphRain } from "@/components/art/glyphs";
 import { SectionCard } from "@/components/app/section-card";
 import { TermInfo } from "@/components/ui/term-info";
-import type { Confidence, RiskAssessment } from "@/lib/api-types";
+import type { Confidence } from "@/lib/api-types";
+import { SCIENCE } from "@/lib/science";
 import { cn } from "@/lib/utils";
 
 const LEVEL_STYLE: Record<Confidence["level"], string> = {
@@ -13,16 +14,12 @@ const LEVEL_STYLE: Record<Confidence["level"], string> = {
 
 const WHO_LEVELS = [12, 24] as const;
 
-/** The 90 % range of the score in points, field-evidence bonus included. */
-export function scoreRange(
-  quality: Confidence,
-  risk: RiskAssessment | null,
-): [number, number] | null {
-  if (!quality.hazard_ci) return null;
-  const bonus = Number(risk?.contributors?.__evidence_bonus ?? 0);
-  const [lo, hi] = quality.hazard_ci.map((v) => Math.round(Math.min(1, v + bonus) * 100));
-  return [lo!, hi!];
-}
+/**
+ * How far lab samples of the same water land from a score, in points (RMS over the NOAA match-ups,
+ * the figure the sampling planner uses). Shown instead of the pixel bootstrap, which only says how
+ * the score varies across the image's pixels and is far narrower than the real uncertainty.
+ */
+export const LAB_ACCURACY_POINTS = Math.round(SCIENCE.confidence.lab_rms_points);
 
 /** Hectares of clear water the score was computed over (10 m pixels: 100 per hectare). */
 export function hectares(pixels: number): string {
@@ -40,18 +37,12 @@ function whoBand(chla: number): string {
 
 /**
  * How well the satellite saw the water, next to the score and never inside it: the confidence
- * level and its reasons, the score's likely range, and the experimental chlorophyll-a estimate.
+ * level and its reasons, how close lab tests come to the score, and the experimental chlorophyll-a
+ * estimate.
  * With too little clear water there is no score at all, and this card says so instead.
  */
-export function ConfidenceCard({
-  quality,
-  risk,
-}: {
-  quality: Confidence;
-  risk: RiskAssessment | null;
-}) {
+export function ConfidenceCard({ quality }: { quality: Confidence }) {
   const insufficient = quality.level === "insufficient";
-  const range = insufficient ? null : scoreRange(quality, risk);
   return (
     <SectionCard
       id="confidence-heading"
@@ -96,18 +87,20 @@ export function ConfidenceCard({
 
         {!insufficient ? (
           <dl className="grid gap-3 sm:grid-cols-2">
-            {range ? (
-              <div className="rounded-md border border-border bg-surface-1 p-3">
-                <dt className="inline-flex items-center gap-1 eyebrow">
-                  Likely range
-                  <TermInfo termKey="scoreRange" />
-                </dt>
-                <dd className="mt-1 font-mono text-lg tabular-nums">
-                  {range[0] === range[1] ? range[0] : `${range[0]}–${range[1]}`}
-                  <span className="text-sm text-muted-foreground"> / 100</span>
-                </dd>
-              </div>
-            ) : null}
+            <div className="rounded-md border border-border bg-surface-1 p-3">
+              <dt className="inline-flex items-center gap-1 eyebrow">
+                Lab-checked accuracy
+                <TermInfo termKey="labAccuracy" />
+              </dt>
+              <dd className="mt-1 font-mono text-lg tabular-nums">
+                ± {LAB_ACCURACY_POINTS}
+                <span className="text-sm text-muted-foreground"> points</span>
+              </dd>
+              <dd className="text-xs text-muted-foreground">
+                lab tests came this close to the algae reading on{" "}
+                {Math.round(SCIENCE.confidence.lab_within_rms_share * 100)}% of samples
+              </dd>
+            </div>
             {quality.chla_ug_l !== null ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
                 <dt className="inline-flex items-center gap-1 eyebrow">

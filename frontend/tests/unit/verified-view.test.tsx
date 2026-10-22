@@ -161,6 +161,32 @@ describe("VerifiedReportView", () => {
     );
   });
 
+  it("gives land and city controls no score, as the app gives land no verdict", () => {
+    const base = report();
+    const withControl = {
+      ...base,
+      earth_truth: {
+        ...base.earth_truth,
+        sites: [
+          ...base.earth_truth.sites,
+          site({
+            id: "lahore",
+            name: "Lahore city centre",
+            kind: "urban",
+            score: 75.8,
+            level: "high",
+            water_fraction: 0,
+          }),
+        ],
+      },
+    };
+    render(<VerifiedReportView report={withControl} />);
+    const card = screen.getByText("Lahore city centre").closest("article")!;
+    expect(within(card as HTMLElement).getByText("not water · no score")).toBeInTheDocument();
+    expect(within(card as HTMLElement).queryByText(/score 75\.8/)).toBeNull();
+    expect(screen.getAllByText(/score 36\.0 · medium/).length).toBeGreaterThan(0);
+  });
+
   it("flags a new failure loudly", () => {
     const failing = report({
       status: "fail",

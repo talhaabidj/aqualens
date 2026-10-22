@@ -253,6 +253,16 @@ export default function MethodologyPage() {
               {points(SCIENCE.confidence.interval_width_above)} points (from resampling the pixels).
               One problem gives medium, two or more low.
             </p>
+            <p className="text-muted-foreground">
+              That pixel interval is narrow because neighbouring pixels are alike. Lab tests are the
+              real check: on {SCIENCE.confidence.lab_rms_samples} lab samples from western Lake
+              Erie, the algae part of the score was within{" "}
+              {Math.round(SCIENCE.confidence.lab_rms_points)} points of the lab on{" "}
+              {Math.round(SCIENCE.confidence.lab_within_rms_share * 100)}% of them and read{" "}
+              {Math.abs(Math.round(SCIENCE.confidence.lab_bias_points))} points low on average, so
+              each result shows that figure as its lab-checked accuracy. The level says where to
+              sample first; it is not a lab result.
+            </p>
           </section>
         </FadeIn>
 

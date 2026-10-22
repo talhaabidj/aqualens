@@ -86,7 +86,11 @@
     "cloud_share_above": 0.3,
     "glint_swir_above": 0.03,
     "interval_width_above": 0.1,
-    "interval_percent": 90
+    "interval_percent": 90,
+    "lab_rms_points": 24.2,
+    "lab_rms_samples": 174,
+    "lab_within_rms_share": 0.638,
+    "lab_bias_points": -10.7
   },
   "bands_read": ["B02", "B03", "B04", "B05", "B08", "B11"],
   "pixel_area_m2": 100,

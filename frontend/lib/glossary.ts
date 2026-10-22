@@ -7,6 +7,9 @@
  */
 
 import type { ExplainerKey } from "@/components/art/explainers";
+import { SCIENCE } from "@/lib/science";
+
+const LAB = SCIENCE.confidence;
 
 export type GlossaryEntry = {
   /** Short label as it appears in the UI (NDWI, "Cloud cover", "Risk score"). */
@@ -209,12 +212,10 @@ export const GLOSSARY = {
     detail:
       "Lowered one step each by cloud over the area, sun glint or haze on the water, a water body so narrow that every pixel touches the shore, or very patchy water. Fewer than 50 clear water pixels (0.5 ha) is not enough to score at all.",
   },
-  scoreRange: {
-    term: "Likely range",
-    short:
-      "Where the score would land 90 % of the time if the satellite had sampled other pixels of the same water.",
-    detail:
-      "From a bootstrap over the water pixels. Neighbouring pixels are alike, so the true uncertainty is larger; lab samples put it at about 24 points.",
+  labAccuracy: {
+    term: "Lab-checked accuracy",
+    short: `How close lab tests came to the algae part of the score: within ${Math.round(LAB.lab_rms_points)} points on ${Math.round(LAB.lab_within_rms_share * 100)}% of samples.`,
+    detail: `Measured on ${LAB.lab_rms_samples} lab samples from western Lake Erie taken on the same days as a clear satellite image: the algae part of the score was within ${Math.round(LAB.lab_rms_points)} points of the lab on ${Math.round(LAB.lab_within_rms_share * 100)}% of them, and read ${Math.abs(Math.round(LAB.lab_bias_points))} points low on average. Labs did not measure the other parts (murkiness, plants). A score of 50 could be Low or High in the lab: the level says where to sample first, it is not a lab result.`,
   },
   chla: {
     term: "Chlorophyll-a (estimated)",

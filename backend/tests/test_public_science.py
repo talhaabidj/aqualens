@@ -20,8 +20,9 @@ from app.models.evidence import Odor, WaterColor
 from app.models.risk_assessment import RiskLevel
 from app.models.spectral_index import IndexName
 from app.schemas.session import SessionCreate
+from app.science import noaa, planner_calibration
 from app.science.quality import CLOUDY
-from app.services import confidence, hazard, indices, risk_model
+from app.services import confidence, hazard, indices, planner, risk_model
 from app.services.satellite import planetary_provider
 
 SCIENCE = json.loads(
@@ -133,6 +134,29 @@ def test_the_confidence_limits():
     assert published["cloud_share_above"] == confidence.CLOUD_FRACTION_MAX
     assert published["glint_swir_above"] == confidence.GLINT_SWIR_P50_MAX
     assert published["interval_width_above"] == confidence.CI_WIDTH_MAX
+
+
+def test_the_lab_checked_accuracy_is_the_one_the_planner_uses():
+    # The result page states how far lab samples land from a score; the sampling planner uses the
+    # same measured figure (RMS over the NOAA match-ups before baseline 04.00).
+    published = SCIENCE["confidence"]
+    assert published["lab_rms_points"] == planner.SIGMA_DEFAULT
+    assert f"{published['lab_rms_samples']} NOAA match-ups" in inspect.getsource(planner)
+
+
+def test_the_published_lab_hit_rate_and_bias_are_measured():
+    # "within 24 points on 64 % of samples, reads low": measured on the same match-ups, not
+    # assumed from a normal error (Duo review of !153).
+    pc = planner_calibration
+    rows = [m for m in noaa.evaluate() if m.era == pc.LOOK_ERA]
+    diff = pc.chlorophyll_points([m.ndci for m in rows]) - pc.chlorophyll_points(
+        pc.ndci_for_chla(np.array([m.chla for m in rows]))
+    )
+    rms = float(np.sqrt(np.mean(diff * diff)))
+    published = SCIENCE["confidence"]
+    assert len(rows) == published["lab_rms_samples"]
+    assert round(float(np.mean(np.abs(diff) <= rms)), 3) == published["lab_within_rms_share"]
+    assert round(float(np.mean(diff)), 1) == published["lab_bias_points"]
 
 
 def test_the_bands_read_and_the_area_of_the_minimum():
