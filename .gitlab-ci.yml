@@ -1086,7 +1086,7 @@ go-ahead-inbox:
 # ci/main_health.py. When a job fails on main or on the daily schedule, one issue labelled
 # main-failing names it and the go-ahead inbox lists it first; when the failed jobs pass again the
 # issue is closed. Every merge request runs main-health last: while that issue is open it fails
-# unless the merge request is the fix, and "Pipelines must succeed" then refuses the merge.
+# unless the merge request is the fix ("Pipelines must succeed" is not available to this project's role).
 .main-state:
   stage: .post  # no `needs`: these jobs wait for every job before them
   image: $PYTHON_IMAGE

@@ -11,7 +11,8 @@ dependencies, and nothing told anyone that main was red. Three parts close that 
   closed. A job this pipeline did not run stays on the list (main pipelines run only what changed).
 - ``check`` (every merge request pipeline, last): while the issue is open, the merge request
   fails unless its own pipeline ran every job main is failing and they passed, that is, unless it
-  is the fix. With "Pipelines must succeed" on, GitLab then refuses the merge.
+  is the fix. ("Pipelines must succeed" would make GitLab refuse that merge; this project's role
+  cannot turn it on, so the red job and the inbox are the stop.)
 
 The go-ahead inbox lists the open issue first (ci/decision_brief.py).
 
@@ -109,9 +110,10 @@ def describe(names: list[str], jobs: list[dict[str, Any]], env: dict[str, str]) 
         f"The main pipeline failed: {env.get('CI_PIPELINE_URL', '(local run)')} "
         f"(commit `{env.get('CI_COMMIT_SHORT_SHA', '?')}`).\n\n"
         f"{jobs_table(jobs, names)}\n\n"
-        "**What happens now.** Merge requests cannot be merged until main passes again, unless "
-        "the merge request is the fix (its own pipeline runs these jobs and they pass). Nothing "
-        "else has been changed. A person decides how to fix it: open a fix merge request, or ask "
+        "**What happens now.** Do not merge anything until main passes again, unless it is the "
+        "fix (its own pipeline runs these jobs and they pass). Every other merge request's "
+        "`main-health` job turns red to say so; GitLab does not block the merge button here, so "
+        "the stop is yours. Nothing else has been changed. A person decides how to fix it: open a fix merge request, or ask "
         "a flow for help in a comment here.\n\n"
         "This issue closes itself when every job above passes on main again.\n\n"
         f"<!-- failing-jobs: {json.dumps(names)} -->\n"
@@ -191,9 +193,9 @@ def check(call: Call, env: dict[str, str]) -> tuple[int, str]:
         return 0, f"main is failing ({issue['web_url']}), and this merge request fixes it"
     return 1, (
         f"Main is failing: {issue['web_url']}\n"
-        f"This merge request does not fix {', '.join(missing)}, so it cannot be merged until main "
-        "passes again. Fix main first, or make this merge request the fix; once main is green, "
-        "retry this `main-health` job."
+        f"This merge request does not fix {', '.join(missing)}: do not merge it until main passes "
+        "again (GitLab does not block the merge button here). Fix main first, or make this merge "
+        "request the fix; once main is green, retry this `main-health` job."
     )
 
 

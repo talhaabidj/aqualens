@@ -105,12 +105,10 @@ after a science owner's go-ahead, 12 of 12 science gates passed before the merge
 job started by a person. Every entry matched GitLab when it was verified on 17 October 2026.
 
 **Since v1.1.0, not released** ([ledger](../backend/ledgers/unreleased.json), up to `fd01476` on
-main; the `ledger-refresh` job rebuilds it daily): 38 merge requests, 710 entries, 123 agent runs and
-3 agent commits (Science Fix in MR 94, MR 100 and MR 106). It records the native go-aheads (19 status
-changes, 7 assignments, 4 merge requests marked ready), among them the runs on #9 and #13. Three
-rules hold (38 merges by a person, 3 of 3 agent commits after a go-ahead, 6 of 6 science gates
-passed before the merge); the release rule is pending. Every entry was read from GitLab on
-19 October 2026.
+main): the committed file is the copy of 19 October (38 merge requests, 710 entries, 123 agent
+runs, 3 agent commits; three rules hold, the release rule pending). The `ledger-refresh` job rebuilds
+it from GitLab every day and `/verified` shows the newest build, so the current counts are there, not
+on this page.
 
 ## Refusals on record
 
@@ -127,14 +125,24 @@ A go-ahead only means something if its absence stops the work. On record so far 
 The approval ledger records the go-aheads and the proposals; failed gate runs are in each merge
 request's pipelines.
 
-## Reference run
+## Reference run: the owner's go-aheads on a security finding (22 October 2026)
 
-The reference run is one full loop in which the science owner makes every go-ahead above
-personally. Each row links the GitLab object that records it.
+One full loop on a real finding, every go-ahead given by the owner (@talhaabidj1): the
+hackathon's own Assisted example, an agent flags a vulnerability, proposes a fix and waits. Security
+Watch had [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13) open with **3 Critical and 65 High** findings on main. After the loop:
+**1 Critical and 56 High**, all in the Debian base packages of the `api` image, for which Debian has
+published no fix yet; 14 findings are recorded as decisions with their reasons. Each row links the
+GitLab object that records the go-ahead.
 
-| # | Go-ahead | By | When (UTC) | Link |
-|---|---|---|---|---|
-| 1–17 | not run yet | | | |
+| # | Stage | What was proposed | Go-ahead | When (UTC) | Link |
+|---|---|---|---|---|---|
+| 1 | Plan | Security Watch: 3 Critical, 65 High open on main | Asked Security Triage to read them | 05:55 | [request](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4065169457) |
+| 2 | Create | Security Triage, advisory: the 8 `undici` findings (2 Critical) are real but reach only test tools, and a fixed version exists; `braces` and `picomatch` are lint-only; one code finding is a false positive; 57 are Debian base packages with no fix | **Assigned the issue to Science Fix Proposal** | 06:28 | [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4065192678), [assignment](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4065308739) |
+| 3 | Create | Science Fix Proposal, advisory: two recorded decisions as an exact diff (it does not write lockfiles) | Checked the file had not changed since the agent read it. **Assigned the issue to Science Fix** | 06:38 | [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4065315892), [assignment](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4065354441) |
+| 4 | Create | Science Fix committed exactly the proposal in draft MR 150 | Checked the diff equals the proposal. Had `undici` raised to 8.12.3 (a lockfile is regenerated, never written by an agent): only its lines changed, its hash matches the npm registry | 08:25 | [MR 150](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150), [commit 5419ebb](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/commit/5419ebb965be074c88d57fea5e7e7b818bfc0cde) |
+| 5 | Verify | Pipeline: every check passed; Drift Explainer, advisory: no science change | **Marked MR 150 ready**, asked for Duo Code Review | 08:26 | [ready](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150#note_4066025465) |
+| 6 | Secure | Duo Code Review: the description still said `undici` was not in the change (it cannot read lockfiles), and the `pnpm why` evidence should be on record. Both fixed; its second review found nothing | **Merged** | 11:41 | [evidence](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150#note_4067339680), [merge commit c78a5cd](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/commit/c78a5cdc599e154087d384fc7c1ea3af2a092ed6) |
+| 7 | Monitor | Security Watch refreshed #13: 1 Critical, 56 High, none with a fix | Kept #13 open as the watch issue for those 57 | 11:53 | [decision](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13#note_4067518527) |
 
 ## Development run 3: a security finding, the rules' own example (19 October 2026)
 

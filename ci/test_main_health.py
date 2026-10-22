@@ -60,7 +60,7 @@ def test_a_first_failure_opens_one_issue_naming_the_failed_jobs():
     assert (method, path) == ("POST", "/projects/1/issues")
     assert body["labels"] == "main-failing"
     assert "`pip-audit`" in body["description"]
-    assert "cannot be merged until main passes again" in body["description"]
+    assert "Do not merge anything until main passes again" in body["description"]
     assert mh.listed_jobs(body) == ["pip-audit"]
 
 
@@ -124,7 +124,9 @@ def test_check_blocks_a_merge_request_that_does_not_fix_main(capsys):
     fake = Fake([job("frontend", "success")], [issue_with(["pip-audit"])])
     assert mh.main(["check"], call=fake, env=ENV) == 1
     out = capsys.readouterr().out
-    assert "does not fix pip-audit" in out and "retry this `main-health` job" in out
+    assert (
+        "does not fix pip-audit: do not merge it" in out and "retry this `main-health` job" in out
+    )
 
 
 def test_check_lets_the_fix_through():

@@ -36,11 +36,12 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
    (Drift Explainer before/after, Duo Code Review, re-baseline, sign-off, science gate) →
    [release v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its evidence bundle and approval ledger.
    9.8 hours, 7 go-aheads, 7 agent runs ([step by step](docs/assisted_loop.md#development-run)).
-3. **A vulnerability, flagged, fixed and decided with clicks.** Security Watch filed the open
-   findings as [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13); Security Triage showed most came from a stale lockfile;
-   two assignments and a merge removed it ([MR 100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100)), and the findings that
-   cannot be exploited are recorded with their reasons ([MR 106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106);
-   [step by step](docs/assisted_loop.md#development-run-3-a-security-finding-the-rules-own-example-19-october-2026)).
+3. **The owner's own run, on a real vulnerability.** Security Watch had 3 Critical and 65 High
+   findings open on [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13). Seven go-aheads by the owner on 22 October: Security Triage
+   sorted real from noise; the proposal flow wrote two recorded decisions; Science Fix committed them
+   in [MR 150](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150); the owner had `undici` raised to the fixed version; Duo reviewed; merged.
+   Now 1 Critical and 56 High, all in Debian base packages with no fix published yet, kept open on
+   #13 ([every go-ahead, linked](docs/assisted_loop.md#reference-run-the-owners-go-aheads-on-a-security-finding-22-october-2026)).
 4. **What waits for a person.** The [go-ahead inbox](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/11)
    lists every open item and the action that moves it on; each science merge request carries a
    decision brief (Earth Truth verdict, scores that move, lab truth, go-aheads still missing), as on
@@ -63,7 +64,7 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 | Where should we sample first? | not checked | the top-scored station was the lab's worst on **55 % of survey days** (random 16 %); catching the worst station on 8 days in 10 takes **2 lab samples a day instead of 6**, about US$544 saved a survey day at an ELISA test's price (3 instead of 5 out of sample, not established) |
 | A data provider changes its format | invisible | Upstream Watch files evidence with pictures; agents classify, diagnose and propose; a person approves each step |
 | A science fix lands | scores change silently | governed re-baseline, manual **science gate**, **public restatement** of every past result |
-| Who approved what? | not recorded | an **approval ledger** per release, hashed and checked against GitLab: v1.1.0 has 63 merge requests, 53 agent runs, 9 agent commits, all four rules hold; the 38 merge requests since then (123 agent runs) have their own ledger, rebuilt every day |
+| Who approved what? | not recorded | an **approval ledger** per release, hashed and checked against GitLab: v1.1.0 has 63 merge requests, 53 agent runs, 9 agent commits, all four rules hold; the work since then has its own ledger, rebuilt from GitLab every day and shown on `/verified` |
 | Release, security, operations | manual, unscanned, a free host that slept | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency and container scans, licence gate; staging deploy with live checks; daily production check that opens an incident |
 | Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e); every pipeline measured (0.284 → 0.100 g after the setup cuts; 0.34 g today with far more verification, 0.60 g counting every job), main now re-runs only what changed (−24 % on 60 replayed pipelines); the lifecycle agents measured too (one science fix: 17–69 g, one security fix: about 20 g, counted from each Duo session); recomputed by the GSF Impact Framework |
 
