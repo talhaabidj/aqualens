@@ -100,6 +100,7 @@ All failures are recorded in the per-session trace — degraded behaviour is nev
 | Earth Truth | `cd backend && python -m app.science.golden verify && python -m app.science.earth_truth check` | 20 real scenes, 87 checks |
 | NOAA lab truth | `python -m app.science.noaa check` | 213 lab match-ups |
 | CI tooling | `pytest -q ci/ kit/tests adopters/ndvi-drought/tests` | licence gate, science gate, release evidence, Science Gate kit and its adopter |
+| Sign-off | `python ci/dco_check.py` (merge requests) | every commit a person makes carries `Signed-off-by` (Developer Certificate of Origin 1.1); automation's commits are certified by the person who merges them |
 | Dependencies | `pip-audit` | no known vulnerabilities (35 fixed in October 2026) |
 
 GitLab CI runs every gate on each merge request, scoped to what changed, and measures its own energy
