@@ -559,8 +559,9 @@ class Project:  # pragma: no cover - network
         Not GitLab's "latest artifact for a ref": that reads only the newest successful main
         pipeline, and main pipelines run only what changed (Upstream Watch runs only on the
         schedule), so it is usually missing there. Not the newest N jobs either: on a busy day the
-        morning's scheduled job is already older than that. This walks main's successful
-        pipelines, newest first (``source`` narrows them, e.g. "schedule"), up to 60, and reads
+        morning's scheduled job is already older than that. This walks main's pipelines, newest
+        first, whatever their status (a scheduled pipeline can fail on pip-audit while its
+        upstream-watch job succeeded) (``source`` narrows them, e.g. "schedule"), up to 60, and reads
         the job's artifact; an expired one moves on to the next pipeline. The job ids found are
         remembered for the rest of the run. An API error leaves the caller without the artifact.
         """
@@ -573,14 +574,13 @@ class Project:  # pragma: no cover - network
         return None
 
     def _find_jobs(self, job: str, source: str | None) -> list[int]:
-        """Ids of successful ``job`` runs on main, newest first, from at most 60 pipelines."""
+        """Ids of successful ``job`` runs on main, newest first, from at most 60 pipelines of any
+        status: the job's own status is what counts."""
         found: list[int] = []
         narrow = f"&source={source}" if source else ""
         try:
             for page in (1, 2, 3):
-                pipelines = self.get(
-                    f"pipelines?ref=main&status=success{narrow}&per_page=20&page={page}"
-                )
+                pipelines = self.get(f"pipelines?ref=main{narrow}&per_page=20&page={page}")
                 for pipeline in pipelines:
                     for j in self.get(f"pipelines/{pipeline['id']}/jobs?per_page=100"):
                         if j["name"] == job and j["status"] == "success":

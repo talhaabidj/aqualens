@@ -282,6 +282,8 @@ class _FakeApi:
             raise OSError("502")
         if "/pipelines?" in path:
             rows = [p for p in self.pipelines if "source=" not in path or p["source"] in path]
+            if "status=success" in path:
+                rows = [p for p in rows if p.get("status", "success") == "success"]
             page = int(path.rsplit("page=", 1)[1])
             return [{"id": p["id"]} for p in rows[(page - 1) * 20 : page * 20]]
         if "/pipelines/" in path:
@@ -328,3 +330,13 @@ def test_main_artifact_degrades_to_none_when_the_api_fails():
     project = db.Project(_FakeApi([], {}, fail=True), "1")
     assert project.main_artifact("reports/noaa/metrics.txt", "earth-truth") is None
     assert project.watch_report() is None
+
+
+def test_main_artifact_reads_a_successful_job_in_a_pipeline_that_failed_elsewhere():
+    # the morning's scheduled pipeline failed on pip-audit, but its upstream-watch job passed
+    today = {**_pipe(60, "schedule", (8, "upstream-watch")), "status": "failed"}
+    pipelines = [today, _pipe(50, "schedule", (7, "upstream-watch"))]
+    project = db.Project(
+        _FakeApi(pipelines, {8: '{"checked_at": "today"}', 7: '{"checked_at": "yesterday"}'}), "1"
+    )
+    assert project.watch_report() == {"checked_at": "today"}
