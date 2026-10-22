@@ -207,6 +207,7 @@ def test_the_inbox_names_every_kind_of_open_item():
     assert db.issue_kind(["science"]) == "Science question"
     assert db.issue_kind(["release"]) == "Release"
     assert db.issue_kind(["security"]) == "Security"
+    assert db.issue_kind(["main-failing"]) == "Main is failing"
     assert db.issue_kind([]) == "Issue"
     assert db.issue_kind(["go-ahead-inbox"]) is None and db.issue_kind(["dev-check"]) is None
     assert db.mr_step({"draft": True}, None).startswith("**mark it ready**")
