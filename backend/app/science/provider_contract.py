@@ -305,13 +305,15 @@ def same_acquisition(item: Any, client: Any) -> dict[str, str]:  # pragma: no co
 
 
 _SOURCES: dict[str, dict[str, Any]] = {}
-"""Provider sources already read in this run, by item id: lakes that share a scene read it once."""
+"""Provider sources already read in this run, by item id: lakes that share a scene read it once.
+Only complete reads are kept, and Upstream Watch clears it at the start of every run."""
 
 
 def read_sources(item: Any, client: Any) -> dict[str, Any]:  # pragma: no cover - network
     """ESA metadata, the band headers and the same-acquisition search for one signed item, read
     concurrently (they are independent HTTP reads) and once per item per run. A read that fails
-    holds its exception, so each clause can report itself unread."""
+    holds its exception, so each clause can report itself unread, and the item is read again by
+    the next lake that shares it."""
     if item.id in _SOURCES:
         return _SOURCES[item.id]
     jobs: dict[str, Callable[[], Any]] = {
@@ -327,7 +329,8 @@ def read_sources(item: Any, client: Any) -> dict[str, Any]:  # pragma: no cover 
             out[key] = future.result()
         except Exception as exc:  # kept, so the clause reads as unread
             out[key] = exc
-    _SOURCES[item.id] = out
+    if not any(isinstance(value, Exception) for value in out.values()):
+        _SOURCES[item.id] = out  # only a complete read is reused; a failed one is read again
     return out
 
 

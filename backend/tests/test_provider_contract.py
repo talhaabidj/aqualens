@@ -395,3 +395,46 @@ def test_each_failed_read_makes_only_its_own_clauses_unread() -> None:
     assert mask["nodata_pixels_unscored"].unread and mask["nodata_declared"].passed is False
     garbage = _clauses(_sources(SCL=b"<html>not a tiff</html>"))
     assert garbage["nodata_declared"].unread
+
+
+class _Asset:
+    def __init__(self, href: str) -> None:
+        self.href = href
+
+
+class _Item:
+    def __init__(self, item_id: str) -> None:
+        self.id = item_id
+        self.assets = {
+            k: _Asset(f"{item_id}/{k}") for k in ("product-metadata", *pc.CONTRACT_BANDS)
+        }
+
+
+def test_a_complete_read_is_reused_and_a_failed_one_is_read_again(monkeypatch) -> None:
+    calls: list[str] = []
+    fail = {"once": True}
+
+    def text(href: str) -> str:
+        calls.append(href)
+        if href.startswith("S2_FLAKY") and fail["once"]:
+            fail["once"] = False
+            raise TimeoutError("transient")
+        return MTD_0513
+
+    def header(href: str) -> bytes:
+        calls.append(href)
+        return _tiff("0")
+
+    monkeypatch.setattr(pc, "read_text", text)
+    monkeypatch.setattr(pc, "read_header", header)
+    monkeypatch.setattr(pc, "same_acquisition", lambda item, client: {item.id: "05.13"})
+    pc._SOURCES.clear()
+    good = _Item("S2_GOOD")
+    assert pc.read_sources(good, None) is pc.read_sources(good, None)  # second lake reuses it
+    assert sum(c.startswith("S2_GOOD") for c in calls) == 4  # metadata + 3 headers, once
+    flaky = _Item("S2_FLAKY")
+    first = pc.read_sources(flaky, None)
+    assert isinstance(first["metadata"], TimeoutError) and "S2_FLAKY" not in pc._SOURCES
+    second = pc.read_sources(flaky, None)  # the next lake that shares it reads it again
+    assert second["metadata"] == MTD_0513 and "S2_FLAKY" in pc._SOURCES
+    pc._SOURCES.clear()
