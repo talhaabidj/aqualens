@@ -28,7 +28,8 @@ science (see [Guardrails](#guardrails)).
 
 ### Per CI pipeline (R = one pipeline run on main)
 
-Eco CI v5.3.0 on GitLab's hosted `saas-linux-small-amd64` runners, grid 579 g/kWh (us-east1).
+Eco CI v5.3.0 on GitLab's hosted `saas-linux-small-amd64` runners, grid 579 g/kWh (us-east1, an
+upper bound: see [Grid intensity](#grid-intensity)).
 
 | | Before (3 pipelines) | After | After, when dependencies change |
 |---|---|---|---|
@@ -100,6 +101,18 @@ then counts every other finished job of the pipeline too: their run time from th
 median power and embodied rate Eco CI measured on that pipeline, labelled as modelled. Jobs that
 finish after the report (the report itself, the Impact Framework recompute, a scan still running)
 are listed as not counted.
+
+### Grid intensity
+
+The runner grid is Google Cloud's 2025 location-based intensity for us-east1, **579.44 g CO₂e/kWh**
+([region-carbon-info, 2025](https://github.com/GoogleCloudPlatform/region-carbon-info/blob/main/data/yearly/2025.csv);
+575.77 in 2024). GitLab runs its hosted x86-64 Linux runners in us-east1 and us-east5
+([GitLab docs](https://docs.gitlab.com/ci/runners/hosted_runners/linux/)); us-east5 (Columbus) is
+**343.48 g/kWh** in the same data. A job does not report which region it ran in, so every job is
+charged at the us-east1 figure: an upper bound, up to 1.69 times the carbon of a job that ran in
+us-east5. Eco CI's log prints this as "City: CONSTANT". The before/after reductions are ratios on the
+same grid, so they hold whichever region ran the jobs; the absolute grams are at most what is shown.
+The deployed service's receipts use the deployment region instead (us-west1, 97.85 g/kWh in 2025).
 
 ### The same number, recomputed with Impact Framework
 
@@ -271,6 +284,14 @@ sessions again every day, so new fixes appear without a commit.
   compared, and growth under 25 J is not an alarm. Replayed over 220 reports (13 to 19 October), the
   alarm fired 65 times: 51 were real growth, chiefly e2e as its suites were added, and the 14 the 25
   J floor removes were all the short Earth Truth job moving by 11 to 23 J.
+- **It caught our own change.** On 23 October the data provider contract ([MR 158](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/158))
+  made `upstream-watch` read ESA's metadata, three band headers and the catalogue for each lake, one
+  after another. Its first scheduled run used 90.7 J against the median of 51.3 J (+76.7 %), and
+  `green-report` [raised the alarm](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17410321853). [MR 163](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/163) reads
+  those sources in parallel and once per scene (the contract's own reads: 42.1 s → 16.1 s, median of 3
+  interleaved rounds on the same 9 scenes); the next run used **65.3 J**, +23.5 % on the median and under
+  the alarm ([report](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17413370108); median 52.9 J by then), with the same findings. The remaining
+  growth is the price of the check: about 12 J a day.
 - **Degraded output is never reused.** Explanation reuse ignores the offline narrator, failed
   sessions, agent runs with any error (a Historian that falls back to its stock text is recorded
   as one), and fallback narratives. The response cache stores only schema-valid Coordinator plans.

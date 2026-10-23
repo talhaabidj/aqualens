@@ -13,6 +13,15 @@
 
 </div>
 
+**Our tests were green. Every water-risk score since 2022 was wrong.** ESA had added 1000 to every
+Sentinel-2 value, and nothing in the pipeline looked at the real world ([#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1)).
+Now every science change is checked against real satellite scenes and lab samples, and the data provider
+is checked every day. On 23 October that check confirmed a second silent change: Planetary Computer's
+files stopped marking empty pixels (from April; every file since June). We had reported it to
+Microsoft that morning
+([#513](https://github.com/microsoft/PlanetaryComputer/issues/513)); the watch's first run found it on
+its own ([#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14)). **Judging? [One page, 60 seconds](JUDGES.md).**
+
 **GitLab "Life After Code" entry, Path B · Assisted** (opted in to Most Environmentally Impactful).
 The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens) (MIT, May 2026,
 frozen at `4f20005`; its May deployment is no longer maintained). Everything below was built on
@@ -31,14 +40,17 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
    Science Fix produced [MR 94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94); marking it **ready** started Drift Explainer;
    Duo reviewed; the science gate passed; merged. 45 minutes, every go-ahead linked
    ([step by step](docs/assisted_loop.md#development-run-2-native-go-aheads-19-october-2026)).
-2. **The data provider changed its files; the watch caught it on its first look.** Since 17 April 2026
+2. **The data provider changed its files; the watch found it on its own.** Since 17 April 2026
    Planetary Computer's new Sentinel-2 files no longer mark their empty pixels (every file since 5 June).
-   Upstream Watch now checks a written [contract with the provider](docs/provider_contract.md) on every
-   lake it reads. Its first run filed [#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14) (10 of 10 lakes); Upstream Analyst
-   [checked each statement](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14#note_4074799197) and confirmed AquaLens results are not
-   affected; the owner [decided to report it](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14#note_4074803220) as
-   [microsoft/PlanetaryComputer#513](https://github.com/microsoft/PlanetaryComputer/issues/513); the
-   decision is recorded in [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160).
+   A one-off audit found it and the owner reported it to Microsoft
+   ([microsoft/PlanetaryComputer#513](https://github.com/microsoft/PlanetaryComputer/issues/513), 07:55 UTC).
+   The check then became a written [contract with the provider](docs/provider_contract.md) that Upstream
+   Watch runs on every lake it reads. Its first scheduled run found the same change on its own
+   ([#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14), 10 of 10 lakes; AquaLens not affected); Upstream Analyst
+   [checked each statement](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14#note_4074799197); the owner's
+   [decision](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14#note_4074803220) is recorded in
+   [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160), and the next run listed it as known
+   ([one page](JUDGES.md#assisted-in-60-seconds-the-data-provider-loop-23-october-2026-utc)).
 3. **One science fix from evidence to release, every go-ahead linked.** [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7)
    → triage, proposal, a rejected proposal, a revised one → [MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68)
    (Drift Explainer before/after, Duo Code Review, re-baseline, sign-off, science gate) →
