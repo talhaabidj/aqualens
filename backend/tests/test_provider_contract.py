@@ -327,3 +327,24 @@ def test_a_clause_is_described_by_a_check_that_was_read_even_when_the_first_lake
     assert clause["expected"] == "GDAL_NODATA 0 on every band file"
     assert clause["unread"] == ["rawal"] and len(clause["failing"]) == 1
     assert "expected —" not in provider_issue_body(report)
+
+
+def test_the_issue_says_when_no_lake_window_held_an_empty_pixel() -> None:
+    body = provider_issue_body(build_report(_today(), {}, known={}, known_provider={}))
+    assert "None of those lake windows held an empty pixel" in body
+    assert "test_the_production_conversion_never_scores_an_empty_pixel" in body
+
+
+def test_the_issue_counts_the_empty_pixels_that_were_masked() -> None:
+    zero = np.array([True, True, False, False])
+    masked = pc.check_nodata_unscored(zero, ~zero)  # 2 empty pixels, both masked
+    nodata = pc.check_nodata_declared({"B04": None, "B08": None, "SCL": None})
+    fine = pc.check_nodata_unscored(np.zeros(4, bool), np.ones(4, bool))
+    results = [_result("rawal", [nodata, masked]), _result("erie_central", [nodata, fine])]
+    report = build_report(results, {}, known={}, known_provider={})
+    clause = next(c for c in report["provider"]["clauses"] if c["name"] == "nodata_pixels_unscored")
+    assert clause["examined"] == 2 and clause["examined_lakes"] == ["rawal"]
+    assert "1 of those lake windows held empty pixels (2 in total), and none reached scoring." in (
+        provider_issue_body(report)
+    )
+    assert masked.examined == 2 and pc.check_scale_published({"assets": {}}).examined is None
