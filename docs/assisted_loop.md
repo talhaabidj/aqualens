@@ -125,6 +125,37 @@ A go-ahead only means something if its absence stops the work. On record so far 
 The approval ledger records the go-aheads and the proposals; failed gate runs are in each merge
 request's pipelines.
 
+## Development run 4: a science question, and the gaps it found in the gate (23 October 2026)
+
+Science issue [#12](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12) asked whether a scene that fails an Earth Truth physics check should still be
+published as `high` confidence: the live Winam Gulf scene read bright in near-infrared (NIR p10
+0.040, over the 0.03 limit) and nothing lowered its confidence. The decision, to add a confidence
+reason, is the owner's own. The GitLab actions were taken from the owner's account during
+development, so this counts as a development run, not a reference run. All times UTC.
+
+| # | Stage | What was proposed or found | Go-ahead | When | Link |
+|---|---|---|---|---|---|
+| 1 | Plan | Science Triage, advisory: change nothing yet; one live scene is too little evidence; run the lab match-ups first | Set #12 to In progress (starts Science Triage) | 15:57 | [triage](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12#note_4077872533) |
+| 2 | Plan | Evidence, as the triage asked: on 758 NOAA and GLORIA lab match-ups, the 163 that fail the NIR check have larger chlorophyll errors (median \|log10\| 0.430 vs 0.288, p 0.0017); 101 of them were published as `high` | — | 16:03 | [evidence](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12#note_4077892969) |
+| 3 | Create | Owner's decision: a failed NIR check lowers confidence one level; score and level never move | **Go-ahead to Science Fix Proposal** | 16:46 | [go-ahead](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12#note_4078221829) |
+| 4 | Create | Science Fix Proposal, advisory: the exact diff and six tests | Applied it to main and ran it: tests pass, Earth Truth moves only Nasser (medium → low) | 16:53 | [proposal](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12#note_4078269086) |
+| 5 | Verify | **The review found the gate's own gap:** `confidence.py` and `hazard.py` decide published values but were outside the governed paths, so this change would have merged with no science gate and turned main red. Fixed first, with a test that keeps the governed paths, the code owners and the science core equal. Duo Code Review: the new test did not run when only its inputs changed; fixed | Merged | 17:50 | [MR 169](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/169) |
+| 6 | Create | — | **Second go-ahead to Science Fix**, with the review results and four instructions | 17:50 | [go-ahead](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12#note_4078591631) |
+| 7 | Create | Science Fix opened draft MR 170; its code equals the reviewed proposal line for line | Added the 1.1.0 history entry (no version bump); marked ready | 18:08 | [MR 170](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/170) |
+| 8 | Verify | Drift Explainer, advisory: only Nasser's confidence moves; no score or level on 20 scenes | Asked for Duo Code Review | 18:10 | [drift](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/170#note_4078703675) |
+| 9 | Secure | Duo Code Review: (a) the description said `version.py` was untouched; (b) should the check skip shoreline pixels? Measured, not assumed: the two pixel sets differ by at most 0.0023 on 20 scenes and are the same on 758 match-ups; the reason is in the code | Description corrected; measurement posted | 18:58 | [review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/170#note_4078967059), [measurement](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/170#note_4078983663) |
+| 10 | Release | `earth-truth-rebaseline`: one approved value moves (Nasser confidence medium → low). **The `dco` job refused its commit**: the job committed in the owner's name without a sign-off, missed since the DCO check came in on 21 October. Remediated here; fixed for every future run in MR 171 | **Started the re-baseline**, read its commit | 18:59 | [job 17425341265](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17425341265), [MR 171](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/171) |
+| 11 | Secure | Duo Code Review: the description still said the re-baseline happens elsewhere; corrected. Final review: nothing to comment on | — | 19:39 | [final review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/170#note_4079224428) |
+| 12 | Release | Science gate: "signed off by science owner … after the latest push; Earth Truth pass" | **`science-signoff`, gate, merge**; #12 closed | 19:48 | [merge 9397cb7f](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/commit/9397cb7feb11fd96bbdad47212dfef35bd597f50) |
+
+What changed for the public: confidence only. On the lab match-ups 101 assessments go from high to
+medium and 62 from medium to low; no score and no level moves. AquaLens has no public deployment
+yet, so no published assessment carries the old confidence and nothing is restated.
+
+What the loop found besides the fix: two gaps in the governance itself (an ungoverned file that
+moves public values, and an unsigned re-baseline commit), each closed in its own reviewed merge
+request with a test, before or during the change that exposed it.
+
 ## Reference run: the owner's go-aheads on a security finding (22 October 2026)
 
 One full loop on a real finding, every go-ahead given by the owner (@talhaabidj1): the
