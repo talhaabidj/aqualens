@@ -389,8 +389,13 @@ def provider_report(results: list[LiveResult], known: dict[str, dict[str, Any]])
                     "passing": [],
                     "failing": [],
                     "unread": [],
+                    "examined": 0,
+                    "examined_lakes": [],
                 },
             )
+            if c.examined:  # the clause had real cases to test on this lake
+                entry["examined"] += c.examined
+                entry["examined_lakes"].append(r.site)
             if not c.unread and c.name not in described:
                 entry["expected"], entry["detail"] = c.expected, c.detail
                 described.add(c.name)
@@ -635,11 +640,21 @@ def provider_issue_body(report: dict[str, Any]) -> str:
         answer = "Not established: the check that no empty pixel reached scoring was not read."
     else:
         n_pass, n_unread = len(unscored["passing"]), len(unscored.get("unread") or [])
+        lakes = len(unscored.get("examined_lakes") or [])
+        exercised = (
+            f" {lakes} of those lake windows held empty pixels ({unscored['examined']} in total), "
+            "and none reached scoring."
+            if lakes
+            else " None of those lake windows held an empty pixel, so this run shows no leak but "
+            "did not exercise the masking; the masking is tested on a reference scene with empty "
+            "pixels (`test_the_production_conversion_never_scores_an_empty_pixel`)."
+        )
         answer = (
             "No. AquaLens applies the offset from each scene's processing baseline and masks empty "
             "pixels (DN 0) itself; no empty pixel reached scoring (`nodata_pixels_unscored`) on "
             f"{n_pass} of {n_pass + n_unread} lakes"
             + (f" ({n_unread} not read)." if n_unread else ".")
+            + exercised
         )
     lines += [
         "",

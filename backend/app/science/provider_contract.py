@@ -65,6 +65,10 @@ class ContractCheck:
     detail: str
     unread: bool = False
     """The clause could not be read on this scene: neither a pass nor a break."""
+    examined: int | None = None
+    """How many cases the clause actually tested on this scene (empty pixels for
+    ``nodata_pixels_unscored``); None where the count does not apply. A pass with 0 examined
+    shows no fault but did not exercise the behaviour."""
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -219,6 +223,7 @@ def check_nodata_unscored(raw_zero: np.ndarray, valid: np.ndarray) -> ContractCh
         expected="0",
         affects_aqualens=leaked > 0,
         detail="AquaLens masks DN 0 itself, independent of the file header",
+        examined=empty,
     )
 
 
