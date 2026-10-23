@@ -914,6 +914,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network
     args = parser.parse_args(argv)
 
     client = Client.open(STAC_URL)
+    pc._SOURCES.clear()  # provider sources are reused within one run only
     results = [check_site(s, args.days, client) for s in watched_sites()]
     report = build_report(results, recent_baselines(args.days, client))
     args.report_dir.mkdir(parents=True, exist_ok=True)
