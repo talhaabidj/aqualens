@@ -166,7 +166,7 @@
       "water_fraction": 1.0
     },
     "nasser_glint_2025": {
-      "confidence": "medium",
+      "confidence": "low",
       "indices": {
         "MNDWI": 0.0586,
         "NDCI": -0.0053,
