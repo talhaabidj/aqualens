@@ -929,6 +929,8 @@ ci-tooling-tests:
     # tables in the README and the docs, and the release and deploy jobs in this file.
     - changes: *catalog-files
     - changes: [.gitlab/duo/**/*, docs/duo_platform.md, README.md, AGENTS.md]
+    # The governed-science test (ci/test_ci_config.py) reads the science core and the code owners.
+    - changes: [backend/pyproject.toml, .gitlab/CODEOWNERS]
   script:
     - pip install -q pytest pyyaml
     - pytest -q ci/ kit/tests adopters/ndvi-drought/tests --junitxml=reports/ci-junit.xml
