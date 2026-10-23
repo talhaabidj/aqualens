@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **AquaLens now checks its data provider every day.** Upstream Watch checks a written contract on the
+  scene it reads for each lake: the processing baseline matches ESA's metadata, the offset is the one
+  AquaLens applies, the image files mark their empty pixels, no empty pixel reached a score, one copy
+  per satellite pass, and whether scale and offset are published. A broken clause files one
+  `provider-contract` issue with the evidence, whether AquaLens is affected, and a facts-only draft for
+  the provider; Upstream Analyst reviews it and a person decides. /verified shows the clauses
+  ([docs/provider_contract.md](docs/provider_contract.md)).
+
 - **The landing page shows the water near the visitor.** The four lakes under the headline were the
   newest anywhere, so a visitor in Lahore saw Lake Titicaca. With the visitor's location they are
   now the nearest lakes this service watches, each with how far away it is, and an offer to assess

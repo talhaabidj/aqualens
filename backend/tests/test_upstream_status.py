@@ -137,3 +137,59 @@ def test_a_recorded_known_condition_reaches_the_page_with_its_reason():
     }
     [lake] = us.summarise(report, None, "https://g/jobs/7")["lakes"]
     assert lake["failing"][0]["known"] == "a dense bloom"
+
+
+PROVIDER = {
+    "checked": True,
+    "healthy": False,
+    "breaks": ["nodata_declared"],
+    "unknown_breaks": ["nodata_declared"],
+    "known": {},
+    "affects_aqualens": False,
+    "fingerprint": "abc123def456",
+    "clauses": [
+        {"name": "nodata_declared", "severity": "break", "expected": "GDAL_NODATA 0 on every band file",
+         "detail": "tools that trust the file header see empty pixels as data", "passing": [],
+         "failing": [{"site": "rawal", "scene": "S2B_R", "baseline": "05.13", "observed": "GDAL_NODATA: B04 none"}]},
+        {"name": "nodata_pixels_unscored", "severity": "break", "expected": "0",
+         "detail": "AquaLens masks DN 0 itself", "passing": ["rawal"], "failing": []},
+    ],
+}  # fmt: skip
+
+
+def test_the_provider_contract_reaches_the_page_with_its_issue():
+    report = {**REPORT, "provider": PROVIDER}
+    filed = {"iid": 12, "title": "Data provider contract", "web_url": "https://g/12",
+             "description": "provider fingerprint: `abc123def456`"}  # fmt: skip
+    get, calls = gitlab(report=report, issues=[filed])
+    live = us.read(get)
+    assert live is not None
+    prov = live["provider"]
+    assert prov["checked"] and not prov["healthy"] and not prov["affects_aqualens"]
+    nodata, unscored = prov["clauses"]
+    assert nodata["passing"] == 0 and nodata["failing"][0]["observed"].endswith("B04 none")
+    assert unscored["passing"] == 1 and unscored["failing"] == []
+    assert prov["issue"] == {"iid": 12, "title": "Data provider contract", "url": "https://g/12"}
+    assert any("labels=provider-contract" in c and "state=all" in c for c in calls)
+
+
+def test_a_report_from_before_the_contract_has_no_provider_block():
+    assert us.summarise(REPORT, None, "https://g/jobs/7")["provider"] is None
+
+
+def test_a_known_provider_break_shows_its_reason():
+    known = {**PROVIDER, "known": {"nodata_declared": {"reason": "reported upstream, waiting"}}}
+    prov = us.summarise_provider(known, None)
+    assert prov is not None and prov["clauses"][0]["known"] == "reported upstream, waiting"
+
+
+def test_verified_live_serves_the_provider_contract(client, monkeypatch):
+    from app.api.v1.endpoints import health
+
+    report = {**REPORT, "provider": PROVIDER}
+    monkeypatch.setattr(us, "latest", lambda: us.summarise(report, None, "https://g/jobs/7"))
+    monkeypatch.setattr(health, "cached_models", lambda: {"status": "not_checked", "models": []})
+    prov = client.get("/api/v1/verified/live").json()["upstream"]["provider"]
+    assert prov["healthy"] is False and prov["affects_aqualens"] is False
+    assert [c["name"] for c in prov["clauses"]] == ["nodata_declared", "nodata_pixels_unscored"]
+    assert prov["clauses"][0]["failing"][0]["scene"] == "S2B_R"
