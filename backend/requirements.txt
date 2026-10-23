@@ -20,6 +20,7 @@ weasyprint==70.0
 matplotlib==3.11.2
 httpx==0.28.1
 certifi==2026.10.19  # direct pin: a transitive one stays at whatever was current when the image was built
+brotli==1.2.1  # direct pin: PYSEC-2026-4322 (decoder out-of-bounds write) in 1.2.0, a transitive dependency of weasyprint
 python-multipart==0.0.32
 Pillow==13.0.0
 cryptography==50.0.2
