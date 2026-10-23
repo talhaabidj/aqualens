@@ -31,18 +31,26 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
    Science Fix produced [MR 94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94); marking it **ready** started Drift Explainer;
    Duo reviewed; the science gate passed; merged. 45 minutes, every go-ahead linked
    ([step by step](docs/assisted_loop.md#development-run-2-native-go-aheads-19-october-2026)).
-2. **One science fix from evidence to release, every go-ahead linked.** [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7)
+2. **The data provider changed its files; the watch caught it on its first look.** Since 17 April 2026
+   Planetary Computer's new Sentinel-2 files no longer mark their empty pixels (every file since 5 June).
+   Upstream Watch now checks a written [contract with the provider](docs/provider_contract.md) on every
+   lake it reads. Its first run filed [#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14) (10 of 10 lakes); Upstream Analyst
+   [checked each statement](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14#note_4074799197) and confirmed AquaLens results are not
+   affected; the owner [decided to report it](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14#note_4074803220) as
+   [microsoft/PlanetaryComputer#513](https://github.com/microsoft/PlanetaryComputer/issues/513); the
+   decision is recorded in [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160).
+3. **One science fix from evidence to release, every go-ahead linked.** [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7)
    → triage, proposal, a rejected proposal, a revised one → [MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68)
    (Drift Explainer before/after, Duo Code Review, re-baseline, sign-off, science gate) →
    [release v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its evidence bundle and approval ledger.
    9.8 hours, 7 go-aheads, 7 agent runs ([step by step](docs/assisted_loop.md#development-run)).
-3. **The owner's own run, on a real vulnerability.** Security Watch had 3 Critical and 65 High
+4. **The owner's own run, on a real vulnerability.** Security Watch had 3 Critical and 65 High
    findings open on [#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13). Seven go-aheads by the owner on 22 October: Security Triage
    sorted real from noise; the proposal flow wrote two recorded decisions; Science Fix committed them
    in [MR 150](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150); the owner had `undici` raised to the fixed version; Duo reviewed; merged.
    Now 1 Critical and 56 High, all in Debian base packages with no fix published yet, kept open on
    #13 ([every go-ahead, linked](docs/assisted_loop.md#reference-run-the-owners-go-aheads-on-a-security-finding-22-october-2026)).
-4. **What waits for a person.** The [go-ahead inbox](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/11)
+5. **What waits for a person.** The [go-ahead inbox](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/11)
    lists every open item and the action that moves it on; each science merge request carries a
    decision brief (Earth Truth verdict, scores that move, lab truth, go-aheads still missing), as on
    [MR 90](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/90).
@@ -50,7 +58,7 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
    and [MR 53](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17182882480) 8 times until a science owner signed off, Science Fix Proposal
    [refused to write a fix](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/10#note_4040010655) without a go-ahead, and 3 proposals were
    [not approved](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9#note_4040736714) ([all of them](docs/assisted_loop.md#refusals-on-record)).
-5. **The science, checked on every change.** [Pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main):
+6. **The science, checked on every change.** [Pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main):
    Earth Truth (20 real scenes, 87 physics checks), NOAA and GLORIA lab truth and the benchmark run
    on every science merge request and show in its metrics; [lab truth, false alarms
    included](docs/risk_model.md); [the science reproduced offline](notebooks/science_reproduced.ipynb).
