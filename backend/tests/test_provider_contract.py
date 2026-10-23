@@ -215,7 +215,7 @@ def test_the_provider_issue_is_evidence_with_a_facts_only_draft() -> None:
     body = provider_issue_body(build_report(_today(), {}, known={}, known_provider={}))
     assert "`nodata_declared`" in body and "2 of 2" in body and "`S2B_RAWAL`" in body
     assert "**Are AquaLens's results affected?** No." in body
-    assert "on 2 of 2 lakes read" in body
+    assert "on 2 of 2 lakes." in body
     assert "> - `nodata_declared`: expected GDAL_NODATA 0 on every band file" in body
     assert "watch_decisions.json" in body
     assert "(information)" in body  # the known upstream gap is shown, marked as information
@@ -278,3 +278,41 @@ def test_without_the_scoring_check_the_issue_does_not_claim_aqualens_is_unaffect
     nodata = pc.check_nodata_declared({"B04": None})
     report = build_report([_result("rawal", [nodata])], {}, known={}, known_provider={})
     assert "Not established" in provider_issue_body(report)
+
+
+def test_a_band_whose_header_was_not_read_makes_the_nodata_clause_unread_not_a_pass() -> None:
+    partial = pc.nodata_clause({"B04": "0"})  # B08 and SCL failed to read
+    assert partial.unread and not partial.passed and "B08" in partial.detail
+    assert pc.breaks([partial]) == []
+    assert pc.nodata_clause({"B04": "0", "B08": "0", "SCL": "0"}).passed
+
+
+def test_an_unread_clause_is_neither_counted_as_passing_nor_as_a_break() -> None:
+    unread = pc._unread("nodata_pixels_unscored", RuntimeError("GitLab down"))
+    nodata = pc.check_nodata_declared({"B04": None, "B08": None, "SCL": None})
+    results = [_result("rawal", [nodata, unread]), _result("erie_central", [nodata, unread])]
+    report = build_report(results, {}, known={}, known_provider={})
+    clause = next(c for c in report["provider"]["clauses"] if c["name"] == "nodata_pixels_unscored")
+    assert clause["passing"] == [] and clause["failing"] == []
+    assert clause["unread"] == ["rawal", "erie_central"]
+    assert report["provider"]["breaks"] == ["nodata_declared"]
+    assert not report["provider"]["affects_aqualens"]
+    body = provider_issue_body(report)
+    assert "Not established" in body  # never "No" when the scoring check was not read
+    assert "| `nodata_pixels_unscored` | — | 0 of 2 (2 not read) | — |" in body
+
+
+def test_a_partly_read_scoring_check_says_how_many_lakes_were_not_read() -> None:
+    fine = pc.check_nodata_unscored(np.zeros(4, bool), np.ones(4, bool))
+    unread = pc._unread("nodata_pixels_unscored", RuntimeError("timeout"))
+    nodata = pc.check_nodata_declared({"B04": None, "B08": None, "SCL": None})
+    results = [_result("rawal", [nodata, fine]), _result("erie_central", [nodata, unread])]
+    body = provider_issue_body(build_report(results, {}, known={}, known_provider={}))
+    assert "on 1 of 2 lakes (1 not read)." in body
+
+
+def test_the_issue_links_the_watch_report_when_the_job_is_known() -> None:
+    report = build_report(_today(), {}, known={}, known_provider={})
+    report["job_url"] = "https://gitlab.example/jobs/5"
+    body = provider_issue_body(report)
+    assert "https://gitlab.example/jobs/5/artifacts/file/reports/upstream-watch/report.json" in body

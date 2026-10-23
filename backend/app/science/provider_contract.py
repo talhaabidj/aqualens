@@ -63,6 +63,8 @@ class ContractCheck:
     affects_aqualens: bool
     """True only when AquaLens's own results are wrong because of this clause."""
     detail: str
+    unread: bool = False
+    """The clause could not be read on this scene: neither a pass nor a break."""
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -196,6 +198,15 @@ def check_nodata_declared(tags: dict[str, str | None]) -> ContractCheck:
     )
 
 
+def nodata_clause(tags: dict[str, str | None]) -> ContractCheck:
+    """``nodata_declared`` when every band in :data:`CONTRACT_BANDS` was read; unread otherwise,
+    because a band whose header was not read is not a pass."""
+    missing = [b for b in CONTRACT_BANDS if b not in tags]
+    if missing:
+        return _unread("nodata_declared", RuntimeError(f"header not read: {missing}"))
+    return check_nodata_declared(tags)
+
+
 def check_nodata_unscored(raw_zero: np.ndarray, valid: np.ndarray) -> ContractCheck:
     """No pixel with DN 0 (empty) may be valid for scoring. Both arrays on the scoring grid. O(n)."""
     leaked = int(np.count_nonzero(raw_zero & valid))
@@ -249,8 +260,8 @@ def check_scale_published(item: dict[str, Any]) -> ContractCheck:
 
 
 def breaks(checks: list[ContractCheck]) -> list[ContractCheck]:
-    """The failing clauses of severity ``break``."""
-    return [c for c in checks if not c.passed and c.severity == BREAK]
+    """The failing clauses of severity ``break`` (an unread clause is not a break)."""
+    return [c for c in checks if not c.passed and not c.unread and c.severity == BREAK]
 
 
 # --------------------------------------------------------------------------------- network reads
@@ -260,7 +271,8 @@ def read_header(href: str) -> bytes:  # pragma: no cover - network
     """The first :data:`HEADER_BYTES` of a (signed) COG, by an HTTP range request."""
     req = urllib.request.Request(href, headers={"Range": f"bytes=0-{HEADER_BYTES - 1}"})
     with urllib.request.urlopen(req, timeout=60) as resp:
-        return bytes(resp.read())
+        # At most HEADER_BYTES, also when a server ignores Range and sends the whole file.
+        return bytes(resp.read(HEADER_BYTES))
 
 
 def read_text(href: str) -> str:  # pragma: no cover - network
@@ -296,21 +308,29 @@ def check_scene(
     checks: list[ContractCheck] = []
     try:
         meta = parse_product_metadata(read_text(item.assets["product-metadata"].href))
+    except Exception as exc:  # evidence only: both metadata clauses are reported unread
+        checks.append(_unread("baseline_matches_metadata", exc))
+        checks.append(_unread("offset_matches_baseline", exc))
+    else:
         checks.append(
             check_baseline(item.properties.get("s2:processing_baseline"), meta["baseline"])
         )
-        checks.append(check_offset(boa_add_offset_dn(item.properties), meta["offsets"]))
-    except Exception as exc:  # evidence only
-        checks.append(_unread("baseline_matches_metadata", exc))
+        try:
+            checks.append(check_offset(boa_add_offset_dn(item.properties), meta["offsets"]))
+        except Exception as exc:
+            checks.append(_unread("offset_matches_baseline", exc))
     tags: dict[str, str | None] = {}
     for band in CONTRACT_BANDS:
         try:
             tags[band] = gdal_nodata(read_header(item.assets[band].href))
         except Exception:
             continue
-    checks.append(check_nodata_declared(tags))
-    zero = align_to_grid(cut.dn["B04"] == 0, cut.grids["B04"], cut.target_grid, False)
-    checks.append(check_nodata_unscored(np.asarray(zero, dtype=bool), stack.valid_mask))
+    checks.append(nodata_clause(tags))
+    try:
+        zero = align_to_grid(cut.dn["B04"] == 0, cut.grids["B04"], cut.target_grid, False)
+        checks.append(check_nodata_unscored(np.asarray(zero, dtype=bool), stack.valid_mask))
+    except Exception as exc:
+        checks.append(_unread("nodata_pixels_unscored", exc))
     try:
         checks.append(check_single_copy(same_acquisition(item, client), item.id))
     except Exception as exc:
@@ -320,13 +340,14 @@ def check_scene(
 
 
 def _unread(name: str, exc: Exception, severity: str = BREAK) -> ContractCheck:
-    """A clause that could not be read: reported, never counted as a break."""
+    """A clause that could not be read: reported as unread, never as a pass or a break."""
     return ContractCheck(
         name=name,
-        passed=True,
+        passed=False,
         severity=severity,
         observed=f"not read: {type(exc).__name__}",
         expected="—",
         affects_aqualens=False,
-        detail=f"skipped: {exc}"[:200],
+        detail=f"not read: {exc}"[:200],
+        unread=True,
     )

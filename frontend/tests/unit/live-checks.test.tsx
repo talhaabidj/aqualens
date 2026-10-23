@@ -168,7 +168,7 @@ describe("Data provider contract", () => {
     const clauses = screen.getByRole("list", { name: /data provider checks/i });
     expect(within(clauses).getByText("Image files mark their empty pixels")).toBeInTheDocument();
     expect(within(clauses).getByText("fails · 1 of 1 lakes")).toBeInTheDocument();
-    expect(within(clauses).getByText("holds · 7 lakes")).toBeInTheDocument();
+    expect(within(clauses).getByText("holds · 7 of 7 lakes")).toBeInTheDocument();
     expect(within(clauses).getByText("note · 1 of 1 lakes")).toBeInTheDocument();
   });
 
@@ -183,5 +183,20 @@ describe("Data provider contract", () => {
     unmount();
     render(<LiveChecksView live={LIVE} />);
     expect(screen.queryByRole("list", { name: /data provider checks/i })).not.toBeInTheDocument();
+  });
+
+  it("never shows a check that could not be read as holding", () => {
+    const unread = {
+      ...provider,
+      healthy: true,
+      clauses: [{ ...provider.clauses[1]!, passing: 0, unread: 7 }],
+      issue: null,
+    };
+    render(
+      <LiveChecksView live={{ ...LIVE, upstream: { ...LIVE.upstream!, provider: unread } }} />,
+    );
+    const clauses = screen.getByRole("list", { name: /data provider checks/i });
+    expect(within(clauses).getByText("not read · 7 lakes")).toBeInTheDocument();
+    expect(within(clauses).queryByText(/holds/)).not.toBeInTheDocument();
   });
 });

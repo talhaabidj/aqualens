@@ -841,6 +841,8 @@ export type ProviderClause = {
   detail: string;
   /** How many watched lakes passed it. */
   passing: number;
+  /** How many watched lakes it could not be read on (neither a pass nor a break). */
+  unread?: number;
   failing: { site: string; scene?: string | null; observed: string }[];
   /** The reason a person recorded its break as known. */
   known?: string | null;

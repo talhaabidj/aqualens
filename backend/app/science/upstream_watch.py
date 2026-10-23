@@ -387,9 +387,12 @@ def provider_report(results: list[LiveResult], known: dict[str, dict[str, Any]])
                     "detail": c.detail,
                     "passing": [],
                     "failing": [],
+                    "unread": [],
                 },
             )
-            if c.passed:
+            if c.unread:  # neither a pass nor a break: it was not checked on this lake
+                entry["unread"].append(r.site)
+            elif c.passed:
                 entry["passing"].append(r.site)
             else:
                 entry["failing"].append(
@@ -411,7 +414,9 @@ def provider_report(results: list[LiveResult], known: dict[str, dict[str, Any]])
         "unknown_breaks": unknown,
         "known": {name: known[name] for name in broken if name in known},
         "affects_aqualens": any(
-            c.affects_aqualens and not c.passed for r in results for c in r.contract
+            c.affects_aqualens and not c.passed and not c.unread
+            for r in results
+            for c in r.contract
         ),
         "fingerprint": provider_fingerprint(unknown),
         "clauses": [clauses[name] for name in sorted(clauses)],
@@ -596,36 +601,41 @@ def provider_issue_body(report: dict[str, Any]) -> str:
         "to the provider and records the decision.",
         "",
         f"Checked at: `{report['checked_at']}` · provider fingerprint: `{prov['fingerprint']}`",
+    ]
+    if report.get("job_url"):
+        lines.append(
+            f"Watch report: {report['job_url']}/artifacts/file/reports/upstream-watch/report.json"
+        )
+    lines += [
         "",
         "| Clause | Expected | Lakes failing | Observed (first lake) |",
         "|---|---|---|---|",
     ]
     for c in prov["clauses"]:
-        if not c["failing"]:
+        unread = c.get("unread") or []
+        if not c["failing"] and not unread:
             continue
-        first = c["failing"][0]
         mark = "" if c["severity"] == pc.BREAK else " (information)"
-        lines.append(
-            f"| `{c['name']}`{mark} | {c['expected']} | {len(c['failing'])} of "
-            f"{len(c['failing']) + len(c['passing'])} | {str(first['observed']).replace('|', '/')} "
-            f"(`{first['scene']}`) |"
-        )
+        total = len(c["failing"]) + len(c["passing"]) + len(unread)
+        count = f"{len(c['failing'])} of {total}" + (f" ({len(unread)} not read)" if unread else "")
+        first = c["failing"][0] if c["failing"] else None
+        seen = f"{str(first['observed']).replace('|', '/')} (`{first['scene']}`)" if first else "—"
+        lines.append(f"| `{c['name']}`{mark} | {c['expected']} | {count} | {seen} |")
     unscored = next((c for c in prov["clauses"] if c["name"] == "nodata_pixels_unscored"), None)
     if prov["affects_aqualens"]:
         answer = (
             "Yes: a clause that AquaLens's science depends on failed (see the table). "
             "Treat this as a science issue."
         )
-    elif unscored is None:
+    elif unscored is None or not unscored["passing"]:
         answer = "Not established: the check that no empty pixel reached scoring was not read."
     else:
-        n_pass, n_all = len(unscored["passing"]), len(unscored["passing"]) + len(
-            unscored["failing"]
-        )
+        n_pass, n_unread = len(unscored["passing"]), len(unscored.get("unread") or [])
         answer = (
             "No. AquaLens applies the offset from each scene's processing baseline and masks empty "
             "pixels (DN 0) itself; no empty pixel reached scoring (`nodata_pixels_unscored`) on "
-            f"{n_pass} of {n_all} lakes read."
+            f"{n_pass} of {n_pass + n_unread} lakes"
+            + (f" ({n_unread} not read)." if n_unread else ".")
         )
     lines += [
         "",
@@ -888,6 +898,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network
     results = [check_site(s, args.days, client) for s in watched_sites()]
     report = build_report(results, recent_baselines(args.days, client))
     args.report_dir.mkdir(parents=True, exist_ok=True)
+    report["job_url"] = os.environ.get("CI_JOB_URL")  # where the issues link this report
     (args.report_dir / "report.json").write_text(json.dumps(report, indent=2, default=_np) + "\n")
     (args.report_dir / "issue.md").write_text(issue_body(report))
     (args.report_dir / "provider-issue.md").write_text(provider_issue_body(report))

@@ -271,7 +271,14 @@ function ProviderCard({ provider, className }: { provider: ProviderToday; classN
 function ClauseRow({ clause }: { clause: ProviderClause }) {
   const failing = clauseFails(clause);
   const info = clause.severity !== "break";
-  const total = clause.passing + clause.failing.length;
+  const unread = clause.unread ?? 0;
+  const total = clause.passing + clause.failing.length + unread;
+  const notRead = unread ? ` · ${unread} not read` : "";
+  const status = failing
+    ? `${info ? "note" : clause.known ? "known" : "fails"} · ${clause.failing.length} of ${total} lakes${notRead}`
+    : clause.passing
+      ? `holds · ${clause.passing} of ${total} lakes${notRead}`
+      : `not read · ${total} lakes`;
   return (
     <li className="border-b border-border/60 py-1 text-sm" title={clause.name}>
       <div className="flex items-baseline justify-between gap-3">
@@ -280,16 +287,18 @@ function ClauseRow({ clause }: { clause: ProviderClause }) {
             aria-hidden
             className={cn(
               "me-2 inline-block size-2 rounded-full",
-              !failing ? "bg-risk-low" : info || clause.known ? "bg-risk-medium" : "bg-risk-high",
+              failing
+                ? info || clause.known
+                  ? "bg-risk-medium"
+                  : "bg-risk-high"
+                : clause.passing
+                  ? "bg-risk-low"
+                  : "bg-muted-foreground/50",
             )}
           />
           {CLAUSE_WORDS[clause.name] ?? clause.name}
         </span>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {failing
-            ? `${info ? "note" : clause.known ? "known" : "fails"} · ${clause.failing.length} of ${total} lakes`
-            : `holds · ${total} lakes`}
-        </span>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{status}</span>
       </div>
       {failing ? (
         <p

@@ -388,6 +388,8 @@ class ProviderClause(BaseModel):
     detail: str
     passing: int
     """How many watched lakes passed it."""
+    unread: int = 0
+    """How many watched lakes it could not be read on (neither a pass nor a break)."""
     failing: list[ProviderFailing] = []
     known: str | None = None
     """The reason a person recorded its break as known (watch_decisions.json, ``provider``)."""

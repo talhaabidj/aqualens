@@ -60,6 +60,7 @@ def summarise_provider(
                 "expected": c["expected"],
                 "detail": c["detail"],
                 "passing": len(c.get("passing") or []),
+                "unread": len(c.get("unread") or []),
                 "failing": [
                     {"site": f["site"], "scene": f.get("scene"), "observed": f["observed"]}
                     for f in c.get("failing") or []

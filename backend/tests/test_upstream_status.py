@@ -193,3 +193,16 @@ def test_verified_live_serves_the_provider_contract(client, monkeypatch):
     assert prov["healthy"] is False and prov["affects_aqualens"] is False
     assert [c["name"] for c in prov["clauses"]] == ["nodata_declared", "nodata_pixels_unscored"]
     assert prov["clauses"][0]["failing"][0]["scene"] == "S2B_R"
+
+
+def test_an_unread_provider_clause_reaches_the_page_as_unread():
+    unread = {
+        **PROVIDER,
+        "clauses": [{**PROVIDER["clauses"][1], "passing": [], "unread": ["rawal"]}],
+    }
+    prov = us.summarise_provider(unread, None)
+    assert (
+        prov is not None
+        and prov["clauses"][0]["passing"] == 0
+        and prov["clauses"][0]["unread"] == 1
+    )
