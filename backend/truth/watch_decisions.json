@@ -1,5 +1,5 @@
 {
-  "$comment": "A person's decision on a check that fails on a watched lake's newest scene (app.science.upstream_watch). Closing an evidence issue is not a decision: until a failing check is recorded here, the go-ahead inbox lists it. 'known' means a real condition of that lake on the named scene that the check does not fit, with the reason; the watch then reports it as known, not as new. A decision covers only that scene: a newer failing scene goes back to a person. Changed only by merge request (backend/truth is owned by the science owners in .gitlab/CODEOWNERS).",
+  "$comment": "A person's decision on a check that fails on a watched lake's newest scene (app.science.upstream_watch). Closing an evidence issue is not a decision: until a failing check is recorded here, the go-ahead inbox lists it. 'known' means a real condition of that lake on the named scene that the check does not fit, with the reason; the watch then reports it as known, not as new. A decision covers only that scene: a newer failing scene goes back to a person. Changed only by merge request (backend/truth is owned by the science owners in .gitlab/CODEOWNERS). 'provider' records a person's decision on a data provider contract clause that breaks (app.science.provider_contract): the watch then lists that break as known and files nothing more for it.",
   "known": {
     "winam_gulf:dark_water_nir_p10": {
       "scene": "S2A_MSIL2A_20261014T080451_R135_T36MXE_20261014T110829",
@@ -8,6 +8,16 @@
       "decided_by": "@talhaabidj1",
       "date": "2026-10-22",
       "issue": 9
+    }
+  },
+  "provider": {
+    "nodata_declared": {
+      "reason": "Planetary Computer stopped writing GDAL_NODATA on Sentinel-2 L2A files from 17 April 2026 (all files since 5 June 2026); reported upstream, waiting. AquaLens masks DN 0 itself, so its results are not affected.",
+      "evidence": "Upstream Watch, 23 October: nodata_declared fails on 10 of 10 lakes (B04, B08, SCL); nodata_pixels_unscored, offset_matches_baseline and baseline_matches_metadata hold on 10 of 10. Upstream Analyst review on #14.",
+      "upstream": "https://github.com/microsoft/PlanetaryComputer/issues/513",
+      "decided_by": "@talhaabidj1",
+      "date": "2026-10-23",
+      "issue": 14
     }
   }
 }
