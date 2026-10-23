@@ -32,6 +32,7 @@ dependencies = [
   "matplotlib==3.11.2",
   "httpx==0.28.1",
   "certifi==2026.10.19",
+  "brotli==1.2.1",
   "python-multipart==0.0.32",
   "Pillow==13.0.0",
   "cryptography==50.0.2",
