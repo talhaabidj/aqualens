@@ -316,3 +316,14 @@ def test_the_issue_links_the_watch_report_when_the_job_is_known() -> None:
     report["job_url"] = "https://gitlab.example/jobs/5"
     body = provider_issue_body(report)
     assert "https://gitlab.example/jobs/5/artifacts/file/reports/upstream-watch/report.json" in body
+
+
+def test_a_clause_is_described_by_a_check_that_was_read_even_when_the_first_lake_was_not() -> None:
+    unread = pc._unread("nodata_declared", RuntimeError("timeout"))
+    nodata = pc.check_nodata_declared({"B04": None, "B08": None, "SCL": None})
+    results = [_result("rawal", [unread]), _result("erie_central", [nodata])]
+    report = build_report(results, {}, known={}, known_provider={})
+    clause = next(c for c in report["provider"]["clauses"] if c["name"] == "nodata_declared")
+    assert clause["expected"] == "GDAL_NODATA 0 on every band file"
+    assert clause["unread"] == ["rawal"] and len(clause["failing"]) == 1
+    assert "expected —" not in provider_issue_body(report)

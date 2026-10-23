@@ -376,6 +376,7 @@ def provider_report(results: list[LiveResult], known: dict[str, dict[str, Any]])
     does not make the contract unhealthy. Reporting only. O(lakes x clauses).
     """
     clauses: dict[str, dict[str, Any]] = {}
+    described: set[str] = set()  # clauses whose expected/detail come from a check that was read
     for r in results:
         for c in r.contract:
             entry = clauses.setdefault(
@@ -390,6 +391,9 @@ def provider_report(results: list[LiveResult], known: dict[str, dict[str, Any]])
                     "unread": [],
                 },
             )
+            if not c.unread and c.name not in described:
+                entry["expected"], entry["detail"] = c.expected, c.detail
+                described.add(c.name)
             if c.unread:  # neither a pass nor a break: it was not checked on this lake
                 entry["unread"].append(r.site)
             elif c.passed:
