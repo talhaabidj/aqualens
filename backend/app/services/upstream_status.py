@@ -36,11 +36,49 @@ def _get(path: str) -> Any:  # pragma: no cover - network
         return json.loads(resp.read())
 
 
+def _issue(issue: dict[str, Any] | None) -> dict[str, Any] | None:
+    return (
+        {"iid": issue["iid"], "title": issue["title"], "url": issue["web_url"]} if issue else None
+    )
+
+
+def summarise_provider(
+    provider: dict[str, Any] | None, issue: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """The data provider contract as /verified shows it; None for reports from before it existed."""
+    if not provider:
+        return None
+    known = provider.get("known") or {}
+    return {
+        "checked": bool(provider.get("checked")),
+        "healthy": bool(provider.get("healthy")),
+        "affects_aqualens": bool(provider.get("affects_aqualens")),
+        "clauses": [
+            {
+                "name": c["name"],
+                "severity": c["severity"],
+                "expected": c["expected"],
+                "detail": c["detail"],
+                "passing": len(c.get("passing") or []),
+                "unread": len(c.get("unread") or []),
+                "failing": [
+                    {"site": f["site"], "scene": f.get("scene"), "observed": f["observed"]}
+                    for f in c.get("failing") or []
+                ],
+                "known": (known.get(c["name"]) or {}).get("reason"),
+            }
+            for c in provider.get("clauses") or []
+        ],
+        "issue": _issue(issue),
+    }
+
+
 def summarise(
     report: dict[str, Any],
     issue: dict[str, Any] | None,
     job_url: str,
     inbox: dict[str, Any] | None = None,
+    provider_issue: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The part of the report /verified shows: one row per lake, and where the evidence is."""
     lakes = []
@@ -77,12 +115,9 @@ def summarise(
         "new_baselines": report.get("new_baselines") or [],
         "lakes": lakes,
         "job_url": job_url,
-        "issue": (
-            {"iid": issue["iid"], "title": issue["title"], "url": issue["web_url"]}
-            if issue
-            else None
-        ),
+        "issue": _issue(issue),
         "inbox_url": inbox["web_url"] if inbox else None,
+        "provider": summarise_provider(report.get("provider"), provider_issue),
     }
 
 
@@ -116,7 +151,18 @@ def read(get: Fetch = _get) -> dict[str, Any] | None:
             inbox = next(
                 iter(get(f"{p}/issues?state=opened&labels=go-ahead-inbox&per_page=1")), None
             )
-            return summarise(report, issue, job["web_url"], inbox)
+            provider_issue = None
+            provider_fp = (report.get("provider") or {}).get("fingerprint")
+            if provider_fp:
+                provider_issue = next(
+                    (
+                        i
+                        for i in get(f"{p}/issues?state=all&labels=provider-contract&per_page=20")
+                        if provider_fp in (i.get("description") or "")
+                    ),
+                    None,
+                )
+            return summarise(report, issue, job["web_url"], inbox, provider_issue)
     except Exception:
         return None
     return None

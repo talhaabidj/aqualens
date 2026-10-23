@@ -49,6 +49,7 @@ from typing import Any
 import numpy as np
 
 from app.science import invariants as inv
+from app.science import provider_contract as pc
 from app.science.golden import STAC_URL, TRUTH_DIR, Site, load_sites
 from app.science.scene import SceneCut
 from app.services.confidence import Confidence
@@ -77,6 +78,10 @@ KNOWN_BASELINES = {
 
 ISSUE_LABEL = "earth-truth"
 ISSUE_TITLE = "Earth Truth: upstream check failing on live Sentinel-2 imagery"
+PROVIDER_LABEL = "provider-contract"
+PROVIDER_TITLE = (
+    "Data provider contract: Planetary Computer no longer delivers what AquaLens assumes"
+)
 ANALYST = "AquaLens · Upstream Analyst"
 EXPECTATIONS_FILE = TRUTH_DIR / "expectations.json"
 DECISIONS_FILE = TRUTH_DIR / "watch_decisions.json"
@@ -112,6 +117,8 @@ class LiveResult:
     """Set when there was nothing to check (e.g. no clear scene); not a failure."""
     diagnostics: dict[str, Any] = field(default_factory=dict)
     """Read-only scene evidence from :func:`scene_diagnostics`; empty when not collected."""
+    contract: list[pc.ContractCheck] = field(default_factory=list)
+    """The data provider contract on this scene (:mod:`app.science.provider_contract`)."""
 
     @property
     def failing(self) -> list[inv.InvariantResult]:
@@ -317,6 +324,10 @@ def check_site(site: Site, days: int, client: Any) -> LiveResult:  # pragma: no 
             )
         except Exception as exc:  # evidence only: a missing diagnostic is not a failure
             res.diagnostics = {"error": f"{type(exc).__name__}: {exc}"}
+        try:
+            res.contract = pc.check_scene(item, cut, stack, client)
+        except Exception as exc:  # evidence only: an unread contract is reported, not failed
+            print(f"provider contract not read for {site.id}: {exc}", file=sys.stderr)
     except Exception as exc:
         res.error = f"{type(exc).__name__}: {exc}"
     return res
@@ -343,12 +354,87 @@ def load_known(path: Path = DECISIONS_FILE) -> dict[str, dict[str, Any]]:
     return dict(json.loads(path.read_text()).get("known") or {})
 
 
+def load_known_provider(path: Path = DECISIONS_FILE) -> dict[str, dict[str, Any]]:
+    """Provider clause -> a person's decision that its break is a known condition (with reason)."""
+    if not path.exists():
+        return {}
+    return dict(json.loads(path.read_text()).get("provider") or {})
+
+
+def provider_fingerprint(names: list[str]) -> str:
+    """Stable id of which provider clauses break (not the values or scenes); "" when none."""
+    if not names:
+        return ""
+    return hashlib.sha256("|".join(f"provider:{n}" for n in sorted(names)).encode()).hexdigest()[
+        :12
+    ]
+
+
+def provider_report(results: list[LiveResult], known: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The data provider contract over all watched lakes: which clauses break, where, and whether
+    AquaLens's own results are affected. A break a person recorded as known is listed as known and
+    does not make the contract unhealthy. Reporting only. O(lakes x clauses).
+    """
+    clauses: dict[str, dict[str, Any]] = {}
+    described: set[str] = set()  # clauses whose expected/detail come from a check that was read
+    for r in results:
+        for c in r.contract:
+            entry = clauses.setdefault(
+                c.name,
+                {
+                    "name": c.name,
+                    "severity": c.severity,
+                    "expected": c.expected,
+                    "detail": c.detail,
+                    "passing": [],
+                    "failing": [],
+                    "unread": [],
+                },
+            )
+            if not c.unread and c.name not in described:
+                entry["expected"], entry["detail"] = c.expected, c.detail
+                described.add(c.name)
+            if c.unread:  # neither a pass nor a break: it was not checked on this lake
+                entry["unread"].append(r.site)
+            elif c.passed:
+                entry["passing"].append(r.site)
+            else:
+                entry["failing"].append(
+                    {
+                        "site": r.site,
+                        "scene": r.item_id,
+                        "baseline": r.baseline,
+                        "observed": c.observed,
+                    }
+                )
+    broken = sorted(
+        name for name, c in clauses.items() if c["failing"] and c["severity"] == pc.BREAK
+    )
+    unknown = [name for name in broken if name not in known]
+    return {
+        "checked": bool(clauses),
+        "healthy": not unknown,
+        "breaks": broken,
+        "unknown_breaks": unknown,
+        "known": {name: known[name] for name in broken if name in known},
+        "affects_aqualens": any(
+            c.affects_aqualens and not c.passed and not c.unread
+            for r in results
+            for c in r.contract
+        ),
+        "fingerprint": provider_fingerprint(unknown),
+        "clauses": [clauses[name] for name in sorted(clauses)],
+    }
+
+
 def build_report(
     results: list[LiveResult],
     baselines: dict[str, int],
     known: dict[str, dict[str, Any]] | None = None,
+    known_provider: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     known = load_known() if known is None else known
+    known_provider = load_known_provider() if known_provider is None else known_provider
     new = sorted(b for b in baselines if b not in KNOWN_BASELINES)
     unknown = [replace(r, invariants=_unknown(r, known)) for r in results]
     failing = [r for r in unknown if r.failing]
@@ -369,9 +455,11 @@ def build_report(
                     {**i.as_dict(), "known": _known_reason(r, i.name, known)} for i in r.invariants
                 ],
                 "diagnostics": _clean(r.diagnostics),
+                "contract": [c.as_dict() for c in r.contract],
             }
             for r in results
         ],
+        "provider": provider_report(results, known_provider),
         "baselines_seen": baselines,
         "new_baselines": new,
         "healthy": not failing and not new and not errors,
@@ -505,6 +593,77 @@ def issue_body(report: dict[str, Any], pictures: dict[str, str] | None = None) -
     return "\n".join(lines) + "\n"
 
 
+def provider_issue_body(report: dict[str, Any]) -> str:
+    """The data provider evidence issue: what AquaLens assumes, what the provider delivered,
+    whether AquaLens's results are affected, and a facts-only draft for the provider. O(clauses)."""
+    prov = report["provider"]
+    lines = [
+        "Upstream Watch checks the data provider contract on the scene it reads for each watched",
+        "lake: the facts about Planetary Computer's Sentinel-2 L2A files that AquaLens's science",
+        "relies on (`backend/app/science/provider_contract.py`). This issue contains evidence only.",
+        "Upstream Analyst (advisory) is asked to review it. A person decides whether to report it",
+        "to the provider and records the decision.",
+        "",
+        f"Checked at: `{report['checked_at']}` · provider fingerprint: `{prov['fingerprint']}`",
+    ]
+    if report.get("job_url"):
+        lines.append(
+            f"Watch report: {report['job_url']}/artifacts/file/reports/upstream-watch/report.json"
+        )
+    lines += [
+        "",
+        "| Clause | Expected | Lakes failing | Observed (first lake) |",
+        "|---|---|---|---|",
+    ]
+    for c in prov["clauses"]:
+        unread = c.get("unread") or []
+        if not c["failing"] and not unread:
+            continue
+        mark = "" if c["severity"] == pc.BREAK else " (information)"
+        total = len(c["failing"]) + len(c["passing"]) + len(unread)
+        count = f"{len(c['failing'])} of {total}" + (f" ({len(unread)} not read)" if unread else "")
+        first = c["failing"][0] if c["failing"] else None
+        seen = f"{str(first['observed']).replace('|', '/')} (`{first['scene']}`)" if first else "—"
+        lines.append(f"| `{c['name']}`{mark} | {c['expected']} | {count} | {seen} |")
+    unscored = next((c for c in prov["clauses"] if c["name"] == "nodata_pixels_unscored"), None)
+    if prov["affects_aqualens"]:
+        answer = (
+            "Yes: a clause that AquaLens's science depends on failed (see the table). "
+            "Treat this as a science issue."
+        )
+    elif unscored is None or not unscored["passing"]:
+        answer = "Not established: the check that no empty pixel reached scoring was not read."
+    else:
+        n_pass, n_unread = len(unscored["passing"]), len(unscored.get("unread") or [])
+        answer = (
+            "No. AquaLens applies the offset from each scene's processing baseline and masks empty "
+            "pixels (DN 0) itself; no empty pixel reached scoring (`nodata_pixels_unscored`) on "
+            f"{n_pass} of {n_pass + n_unread} lakes"
+            + (f" ({n_unread} not read)." if n_unread else ".")
+        )
+    lines += [
+        "",
+        f"**Are AquaLens's results affected?** {answer}",
+        "",
+        "Draft report for the data provider (facts only; a person decides whether to send it):",
+        "",
+    ]
+    for name in prov["unknown_breaks"]:
+        c = next(x for x in prov["clauses"] if x["name"] == name)
+        scenes = ", ".join(f"`{f['scene']}`" for f in c["failing"][:3])
+        lines.append(
+            f"> - `{name}`: expected {c['expected']}; observed {c['failing'][0]['observed']}"
+        )
+        lines.append(f">   on {scenes}.")
+    lines += [
+        "",
+        "To record a break as a known condition (for example, reported upstream and waiting), a",
+        "person adds it under `provider` in `backend/truth/watch_decisions.json` by merge request,",
+        "with the reason and the link. The watch then lists it as known instead of filing again.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def _api(
     method: str, path: str, data: dict[str, Any] | None = None
 ) -> Any:  # pragma: no cover - network
@@ -570,7 +729,7 @@ def analyst_consumer(configured: list[dict[str, Any]]) -> int | None:
     return None
 
 
-def start_analyst(pid: str, iid: int) -> str:  # pragma: no cover - network
+def start_analyst(pid: str, iid: int, goal: str | None = None) -> str:  # pragma: no cover - network
     """Ask Upstream Analyst (advisory: it only posts a note) to classify a new evidence issue."""
     query = (
         f'query {{ aiCatalogConfiguredItems(projectId: "gid://gitlab/Project/{pid}") '
@@ -595,7 +754,8 @@ def start_analyst(pid: str, iid: int) -> str:  # pragma: no cover - network
             "project_id": pid,
             "issue_id": iid,
             "ai_catalog_item_consumer_id": consumer,
-            "goal": (
+            "goal": goal
+            or (
                 f"Upstream Watch filed evidence issue #{iid}. Classify each failing lake "
                 "(provider change, science defect or real water change). Advisory only."
             ),
@@ -690,6 +850,45 @@ def file_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
     return str(created["web_url"])
 
 
+def file_provider_issue(report: dict[str, Any]) -> str:  # pragma: no cover - network
+    """Create the data provider evidence issue once per set of failing clauses, then ask Upstream
+    Analyst to review it. An issue (open or closed) with the same provider fingerprint means it was
+    already filed: nothing is posted again; a closed one stays closed until a person records a
+    decision in ``backend/truth/watch_decisions.json``."""
+    pid = os.environ["CI_PROJECT_ID"]
+    fp = report["provider"]["fingerprint"]
+    issues = _paged(f"/projects/{pid}/issues?state=all&labels={PROVIDER_LABEL}")
+    same = [i for i in issues if fp and fp in (i.get("description") or "")]
+    if same:
+        if all(i.get("state") != "opened" for i in same):
+            print(
+                f"these provider breaks were filed on #{same[0]['iid']}, which is closed, and no "
+                "decision is recorded in backend/truth/watch_decisions.json"
+            )
+        return str(same[0]["web_url"])
+    created = _api(
+        "POST",
+        f"/projects/{pid}/issues",
+        {
+            "title": PROVIDER_TITLE,
+            "description": provider_issue_body(report),
+            "labels": f"{PROVIDER_LABEL},science",
+        },
+    )
+    goal = (
+        f"Upstream Watch filed data provider evidence issue #{created['iid']}: Planetary Computer "
+        "no longer delivers what AquaLens's science assumes. Say whether AquaLens results are "
+        "affected (quote the nodata_pixels_unscored and offset clauses) and review the draft "
+        "report for the provider: is every statement backed by the evidence in the issue? "
+        "Advisory only: post one note, change nothing, send nothing outside GitLab."
+    )
+    try:
+        print("Upstream Analyst:", start_analyst(pid, int(created["iid"]), goal))
+    except Exception as exc:  # the issue is the signal; a person can still mention the analyst
+        print(f"could not start Upstream Analyst: {exc}", file=sys.stderr)
+    return str(created["web_url"])
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network
     from pystac_client import Client
 
@@ -703,14 +902,21 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network
     results = [check_site(s, args.days, client) for s in watched_sites()]
     report = build_report(results, recent_baselines(args.days, client))
     args.report_dir.mkdir(parents=True, exist_ok=True)
+    report["job_url"] = os.environ.get("CI_JOB_URL")  # where the issues link this report
     (args.report_dir / "report.json").write_text(json.dumps(report, indent=2, default=_np) + "\n")
     (args.report_dir / "issue.md").write_text(issue_body(report))
+    (args.report_dir / "provider-issue.md").write_text(provider_issue_body(report))
     print(issue_body(report))
-    if report["healthy"]:
+    provider_ok = report["provider"]["healthy"]
+    if report["healthy"] and provider_ok:
         return 0
     if args.file_issue:
         # The evidence issue is the signal; a failed job on top of it would repeat it every day.
-        print("evidence issue:", file_issue(report))
+        if not report["healthy"]:
+            print("evidence issue:", file_issue(report))
+        if not provider_ok:
+            print(provider_issue_body(report))
+            print("provider issue:", file_provider_issue(report))
         return 0
     return 1  # unhealthy and nobody was told
 

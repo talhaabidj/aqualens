@@ -832,6 +832,31 @@ export type LiveLake = {
   failing: { check: string; value: number; limit: number; known?: string | null }[];
 };
 
+/** The data provider contract (app.science.provider_contract), one entry per clause. */
+export type ProviderClause = {
+  name: string;
+  /** "break": the provider no longer delivers what AquaLens assumes; "info": information only. */
+  severity: "break" | "info" | string;
+  expected: string;
+  detail: string;
+  /** How many watched lakes passed it. */
+  passing: number;
+  /** How many watched lakes it could not be read on (neither a pass nor a break). */
+  unread?: number;
+  failing: { site: string; scene?: string | null; observed: string }[];
+  /** The reason a person recorded its break as known. */
+  known?: string | null;
+};
+
+export type ProviderToday = {
+  checked: boolean;
+  healthy: boolean;
+  /** True only when AquaLens's own results are wrong because of a failing clause. */
+  affects_aqualens: boolean;
+  clauses: ProviderClause[];
+  issue?: { iid: number; title: string; url: string } | null;
+};
+
 export type LiveReport = {
   upstream: {
     checked_at?: string | null;
@@ -841,6 +866,7 @@ export type LiveReport = {
     job_url: string;
     issue?: { iid: number; title: string; url: string } | null;
     inbox_url?: string | null;
+    provider?: ProviderToday | null;
   } | null;
   science: {
     window_days: number;

@@ -372,6 +372,40 @@ class LiveIssue(BaseModel):
     url: str
 
 
+class ProviderFailing(BaseModel):
+    site: str
+    scene: str | None = None
+    observed: str
+
+
+class ProviderClause(BaseModel):
+    """One clause of the data provider contract (app.science.provider_contract)."""
+
+    name: str
+    severity: str
+    """``break`` (the provider no longer delivers what AquaLens assumes) or ``info``."""
+    expected: str
+    detail: str
+    passing: int
+    """How many watched lakes passed it."""
+    unread: int = 0
+    """How many watched lakes it could not be read on (neither a pass nor a break)."""
+    failing: list[ProviderFailing] = []
+    known: str | None = None
+    """The reason a person recorded its break as known (watch_decisions.json, ``provider``)."""
+
+
+class ProviderToday(BaseModel):
+    """Does Planetary Computer still deliver what AquaLens's science assumes?"""
+
+    checked: bool
+    healthy: bool
+    affects_aqualens: bool
+    """True only when AquaLens's own results are wrong because of a failing clause."""
+    clauses: list[ProviderClause] = []
+    issue: LiveIssue | None = None
+
+
 class UpstreamToday(BaseModel):
     """The newest Upstream Watch report (app.services.upstream_status)."""
 
@@ -383,6 +417,8 @@ class UpstreamToday(BaseModel):
     issue: LiveIssue | None = None
     inbox_url: str | None = None
     """The go-ahead inbox issue: everything that waits for a person."""
+    provider: ProviderToday | None = None
+    """The data provider contract on the same scenes; None for reports from before it existed."""
 
 
 class LiveRead(BaseModel):

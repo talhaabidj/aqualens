@@ -119,3 +119,84 @@ describe("confidenceLine", () => {
     );
   });
 });
+
+describe("Data provider contract", () => {
+  const provider = {
+    checked: true,
+    healthy: false,
+    affects_aqualens: false,
+    issue: { iid: 12, title: "Data provider contract", url: "https://gitlab.example/issues/12" },
+    clauses: [
+      {
+        name: "nodata_declared",
+        severity: "break",
+        expected: "GDAL_NODATA 0 on every band file",
+        detail: "tools that trust the file header see empty pixels as data",
+        passing: 0,
+        failing: [{ site: "rawal", scene: "S2B_R", observed: "GDAL_NODATA: B04 none" }],
+      },
+      {
+        name: "nodata_pixels_unscored",
+        severity: "break",
+        expected: "0",
+        detail: "AquaLens masks DN 0 itself",
+        passing: 7,
+        failing: [],
+      },
+      {
+        name: "scale_offset_published",
+        severity: "info",
+        expected: "raster:bands scale 0.0001 and the baseline's offset",
+        detail: "known upstream gap",
+        passing: 0,
+        failing: [{ site: "rawal", scene: "S2B_R", observed: "no raster:bands scale/offset" }],
+      },
+    ],
+  };
+
+  it("says the provider changed, whether AquaLens is affected, and links the evidence", () => {
+    render(<LiveChecksView live={{ ...LIVE, upstream: { ...LIVE.upstream!, provider } }} />);
+    expect(
+      screen.getByText(
+        /the data provider changed: 1 clause no longer holds\. aquaLens's results are not affected\./i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /evidence: #12/i })).toHaveAttribute(
+      "href",
+      "https://gitlab.example/issues/12",
+    );
+    const clauses = screen.getByRole("list", { name: /data provider checks/i });
+    expect(within(clauses).getByText("Image files mark their empty pixels")).toBeInTheDocument();
+    expect(within(clauses).getByText("fails · 1 of 1 lakes")).toBeInTheDocument();
+    expect(within(clauses).getByText("holds · 7 of 7 lakes")).toBeInTheDocument();
+    expect(within(clauses).getByText("note · 1 of 1 lakes")).toBeInTheDocument();
+  });
+
+  it("is quiet when the provider still holds, and absent for reports without it", () => {
+    const fine = { ...provider, healthy: true, clauses: [provider.clauses[1]!], issue: null };
+    const { unmount } = render(
+      <LiveChecksView live={{ ...LIVE, upstream: { ...LIVE.upstream!, provider: fine } }} />,
+    );
+    expect(
+      screen.getByText("Planetary Computer still delivers what AquaLens's science assumes."),
+    ).toBeInTheDocument();
+    unmount();
+    render(<LiveChecksView live={LIVE} />);
+    expect(screen.queryByRole("list", { name: /data provider checks/i })).not.toBeInTheDocument();
+  });
+
+  it("never shows a check that could not be read as holding", () => {
+    const unread = {
+      ...provider,
+      healthy: true,
+      clauses: [{ ...provider.clauses[1]!, passing: 0, unread: 7 }],
+      issue: null,
+    };
+    render(
+      <LiveChecksView live={{ ...LIVE, upstream: { ...LIVE.upstream!, provider: unread } }} />,
+    );
+    const clauses = screen.getByRole("list", { name: /data provider checks/i });
+    expect(within(clauses).getByText("not read · 7 lakes")).toBeInTheDocument();
+    expect(within(clauses).queryByText(/holds/)).not.toBeInTheDocument();
+  });
+});

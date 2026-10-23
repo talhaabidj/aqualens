@@ -7,7 +7,7 @@ import type { ComponentType, ReactNode } from "react";
 import { GlyphAgents, GlyphGauge, GlyphSatelliteImage } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
 import { api } from "@/lib/api-client";
-import type { LiveLake, LiveReport } from "@/lib/api-types";
+import type { LiveLake, LiveReport, ProviderClause, ProviderToday } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
@@ -201,7 +201,117 @@ export function LiveChecksView({ live }: { live: LiveReport }) {
           )}
         </Card>
       </div>
+      {up?.provider?.checked ? (
+        <ProviderCard provider={up.provider} className="lg:col-span-3" />
+      ) : null}
     </div>
+  );
+}
+
+/** The data provider clauses in words; the code name stays in the tooltip. */
+const CLAUSE_WORDS: Record<string, string> = {
+  baseline_matches_metadata: "Processing version matches ESA's own metadata",
+  offset_matches_baseline: "Brightness offset is the one AquaLens applies",
+  nodata_declared: "Image files mark their empty pixels",
+  nodata_pixels_unscored: "No empty pixel reached AquaLens's scores",
+  one_copy_per_acquisition: "One copy of each satellite pass",
+  scale_offset_published: "Catalogue publishes scale and offset",
+};
+
+const clauseFails = (c: ProviderClause) => c.failing.length > 0;
+
+/** "The data provider changed: 1 clause no longer holds." or the healthy sentence. */
+export function providerHeadline(p: ProviderToday): string {
+  const broken = p.clauses.filter((c) => c.severity === "break" && clauseFails(c) && !c.known);
+  if (!broken.length) {
+    return "Planetary Computer still delivers what AquaLens's science assumes.";
+  }
+  const n =
+    broken.length === 1 ? "1 clause no longer holds" : `${broken.length} clauses no longer hold`;
+  return `The data provider changed: ${n}. AquaLens's results are ${
+    p.affects_aqualens ? "affected" : "not affected"
+  }.`;
+}
+
+function ProviderCard({ provider, className }: { provider: ProviderToday; className?: string }) {
+  return (
+    <Card
+      glyph={GlyphSatelliteImage}
+      title="Data provider: Planetary Computer"
+      className={className}
+      note="Checked on the same scenes: what the files and the catalogue say against what AquaLens's science assumes."
+    >
+      <p className={cn("font-medium", provider.healthy ? "text-foreground" : "text-risk-high-fg")}>
+        {providerHeadline(provider)}
+        {provider.issue ? (
+          <>
+            {" "}
+            <a
+              href={provider.issue.url}
+              className="inline-flex items-center gap-0.5 underline underline-offset-4"
+            >
+              Evidence: #{provider.issue.iid}
+              <ArrowUpRight className="size-3.5" aria-hidden />
+            </a>
+          </>
+        ) : null}
+      </p>
+      <ul
+        className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2"
+        aria-label="Data provider checks"
+      >
+        {provider.clauses.map((c) => (
+          <ClauseRow key={c.name} clause={c} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ClauseRow({ clause }: { clause: ProviderClause }) {
+  const failing = clauseFails(clause);
+  const info = clause.severity !== "break";
+  const unread = clause.unread ?? 0;
+  const total = clause.passing + clause.failing.length + unread;
+  const notRead = unread ? ` · ${unread} not read` : "";
+  const status = failing
+    ? `${info ? "note" : clause.known ? "known" : "fails"} · ${clause.failing.length} of ${total} lakes${notRead}`
+    : clause.passing
+      ? `holds · ${clause.passing} of ${total} lakes${notRead}`
+      : `not read · ${total} lakes`;
+  return (
+    <li className="border-b border-border/60 py-1 text-sm" title={clause.name}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0">
+          <span
+            aria-hidden
+            className={cn(
+              "me-2 inline-block size-2 rounded-full",
+              failing
+                ? info || clause.known
+                  ? "bg-risk-medium"
+                  : "bg-risk-high"
+                : clause.passing
+                  ? "bg-risk-low"
+                  : "bg-muted-foreground/50",
+            )}
+          />
+          {CLAUSE_WORDS[clause.name] ?? clause.name}
+        </span>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{status}</span>
+      </div>
+      {failing ? (
+        <p
+          className={cn(
+            "ms-4 text-xs",
+            info || clause.known ? "text-muted-foreground" : "text-risk-high-fg",
+          )}
+        >
+          {clause.failing[0]!.observed}; expected {clause.expected}
+          {clause.known ? ` · known: ${clause.known}` : null}
+        </p>
+      ) : null}
+    </li>
   );
 }
 
