@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commit_rebaseline as cr
+import dco_check
 
 ENV = {
     "GITLAB_USER_LOGIN": "talhaabidj1",
@@ -53,6 +54,26 @@ def test_a_moved_baseline_is_committed_unchanged_to_the_merge_request_branch(too
     ]
     assert "started by talhaabidj1" in body["commit_message"]
     assert (body["author_name"], body["author_email"]) == ("Talha Abid", "talhaabidj1@gmail.com")
+    # The dco job accepts it as the starter's own signed-off commit (MR 170 failed without it).
+    signed = "Signed-off-by: Talha Abid <talhaabidj1@gmail.com>"
+    assert body["commit_message"].rstrip().endswith(signed)
+    commit = {
+        "id": "def6789aa",
+        "short_id": "def6789",
+        "title": "re-baseline",
+        "parent_ids": ["abc"],
+        "author_email": body["author_email"],
+        "message": body["commit_message"],
+    }
+    assert dco_check.problems([commit]) == []
+
+
+def test_no_commit_without_the_starters_email_to_sign_off_with(tool_output):
+    calls = []
+    env = {**ENV, "GITLAB_USER_EMAIL": ""}
+    call = lambda *a, **k: calls.append(a)  # noqa: E731
+    assert cr.main(env, call=call, read_head=lambda p: "", changes=NONE) == 1
+    assert calls == []
 
 
 def test_nothing_is_committed_when_the_values_did_not_move(tool_output):
