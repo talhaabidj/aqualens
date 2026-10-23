@@ -427,7 +427,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     results, pair_checks = run()
-    expectations = load_expectations()
+    # The files are read when the command runs (not bound as defaults at import), so the command
+    # reads and writes the same files.
+    expectations = load_expectations(EXPECTATIONS_FILE)
     tol = {**DEFAULT_TOLERANCE, **expectations.get("tolerance", {})}
     if args.command == "baseline":
         expectations = {
@@ -440,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {EXPECTATIONS_FILE} for {len(results)} sites")
         return 0
     if args.command == "known":
-        current = load_known_violations()
+        current = load_known_violations(KNOWN_VIOLATIONS_FILE)
         failing = failing_keys(results, pair_checks)
         violations = {
             key: current.get(key, {"reason": "", "tracking": ""}) for key in sorted(failing)
@@ -452,7 +454,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for sid, res in results.items():
         res.regressions = compare(res, expectations["sites"].get(sid), tol)
-    report = write_reports(results, pair_checks, args.report_dir, load_known_violations())
+    known = load_known_violations(KNOWN_VIOLATIONS_FILE)
+    report = write_reports(results, pair_checks, args.report_dir, known)
     print((args.report_dir / "summary.md").read_text())
     return int(report["summary"]["exit_code"])
 

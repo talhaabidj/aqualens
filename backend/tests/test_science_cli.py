@@ -15,7 +15,18 @@ from app.science.golden import load_sites
 from tests.test_science_foundation import UTM17
 
 
-def test_earth_truth_check_passes_and_writes_its_reports(tmp_path, capsys):
+def test_earth_truth_check_passes_and_writes_its_reports(tmp_path, monkeypatch, capsys):
+    """The command's mechanics, against values baselined from this code.
+
+    Whether the approved values (truth/expectations.json) still match the code is the earth-truth
+    job's verdict: on a science merge request it exits 4 until the governed re-baseline lands, and
+    the science gate refuses until then; on main it fails. A copy of that check here would fail the
+    backend job on every science merge request before its re-baseline could run.
+    """
+    expectations = tmp_path / "expectations.json"
+    shutil.copy(earth_truth.EXPECTATIONS_FILE, expectations)
+    monkeypatch.setattr(earth_truth, "EXPECTATIONS_FILE", expectations)
+    assert earth_truth.main(["baseline"]) == 0
     assert earth_truth.main(["check", "--report-dir", str(tmp_path)]) == 0
     report = json.loads((tmp_path / "report.json").read_text())
     assert report["summary"]["status"] == "pass"

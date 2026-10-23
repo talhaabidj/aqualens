@@ -5,6 +5,8 @@
 /backend/app/science/
 /backend/truth/
 /backend/app/services/indices.py
+/backend/app/services/hazard.py
+/backend/app/services/confidence.py
 /backend/app/services/risk_model.py
 /backend/app/services/satellite/
 

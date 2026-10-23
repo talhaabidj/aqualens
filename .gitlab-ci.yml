@@ -144,10 +144,15 @@ default:
   - .gitlab-ci.yml
 .release-notes: &release-notes
   - release-notes/*.md
+# Every file that can move a published level, score or confidence: the science core that mypy and the
+# 95 % coverage gate check (backend/pyproject.toml), plus the reference data and the satellite reader.
+# The [Science] section of .gitlab/CODEOWNERS lists the same paths (ci/test_ci_config.py).
 .governed-science: &governed-science
   - backend/app/science/**/*
   - backend/truth/**/*
   - backend/app/services/indices.py
+  - backend/app/services/hazard.py
+  - backend/app/services/confidence.py
   - backend/app/services/risk_model.py
   - backend/app/services/satellite/**/*
 .catalog-files: &catalog-files

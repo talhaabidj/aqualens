@@ -1,7 +1,7 @@
 """Science change control (AGENTS.md): no change to the science without a responsible person.
 
 Runs in merge request pipelines that touch the governed science (reference scenes, expectations,
-known violations, indices, risk model, satellite provider). It passes when either
+known violations, indices, hazard, confidence, risk model, satellite provider). It passes when either
 
 - a science code owner (the [Science] section of .gitlab/CODEOWNERS) other than the author has
   approved the merge request, or

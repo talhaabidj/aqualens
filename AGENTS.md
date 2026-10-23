@@ -20,7 +20,7 @@ change, even when every unit test passes.
    (`backend/app/science/version.py`) is bumped only by a human at science sign-off, because a bump
    triggers public restatements of past assessments; agents state the proposed bump in the MR.
 3. **Every science change carries its evidence.** A merge request that changes anything under
-   `backend/app/services/` (indices, risk model, satellite provider) or `backend/app/science/` must
+   `backend/app/services/` (indices, hazard, confidence, risk model, satellite provider) or `backend/app/science/` must
    include the Earth Truth before/after table (`python -m app.science.earth_truth check`) and state
    in plain words which public scores move and why.
 4. **Physics before code.** If an Earth Truth invariant fails, find the physical cause (data format,
