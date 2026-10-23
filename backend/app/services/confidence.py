@@ -10,6 +10,12 @@ to trust that, from the same pixels:
 - **Glint or haze** — clear water absorbs shortwave infrared, so a median SWIR (B11) reflectance
   over the scored water above 0.03 (the Earth Truth dark-water limit) means sun glint, haze or
   a surface film is lifting every band.
+- **Bright near-infrared** — clear water absorbs near-infrared (NIR, B08: about 0.00-0.02), so a
+  10th percentile of NIR over the water pixels above 0.03 (the Earth Truth dark-water limit)
+  means haze, sun glint or sediment is lifting even the darkest water. These are the pixels and
+  the limit of the Earth Truth check ``dark_water_nir_p10``. Turbid or bloom water also reads
+  bright, so the reason says the chlorophyll estimate is less reliable, not that it is wrong.
+  It lowers confidence only: the score and the level are untouched.
 - **Shoreline only** — every water pixel touches land, so mixed shore pixels had to be scored.
 - **Statistical spread** — a 90 % interval on the hazard from a pixel bootstrap.
 
@@ -36,6 +42,7 @@ from typing import Any
 import numpy as np
 
 from app.models.spectral_index import IndexName
+from app.science import invariants as inv
 from app.services import hazard
 from app.services.indices import (
     MIN_WATER_PIXELS,
@@ -44,6 +51,7 @@ from app.services.indices import (
     compute_ndti,
     compute_ndvi,
     measurable,
+    water_mask,
 )
 from app.services.satellite.base import BandStack
 
@@ -158,6 +166,19 @@ def assess(stack: BandStack, bundle: IndexBundle) -> Confidence:
         report.reasons.append(
             f"water reads bright in shortwave infrared (median {report.swir_water_p50:.3f} > "
             f"{GLINT_SWIR_P50_MAX}): sun glint, haze or a surface film"
+        )
+    # Same pixels and limit as the Earth Truth check dark_water_nir_p10 (app.science.invariants),
+    # so the published reason and the physics check never disagree. All water pixels, not only the
+    # scored ones: shoreline pixels mix in land and read brighter, so they sit in the upper tail,
+    # and a 10th percentile reads the darkest water. Measured (MR 170): on the 20 reference
+    # scenes the two masks differ by at most 0.0023 and no verdict changes; on 758 lab match-ups
+    # they are the same.
+    nir_check = inv.dark_water_nir(stack.nir, water_mask(stack))
+    if not nir_check.passed:
+        report.reasons.append(
+            f"water reads bright in near-infrared (10th percentile {nir_check.value:.3f} > "
+            f"{inv.DARK_NIR_P10_MAX}): haze, sun glint or sediment; the chlorophyll estimate "
+            "is less reliable"
         )
     if cloud is not None and cloud > CLOUD_FRACTION_MAX:
         report.reasons.append(f"{cloud:.0%} of the area was under cloud and was not scored")

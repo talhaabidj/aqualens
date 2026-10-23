@@ -146,6 +146,7 @@ level = bucket(final, { <0.33 → low, <0.66 → medium, else → high })
 | --- | --- |
 | Cloud | more than 30 % of the area was under SCL cloud, shadow or cirrus |
 | Glint or haze | median SWIR (B11) over the scored water above 0.03 |
+| Bright near-infrared | 10th percentile of NIR (B08) over the water pixels above 0.03 (Earth Truth `dark_water_nir_p10`) |
 | Shoreline only | every water pixel touches land |
 | Patchy water | the score's 90 % bootstrap range is wider than 10 points |
 
