@@ -1,17 +1,15 @@
-# Judging AquaLens: one page
+# If you are judging AquaLens (Path B · Assisted)
 
 AquaLens screens lakes and reservoirs for water-quality risk from Sentinel-2 satellite imagery and tells
-drinking-water utilities where to send a lab sample first. **Path B · Assisted**, opted in to Most
-Environmentally Impactful. Every link below opens without logging in.
+drinking-water utilities where to send a lab sample first. On GitLab, Duo agents look after it once the
+code is written: they investigate, propose and write fixes, and **every change to the repository waits
+for a person's go-ahead**, given with an ordinary GitLab action. Opted in to Most Environmentally Impactful. Every link
+opens without logging in.
 
-## Why it exists
-
-In May 2026 AquaLens's tests were green while every score since 2022 was wrong: ESA had added 1000 to
-every Sentinel-2 value, and nothing in the pipeline looked at the real world
-([#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1)).
-After the code is written, the risk is not only in the code: the data provider and the water change too.
-On GitLab, AquaLens checks its science against real satellite scenes and lab samples on every change, and
-checks its data provider every day. Agents investigate and propose; a person gives the go-ahead.
+**Why it exists.** In May 2026 AquaLens's tests were green while every score since 2022 was wrong: ESA had
+added 1000 to every Sentinel-2 value and nothing in the pipeline looked at the real world
+([#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1)). After
+the code is written, the code is not the only thing that changes: the data provider and the water change too.
 
 ## Assisted in 60 seconds: the data provider loop, 23 October 2026 (UTC)
 
@@ -25,36 +23,125 @@ checks its data provider every day. Agents investigate and propose; a person giv
 | 09:40 | The decision went into the governed decisions file. | merge request, science gate | [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160) |
 | 11:07 | The next run listed the change as known and filed nothing more. | Upstream Watch (CI) | [job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17413370104) |
 
-Agents never decide here: the watch files evidence, the analyst only posts a note, and each change to the
-repository waits for a person's go-ahead. More loops, every go-ahead linked:
-[Check it yourself](README.md#check-it-yourself-no-login-60-seconds) and
-[step by step](docs/assisted_loop.md).
+## Every loop on record
 
-## Our own change, caught by our own gate
+What started each loop is outside the code: a live satellite scene, a vulnerability report, a change at
+the data provider. Each row links its step-by-step record.
 
-The first run with the provider contract made the `upstream-watch` job use 76.7 % more energy
-(90.7 J against its median of 51.3 J). The `green-report` job, which compares every job with the median of recent runs,
-[raised the alarm](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17410321853).
-[MR 163](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/163)
-read the provider's files in parallel and once per scene; the next run used 65.3 J, +23.5 % on the
-median of 52.9 J, under the 30 % alarm ([green-report](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17413370108)).
-Footprint method and results: [docs/green.md](docs/green.md).
+| Loop | Started by | Go-aheads | Agents | Result |
+|---|---|---|---|---|
+| [Development run 1](docs/assisted_loop.md#development-run), 16–17 Oct | Upstream Watch: Winam Gulf fails a physics check ([#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7)) | 7, one proposal rejected | Upstream Analyst, Science Triage, Science Fix Proposal, Science Fix, Drift Explainer, Release Scribe Proposal, Release Scribe | [MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) → [release v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) with its approval ledger |
+| [Development run 2](docs/assisted_loop.md#development-run-2-native-go-aheads-19-october-2026), 19 Oct | Upstream Watch, two days of failures ([#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9)) | native GitLab actions; one proposal rejected and revised | 7 agent runs in 45 minutes | [MR 94](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/94) |
+| [Development run 3](docs/assisted_loop.md#development-run-3-a-security-finding-the-rules-own-example-19-october-2026), 19 Oct | Security Watch: 17 Critical, 95 High ([#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13)) | 11 steps | Security Triage, Science Fix Proposal, Science Fix, Drift Explainer | MRs [100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100), [102](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/102), [104](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/104), [105](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/105), [106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106) |
+| [The owner's reference run](docs/assisted_loop.md#reference-run-the-owners-go-aheads-on-a-security-finding-22-october-2026), 22 Oct | Security Watch: 3 Critical, 65 High (#13) | 7, all by the owner | Security Triage, Science Fix Proposal, Science Fix | [MR 150](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150); 1 Critical and 56 High left, all in Debian base packages with no fix published |
+| The data provider loop, 23 Oct (above) | a change at Planetary Computer | the owner's decision | Upstream Watch, Upstream Analyst | [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160); [#513](https://github.com/microsoft/PlanetaryComputer/issues/513) upstream |
 
-## Is the science right?
+The checks also say no: the science gate refused the agents' merge requests until a science owner signed
+off, and Science Fix Proposal refused to write a fix without a go-ahead
+([refusals on record](docs/assisted_loop.md#refusals-on-record)).
 
-- **Earth Truth**, on every science change: the production science on 20 real Sentinel-2 scenes, 87
-  physics checks, with a governed re-baseline and a manual science gate
-  ([pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main)).
-- **Lab truth**: NOAA's Lake Erie survey (213 lab samples): 122 of 143 alert-level samples flagged, 20 of 70
-  false alarms stated; out of sample on 559 GLORIA samples from 11 countries
-  ([risk model](docs/risk_model.md)).
-- **Refusals on record**: the science gate refused the agents' merge requests until a science owner
-  signed off ([all of them](docs/assisted_loop.md#refusals-on-record)).
+## The rules, and where each is met
 
-## What is not shown here
+| Requirement | Where |
+|---|---|
+| Uses GitLab Duo Agent Platform | 10 custom flows in [`flows/`](flows) and 2 custom agents in [`agents/`](agents), published to the AI Catalog by CI (tag `catalog-1.6.3`) and enabled with triggers ([`flows/triggers.toml`](flows/triggers.toml)); 5 skills in [`skills/`](skills); Duo Code Review on every merge request ([how they fit](docs/duo_platform.md)) |
+| Public project, MIT licence detected | this project; [LICENSE](LICENSE) (About: "MIT License") |
+| Original MIT project (Path B) | [AquaLens on GitHub](https://github.com/talhaabidj/aqualens), frozen at `4f20005` (May 2026) |
+| Automation built and deployed after 5 October | everything in [`flows/`](flows), [`agents/`](agents), [`ci/`](ci), [`backend/app/science/`](backend/app/science), [`kit/`](kit), [`deploy/`](deploy) and `.gitlab-ci.yml`; history in [merge requests](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests?scope=all&state=merged) |
+| Pipeline history shows the automation running | [pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines); agent sessions run as pipelines with source `duo_workflow` |
+| Deployed project | Cloud Run, keyless: the code is in [`deploy/gcp`](deploy/gcp/README.md) and the manual `deploy-production` job in `.gitlab-ci.yml` |
+| Third-party licences OSI-approved, DCO | licence gate in CI ([NOTICE.md](NOTICE.md)); every commit signed off, checked by the `dco` job |
 
-- AquaLens is advisory: it does not certify water safety or detect toxins.
-- It is built by one person. The go-aheads in the development runs were given from the owner's account
-  during development; the owner's own runs are marked as such
-  ([reference run](docs/assisted_loop.md#reference-run-the-owners-go-aheads-on-a-security-finding-22-october-2026)).
-- Microsoft has not answered #513 yet.
+## By judging criterion
+
+### Technological implementation
+- **The science is checked on every change, against the real world.** Earth Truth runs the production
+  science on 20 real Sentinel-2 scenes with 87 physics checks; NOAA's Lake Erie survey (213 lab samples)
+  and 559 GLORIA samples from 11 countries are scored in CI
+  ([pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main),
+  [risk model](docs/risk_model.md)).
+- **Agents never decide a score.** A change that moves an approved value needs a governed re-baseline, a
+  person's `science-signoff` after the latest push and a manual science gate; a published change restates
+  every past result ([docs/duo_platform.md](docs/duo_platform.md)). `ci/duo_policy.py` fails CI if a flow
+  could change the repository before a go-ahead, or if a release or deploy job is not manual.
+- **The world is watched every day.** Upstream Watch runs the production science on live imagery and checks
+  the data provider contract ([docs/provider_contract.md](docs/provider_contract.md)); Security Watch files
+  open findings; main-health turns a red main into one issue and closes it when main is green again (it did on 23 October:
+  [#15](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/15), fixed by
+  [MR 166](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/166)).
+- **Who approved what is a record, not a claim.** Each release carries an approval ledger, hash-chained and
+  checked against GitLab's own records: v1.1.0 has 63 merge requests, 53 agent runs and 9 agent commits
+  ([ledger](backend/ledgers/v1.1.0.json)).
+
+### Design: one end-to-end workflow
+
+```mermaid
+flowchart LR
+  W["The world changes<br/>(scene, provider, advisory)"] --> E["Watch files<br/>evidence"]
+  E --> A["Agent analyses<br/>(advisory)"]
+  A -->|"go-ahead"| P["Agent proposes<br/>the exact diff"]
+  P -->|"go-ahead"| F["Agent commits<br/>the approved diff"]
+  F --> V["CI: Earth Truth,<br/>lab truth, scans"]
+  V -->|"sign-off + gate"| M["Person merges"]
+  M -->|"run release"| R["Release with<br/>approval ledger"]
+  R --> W
+```
+
+Every stage, the agent or check that proposes, the go-ahead and the evidence:
+[A go-ahead at every stage](README.md#a-go-ahead-at-every-stage) (all nine rows, linked).
+
+### Potential impact
+- **Who:** drinking-water utilities, reservoir and lake managers, agencies reporting SDG 6.3.2. Lab samples
+  are precise but few; a satellite sees every lake every few days.
+- **Does it work?** On NOAA's Lake Erie survey, 122 of 143 alert-level samples were flagged and 20 of 70
+  false alarms are stated; the top-scored station was the lab's worst on 55 % of survey days (random: 16 %)
+  ([README, before and after](README.md#before-and-after)). Out of sample the saving is not established,
+  and we say so.
+- **It finds faults beyond itself.** The same checks found a live regression at the data provider that
+  every user of its Sentinel-2 files inherits, and it is reported
+  ([#513](https://github.com/microsoft/PlanetaryComputer/issues/513)).
+- **It carries over.** The checks are packaged for any code that publishes a number from data: the
+  [Science Gate kit](kit/README.md) (golden cases, invariants, owner sign-off, one CI include), shown on a
+  [drought index example](adopters/ndvi-drought).
+
+### Innovation
+The lifecycle is triggered by the world, not only by code:
+1. **physics as a test**: deep water is dark in near-infrared, so a scene that says otherwise fails CI;
+2. **lab truth as a gate**: real water samples score every science change;
+3. **the data provider under contract**: its files are checked daily against what the science assumes;
+4. **public restatement**: when a fix moves published numbers, every past result says so;
+5. **agents never decide a number**: they explain, propose and commit what a person approved.
+
+### Presentation
+Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
+and [step by step](docs/assisted_loop.md) (every go-ahead linked).
+
+## Special prizes
+
+**Most Environmentally Impactful** ([docs/green.md](docs/green.md)), SCI (ISO/IEC 21031:2024):
+
+| What | Before | After |
+|---|---|---|
+| Carbon per assessment (90 % interval, Monte Carlo receipt) | 0.80 g CO₂e (0.18–3.74) | **0.28 g** (0.07–1.22), −65 % |
+| Carbon per CI pipeline, after the setup cuts | 0.284 g CO₂e | **0.100 g**, −65 % (today 0.34 g with far more verification; 0.60 g counting every job) |
+| Verifying on main only what changed, replayed on the last 60 main pipelines | — | 24 % of the measured carbon; mean −26 % per pipeline (95 % bootstrap 17–36 %) |
+
+- The same SCI is recomputed with Impact Framework in CI and agrees within 0.5 %.
+- The grid is cited and bounded: Google Cloud 2025, us-east1 579.44 g/kWh, an upper bound because GitLab
+  also runs jobs in us-east5 (343.48) ([grid intensity](docs/green.md#grid-intensity)).
+- **A regression alarm that caught our own change**: the data provider contract made a job use 76.7 % more
+  energy; `green-report` raised the alarm and
+  [MR 163](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/163)
+  brought it under the threshold ([guardrails](docs/green.md#guardrails)).
+- The product itself serves the environment: it watches drinking-water sources.
+
+**Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: all nine, each with a run you can
+open ([the table](README.md#a-go-ahead-at-every-stage)).
+
+## What is not shown here, and why
+
+- **One person.** AquaLens is built by one person. The go-aheads in the development runs were given from
+  the owner's account during development; the reference run and the provider decision are the owner's own.
+- **Advisory only.** AquaLens does not certify water safety or detect toxins.
+- **No real user yet**, and Microsoft has not answered #513.
+- **Out-of-sample sampling gain** is not established (GLORIA ρ is reported; the saving is not claimed).
