@@ -108,8 +108,10 @@ The runner grid is Google Cloud's 2025 location-based intensity for us-east1, **
 ([region-carbon-info, 2025](https://github.com/GoogleCloudPlatform/region-carbon-info/blob/main/data/yearly/2025.csv);
 575.77 in 2024). GitLab runs its hosted x86-64 Linux runners in us-east1 and us-east5
 ([GitLab docs](https://docs.gitlab.com/ci/runners/hosted_runners/linux/)); us-east5 (Columbus) is
-**343.48 g/kWh** in the same data. A job does not report which region it ran in, so every job is
-charged at the us-east1 figure: an upper bound, up to 1.69 times the carbon of a job that ran in
+**343.48 g/kWh** in the same data. A job cannot find out which region it ran in: hosted runner jobs
+cannot reach the VM's metadata server (tested in
+[MR 165](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/165):
+the request timed out), so every job is charged at the us-east1 figure: an upper bound, up to 1.69 times the carbon of a job that ran in
 us-east5. Eco CI's log prints this as "City: CONSTANT". The before/after reductions are ratios on the
 same grid, so they hold whichever region ran the jobs; the absolute grams are at most what is shown.
 The deployed service's receipts use the deployment region instead (us-west1, 97.85 g/kWh in 2025).
