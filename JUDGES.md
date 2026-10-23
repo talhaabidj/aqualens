@@ -2,8 +2,8 @@
 
 AquaLens screens lakes and reservoirs for water-quality risk from Sentinel-2 satellite imagery and tells
 drinking-water utilities where to send a lab sample first. On GitLab, Duo agents look after it once the
-code is written: they investigate, propose and write fixes, and **every step waits for a person's
-go-ahead**, given with an ordinary GitLab action. Opted in to Most Environmentally Impactful. Every link
+code is written: they investigate, propose and write fixes, and **every change to the repository waits
+for a person's go-ahead**, given with an ordinary GitLab action. Opted in to Most Environmentally Impactful. Every link
 opens without logging in.
 
 **Why it exists.** In May 2026 AquaLens's tests were green while every score since 2022 was wrong: ESA had
@@ -123,8 +123,8 @@ and [step by step](docs/assisted_loop.md) (every go-ahead linked).
 | What | Before | After |
 |---|---|---|
 | Carbon per assessment (90 % interval, Monte Carlo receipt) | 0.80 g CO₂e (0.18–3.74) | **0.28 g** (0.07–1.22), −65 % |
-| Carbon per CI pipeline | 0.284 g CO₂e | **0.100 g**, −65 % |
-| Verifying on main only what changed | — | −26 % per pipeline (95 % bootstrap 17–36 %) |
+| Carbon per CI pipeline, after the setup cuts | 0.284 g CO₂e | **0.100 g**, −65 % (today 0.34 g with far more verification; 0.60 g counting every job) |
+| Verifying on main only what changed, replayed on the last 60 main pipelines | — | 24 % of the measured carbon; mean −26 % per pipeline (95 % bootstrap 17–36 %) |
 
 - The same SCI is recomputed with Impact Framework in CI and agrees within 0.5 %.
 - The grid is cited and bounded: Google Cloud 2025, us-east1 579.44 g/kWh, an upper bound because GitLab
