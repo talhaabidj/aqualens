@@ -7,8 +7,9 @@ import pytest
 
 from app.models.risk_assessment import RiskLevel
 from app.models.spectral_index import IndexName
+from app.science import invariants as inv
 from app.services import confidence, hazard
-from app.services.indices import MIN_WATER_PIXELS, IndexAggregate, compute_all
+from app.services.indices import MIN_WATER_PIXELS, IndexAggregate, compute_all, water_mask
 from app.services.risk_model import score_risk
 from app.services.satellite.base import BandStack
 
@@ -117,3 +118,63 @@ def test_confidence_serialises_for_the_session_record():
     stack = _water()
     d = confidence.assess(stack, compute_all(stack)).as_dict()
     assert d["level"] == "high" and isinstance(d["hazard_ci"], list)
+
+
+def _bright_nir_water(nir: float, n: int = 40) -> BandStack:
+    """Open water whose near-infrared reads ``nir`` everywhere (clear water is about 0.01)."""
+    stack = _water(n)
+    stack.nir = np.full(stack.nir.shape, nir, np.float32)
+    return stack
+
+
+@pytest.mark.parametrize(
+    ("nir", "reasons", "level"),
+    [(0.029, 0, "high"), (0.031, 1, "medium")],
+)
+def test_water_bright_in_near_infrared_lowers_confidence_one_step(nir, reasons, level):
+    """The 10th percentile of NIR over the water above the Earth Truth limit is one reason."""
+    stack = _bright_nir_water(nir)
+    report = confidence.assess(stack, compute_all(stack))
+    assert len(report.reasons) == reasons and report.level == level
+    assert all("near-infrared" in r for r in report.reasons)
+
+
+def test_the_near_infrared_reason_is_plain_language_for_the_public_page():
+    stack = _bright_nir_water(0.05)
+    [reason] = confidence.assess(stack, compute_all(stack)).reasons
+    assert "bright in near-infrared" in reason and "haze, sun glint or sediment" in reason
+    assert "chlorophyll estimate is less reliable" in reason
+    assert "0.050" in reason and str(inv.DARK_NIR_P10_MAX) in reason
+
+
+def test_the_limit_is_the_earth_truth_constant_not_a_copy(monkeypatch):
+    stack = _bright_nir_water(0.05)
+    monkeypatch.setattr(inv, "DARK_NIR_P10_MAX", 0.06)
+    assert confidence.assess(stack, compute_all(stack)).reasons == []
+
+
+def test_bright_near_infrared_adds_to_the_glint_reason():
+    """Glint lifts both bands: the SWIR reason and the NIR reason are two, so the level is low."""
+    stack = _bright_nir_water(0.05)
+    stack.swir = np.full(stack.swir.shape, 0.045, np.float32)
+    report = confidence.assess(stack, compute_all(stack))
+    assert report.level == "low" and len(report.reasons) == 2
+
+
+def test_too_few_water_pixels_leave_the_near_infrared_check_out():
+    stack = _bright_nir_water(0.05, n=6)  # 36 water pixels < 50: insufficient, as before
+    report = confidence.assess(stack, compute_all(stack))
+    assert report.insufficient and len(report.reasons) == 1
+    assert "near-infrared" not in report.reasons[0]
+
+
+@pytest.mark.parametrize(("floor", "fails"), [(0.0, False), (0.02, False), (0.035, True)])
+def test_the_reason_follows_the_earth_truth_check_on_the_water_pixels(floor, fails):
+    """A noisy NIR field: the reason appears exactly when dark_water_nir_p10 fails on water_mask."""
+    stack = _water()
+    rng = np.random.default_rng(7)
+    stack.nir = (floor + rng.uniform(0.0, 0.02, stack.nir.shape)).astype(np.float32)
+    check = inv.dark_water_nir(stack.nir, water_mask(stack))
+    report = confidence.assess(stack, compute_all(stack))
+    has = any("near-infrared" in r for r in report.reasons)
+    assert (not check.passed) is fails and has is fails
