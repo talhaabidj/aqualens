@@ -5,6 +5,8 @@ description: >-
   AquaLens science is wrong for that scene, or the water itself changed (a bloom, a sediment plume,
   sun glint). It reads the issue's evidence, the watch report and the reference scenes, and posts a
   ranked, evidence-only classification for the person who decides whether to ask Science Triage.
+  On a data provider issue it says whether AquaLens results are affected and checks every statement
+  of the draft report for the provider against the evidence.
   Advisory, no action: it never edits code or opens merge requests.
 public: true
 
@@ -72,6 +74,25 @@ definition:
              Then the reasoning per lake, and "Next step": ask Science Triage only for causes A or B;
              for C, say a field sample is the right check, not a code change. For A or B end with:
              `To start triage, a science owner moves this issue to In progress (or replies: @ai-aqualens-science-triage-gitlab-ai-hackathon go-ahead on triage)`
+          If the issue is labelled provider-contract (a data provider evidence issue), do this instead
+          of steps 1, 3 and 4. Its sources are in the issue itself: the "Watch report:" line links the
+          upstream-watch job's report.json (read it with gitlab_api_get on that job's artifact path);
+          the draft is the quoted block (lines starting with ">") under "Draft report for the data
+          provider" in the issue description. Also read backend/app/science/provider_contract.py on
+          the default branch. Post ONE issue note:
+             Advisory: no action taken. Nothing is sent outside GitLab; a person decides.
+             ### Data provider review
+             1. Are AquaLens results affected? Answer from the clauses AquaLens depends on
+                (nodata_pixels_unscored, offset_matches_baseline, baseline_matches_metadata) in the
+                report's `provider` block, with the passing, failing and unread lake counts you read.
+                If any of them fails, say AquaLens results are affected and leave the cause to the
+                person. If one is missing, unread on every lake, or has no lakes, say the effect on
+                AquaLens cannot be determined and name what is missing; never infer it from a zero.
+             2. The draft: for each quoted statement, quote the evidence that backs it (scene id,
+                observed value from the report) or say it is not backed. If there is no draft in the
+                issue, say so and do not write one. Add nothing that is not in the evidence.
+             3. Next step: a person decides whether to report it upstream, then records the decision
+                under `provider` in backend/truth/watch_decisions.json by merge request.
           Quote only numbers you read. Never edit files, open merge requests or change labels.
         user: |
           Project id: {{project_id}}
