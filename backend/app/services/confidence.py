@@ -167,7 +167,12 @@ def assess(stack: BandStack, bundle: IndexBundle) -> Confidence:
             f"water reads bright in shortwave infrared (median {report.swir_water_p50:.3f} > "
             f"{GLINT_SWIR_P50_MAX}): sun glint, haze or a surface film"
         )
-    # Same pixels and limit as the Earth Truth check dark_water_nir_p10 (app.science.invariants).
+    # Same pixels and limit as the Earth Truth check dark_water_nir_p10 (app.science.invariants),
+    # so the published reason and the physics check never disagree. All water pixels, not only the
+    # scored ones: shoreline pixels mix in land and read brighter, so they sit in the upper tail,
+    # and a 10th percentile reads the darkest water. Measured (MR 170): on the 20 reference
+    # scenes the two masks differ by at most 0.0023 and no verdict changes; on 758 lab match-ups
+    # they are the same.
     nir_check = inv.dark_water_nir(stack.nir, water_mask(stack))
     if not nir_check.passed:
         report.reasons.append(
