@@ -7,7 +7,7 @@ metadata:
 
 # Governed science change
 
-A change under `backend/app/services/` (indices, risk model, satellite provider) or
+A change under `backend/app/services/` (indices, hazard, confidence, risk model, satellite provider) or
 `backend/app/science/` can move public advisory scores. It follows this path; every step waits for a
 person's go-ahead (AGENTS.md rule 6).
 
