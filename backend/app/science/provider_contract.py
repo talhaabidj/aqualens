@@ -33,7 +33,10 @@ from __future__ import annotations
 import struct
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -301,47 +304,107 @@ def same_acquisition(item: Any, client: Any) -> dict[str, str]:  # pragma: no co
     }
 
 
-def check_scene(
-    item: Any, cut: Any, stack: Any, client: Any
-) -> list[ContractCheck]:  # pragma: no cover - network
-    """All clauses for one signed item, the cut AquaLens read from it and the stack it scored.
+_SOURCES: dict[str, dict[str, Any]] = {}
+"""Provider sources already read in this run, by item id: lakes that share a scene read it once."""
 
-    Each clause is read independently: one unreadable source never hides the others.
-    """
-    from app.services.satellite.planetary_provider import align_to_grid, boa_add_offset_dn
+
+def read_sources(item: Any, client: Any) -> dict[str, Any]:  # pragma: no cover - network
+    """ESA metadata, the band headers and the same-acquisition search for one signed item, read
+    concurrently (they are independent HTTP reads) and once per item per run. A read that fails
+    holds its exception, so each clause can report itself unread."""
+    if item.id in _SOURCES:
+        return _SOURCES[item.id]
+    jobs: dict[str, Callable[[], Any]] = {
+        "metadata": lambda: read_text(item.assets["product-metadata"].href),
+        "copies": lambda: same_acquisition(item, client),
+        **{band: partial(_header_of, item, band) for band in CONTRACT_BANDS},
+    }
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        futures = {key: pool.submit(job) for key, job in jobs.items()}
+    out: dict[str, Any] = {}
+    for key, future in futures.items():
+        try:
+            out[key] = future.result()
+        except Exception as exc:  # kept, so the clause reads as unread
+            out[key] = exc
+    _SOURCES[item.id] = out
+    return out
+
+
+def _header_of(item: Any, band: str) -> bytes:  # pragma: no cover - network
+    return read_header(item.assets[band].href)
+
+
+def contract_from_sources(
+    properties: dict[str, Any],
+    item: dict[str, Any],
+    item_id: str,
+    sources: dict[str, Any],
+    zero: np.ndarray | Exception,
+    valid: np.ndarray,
+) -> list[ContractCheck]:
+    """All clauses from what :func:`read_sources` returned (a value, or the exception of a failed
+    read) and the empty-pixel mask on the scoring grid. Pure: tested offline. Each clause is read
+    independently: one unreadable source never hides the others. O(pixels) for the mask."""
+    from app.services.satellite.planetary_provider import boa_add_offset_dn
 
     checks: list[ContractCheck] = []
     try:
-        meta = parse_product_metadata(read_text(item.assets["product-metadata"].href))
+        if isinstance(sources.get("metadata"), Exception):
+            raise sources["metadata"]
+        meta = parse_product_metadata(str(sources["metadata"]))
     except Exception as exc:  # evidence only: both metadata clauses are reported unread
         checks.append(_unread("baseline_matches_metadata", exc))
         checks.append(_unread("offset_matches_baseline", exc))
     else:
-        checks.append(
-            check_baseline(item.properties.get("s2:processing_baseline"), meta["baseline"])
-        )
+        checks.append(check_baseline(properties.get("s2:processing_baseline"), meta["baseline"]))
         try:
-            checks.append(check_offset(boa_add_offset_dn(item.properties), meta["offsets"]))
+            checks.append(check_offset(boa_add_offset_dn(properties), meta["offsets"]))
         except Exception as exc:
             checks.append(_unread("offset_matches_baseline", exc))
     tags: dict[str, str | None] = {}
     for band in CONTRACT_BANDS:
         try:
-            tags[band] = gdal_nodata(read_header(item.assets[band].href))
+            header = sources.get(band)
+            if header is None or isinstance(header, Exception):
+                continue
+            tags[band] = gdal_nodata(header)
         except Exception:
             continue
     checks.append(nodata_clause(tags))
-    try:
-        zero = align_to_grid(cut.dn["B04"] == 0, cut.grids["B04"], cut.target_grid, False)
-        checks.append(check_nodata_unscored(np.asarray(zero, dtype=bool), stack.valid_mask))
-    except Exception as exc:
-        checks.append(_unread("nodata_pixels_unscored", exc))
-    try:
-        checks.append(check_single_copy(same_acquisition(item, client), item.id))
-    except Exception as exc:
-        checks.append(_unread("one_copy_per_acquisition", exc, INFO))
-    checks.append(check_scale_published(item.to_dict()))
+    if isinstance(zero, Exception):
+        checks.append(_unread("nodata_pixels_unscored", zero))
+    else:
+        try:
+            checks.append(check_nodata_unscored(np.asarray(zero, dtype=bool), valid))
+        except Exception as exc:
+            checks.append(_unread("nodata_pixels_unscored", exc))
+    copies = sources.get("copies")
+    if isinstance(copies, dict):
+        checks.append(check_single_copy(copies, item_id))
+    else:
+        reason = copies if isinstance(copies, Exception) else RuntimeError("not read")
+        checks.append(_unread("one_copy_per_acquisition", reason, INFO))
+    checks.append(check_scale_published(item))
     return checks
+
+
+def check_scene(
+    item: Any, cut: Any, stack: Any, client: Any
+) -> list[ContractCheck]:  # pragma: no cover - network
+    """All clauses for one signed item, the cut AquaLens read from it and the stack it scored."""
+    from app.services.satellite.planetary_provider import align_to_grid
+
+    zero: np.ndarray | Exception
+    try:
+        zero = np.asarray(
+            align_to_grid(cut.dn["B04"] == 0, cut.grids["B04"], cut.target_grid, False), dtype=bool
+        )
+    except Exception as exc:
+        zero = exc
+    return contract_from_sources(
+        item.properties, item.to_dict(), item.id, read_sources(item, client), zero, stack.valid_mask
+    )
 
 
 def _unread(name: str, exc: Exception, severity: str = BREAK) -> ContractCheck:
