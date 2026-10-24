@@ -136,9 +136,10 @@ and [step by step](docs/assisted_loop.md) (every go-ahead linked).
   brought it under the threshold ([guardrails](docs/green.md#guardrails)).
 - The product itself serves the environment: it watches drinking-water sources.
 
-**Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: eight of the nine stages have a run
-you can open ([the table](README.md#a-go-ahead-at-every-stage)). Monitor has run only inside CI: a staging
-deployment in the pipeline with live checks ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)). Production monitoring
+**Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: every stage has a run you can open
+([the table](README.md#a-go-ahead-at-every-stage)), with one caveat. Monitor's runs are Upstream Watch (the
+production science on live imagery every morning, filing issues such as [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9)) and a staging
+deployment with live checks inside CI ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)); production monitoring
 (`monitor-production`, and the daily `production-health` check that opens an incident) is written and has
 not run, because nothing is deployed yet.
 
