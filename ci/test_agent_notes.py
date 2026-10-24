@@ -169,6 +169,29 @@ def test_artifact_texts_ignores_missing_or_unreadable_archives_and_binary_files(
     assert texts == {"a/summary.md": "# hi"}
 
 
+def test_a_timed_out_download_is_retried_then_treated_as_unread(monkeypatch):
+    calls: list[str] = []
+    waits: list[float] = []
+
+    def urlopen(request, timeout):
+        calls.append(request.full_url)
+        raise TimeoutError("The read operation timed out")
+
+    monkeypatch.setattr(an.urllib.request, "urlopen", urlopen)
+    raw_get = an.raw_get_with("token", "https://gitlab.example/api/v4", sleep=waits.append)
+    with pytest.raises(an.LedgerError, match="could not be read"):
+        raw_get("projects/1/jobs/2/artifacts")
+    assert len(calls) == an.ATTEMPTS and waits == [2.0, 4.0]
+    # The helpers turn that into an empty source, so one slow artifact never ends the run.
+    assert an.artifact_texts(raw_get, "1", 2) == {}
+    assert an.job_trace(raw_get, "1", 2) == ""
+
+    def raw_timeout(path: str) -> bytes:
+        raise TimeoutError("socket")
+
+    assert an.artifact_texts(raw_timeout, "1", 2) == {}
+
+
 def test_run_filters_issues_and_write_reports_states_totals(tmp_path):
     issues = [
         {"iid": 1, "title": "one", "description": "10 lakes"},

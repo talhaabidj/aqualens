@@ -48,6 +48,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import zipfile
@@ -65,6 +66,7 @@ AGENT_PREFIX = "ai-"
 TEXT_SUFFIXES = (".md", ".json", ".txt", ".csv", ".xml", ".toml", ".yml", ".yaml", ".log")
 MAX_TEXT_BYTES = 4_000_000
 EXIT_OK, EXIT_ERROR, EXIT_UNREAD = 0, 1, 3
+ATTEMPTS = 3  # a timed-out read is retried after 2 and 4 seconds, then treated as unread
 
 RawGet = Callable[[str], bytes]
 
@@ -109,21 +111,32 @@ ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\r")
 # ------------------------------------------------------------------------------- reading GitLab
 
 
-def raw_get_with(token: str, api_v4: str) -> RawGet:
+def raw_get_with(token: str, api_v4: str, sleep: Callable[[float], None] = time.sleep) -> RawGet:
     """Bytes of a GitLab API path: with a token through urllib, otherwise through ``glab``."""
 
     def get(path: str) -> bytes:
         if token:
             request = urllib.request.Request(f"{api_v4}/{path}", headers={"PRIVATE-TOKEN": token})
-            try:
-                with urllib.request.urlopen(request, timeout=120) as response:
-                    return response.read()
-            except urllib.error.HTTPError as exc:
-                if exc.code in (401, 403):
-                    raise Refused(f"GitLab refused {path}: {exc.code}") from exc
-                if exc.code == 404:
-                    raise Gone(f"GitLab has no {path}") from exc
-                raise LedgerError(f"GitLab answered {exc.code} for {path}") from exc
+            last: Exception | None = None
+            for attempt in range(ATTEMPTS):
+                if attempt:
+                    sleep(2.0**attempt)
+                try:
+                    with urllib.request.urlopen(request, timeout=120) as response:
+                        return response.read()
+                except urllib.error.HTTPError as exc:
+                    if exc.code in (401, 403):
+                        raise Refused(f"GitLab refused {path}: {exc.code}") from exc
+                    if exc.code == 404:
+                        raise Gone(f"GitLab has no {path}") from exc
+                    if exc.code < 500:
+                        raise LedgerError(f"GitLab answered {exc.code} for {path}") from exc
+                    last = exc
+                except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                    # A slow artifact download must not end the run: the caller treats the
+                    # source as unread, and the figures it would have backed stay listed.
+                    last = exc
+            raise LedgerError(f"GitLab could not be read for {path}: {last}")
         done = subprocess.run(["glab", "api", path], capture_output=True, check=False)
         if done.returncode != 0:
             err = done.stderr.decode(errors="replace")
@@ -145,7 +158,7 @@ def artifact_texts(raw_get: RawGet, project: str, job_id: int) -> dict[str, str]
     """Every text file in a job's artifacts, by path; an empty dict when the job kept none."""
     try:
         blob = raw_get(f"projects/{project}/jobs/{job_id}/artifacts")
-    except (LedgerError, Gone, Refused):
+    except (LedgerError, Gone, Refused, OSError):
         return {}
     texts: dict[str, str] = {}
     try:
@@ -162,7 +175,7 @@ def job_trace(raw_get: RawGet, project: str, job_id: int) -> str:
     """The job's log without terminal colour codes; empty when it cannot be read."""
     try:
         blob = raw_get(f"projects/{project}/jobs/{job_id}/trace")
-    except (LedgerError, Gone, Refused):
+    except (LedgerError, Gone, Refused, OSError):
         return ""
     return ANSI.sub("", blob[:MAX_TEXT_BYTES].decode("utf-8", errors="replace"))
 
@@ -171,7 +184,7 @@ def mr_diffs(get: Get, project: str, iid: int) -> list[str]:
     """The diffs of a merge request (code, not its description)."""
     try:
         changes = get(f"projects/{project}/merge_requests/{iid}/changes")
-    except (LedgerError, Gone, Refused):
+    except (LedgerError, Gone, Refused, OSError):
         return []
     return [c.get("diff") or "" for c in changes.get("changes") or []]
 
@@ -183,7 +196,7 @@ def main_sha_at(get: Get, project: str, when: str) -> str | None:
         commits = get(
             f"projects/{project}/repository/commits?ref_name=main&per_page=1&until={until}"
         )
-    except (LedgerError, Gone, Refused):
+    except (LedgerError, Gone, Refused, OSError):
         return None
     return commits[0]["id"] if commits else None
 
@@ -200,7 +213,7 @@ def latest_main_jobs(get: Get, project: str, when: str) -> list[int]:
         if not pipelines:
             return []
         jobs = get_all(get, f"projects/{project}/pipelines/{pipelines[0]['id']}/jobs")
-    except (LedgerError, Gone, Refused):
+    except (LedgerError, Gone, Refused, OSError):
         return []
     return sorted(j["id"] for j in jobs if j["name"] in MAIN_JOBS and j["status"] == "success")
 
@@ -210,7 +223,7 @@ def file_at(raw_get: RawGet, project: str, path: str, ref: str) -> str:
     quoted = urllib.parse.quote(path, safe="")
     try:
         blob = raw_get(f"projects/{project}/repository/files/{quoted}/raw?ref={ref}")
-    except (LedgerError, Gone, Refused):
+    except (LedgerError, Gone, Refused, OSError):
         return ""
     return blob[:MAX_TEXT_BYTES].decode("utf-8", errors="replace")
 
