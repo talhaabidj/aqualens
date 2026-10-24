@@ -66,8 +66,8 @@ a review request or an approval) that started that same flow, in that order: dec
 @talhaabidj1 on #12"), names the requester, and says when the requester and the go-ahead are the same
 person (weaker separation of duties, stated, never hidden). A commit with no go-ahead fails the job and
 turns the merge request red; at this project's role GitLab cannot be set to refuse the merge, so the person
-who merges reads it and stops, as with `main-health`. It reads with the approval ledger's own reader, so the per-release ledger and the per-merge-
-request guard agree. Planted-breach tests: `ci/test_goahead_guard.py`.
+who merges reads it and stops, as with `main-health`. It reads with the approval ledger's own reader, so the per-release ledger and the
+per-merge-request guard agree. Planted-breach tests: `ci/test_goahead_guard.py`.
 
 ## What waits for you, in one place
 
