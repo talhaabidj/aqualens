@@ -289,8 +289,9 @@ def build_report(
         "scenes": scenes,
         "defect_on": present,
         "unread": unread,
-        # None when no scene could be read: the finding is unknown, not absent.
-        "defect": bool(present) if read else None,
+        # "Not found" needs at least one read scene that carries an offset: on a pre-offset scene the
+        # function is right by construction, so that alone says nothing about today's code (Duo on MR 175).
+        "defect": True if present else (False if any(s["offset_dn"] != 0 for s in read) else None),
         "fingerprint": fingerprint(target, code_hash),
     }
 
@@ -327,8 +328,9 @@ def _fmt(value: float | None, digits: int = 3) -> str:
 
 def _scene_table(scene: dict[str, Any], bands: list[str]) -> str:
     lines = [
-        f"Scene `{scene['item']}` ({scene['date']}, processing baseline {scene['baseline']}, "
-        f"offset {scene['offset_dn']:+.0f} DN): {len(readings(scene))} readings.",
+        f"Scene `{scene['item']}` ({scene['date'] or 'no date'}, processing baseline "
+        f"{scene['baseline'] or 'unknown'}, offset {scene['offset_dn']:+.0f} DN): "
+        f"{len(readings(scene))} readings.",
         "",
         "| Point | Band | Raw DN | Their reflectance | ESA reflectance | Difference |",
         "|---|---|---|---|---|---|",
@@ -359,7 +361,10 @@ def _scene_table(scene: dict[str, Any], bands: list[str]) -> str:
 def finding(report: dict[str, Any]) -> str:
     """One line on what the numbers show, derived from them; "unread" when nothing was read."""
     if report["defect"] is None:
-        return "unread: no scene could be read, so nothing is known about the function today"
+        return (
+            "unread: no scene with the offset could be read, so nothing is known about the function "
+            "on today's data"
+        )
     offset_scenes = [s for s in report["scenes"] if s["offset_dn"] != 0 and verdict(s)]
     if not offset_scenes:
         return "not found: their values equal the ESA values on every reading"
@@ -579,6 +584,17 @@ def run_scene(
     }
 
 
+def no_scene(target: Target, days: int = 90) -> dict[str, Any]:
+    """A placeholder for the newest scene when the tile had no clear scene: unread, with the reason."""
+    return {
+        "item": f"no clear scene on {target.mgrs_tile} in the last {days} days",
+        "date": "",
+        "baseline": None,
+        "offset_dn": -1000.0,  # today's data carries the offset; nothing of it could be read
+        "points": {p["label"]: {"bands": {}, "error": "no clear scene"} for p in target.points},
+    }
+
+
 def check_target(target: Target, client: Any) -> dict[str, Any]:  # pragma: no cover - network
     source = fetch_source(target.repo, target.path, target.ref)
     code = extract(source, target.functions)
@@ -596,6 +612,8 @@ def check_target(target: Target, client: Any) -> dict[str, Any]:  # pragma: no c
     newest = newest_clear(client, target)
     if newest is not None:
         scenes.append(run_scene(sample, newest, target))
+    else:
+        scenes.append(no_scene(target))
     return build_report(target, code_hash, head_hash, scenes)
 
 

@@ -324,3 +324,35 @@ def test_the_registry_pins_planetary_explorer_at_a_commit():
     assert target.repo == "microsoft/Planetary-Explorer" and target.ref.startswith("cadb0b0")
     assert target.entry in target.functions and target.old_item.startswith("S2B_MSIL2A_2021")
     assert {p["label"] for p in target.points} >= {"Rawal Lake (water)"}
+
+
+def test_a_read_pre_offset_scene_alone_is_unread_not_not_found():
+    """Duo on MR 175: the function is right by construction on a 03.00 scene; that says nothing."""
+    target = _target()
+    old = oc.run_scene(
+        _their_functions(scale=0.25), _feature("S2B_OLD", "03.00", "2021-11-06"), target
+    )
+    newest_unread = oc.run_scene(
+        _their_functions(fail=True), _feature("S2C_NEW", "05.13", "2026-10-16"), target
+    )
+    report = oc.build_report(target, "h", "h", [old, newest_unread])
+    assert report["defect"] is None and report["unread"] == ["S2C_NEW"]
+    assert "Finding: **unread**" in oc.issue_body(report, target)
+    # No clear scene at all in the window: the placeholder is unread too, and the run is non-zero.
+    report = oc.build_report(target, "h", "h", [old, oc.no_scene(target)])
+    assert report["defect"] is None and report["unread"] == [
+        "no clear scene on 43SCT in the last 90 days"
+    ]
+    body = oc.issue_body(report, target)
+    assert (
+        "no clear scene on 43SCT" in body and "0 readings" in body and "Finding: **unread**" in body
+    )
+    assert oc.run([target], None, Path("/tmp/oc-noscene"), file_issues=True, known={}, job_url=None,
+                  check=lambda t, c: report, file=lambda r, t, u: "x") == 1  # fmt: skip
+    # A read offset scene that agrees is a real "not found".
+    agree = oc.run_scene(
+        _their_functions(scale=1.0), _feature("S2C_NEW", "05.13", "2026-10-16"), target
+    )
+    for row in oc.readings(agree):
+        row["theirs"], row["difference"] = row["ours"], 0.0
+    assert oc.build_report(target, "h", "h", [old, agree])["defect"] is False
