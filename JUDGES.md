@@ -61,7 +61,8 @@ off, and Science Fix Proposal refused to write a fix without a go-ahead
   science on 20 real Sentinel-2 scenes with 87 physics checks; NOAA's Lake Erie survey (213 lab samples)
   and 559 GLORIA samples from 11 countries are scored in CI
   ([pipelines on main](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines?ref=main),
-  [risk model](docs/risk_model.md)).
+  [risk model](docs/risk_model.md)). The May code, taken from this history and run under the same
+  checks, fails 28 of the 86 that apply: the "before" is measured, not remembered.
 - **Agents never decide a score.** A change that moves an approved value needs a governed re-baseline, a
   person's `science-signoff` after the latest push and a manual science gate; a published change restates
   every past result ([docs/duo_platform.md](docs/duo_platform.md)). `ci/duo_policy.py` fails CI if a flow

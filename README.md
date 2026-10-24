@@ -79,8 +79,8 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 
 | | Before (May 2026, GitHub) | After (GitLab) |
 |---|---|---|
-| Is the science right? | synthetic unit tests, green while every post-2022 score was inflated | **Earth Truth** in CI: production science on 20 real scenes, 87 physics checks |
-| Does the score mean anything? | in the lab's WHO band 33 % of the time; 1 of 143 alert-level samples flagged | **58 %; 122 of 143 flagged** (NOAA, 213 lab samples); false alarms stated (20 of 70); out of sample on 559 GLORIA samples from 11 countries, ρ 0.66, weaker on clear lakes |
+| Is the science right? | synthetic unit tests, green while every post-2022 score was inflated; run today, the May code fails 28 of 86 physics checks | **Earth Truth** in CI: production science on 20 real scenes, 87 physics checks |
+| Does the score mean anything? | in the lab's WHO band 33 % of the time; 7 of 143 alert-level samples flagged (the May code, [run today](docs/risk_model.md)) | **58 %; 122 of 143 flagged** (NOAA, 213 lab samples); false alarms stated (20 of 70); out of sample on 559 GLORIA samples from 11 countries, ρ 0.66, weaker on clear lakes |
 | Where should we sample first? | not checked | the top-scored station was the lab's worst on **55 % of survey days** (random 16 %); catching the worst station on 8 days in 10 takes **2 lab samples a day instead of 6**, about US$544 saved a survey day at an ELISA test's price (3 instead of 5 out of sample, not established) |
 | A data provider changes its format | invisible | Upstream Watch files evidence with pictures; agents classify, diagnose and propose; a person approves each step |
 | A science fix lands | scores change silently | governed re-baseline, manual **science gate**, **public restatement** of every past result |
