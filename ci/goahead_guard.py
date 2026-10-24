@@ -8,16 +8,18 @@ request pipeline:
 - every commit authored by a flow's service account must come after a person's decision on this
   merge request or on an issue it is linked to (a note, an assignment, a status change, marking it
   ready, a review request or an approval) that started that same flow, in that order:
-  decision → "<flow> has started" → the commit;
+  decision → the flow's "has started" note → the commit;
 - the person is named, with the note, and so is the person who asked for the work (the issue's
   author or the merge request's author). When they are the same person it says so: that is weaker
   separation of duties, stated, never hidden;
-- a commit with no such go-ahead fails the job, and so the merge request.
+- a commit with no such go-ahead fails the job and turns the merge request red. At this project's
+  role GitLab cannot be set to refuse the merge ("Pipelines must succeed" is not available), so the
+  job is a visible control: the person who merges reads it and stops, as with ``main-health``.
 
 It reads the same records the approval ledger (``ci/approval_ledger.py``) reads, with the same
 reader, so the ledger that is rebuilt per release and this check on each merge request agree.
 The project is public, but GitLab.com serves notes only to signed-in callers, so the job reads
-with a read-only token (``GOAHEAD_TOKEN``), as the science gate does; without one it reads anonymously.
+with a read-only token (``GOAHEAD_TOKEN``), as the science gate does; outside CI it reads with ``glab``.
 
 Exit codes: 0 every agent commit has its go-ahead (or there are none); 1 one or more have none;
 3 GitLab could not be read (says nothing about the merge request).
@@ -31,9 +33,6 @@ import argparse
 import json
 import os
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -51,33 +50,6 @@ from approval_ledger import (
     linked_issues,
     token_get,
 )
-
-ATTEMPTS = 3
-
-
-def anon_get(api_v4: str) -> Get:
-    """Reads a public project's records without a token (what any judge can read)."""
-
-    def get(path: str) -> Any:
-        url = f"{api_v4}/{path}"
-        last: Exception | None = None
-        for attempt in range(ATTEMPTS):
-            try:
-                with urllib.request.urlopen(url, timeout=30) as resp:
-                    return json.loads(resp.read())
-            except urllib.error.HTTPError as exc:
-                if exc.code in (404, 401, 403):
-                    raise LedgerError(f"GitLab answered {exc.code} for {path}") from exc
-                last = exc
-            except (urllib.error.URLError, TimeoutError) as exc:
-                last = exc
-            if attempt < ATTEMPTS - 1:
-                import time
-
-                time.sleep(2 * (attempt + 1))
-        raise LedgerError(f"GitLab could not be read: {path} ({last})")
-
-    return get
 
 
 def entries_for(
@@ -224,7 +196,9 @@ def main(argv: list[str] | None = None, get: Get | None = None) -> int:
         return 0
     api = os.environ.get("CI_API_V4_URL", "https://gitlab.com/api/v4")
     token = os.environ.get("GOAHEAD_TOKEN")
-    reader = get or (token_get(api, token) if token else default_get())
+    reader = get or (
+        token_get(api, token) if token else default_get()
+    )  # glab outside CI
     try:
         entries, links = entries_for(reader, str(args.project), args.web, args.mr)
     except LedgerError as exc:

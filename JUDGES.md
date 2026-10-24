@@ -72,7 +72,8 @@ off, and Science Fix Proposal refused to write a fix without a go-ahead
   [MR 166](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/166)).
 - **A go-ahead is checked, not trusted.** On every merge request pipeline the go-ahead guard matches each
   commit by a flow's service account to the person's go-ahead that started that flow, names the requester,
-  and fails the merge request without one ([how](docs/duo_platform.md#the-go-ahead-guard)).
+  and fails the job without one, turning the merge request red ([how](docs/duo_platform.md#the-go-ahead-guard); at this
+  project's role GitLab cannot refuse the merge, so the person who merges stops).
 - **Who approved what is a record, not a claim.** Each release carries an approval ledger, hash-chained and
   checked against GitLab's own records: v1.1.0 has 63 merge requests, 53 agent runs and 9 agent commits
   ([ledger](backend/ledgers/v1.1.0.json)).
