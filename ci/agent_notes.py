@@ -93,8 +93,10 @@ STRIP = [
     re.compile(r"\bv\d+(?:\.\d+)*\b"),  # versions
 ]
 CODE_BLOCK = re.compile(r"```.*?```", re.S)
-NUMBER = re.compile(r"(?<![\w.])[-+\u2212]?\d[\d,]*(?:\.\d+)?(?:\s?%)?(?![\w.])")
-SOURCE_NUMBER = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w.])")
+# A number may end a sentence ("77." or "56 %."); only a letter, a digit or a further decimal part
+# ("1.2.3") disqualifies what follows. Thousands are grouped by commas; "3, 4" is two numbers.
+NUMBER = re.compile(r"(?<![\w.])[-+\u2212]?\d+(?:,\d{3})*(?:\.\d+)?(?:\s?%)?(?!\w|\.\d)")
+SOURCE_NUMBER = re.compile(r"(?<![\w.])-?\d+(?:,\d{3})*(?:\.\d+)?(?!\w|\.\d)")
 JOB_REF = re.compile(r"/-/jobs/(\d+)")
 MR_REF = re.compile(r"(?:/-/merge_requests/|(?<![\w-])!|\bMR\s+)(\d+)\b")
 FILE_REF = re.compile(

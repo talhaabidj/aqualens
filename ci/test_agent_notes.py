@@ -73,6 +73,21 @@ def test_figures_parse_signs_percentages_commas_and_precision():
     assert all(len(f.context) <= 90 for f in found.values())
 
 
+def test_numbers_that_end_a_sentence_or_sit_in_a_list_are_still_numbers():
+    found = an.figures("There were 77. The share was 56 %. Points 3, 4 and 5. Not 1.2.3 here.")
+    assert [(f.text, f.value, f.percent) for f in found] == [
+        ("77", 77.0, False),
+        ("56 %", 56.0, True),
+        ("3", 3.0, False),
+        ("4", 4.0, False),
+        ("5", 5.0, False),
+    ]
+    # Records can end a sentence with a figure too, and still back it.
+    values = an.source_values(["In total 77.", "share 0.56."])
+    fig, pct = an.figures("were 77. Share 56 %.")
+    assert an.match(fig, values).backed and an.match(pct, values).backed
+
+
 def test_match_uses_the_notes_precision_the_fraction_of_a_percentage_and_array_lengths():
     values = an.source_values(
         ['{"points": [1, 2, 5], "share": 0.56, "diff": 0.1000}', "the 70 lakes"]
