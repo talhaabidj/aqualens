@@ -54,11 +54,28 @@ never lower the chlorophyll view.
 **Why WHO-anchored:** it is the only part of the score a laboratory can check. On 213 NOAA GLERL /
 CIGLR western Lake Erie lab samples matched to clear overpasses, the level matches the lab's own
 WHO band 58 % of the time (33 % for the weighted indices alone), 122 of 143 samples at alert level 1
-or above are flagged (1 of 143 before), and all 3 samples above the EPA microcystin limit are
-flagged (1 of 3 before). The cost is false alarms: 20 of the 70 samples below alert level 1 are
-flagged medium or high (0 before). As bloom detection at alert level 1 that is 86 % precision and 85 %
-recall (before: 100 % precision, 1 % recall, from a single flag). The estimate reads low (median bias −5.4 µg/L), so the alert
+or above are flagged (7 of 143 with the May code), and all 3 samples above the EPA microcystin limit are
+flagged (2 of 3 with the May code). The cost is false alarms: 20 of the 70 samples below alert level 1 are
+flagged medium or high (0 with the May code). As bloom detection at alert level 1 that is 86 % precision and 85 %
+recall (the May code: 100 % precision, 5 % recall, from seven flags). The estimate reads low (median bias −5.4 µg/L), so the alert
 numbers are conservative. `python -m app.science.noaa check` reports all of these.
+
+**The May code under today's checks.** The May figures above are measured, not remembered.
+`python -m app.science.then_vs_now` takes the May 2026 science out of this repository's history
+(`4f20005`): the indices, water test, score, level and resampler run verbatim, and the band
+conversion is re-expressed on the stored DN windows exactly as the May provider did it (DN / 10 000,
+no offset, no cloud mask). It runs in a child process on the same frozen scenes, and today's checks
+judge the result. On the 20 Earth Truth scenes the May code fails 28 of the 86 checks that apply
+(the 87th, glint lowering confidence, needs a confidence model the May code did not have): the
+dark-water NIR and SWIR limits on 11 lakes imaged after the 2022 change (their water reads 0.1 too
+bright), the SCL-water test on 4 scenes and the cloud test on the cloud scene (the May code had no
+cloud mask), and the cross-baseline check by 0.0995, which is the ESA offset itself. Its public
+level differs from today's on 12 of the 20 scenes, and at Lake Nasser its water test finds 0.3 % of
+the lake (today: 61 %). On the NOAA match-ups it ranks chlorophyll as well as today's code (ρ 0.79
+against 0.81) but flags 7 of 143 alert-level samples, and 0 of 113 before 2022: that is the weighted
+indices alone, not the offset. The report is `reports/then-vs-now/summary.md` from the manual
+`then-vs-now` job. Release notes v1.1.0 and earlier copies of this page gave "1 of 143": that was
+today's conversion with the weighted indices alone, measured before the May code itself was run.
 
 **Out of sample.** The WHO bands and the weights above were checked against those NOAA samples, so
 the same report runs on samples nothing was chosen on: 559 GLORIA lab chlorophyll-a samples from

@@ -376,6 +376,37 @@ earth-truth:
       - reports/benchmark/
       - eco/
 
+# The May 2026 science (GitHub `4f20005`, still in this history) run unmodified on today's frozen
+# scenes and judged by today's checks (docs/risk_model.md, "The May code under today's checks"). A
+# report a person starts from the pipeline form, never a gate: history cannot be fixed. The clone is
+# full because the May commit is read with `git show`.
+then-vs-now:
+  extends: [.eco_ci, .py_job]
+  stage: verify
+  variables:
+    ECO_CI_LABEL: "then-vs-now (the May science under today's checks)"
+    DATABASE_URL: sqlite:///./then-vs-now.db
+    GOOGLE_API_KEY: test-key
+    GIT_DEPTH: "0"
+  rules:
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api)$/
+      when: manual
+      allow_failure: true
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - backend/app/science/then_vs_now.py
+        - backend/tests/test_then_vs_now.py
+  script:
+    - cd backend
+    - python -m app.science.then_vs_now --report-dir ../reports/then-vs-now
+  artifacts:
+    when: always
+    reports:
+      metrics: metrics.txt
+    paths:
+      - reports/then-vs-now/
+      - eco/
+
 e2e:
   extends: [.eco_ci]
   stage: verify
