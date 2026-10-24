@@ -11,8 +11,8 @@ Worldview (map-first chrome), and Mapbox storytelling pages
 
 All colors are authored in OKLCH for perceptually uniform shades. They
 live in [`frontend/app/globals.css`](../frontend/app/globals.css) and
-are exposed to Tailwind via
-[`frontend/tailwind.config.ts`](../frontend/tailwind.config.ts).
+are exposed to Tailwind 4 through the `@theme` block of the same file (there is no
+`tailwind.config.ts`).
 
 | Group | Tokens |
 | --- | --- |

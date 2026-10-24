@@ -178,8 +178,9 @@ bootstrap range can only widen it.
 
 Implementation:
 [`backend/app/services/reasoning.py`](../backend/app/services/reasoning.py)
-plus the prompt template
-[`backend/app/services/prompts/reasoning.j2`](../backend/app/services/prompts/reasoning.j2).
+plus the prompts
+[`system_instruction.json`](../backend/app/services/prompts/system_instruction.json) and
+[`retry_directive.json`](../backend/app/services/prompts/retry_directive.json) in `backend/app/services/prompts/`.
 
 The model receives a structured JSON dump of the inputs:
 
