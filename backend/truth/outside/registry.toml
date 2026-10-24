@@ -1,0 +1,27 @@
+# Outside Check (backend/app/science/outside_check.py): public projects whose Sentinel-2 L2A reader
+# is run unmodified on real scenes and compared with the ESA offset rule AquaLens uses. Each entry
+# pins the file at a commit (the finding is reproducible) and names the default branch (is it
+# still there?). Only the listed functions are extracted and run; nothing else is imported.
+# A person adds or removes entries by merge request. The points are a forest, a city and a lake on
+# one Sentinel-2 tile, so the same scene serves all three and deep water tests the physics.
+
+[[targets]]
+name = "planetary-explorer"
+repo = "microsoft/Planetary-Explorer"
+path = "planetary-explorer/container-app/agents/vision_tools.py"
+ref = "cadb0b0631844bec9bf369ea2a46024dc2bd4cf3"
+default_branch = "main"
+functions = ["_sample_cog_sync", "_sample_reflectance_at_point"]
+entry = "_sample_reflectance_at_point"
+bands = ["B03", "B04", "B08"]
+collection = "sentinel-2-l2a"
+mgrs_tile = "43SCT"
+lon = 73.10
+lat = 33.72
+# A clear scene before the offset (processing baseline 03.00): the function is right on it.
+old_item = "S2B_MSIL2A_20211106T055029_R048_T43SCT_20211113T234359"
+points = [
+  { label = "Margalla Hills (forest)", lat = 33.745, lon = 73.060 },
+  { label = "Islamabad (city)", lat = 33.700, lon = 73.060 },
+  { label = "Rawal Lake (water)", lat = 33.705, lon = 73.130 },
+]

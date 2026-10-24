@@ -9,7 +9,7 @@
 [![Next.js 16](https://img.shields.io/badge/next.js-16-000000.svg)](https://nextjs.org)
 [![GitLab Duo Agent Platform](https://img.shields.io/badge/GitLab%20Duo-Agent%20Platform-fc6d26.svg)](flows/)
 
-[User manual](docs/user_manual.md) · [Run and operate](docs/operations.md) · [Architecture](docs/architecture.md) · [Duo platform](docs/duo_platform.md) · [Step by step](docs/assisted_loop.md) · [Risk model](docs/risk_model.md) · [Footprint](docs/green.md) · [Science Gate kit](kit/README.md) · [Deploy](deploy/gcp/README.md)
+[User manual](docs/user_manual.md) · [Run and operate](docs/operations.md) · [Architecture](docs/architecture.md) · [Duo platform](docs/duo_platform.md) · [Step by step](docs/assisted_loop.md) · [Risk model](docs/risk_model.md) · [Footprint](docs/green.md) · [Outside Check](docs/outside_check.md) · [Science Gate kit](kit/README.md) · [Deploy](deploy/gcp/README.md)
 
 </div>
 
@@ -112,7 +112,7 @@ people. Every flow's tools and triggers: [docs/duo_platform.md](docs/duo_platfor
 
 | Stage | Agent or CI proposes | Your go-ahead | Evidence |
 |---|---|---|---|
-| **Plan** | Upstream Watch files evidence with pictures; Upstream Analyst classifies it (advisory) | Move the issue to **In progress**, or close it | [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7), [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) |
+| **Plan** | Upstream Watch files evidence with pictures; the Outside Check files evidence on other projects' Sentinel-2 readers ([how](docs/outside_check.md)); Upstream Analyst classifies it (advisory) | Move the issue to **In progress**, or close it | [#7](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/7), [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9) |
 | **Create** | Science Triage diagnoses; Science Fix Proposal writes the exact diff; Science Fix commits it | **Assign** the issue to the proposal flow, then to Science Fix | [#7 → MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68) |
 | **Verify** | Tests, Earth Truth, NOAA and GLORIA lab truth, benchmark; Drift Explainer before/after; decision brief | **Mark the MR ready**; read the brief | [before/after on MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034098013) |
 | **Secure** | SAST, secrets, dependency and container scans, licence gate; Security Watch files the open Critical and High findings as one issue, Security Triage (advisory) says what is exploitable and proposes the fix or the decision to record; Duo Code Review | Assign the issue to the proposal flow, then to Science Fix, for a fix or for a recorded decision on what cannot be exploited; merge it; add Duo Code Review | [review on MR 68](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/68#note_4034101308) |
