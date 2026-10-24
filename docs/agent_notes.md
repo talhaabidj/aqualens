@@ -34,12 +34,13 @@ length or a table's row count. Everything else is **unbacked** and listed with 4
 on each side, so a reader can see whether it is a count the agent derived, a rounding, a value from a
 record the check did not reach, or an invention.
 
-## What the first run found (24 October 2026, local run from the same code)
+## What the first run found (24 October 2026, [job 17440618056](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17440618056))
 
-79 agent notes on 13 issues. **1,093 numbers judged; 926 backed (85 %); 167 unbacked and listed.** 1,833
-more numbers sit in code blocks. By agent: Upstream Analyst 92 % of 232, Security Triage 86 % of 95,
-Science Triage 82 % of 623, Science Fix Proposal 79 % of 89, Release Scribe Proposal 82 % of 11,
-Science Fix, Release Scribe and Outcome Reporter 100 % of 24, 14 and 5.
+79 agent notes on 13 issues. **1,158 numbers judged; 990 backed (85 %); 168 unbacked and listed**
+([the list](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17440618056/artifacts/file/reports/agent-notes/summary.md)). 1,939 more numbers sit in code blocks.
+By agent: Upstream Analyst 92 % of 247, Security Triage 87 % of 98, Science Triage 82 % of 657, Science
+Fix Proposal 80 % of 95; Release Scribe Proposal, Science Fix, Release Scribe and Outcome Reporter 100 %
+of 12, 25, 19 and 5.
 
 What the unbacked list holds, read in full: values an agent took from an Earth Truth run that no record
 of the issue links (the triage of #1 quotes the 16 October run's water values), counts an agent derived
