@@ -74,7 +74,7 @@ def test_figures_parse_signs_percentages_commas_and_precision():
 
 
 def test_numbers_that_end_a_sentence_or_sit_in_a_list_are_still_numbers():
-    found = an.figures("There were 77. The share was 56 %. Points 3, 4 and 5. Not 1.2.3 here.")
+    found = an.figures("There were 77. The share was 56 %. Lakes 3, 4 and 5. Not 1.2.3 here.")
     assert [(f.text, f.value, f.percent) for f in found] == [
         ("77", 77.0, False),
         ("56 %", 56.0, True),
