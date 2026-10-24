@@ -74,7 +74,7 @@ level differs from today's on 12 of the 20 scenes, and at Lake Nasser its water 
 the lake (today: 61 %). On the NOAA match-ups it ranks chlorophyll as well as today's code (ρ 0.79
 against 0.81) but flags 7 of 143 alert-level samples, and 0 of 113 before 2022: that is the weighted
 indices alone, not the offset. The report is `reports/then-vs-now/summary.md` from the manual
-`then-vs-now` job. Release notes v1.1.0 and earlier copies of this page gave "1 of 143": that was
+`then-vs-now` job ([the run on main, 24 October 2026, 16:42 UTC; the artifact is kept 90 days, to 22 January 2027](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17439606958/artifacts/file/reports/then-vs-now/summary.md)). Release notes v1.1.0 and earlier copies of this page gave "1 of 143": that was
 today's conversion with the weighted indices alone, measured before the May code itself was run.
 
 **Out of sample.** The WHO bands and the weights above were checked against those NOAA samples, so
