@@ -35,6 +35,7 @@ the data provider. Each row links its step-by-step record.
 | [Development run 3](docs/assisted_loop.md#development-run-3-a-security-finding-the-rules-own-example-19-october-2026), 19 Oct | Security Watch: 17 Critical, 95 High ([#13](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/13)) | 11 steps | Security Triage, Science Fix Proposal, Science Fix, Drift Explainer | MRs [100](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/100), [102](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/102), [104](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/104), [105](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/105), [106](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/106) |
 | [The owner's reference run](docs/assisted_loop.md#reference-run-the-owners-go-aheads-on-a-security-finding-22-october-2026), 22 Oct | Security Watch: 3 Critical, 65 High (#13) | 7, all by the owner | Security Triage, Science Fix Proposal, Science Fix | [MR 150](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/150); 1 Critical and 56 High left, all in Debian base packages with no fix published |
 | The data provider loop, 23 Oct (above) | a change at Planetary Computer | the owner's decision | Upstream Watch, Upstream Analyst | [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160); [#513](https://github.com/microsoft/PlanetaryComputer/issues/513) upstream |
+| The Outside Check, 24 Oct | the same checks pointed at another project's Sentinel-2 reader: microsoft/Planetary-Explorer's `_sample_reflectance_at_point` at commit `cadb0b0`, run unmodified in a child process on real scenes, reads every band +0.100 above the ESA value on baseline 05.13 (9 of 9 readings) and equal on 03.00 (9 of 9), still on `main` ([#16](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/16), [how](docs/outside_check.md)) | a person's decision whether to report it upstream (pending) | Outside Check (CI), Upstream Analyst ([its review](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/16#note_4082644761): every number matches the job's report; the limits of the evidence stated) | evidence issue with a draft report derived from the numbers |
 | [Development run 4](docs/assisted_loop.md#development-run-4-a-science-question-and-the-gaps-it-found-in-the-gate-23-october-2026), 23 Oct | a science question: a scene failing a physics check was still published as `high` confidence ([#12](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/12)) | owner's decision; 2 go-aheads, re-baseline, sign-off | Science Triage, Science Fix Proposal, Science Fix, Drift Explainer, Duo Code Review (6 reviews over MRs 169–171) | [MR 170](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/170): 101 of 758 lab match-ups high → medium, 62 medium → low, no score moves; the review closed two gaps in the gate itself ([MR 169](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/169), [MR 171](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/171)) |
 
 The checks also say no: the science gate refused the agents' merge requests until a science owner signed
@@ -96,8 +97,12 @@ Every stage, the agent or check that proposes, the go-ahead and the evidence:
 [A go-ahead at every stage](README.md#a-go-ahead-at-every-stage) (all nine rows, linked).
 
 ### Potential impact
-- **Who:** drinking-water utilities, reservoir and lake managers, agencies reporting SDG 6.3.2. Lab samples
-  are precise but few; a satellite sees every lake every few days.
+- **Who, and what it costs them:** drinking-water utilities (Toledo, 2014: more than 400,000 people without
+  tap water, about $65 M), reservoir and lake managers (a lab budget that goes where it counts: 2 samples
+  a day instead of 6 on NOAA's survey), agencies reporting SDG 6.3.2 (only 3 % of the indicator's data comes from
+  the poorer half of UN member states; "4.8 billion people could be at risk" by 2030 without better monitoring). Satellite
+  detection has been valued at about $370,000 of avoided illness in one bloom (Utah Lake, 2017). Sources and
+  who would pay: [README, Who it is for](README.md#who-it-is-for). No customer is claimed.
 - **Does it work?** On NOAA's Lake Erie survey, 122 of 143 alert-level samples were flagged and 20 of 70
   false alarms are stated; the top-scored station was the lab's worst on 55 % of survey days (random: 16 %)
   ([README, before and after](README.md#before-and-after)). Out of sample the saving is not established,
@@ -119,7 +124,10 @@ The lifecycle is triggered by the world, not only by code:
 
 ### Presentation
 Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
-and [step by step](docs/assisted_loop.md) (every go-ahead linked).
+and [step by step](docs/assisted_loop.md) (every go-ahead linked). Live views of every evidence issue and
+merge request: the [Judge dashboard](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Judge-dashboard) (wiki, GLQL). What each agent read, decided and
+wrote, with times: [Session replays](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Session-replays) (rendered from the session API; the session pages
+themselves open for members only).
 
 ## Special prizes
 
