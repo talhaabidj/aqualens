@@ -50,7 +50,7 @@ off, and Science Fix Proposal refused to write a fix without a go-ahead
 | Original MIT project (Path B) | [AquaLens on GitHub](https://github.com/talhaabidj/aqualens), frozen at `4f20005` (May 2026) |
 | Automation built and deployed after 5 October | everything in [`flows/`](flows), [`agents/`](agents), [`ci/`](ci), [`backend/app/science/`](backend/app/science), [`kit/`](kit), [`deploy/`](deploy) and `.gitlab-ci.yml`; history in [merge requests](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests?scope=all&state=merged) |
 | Pipeline history shows the automation running | [pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines); agent sessions run as pipelines with source `duo_workflow` |
-| Deployed project | Cloud Run, keyless: the code is in [`deploy/gcp`](deploy/gcp/README.md) and the manual `deploy-production` job in `.gitlab-ci.yml` |
+| Deployed project (Path B) | **Not yet.** The Cloud Run deployment is written ([`deploy/gcp`](deploy/gcp/README.md); the manual `deploy-production` job in `.gitlab-ci.yml`) and has not been run, so there is no public URL today ([what is not shown](#what-is-not-shown-here-and-why)) |
 | Third-party licences OSI-approved, DCO | licence gate in CI ([NOTICE.md](NOTICE.md)); every commit signed off, checked by the `dco` job |
 
 ## By judging criterion
@@ -136,11 +136,16 @@ and [step by step](docs/assisted_loop.md) (every go-ahead linked).
   brought it under the threshold ([guardrails](docs/green.md#guardrails)).
 - The product itself serves the environment: it watches drinking-water sources.
 
-**Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: all nine, each with a run you can
-open ([the table](README.md#a-go-ahead-at-every-stage)).
+**Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: eight of the nine stages have a run
+you can open ([the table](README.md#a-go-ahead-at-every-stage)). Monitor has run only inside CI: a staging
+deployment in the pipeline with live checks ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)). Production monitoring
+(`monitor-production`, and the daily `production-health` check that opens an incident) is written and has
+not run, because nothing is deployed yet.
 
 ## What is not shown here, and why
 
+- **No deployment yet.** `deploy-production`, `monitor-production` and `production-health` are written and
+  have not run; there is no public URL. Every loop on record stops at merge or release, before production.
 - **One person.** AquaLens is built by one person. The go-aheads in the development runs were given from
   the owner's account during development; the reference run and the provider decision are the owner's own.
 - **Advisory only.** AquaLens does not certify water safety or detect toxins.
