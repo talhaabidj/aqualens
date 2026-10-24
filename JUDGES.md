@@ -70,6 +70,9 @@ off, and Science Fix Proposal refused to write a fix without a go-ahead
   open findings; main-health turns a red main into one issue and closes it when main is green again (it did on 23 October:
   [#15](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/15), fixed by
   [MR 166](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/166)).
+- **A go-ahead is checked, not trusted.** On every merge request pipeline the go-ahead guard matches each
+  commit by a flow's service account to the person's go-ahead that started that flow, names the requester,
+  and fails the merge request without one ([how](docs/duo_platform.md#the-go-ahead-guard)).
 - **Who approved what is a record, not a claim.** Each release carries an approval ledger, hash-chained and
   checked against GitLab's own records: v1.1.0 has 63 merge requests, 53 agent runs and 9 agent commits
   ([ledger](backend/ledgers/v1.1.0.json)).
@@ -147,7 +150,8 @@ not run, because nothing is deployed yet.
 
 - **No deployment yet.** `deploy-production`, `monitor-production` and `production-health` are written and
   have not run; there is no public URL. Every loop on record stops at merge or release, before production.
-- **One person.** AquaLens is built by one person. The go-aheads in the development runs were given from
+- **One person.** AquaLens is built by one person. The go-ahead guard names the requester and the person
+  who gave the go-ahead on every agent commit; today they are the same person, and it says so. The go-aheads in the development runs were given from
   the owner's account during development; the reference run and the provider decision are the owner's own.
 - **Advisory only.** AquaLens does not certify water safety or detect toxins.
 - **No real user yet**, and Microsoft has not answered #513.
