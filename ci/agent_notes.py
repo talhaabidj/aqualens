@@ -138,8 +138,8 @@ def raw_get_with(token: str, api_v4: str, sleep: Callable[[float], None] = time.
                         retry_after = (
                             (exc.headers or {}).get("Retry-After") if exc.headers else None
                         )
-                        if retry_after and str(retry_after).isdigit():
-                            sleep(float(retry_after))
+                        if retry_after and str(retry_after).isdigit() and attempt < ATTEMPTS - 1:
+                            sleep(min(float(retry_after), 60.0))
                 except (urllib.error.URLError, TimeoutError, OSError) as exc:
                     # A slow artifact download must not end the run: the caller treats the
                     # source as unread, and the figures it would have backed stay listed.

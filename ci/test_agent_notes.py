@@ -213,6 +213,18 @@ def test_a_rate_limited_read_waits_as_asked_and_is_retried(monkeypatch):
     # Retry-After is honoured before the back-off of each later attempt.
     assert waits == [7.0, 2.0, 7.0, 4.0]
 
+    # A long Retry-After is capped at a minute, and there is no wait after the final attempt.
+    def always_limited(request, timeout):
+        headers = email.message.Message()
+        headers["Retry-After"] = "600"
+        raise urllib.error.HTTPError(request.full_url, 429, "Too Many Requests", headers, None)
+
+    monkeypatch.setattr(an.urllib.request, "urlopen", always_limited)
+    waits.clear()
+    with pytest.raises(an.LedgerError, match="could not be read"):
+        raw_get("projects/1/jobs/3/trace")
+    assert waits == [60.0, 2.0, 60.0, 4.0]
+
 
 def test_run_filters_issues_and_write_reports_states_totals(tmp_path):
     issues = [
