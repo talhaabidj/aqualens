@@ -212,3 +212,109 @@ def test_the_real_may_code_runs_from_history(tmp_path):
     assert tvn.nir_p10(tvn.load_arrays(tmp_path / "out", "synthetic")) == pytest.approx(
         0.108, abs=1e-3
     )
+
+
+# ------------------------------------------------------------- end to end, with small fakes
+
+
+def _sites():
+    from app.science.golden import Site
+
+    return [
+        Site("erie_central_2021", "before", -81.8, 41.9, "", "water", ("invariants", "regression")),
+        Site("erie_central_2025", "after", -81.8, 41.9, "", "water", ("invariants", "regression")),
+        Site("farmland", "a field", -81.8, 41.9, "", "land", ("invariants",)),
+    ]
+
+
+def _golden(tmp_path: Path) -> Path:
+    cuts = tmp_path / "golden"
+    _synthetic_cut(offset_dn=0, baseline="03.00").save(cuts / "erie_central_2021")
+    _synthetic_cut(offset_dn=1000, baseline="05.11").save(cuts / "erie_central_2025")
+    _synthetic_cut(offset_dn=1000, baseline="05.11", dark_water=False).save(cuts / "farmland")
+    return cuts
+
+
+def _noaa_cuts(tmp_path: Path) -> list:
+    """Six match-ups on one scene, the red edge nudged so NDCI varies with the lab value."""
+    from app.science import noaa
+
+    cuts, rows = tmp_path / "noaa", []
+    for i, (chla, mc) in enumerate(
+        [(3, None), (8, 1.0), (14, None), (20, 9.0), (30, 12.0), (50, None)]
+    ):
+        cut = _synthetic_cut(offset_dn=1000, baseline="05.11")
+        cut.dn["B05"][:] = 220 + 1000 + 40 * i
+        name = f"2024-08-{10 + i:02d}_WE2"
+        cut.save(cuts / name)
+        rows.append(
+            noaa.MatchUp(
+                name,
+                cut.item_id,
+                "05.11",
+                noaa.baseline_era("05.11"),
+                float(chla),
+                mc,
+                0.1 * i,
+                10.0 * i,
+                "low" if i < 3 else "high",
+            )
+        )
+    return [cuts, rows]
+
+
+def _fake_world(tmp_path: Path, monkeypatch) -> None:
+    from app.science import earth_truth, noaa
+
+    golden = _golden(tmp_path)
+    noaa_dir, rows = _noaa_cuts(tmp_path)
+    real_run = earth_truth.run
+    monkeypatch.setattr(tvn, "load_sites", _sites)
+    monkeypatch.setattr(earth_truth, "load_sites", _sites)
+    monkeypatch.setattr(tvn, "GOLDEN_DIR", golden)
+    monkeypatch.setattr(earth_truth, "run", lambda: real_run(golden))
+    monkeypatch.setattr(noaa, "CUTS_DIR", noaa_dir)
+    monkeypatch.setattr(noaa, "evaluate", lambda: rows)
+
+
+def test_run_end_to_end_reports_both_blocks(tmp_path, monkeypatch):
+    _fake_world(tmp_path, monkeypatch)
+    report = tvn.run("deadbeefcafe", _show, tmp_path / "report")
+    assert (tmp_path / "report" / "report.json").exists()
+    text = (tmp_path / "report" / "summary.md").read_text()
+    earth = report["earth_truth"]
+    assert earth["scenes"] == 3 and earth["then"]["checks"] == earth["now"]["checks"]
+    # The post-2022 lake under the May code: NIR 0.108, the dark-water checks fail; before 2022 they pass.
+    by_site = {row["site"]: row for row in earth["rows"]}
+    assert "dark_water_nir_p10" in by_site["erie_central_2025"]["then"]["failed"]
+    assert by_site["erie_central_2021"]["then"]["failed"] == []
+    assert by_site["farmland"]["now"]["confidence"]
+    (cross,) = earth["then"]["cross_baseline"]
+    assert cross["passed"] is False and cross["value"] == pytest.approx(0.1, abs=0.01)
+    assert report["noaa"]["n"] == 6 and report["noaa"]["then"]["overall"]["n"] == 6
+    assert "spearman_rho" in report["noaa"]["then"]["overall"]
+    assert "## NOAA lab truth (6 match-ups)" in text and "Cross-baseline" in text
+    assert (
+        "| Level in the lab's WHO band |" in text
+        and "### 04.00 onwards (offset) (6 match-ups)" in text
+    )
+    assert "(low; " in text or "(medium; " in text or "(high; " in text
+
+
+def test_main_writes_the_report_and_returns_zero(tmp_path, monkeypatch, capsys):
+    _fake_world(tmp_path, monkeypatch)
+    monkeypatch.setattr(tvn, "git_show", lambda ref: _show)
+    assert tvn.main(["--report-dir", str(tmp_path / "r"), "--ref", "deadbeef"]) == 0
+    assert "Then versus now" in capsys.readouterr().out
+    assert (tmp_path / "r" / "summary.md").exists()
+
+
+def test_main_returns_one_when_history_cannot_be_read(tmp_path, capsys):
+    assert tvn.main(["--report-dir", str(tmp_path / "r"), "--ref", "0" * 40]) == 1
+    assert "then-vs-now: git show 0000000" in capsys.readouterr().err
+    assert not (tmp_path / "r").exists()
+
+
+def test_git_show_raises_on_a_missing_path():
+    with pytest.raises(RuntimeError, match="git show"):
+        tvn.git_show("HEAD")("app/does_not_exist.py")
