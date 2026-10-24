@@ -27,7 +27,7 @@ PAGES = {
 
 
 def _text(name: str) -> str:
-    return " ".join(PAGES[name].read_text().split())
+    return " ".join(PAGES[name].read_text(encoding="utf-8").split())
 
 
 def _pct(x: float) -> str:
@@ -55,7 +55,7 @@ def figures() -> dict[str, tuple[str, ...]]:
     g = gloria.summarise(g_rows)
     g_risk = g["overall"]["risk_level"]
 
-    ledger = json.loads((ROOT / "backend" / "ledgers" / "v1.1.0.json").read_text())["counts"]
+    ledger = json.loads((ROOT / "backend" / "ledgers" / "v1.1.0.json").read_text(encoding="utf-8"))["counts"]
 
     return {
         "scenes": (str(len(results)),),
