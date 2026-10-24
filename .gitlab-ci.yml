@@ -6,6 +6,12 @@ spec:
       description: >-
         Run Upstream Watch: the production science on the newest live Sentinel-2 scene of each
         watched lake, plus new ESA processing baselines. Files one evidence-only issue on failure.
+    outside_check:
+      type: boolean
+      default: false
+      description: >-
+        Run the Outside Check: each registered public project's Sentinel-2 reader, run unmodified on
+        real scenes, against the ESA offset rule. Files one evidence-only issue per finding.
     staging:
       type: boolean
       default: false
@@ -991,6 +997,35 @@ catalog-enable:
 # Scheduled: the production science on the newest live Sentinel-2 scene of each watched lake, the Earth
 # Truth physics invariants, and the ESA processing baselines in the catalog. On failure it files ONE
 # evidence-only issue (labelled earth-truth); a person decides whether Science Triage should look at it.
+# The same checks, pointed at other people's code (backend/app/science/outside_check.py): a
+# registered project's own reader is run unmodified on real scenes and compared with the ESA
+# offset rule. Evidence only; a person decides whether anything is reported upstream.
+outside-check:
+  extends: [.eco_ci]
+  stage: monitor
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  interruptible: false
+  rules:
+    - if: $CI_PIPELINE_SOURCE =~ /^(web|api|schedule)$/ && "$[[ inputs.outside_check ]]" == "true"
+  needs: []
+  variables:
+    ECO_CI_LABEL: "outside-check (registered public projects, real scenes)"
+    DATABASE_URL: sqlite:///./outside.db
+    GOOGLE_API_KEY: test-key
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - cd backend
+    - |
+      if [ -n "$GITLAB_TOKEN" ]; then FILE_ISSUE=--file-issue; else FILE_ISSUE=; echo "no token: report only"; fi
+      python -m app.science.outside_check --report-dir ../reports/outside-check $FILE_ISSUE
+  artifacts:
+    when: always
+    reports:
+      metrics: metrics.txt
+    paths:
+      - reports/outside-check/
+      - eco/
+
 upstream-watch:
   extends: [.eco_ci]
   stage: monitor

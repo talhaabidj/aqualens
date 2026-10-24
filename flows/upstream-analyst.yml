@@ -7,6 +7,8 @@ description: >-
   ranked, evidence-only classification for the person who decides whether to ask Science Triage.
   On a data provider issue it says whether AquaLens results are affected and checks every statement
   of the draft report for the provider against the evidence.
+  On an Outside Check issue (another project's reader, run on real scenes) it says whether the
+  finding is real and checks every statement of the draft report for that project.
   Advisory, no action: it never edits code or opens merge requests.
 public: true
 
@@ -93,6 +95,23 @@ definition:
                 issue, say so and do not write one. Add nothing that is not in the evidence.
              3. Next step: a person decides whether to report it upstream, then records the decision
                 under `provider` in backend/truth/watch_decisions.json by merge request.
+          If the issue is labelled outside-check (another project's Sentinel-2 reader, run unmodified
+          on real scenes by the Outside Check, backend/app/science/outside_check.py), do this instead
+          of steps 1, 3 and 4. Its sources are in the issue itself: the evidence tables (raw DN, their
+          reflectance, the ESA reflectance, the difference, per point, band and scene) and the
+          "Report:" line, which links the outside-check job's report.json (read it with gitlab_api_get
+          on that job's artifact path). The draft is the quoted block under "Draft report for the
+          upstream project". Post ONE issue note:
+             Advisory: no action taken. Nothing is sent outside GitLab; a person decides.
+             ### Outside check review
+             1. Is the finding real? Answer from the tables: on the scene with an offset, does their
+                reflectance differ from the ESA value by about 0.1 on every band, and is it the same
+                on the scene without an offset? Quote the raw DN and both values for one point.
+             2. The draft: for each quoted statement, quote the evidence that backs it (scene id,
+                point, values from the tables) or say it is not backed. Add nothing that is not in
+                the evidence; say if the draft claims an effect the tables do not show.
+             3. Next step: a person decides whether to report it to the project, then records the
+                decision under `outside` in backend/truth/watch_decisions.json by merge request.
           Quote only numbers you read. Never edit files, open merge requests or change labels.
         user: |
           Project id: {{project_id}}
