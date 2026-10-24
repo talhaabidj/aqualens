@@ -66,7 +66,9 @@ AGENT_PREFIX = "ai-"
 TEXT_SUFFIXES = (".md", ".json", ".txt", ".csv", ".xml", ".toml", ".yml", ".yaml", ".log")
 MAX_TEXT_BYTES = 4_000_000
 EXIT_OK, EXIT_ERROR, EXIT_UNREAD = 0, 1, 3
-ATTEMPTS = 3  # a timed-out read is retried after 2 and 4 seconds, then treated as unread
+ATTEMPTS = (
+    3  # a timed-out, 5xx or 429 read is retried after 2 and 4 seconds, then treated as unread
+)
 
 RawGet = Callable[[str], bytes]
 
@@ -129,9 +131,15 @@ def raw_get_with(token: str, api_v4: str, sleep: Callable[[float], None] = time.
                         raise Refused(f"GitLab refused {path}: {exc.code}") from exc
                     if exc.code == 404:
                         raise Gone(f"GitLab has no {path}") from exc
-                    if exc.code < 500:
+                    if exc.code < 500 and exc.code != 429:
                         raise LedgerError(f"GitLab answered {exc.code} for {path}") from exc
                     last = exc
+                    if exc.code == 429:  # rate limited: wait as long as GitLab asks, then retry
+                        retry_after = (
+                            (exc.headers or {}).get("Retry-After") if exc.headers else None
+                        )
+                        if retry_after and str(retry_after).isdigit():
+                            sleep(float(retry_after))
                 except (urllib.error.URLError, TimeoutError, OSError) as exc:
                     # A slow artifact download must not end the run: the caller treats the
                     # source as unread, and the figures it would have backed stay listed.

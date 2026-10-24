@@ -192,6 +192,28 @@ def test_a_timed_out_download_is_retried_then_treated_as_unread(monkeypatch):
     assert an.artifact_texts(raw_timeout, "1", 2) == {}
 
 
+def test_a_rate_limited_read_waits_as_asked_and_is_retried(monkeypatch):
+    import email.message
+    import urllib.error
+
+    answers = iter([429, 429, None])
+    waits: list[float] = []
+
+    def urlopen(request, timeout):
+        code = next(answers)
+        if code is None:
+            return io.BytesIO(b"PK")
+        headers = email.message.Message()
+        headers["Retry-After"] = "7"
+        raise urllib.error.HTTPError(request.full_url, code, "Too Many Requests", headers, None)
+
+    monkeypatch.setattr(an.urllib.request, "urlopen", urlopen)
+    raw_get = an.raw_get_with("token", "https://gitlab.example/api/v4", sleep=waits.append)
+    assert raw_get("projects/1/jobs/2/artifacts") == b"PK"
+    # Retry-After is honoured before the back-off of each later attempt.
+    assert waits == [7.0, 2.0, 7.0, 4.0]
+
+
 def test_run_filters_issues_and_write_reports_states_totals(tmp_path):
     issues = [
         {"iid": 1, "title": "one", "description": "10 lakes"},
