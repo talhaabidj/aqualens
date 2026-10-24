@@ -126,13 +126,28 @@ Every row in full, with every link: [docs/duo_platform.md](docs/duo_platform.md#
 
 ## Who it is for
 
-On 2 August 2014 a cyanobacteria bloom reached the Lake Erie intake that supplies Toledo, Ohio, and
-more than 400,000 people were told not to drink their tap water ([Circle of Blue](https://circleofblue.org/2014/world/toledo-issues-emergency-warning-residents-drink-water)).
-Lab samples are precise but sparse; satellites see every lake every few days. AquaLens is the
-screening layer in between, for **drinking-water utilities** (sources ranked first for sampling,
+**Who pays for a wrong lake.** On 2 August 2014 a cyanobacteria bloom reached the Lake Erie intake
+that supplies Toledo, Ohio, and more than 400,000 people were told not to drink their tap water
+([Circle of Blue](https://circleofblue.org/2014/world/toledo-issues-emergency-warning-residents-drink-water)),
+at an estimated economic cost of about $65 million ([NRDC](https://www.nrdc.org/stories/toledos-blooming-algae-crisis)).
+At Utah Lake in 2017, satellite detection of a bloom was valued at about $370,000 of avoided illness in one
+event ([Stroming et al., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7446750/)). Lab samples are precise
+but few: only 56 % of the water bodies monitored worldwide have good ambient quality, only 3 % of the data
+behind that figure came from the poorer half of UN member states, and "by 2030, the health and livelihoods
+of 4.8 billion people could be at risk if current water quality monitoring is not improved"
+([UN-Water, SDG 6.3.2 report 2024](https://www.unwater.org/sites/default/files/2024-08/SDG6_Indicator_Report_632_Progress-on-Ambient-Water-Quality_2024_EN_0.pdf)).
+A satellite sees every lake every few days. AquaLens is the screening layer in between, for
+**drinking-water utilities** (sources ranked first for sampling,
 alerts that stay on screen), **reservoir and lake managers** (a sampling planner that spends a
 limited lab budget where a sample would change the answer) and **agencies reporting water quality**
 (open data for lakes nobody samples, and an SDG 6.3.2 export).
+
+**Who pays.** The public tier is free: anyone can check a lake. Utilities and reservoir operators would pay
+for the portfolio, the sampling planner, alerts, the API and the verified-release evidence; public bodies
+and NGOs for SDG 6.3.2 reporting; any team that publishes a number from data for the
+[Science Gate kit](kit/README.md) with support. Market anchors: GybeMaps from $39 a month; EOMAP's eoapp AQUA
+by subscription; EPA's CyAN covers the contiguous United States only. No customer is claimed; one real
+user's voice is the next thing this needs.
 
 ## What it does
 

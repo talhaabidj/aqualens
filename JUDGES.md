@@ -96,8 +96,12 @@ Every stage, the agent or check that proposes, the go-ahead and the evidence:
 [A go-ahead at every stage](README.md#a-go-ahead-at-every-stage) (all nine rows, linked).
 
 ### Potential impact
-- **Who:** drinking-water utilities, reservoir and lake managers, agencies reporting SDG 6.3.2. Lab samples
-  are precise but few; a satellite sees every lake every few days.
+- **Who, and what it costs them:** drinking-water utilities (Toledo, 2014: more than 400,000 people without
+  tap water, about $65 M), reservoir and lake managers (a lab budget that goes where it counts: 2 samples
+  a day instead of 6 on NOAA's survey), agencies reporting SDG 6.3.2 (only 3 % of the indicator's data comes from
+  the poorer half of UN member states; "4.8 billion people could be at risk" by 2030 without better monitoring). Satellite
+  detection has been valued at about $370,000 of avoided illness in one bloom (Utah Lake, 2017). Sources and
+  who would pay: [README, Who it is for](README.md#who-it-is-for). No customer is claimed.
 - **Does it work?** On NOAA's Lake Erie survey, 122 of 143 alert-level samples were flagged and 20 of 70
   false alarms are stated; the top-scored station was the lab's worst on 55 % of survey days (random: 16 %)
   ([README, before and after](README.md#before-and-after)). Out of sample the saving is not established,
@@ -119,7 +123,10 @@ The lifecycle is triggered by the world, not only by code:
 
 ### Presentation
 Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
-and [step by step](docs/assisted_loop.md) (every go-ahead linked).
+and [step by step](docs/assisted_loop.md) (every go-ahead linked). Live views of every evidence issue and
+merge request: the [Judge dashboard](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Judge-dashboard) (wiki, GLQL). What each agent read, decided and
+wrote, with times: [Session replays](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Session-replays) (rendered from the session API; the session pages
+themselves open for members only).
 
 ## Special prizes
 
