@@ -326,7 +326,7 @@ def test_the_registry_pins_planetary_explorer_at_a_commit():
     assert {p["label"] for p in target.points} >= {"Rawal Lake (water)"}
 
 
-def test_a_read_pre_offset_scene_alone_is_unread_not_not_found():
+def test_a_read_pre_offset_scene_alone_is_unread_not_not_found(tmp_path):
     """Duo on MR 175: the function is right by construction on a 03.00 scene; that says nothing."""
     target = _target()
     old = oc.run_scene(
@@ -347,7 +347,7 @@ def test_a_read_pre_offset_scene_alone_is_unread_not_not_found():
     assert (
         "no clear scene on 43SCT" in body and "0 readings" in body and "Finding: **unread**" in body
     )
-    assert oc.run([target], None, Path("/tmp/oc-noscene"), file_issues=True, known={}, job_url=None,
+    assert oc.run([target], None, tmp_path / "noscene", file_issues=True, known={}, job_url=None,
                   check=lambda t, c: report, file=lambda r, t, u: "x") == 1  # fmt: skip
     # A read offset scene that agrees is a real "not found".
     agree = oc.run_scene(
