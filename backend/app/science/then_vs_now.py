@@ -315,6 +315,7 @@ def earth_truth_block(package: Path, work: Path) -> dict[str, Any]:
                 "now": {
                     "score": _r(n.score, 1),
                     "level": n.level,
+                    "confidence": n.confidence,
                     "water_fraction": _r(n.water_fraction),
                     "water_nir_p10": _r(n.water_p10_nir),
                     "failed": _failed(now_checks),
@@ -450,16 +451,18 @@ def markdown(report: dict[str, Any]) -> str:
         "",
         f"- Then: **{earth['then']['failed']} of {earth['then']['checks']}** physics checks fail on {earth['scenes']} scenes.",
         f"- Now: {earth['now']['failed']} of {earth['now']['checks']} fail{' (the known, tracked violations)' if earth['now']['failed'] else ''}.",
-        f"- The public level differs on {earth['level_changed']} of {earth['scenes']} scenes.",
+        f"- The public level differs on {earth['level_changed']} of {earth['scenes']} scenes. Today's confidence "
+        "stands beside today's level: the product shows no level when it is insufficient (the land and urban "
+        "controls). The May code had no confidence model.",
         "",
-        "| Scene | Baseline | Then: score (level) | Then: failed checks | Now: score (level) | Now: failed checks |",
+        "| Scene | Baseline | Then: score (level) | Then: failed checks | Now: score (level; confidence) | Now: failed checks |",
         "|---|---|---|---|---|---|",
     ]
     for row in earth["rows"]:
         t, n = row["then"], row["now"]
         lines.append(
             f"| {row['name']} | {row['baseline'] or '?'} | {t['score']} ({t['level']}) | "
-            f"{', '.join(t['failed']) or 'none'} | {n['score']} ({n['level']}) | {', '.join(n['failed']) or 'none'} |"
+            f"{', '.join(t['failed']) or 'none'} | {n['score']} ({n['level']}; {n.get('confidence', '?')}) | {', '.join(n['failed']) or 'none'} |"
         )
     for c in earth["then"]["cross_baseline"]:
         lines.append("")

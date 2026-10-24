@@ -175,7 +175,7 @@ def test_markdown_states_the_totals_and_what_ran():
                 "name": "Synthetic lake",
                 "baseline": "05.11",
                 "then": {"score": 35.0, "level": "medium", "failed": ["dark_water_nir_p10"]},
-                "now": {"score": 16.5, "level": "low", "failed": []},
+                "now": {"score": 16.5, "level": "low", "confidence": "high", "failed": []},
             }
         ],
     }
@@ -184,7 +184,7 @@ def test_markdown_states_the_totals_and_what_ran():
     assert "**2 of 4** physics checks fail on 1 scenes" in text
     assert "Now: 0 of 4 fail." in text
     assert (
-        "| Synthetic lake | 05.11 | 35.0 (medium) | dark_water_nir_p10 | 16.5 (low) | none |"
+        "| Synthetic lake | 05.11 | 35.0 (medium) | dark_water_nir_p10 | 16.5 (low; high) | none |"
         in text
     )
     assert "`app/services/indices.py`: sha256 abc" in text
