@@ -98,7 +98,7 @@ Every stage, the agent or check that proposes, the go-ahead and the evidence:
 
 ### Potential impact
 - **Who, and what it costs them:** drinking-water utilities (Toledo, 2014: more than 400,000 people without
-  tap water, about $65 M), reservoir and lake managers (a lab budget that goes where it counts: 2 samples
+  tap water; about $65 M of lost economic benefits, Bingham, Sinha and Lupi 2015 for the IJC), reservoir and lake managers (a lab budget that goes where it counts: 2 samples
   a day instead of 6 on NOAA's survey), agencies reporting SDG 6.3.2 (only 3 % of the indicator's data comes from
   the poorer half of UN member states; "4.8 billion people could be at risk" by 2030 without better monitoring). Satellite
   detection has been valued at about $370,000 of avoided illness in one bloom (Utah Lake, 2017). Sources and

@@ -128,8 +128,10 @@ Every row in full, with every link: [docs/duo_platform.md](docs/duo_platform.md#
 
 **Who pays for a wrong lake.** On 2 August 2014 a cyanobacteria bloom reached the Lake Erie intake
 that supplies Toledo, Ohio, and more than 400,000 people were told not to drink their tap water
-([Circle of Blue](https://circleofblue.org/2014/world/toledo-issues-emergency-warning-residents-drink-water)),
-at an estimated economic cost of about $65 million ([NRDC](https://www.nrdc.org/stories/toledos-blooming-algae-crisis)).
+([Circle of Blue](https://circleofblue.org/2014/world/toledo-issues-emergency-warning-residents-drink-water);
+[NRDC](https://www.nrdc.org/stories/toledos-blooming-algae-crisis)). A study for the International Joint
+Commission put the 2014 event's lost economic benefits at about $65 million
+([Bingham, Sinha and Lupi, 2015](https://www.ijc.org/en/shark-algae-eats-money-lake-erie)).
 At Utah Lake in 2017, satellite detection of a bloom was valued at about $370,000 of avoided illness in one
 event ([Stroming et al., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7446750/)). Lab samples are precise
 but few: only 56 % of the water bodies monitored worldwide have good ambient quality, only 3 % of the data
