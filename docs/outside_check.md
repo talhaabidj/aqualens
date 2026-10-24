@@ -16,7 +16,9 @@ with the `outside_check` input, or a schedule):
    city, a lake) and one clear scene from before the offset (processing baseline 03.00).
 2. Fetches the file at that commit, extracts only the named functions (by `ast`, verbatim; nothing
    else in the project is imported) and runs them unmodified on the old scene and on the newest
-   clear scene of the tile, from Planetary Computer.
+   clear scene of the tile, from Planetary Computer. They run in a child process with a scrubbed
+   environment (`PATH`, `HOME`, locale and library data only): the other project's code never sees
+   the job's token or any CI variable.
 3. Compares their reflectance, band by band, with the production rule AquaLens uses
    (`app.services.satellite.planetary_provider.boa_add_offset_dn`: `(DN − 1000) / 10000` from
    baseline 04.00, `DN / 10000` before). A difference of 0.05 or more is the offset, not rounding.
@@ -26,8 +28,15 @@ with the `outside_check` input, or a schedule):
    there, by hash.
 5. Writes `reports/outside-check/report.json` and one markdown report per project, and files one
    evidence issue per finding (label `outside-check`, deduplicated by a fingerprint of the
-   function's source): the tables, and a facts-only draft report for the upstream project built
-   from the numbers.
+   function's source): the tables, and a facts-only draft report for the upstream project. Every
+   sentence of the draft is derived from the numbers (the size of the difference, whether it is the
+   same on every reading, whether the function returns `raw / 10000`, whether deep water reads above
+   the dark-water limit); a sentence whose condition the numbers do not meet is left out, and the
+   suggested fix appears only when the difference is the baseline offset on every reading.
+   A scene nobody could read (an outage, a missing library, a timeout) is **unread**, never "not
+   found": this check watches for the upstream fix, so an outage must not look like one. One
+   broken project does not stop the others: its error is recorded in `report.json`, and the run
+   ends non-zero when a project failed or its newest scene was unread.
 6. Asks Upstream Analyst (advisory: one note, no changes) to check every statement of the draft
    against the evidence.
 7. A person decides whether to report it upstream and records the decision under `outside` in

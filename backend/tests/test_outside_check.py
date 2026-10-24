@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import math
 from pathlib import Path
 from typing import Any
 
@@ -60,17 +62,34 @@ RAW = {
 }  # fmt: skip
 
 
-def _their_functions(scale: float = 1.0) -> dict[str, Any]:
-    """Their two functions, with the raster read replaced by fixed raw DN (no network)."""
-    code = oc.extract(FIXTURE.read_text(), NAMES)
-    namespace = oc.load_functions(code, str(FIXTURE))
+def _in_process(code: str) -> dict[str, Any]:
+    """The extracted functions in this process (tests only; production runs them in a child)."""
+    from typing import Optional
+
+    ns: dict[str, Any] = {
+        "math": math,
+        "logger": logging.getLogger("t"),
+        "Any": Any,
+        "Dict": dict,
+        "List": list,
+        "Optional": Optional,
+    }
+    exec(compile(code, "fixture", "exec"), ns)
+    return ns
+
+
+def _their_functions(scale: float = 1.0, fail: bool = False) -> Any:
+    """Their entry function with the raster read replaced by fixed raw DN (no network)."""
+    ns = _in_process(oc.extract(FIXTURE.read_text(), NAMES))
 
     def fake_cog(cog_url: str, latitude: float, longitude: float, band: int = 1, **_: Any) -> dict:
+        if fail:
+            return {"value": None, "error": "read failed"}
         key = (round(latitude, 3), cog_url.rsplit("/", 1)[-1].removesuffix(".tif"))
         return {"value": RAW[key] * scale}
 
-    namespace["_sample_cog_sync"] = fake_cog
-    return namespace
+    ns["_sample_cog_sync"] = fake_cog
+    return ns["_sample_reflectance_at_point"]
 
 
 def test_extract_pulls_only_the_named_functions_verbatim():
@@ -84,10 +103,7 @@ def test_extract_pulls_only_the_named_functions_verbatim():
 
 
 def test_their_formula_differs_from_the_esa_rule_by_the_offset_on_a_baseline_05_scene():
-    ns = _their_functions()
-    scene = oc.run_scene(
-        ns["_sample_reflectance_at_point"], _feature("S2C_NEW", "05.13", "2026-10-16"), _target()
-    )
+    scene = oc.run_scene(_their_functions(), _feature("S2C_NEW", "05.13", "2026-10-16"), _target())
     assert scene["offset_dn"] == -1000
     lake = scene["points"]["Rawal Lake (water)"]
     assert lake["bands"]["B08"] == {
@@ -96,32 +112,45 @@ def test_their_formula_differs_from_the_esa_rule_by_the_offset_on_a_baseline_05_
         "ours": 0.0131,
         "difference": 0.1,
     }
-    # Their deep water reads brighter in near-infrared than the dark-water limit; the ESA value is under it.
+    # Their deep water reads brighter in near-infrared than the limit; the ESA value is under it.
     assert lake["nir_theirs"] > oc.DARK_WATER_NIR_MAX > lake["nir_ours"]
     forest = scene["points"]["Margalla Hills (forest)"]
     assert forest["ndvi_theirs"] == pytest.approx((0.44 - 0.16) / (0.44 + 0.16), abs=1e-6)
     assert forest["ndvi_ours"] == pytest.approx((0.34 - 0.06) / (0.34 + 0.06), abs=1e-6)
-    assert oc.verdict(scene)
+    assert oc.verdict(scene) is True
+    assert oc.uniform_difference(scene) == 0.1 and oc.returns_raw_over_10000(scene)
+    assert len(oc.readings(scene)) == 6
 
 
 def test_no_difference_on_a_scene_before_the_offset():
-    ns = _their_functions(scale=0.25)  # the same points as 03.00 DN, without the +1000
+    # The same points as 03.00 DN, without the +1000.
     scene = oc.run_scene(
-        ns["_sample_reflectance_at_point"], _feature("S2B_OLD", "03.00", "2021-11-06"), _target()
+        _their_functions(scale=0.25), _feature("S2B_OLD", "03.00", "2021-11-06"), _target()
     )
     assert scene["offset_dn"] == 0
-    for point in scene["points"].values():
-        for row in point["bands"].values():
-            assert row["difference"] == 0
-    assert not oc.verdict(scene)
+    assert all(r["difference"] == 0 for r in oc.readings(scene))
+    assert oc.verdict(scene) is False
+
+
+def test_a_scene_nobody_could_read_is_unread_not_a_verdict():
+    scene = oc.run_scene(
+        _their_functions(fail=True), _feature("S2C_NEW", "05.13", "2026-10-16"), _target()
+    )
+    assert oc.readings(scene) == [] and oc.verdict(scene) is None
+    assert scene["points"]["Rawal Lake (water)"]["error"] == "Could not sample"
+    report = oc.build_report(_target(), "h", "h", [scene])
+    assert report["defect"] is None and report["unread"] == ["S2C_NEW"]
+    assert report["defect_on"] == []
+    body = oc.issue_body(report, _target())
+    assert "Finding: **unread**" in body and "0 readings" in body and "not read" in body
 
 
 def _report(head_hash: str | None = "same") -> tuple[dict[str, Any], oc.Target]:
-    ns = _their_functions()
     target = _target()
-    sample = ns["_sample_reflectance_at_point"]
-    old = oc.run_scene(sample, _feature("S2B_OLD", "03.00", "2021-11-06"), target)
-    new = oc.run_scene(sample, _feature("S2C_NEW", "05.13", "2026-10-16"), target)
+    old = oc.run_scene(
+        _their_functions(scale=0.25), _feature("S2B_OLD", "03.00", "2021-11-06"), target
+    )
+    new = oc.run_scene(_their_functions(), _feature("S2C_NEW", "05.13", "2026-10-16"), target)
     code_hash = oc.function_hash(oc.extract(FIXTURE.read_text(), NAMES))
     head = code_hash if head_hash == "same" else head_hash
     return oc.build_report(target, code_hash, head, [old, new]), target
@@ -129,28 +158,47 @@ def _report(head_hash: str | None = "same") -> tuple[dict[str, Any], oc.Target]:
 
 def test_the_report_names_the_scene_the_defect_shows_on_and_whether_it_is_still_at_head():
     report, _ = _report()
-    assert report["defect"] and report["defect_on"] == ["S2C_NEW"]
-    assert report["still_at_head"] is True
+    assert report["defect"] is True and report["defect_on"] == ["S2C_NEW"]
+    assert report["unread"] == [] and report["still_at_head"] is True
     report, _ = _report(head_hash="other")
     assert report["still_at_head"] is False
     report, _ = _report(head_hash=None)
     assert report["still_at_head"] is None
 
 
-def test_issue_body_and_draft_quote_the_numbers_the_commit_and_the_decision_path():
+def test_every_draft_statement_is_derived_from_the_numbers():
     report, target = _report()
-    body = oc.issue_body(report, target, job_url="https://gitlab.example/-/jobs/1")
-    assert "commit `cadb0b0`" in body and "still on the default branch" in body
-    assert "| Rawal Lake (water) | B08 | 1131 | 0.1131 | 0.0131 | 0.1000 |" in body
-    assert "defect is **present** (1 of 2 scenes" in body
-    assert "/artifacts/reports/outside-check/report.json" in body
-    assert f"<!-- fingerprint:{report['fingerprint']} -->" in body
     draft = oc.draft_upstream(report, target)
-    assert "`_sample_reflectance_at_point`" in draft and "BOA_ADD_OFFSET = -1000" in draft
-    assert "near-infrared reflectance 0.113" in draft and "offset is 0.013" in draft
-    assert "Key it on the item's baseline, not the date" in draft
-    # The draft is quoted in the issue, and the issue says nothing leaves GitLab.
-    assert "> Suggested fix:" in body and "Nothing is sent outside GitLab" in body
+    assert "differs from the ESA value by +0.1000 on every one of the 6 readings" in draft
+    assert "That is the baseline offset: 1000 DN, or 0.1 in reflectance" in draft
+    assert "the function's reflectance equals `raw / 10000`" in draft
+    assert "agree on all 6 readings" in draft  # the 03.00 scene
+    assert "near-infrared reflectance 0.113" in draft and "the ESA value is 0.013" in draft
+    assert "Suggested fix:" in draft and "Key it on the item's baseline" in draft
+    assert oc.issue_title(report, target) == (
+        "Outside check: planetary-explorer reads Sentinel-2 L2A reflectance +0.100 from the ESA "
+        "value on baseline 05.13"
+    )
+    body = oc.issue_body(report, target, job_url="https://gitlab.example/-/jobs/1")
+    assert "Finding: **present**" in body and "by +0.1000 on every reading" in body
+    assert "| Rawal Lake (water) | B08 | 1131 | 0.1131 | 0.0131 | 0.1000 |" in body
+    assert "child process with no token" in body
+    assert f"<!-- fingerprint:{report['fingerprint']} -->" in body
+
+
+def test_a_different_defect_gets_no_offset_claims_and_no_fix_suggestion():
+    """A reader that is wrong by a different amount per band: the draft states the spread only."""
+    report, target = _report()
+    new = report["scenes"][1]
+    for i, row in enumerate(oc.readings(new)):
+        row["theirs"] = round(row["ours"] + 0.06 + 0.01 * i, 4)
+        row["difference"] = round(row["theirs"] - row["ours"], 4)
+    draft = oc.draft_upstream(report, target)
+    assert "on every one of" not in draft and "That is the baseline offset" not in draft
+    assert "equals `raw / 10000`" not in draft and "Suggested fix" not in draft
+    assert oc.uniform_difference(new) is None
+    assert "differs from the ESA value by +0.0600 to +0.1100" in oc.finding(report)
+    assert oc.issue_title(report, target).endswith("differs from the ESA value")
 
 
 def test_fingerprint_follows_the_function_source_not_the_scenes():
@@ -168,12 +216,107 @@ def test_a_recorded_decision_covers_only_the_same_function(tmp_path):
     }
     path = tmp_path / "watch_decisions.json"
     path.write_text(json.dumps(decisions))
-    known = oc.load_known_outside(path)
-    assert oc.known_decision(report, known)["upstream"] == "https://x/1"
+    assert oc.known_decision(report, oc.load_known_outside(path))["upstream"] == "https://x/1"
     decisions["outside"][key]["function_hash"] = "changed"
     path.write_text(json.dumps(decisions))
     assert oc.known_decision(report, oc.load_known_outside(path)) is None
     assert oc.load_known_outside(tmp_path / "missing.json") == {}
+
+
+def test_their_code_runs_in_a_child_process_that_sees_no_token(monkeypatch):
+    monkeypatch.setenv("GITLAB_TOKEN", "secret-token")
+    monkeypatch.setenv("CI_JOB_TOKEN", "secret-job")
+    code = (
+        "def entry(features, lat, lng, bands):\n"
+        "    import os\n"
+        "    return {'values': {b: {'raw': 1234.0, 'reflectance': 0.1234} for b in bands},\n"
+        "            'token': os.environ.get('GITLAB_TOKEN'), 'job': os.environ.get('CI_JOB_TOKEN'),\n"
+        "            'path': bool(os.environ.get('PATH')), 'item_id': features[0]['id']}\n"
+    )
+    sample = oc.isolated_sampler(code, "stub.py", "entry")
+    out = sample([{"id": "S2X"}], 1.0, 2.0, ["B04"])
+    assert out["token"] is None and out["job"] is None and out["path"] is True
+    assert out["item_id"] == "S2X" and out["values"]["B04"]["raw"] == 1234.0
+    assert "GITLAB_TOKEN" not in oc.scrubbed_env({"GITLAB_TOKEN": "x", "PATH": "/bin", "CI": "1"})
+
+
+def test_a_crashing_or_silent_target_is_an_error_answer_not_a_crash():
+    crash = oc.isolated_sampler(
+        "def entry(f, a, b, c):\n    raise RuntimeError('boom')\n", "s", "entry"
+    )
+    out = crash([{"id": "x"}], 0, 0, ["B04"])
+    assert out["values"] == {} and "boom" in out["error"]
+    silent = oc.isolated_sampler("def entry(f, a, b, c):\n    print('not json')\n", "s", "entry")
+    out = silent([{"id": "x"}], 0, 0, ["B04"])
+    assert out["values"] == {} and "no JSON" in out["error"]
+
+
+def test_one_broken_target_does_not_stop_the_others_and_the_run_ends_non_zero(tmp_path, capsys):
+    good, bad = _target(), _target(name="broken", repo="x/y", path="z.py")
+    reports = {good.name: _report()[0]}
+
+    def check(target: oc.Target, client: Any) -> dict[str, Any]:
+        if target.name == "broken":
+            raise ValueError("functions not found: ['_sample']")
+        return reports[target.name]
+
+    filed: list[str] = []
+    code = oc.run(
+        [bad, good],
+        client=None,
+        report_dir=tmp_path,
+        file_issues=True,
+        known={},
+        job_url=None,
+        check=check,
+        file=lambda r, t, u: filed.append(t.name) or "https://gitlab.example/-/issues/1",
+    )
+    assert code == 1
+    out = capsys.readouterr().out
+    assert "broken: error: functions not found" in out
+    assert "planetary-explorer: defect present" in out
+    written = json.loads((tmp_path / "report.json").read_text())
+    assert [r["target"] for r in written] == ["broken", "planetary-explorer"]
+    assert written[0]["error"].startswith("functions not found") and filed == ["planetary-explorer"]
+    assert (tmp_path / "planetary-explorer.md").exists()
+
+
+def test_an_unread_newest_scene_ends_the_run_non_zero_and_files_nothing(tmp_path, capsys):
+    target = _target()
+    scene = oc.run_scene(
+        _their_functions(fail=True), _feature("S2C_NEW", "05.13", "2026-10-16"), target
+    )
+    report = oc.build_report(target, "h", "h", [scene])
+    filed: list[str] = []
+    code = oc.run(
+        [target],
+        None,
+        tmp_path,
+        file_issues=True,
+        known={},
+        job_url=None,
+        check=lambda t, c: report,
+        file=lambda r, t, u: filed.append(t.name) or "x",
+    )
+    assert code == 1 and filed == [] and "defect unread" in capsys.readouterr().out
+
+
+def test_a_known_decision_is_reported_and_files_nothing(tmp_path, capsys):
+    report, target = _report()
+    key = f"{target.repo}:{target.path}"
+    known = {key: {"function_hash": report["function_hash"], "upstream": "https://x/1"}}
+    filed: list[str] = []
+    code = oc.run(
+        [target],
+        None,
+        tmp_path,
+        file_issues=True,
+        known=known,
+        job_url=None,
+        check=lambda t, c: report,
+        file=lambda r, t, u: filed.append(t.name) or "x",
+    )
+    assert code == 0 and filed == [] and "known: https://x/1" in capsys.readouterr().out
 
 
 def test_the_registry_pins_planetary_explorer_at_a_commit():

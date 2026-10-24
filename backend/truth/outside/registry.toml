@@ -2,7 +2,9 @@
 # is run unmodified on real scenes and compared with the ESA offset rule AquaLens uses. Each entry
 # pins the file at a commit (the finding is reproducible) and names the default branch (is it
 # still there?). Only the listed functions are extracted and run; nothing else is imported.
-# A person adds or removes entries by merge request. The points are a forest, a city and a lake on
+# A person adds or removes entries by merge request and reads the extracted functions first: they run
+# in a child process with no token, but they do run. The draft report is derived from the numbers, so
+# a reader with a different defect gets a draft that states only what was measured. The points are a forest, a city and a lake on
 # one Sentinel-2 tile, so the same scene serves all three and deep water tests the physics.
 
 [[targets]]

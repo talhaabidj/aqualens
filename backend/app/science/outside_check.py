@@ -9,14 +9,21 @@ one current), and compares its answer with the production rule AquaLens uses
 same function is still on the project's default branch.
 
 It files one evidence issue per project (label ``outside-check``) with the numbers and a facts-only
-draft report for the upstream project, and asks Upstream Analyst (advisory) to check every
-statement of the draft against the evidence. Nothing leaves GitLab: a person decides whether to
-report it upstream and records the decision under ``outside`` in
-``backend/truth/watch_decisions.json`` by merge request; the next run then lists it as known.
+draft report for the upstream project, every statement of which is derived from the numbers read
+(the size of the difference, whether it is the same on every band, whether the function returns
+``raw / 10000``), and asks Upstream Analyst (advisory) to check each statement against the tables.
+Nothing leaves GitLab: a person decides whether to report it upstream and records the decision
+under ``outside`` in ``backend/truth/watch_decisions.json`` by merge request; the next run then
+lists it as known.
 
 The registry (``backend/truth/outside/registry.toml``) names each project, the file and commit,
-the functions to extract and the points to sample. Only the read-only sampling runs; the project's
-other code is never imported.
+the functions to extract and the points to sample. Only the named functions are extracted (by
+``ast``), and they run in a child process with a scrubbed environment: no token, no CI variable,
+nothing of the job's secrets is visible to the other project's code.
+
+A scene nobody could read (an outage, a missing library) is reported as *unread*, never as "not
+found": this check watches for the upstream fix, so an outage must not look like one. One broken
+target does not stop the others: its error is recorded and the run ends non-zero.
 
 Cost: one STAC lookup and a few single-pixel range requests per point and scene, under a minute.
 """
@@ -28,8 +35,9 @@ import ast
 import hashlib
 import json
 import logging
-import math
 import os
+import subprocess
+import sys
 import tomllib
 import urllib.request
 from collections.abc import Callable
@@ -50,9 +58,16 @@ RAW_URL = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"
 STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 # Clear deep water reflects almost nothing in near-infrared: the Earth Truth dark-water limit.
 DARK_WATER_NIR_MAX = DARK_NIR_P10_MAX
-# A difference between their reflectance and the ESA value larger than this is the offset
-# (0.1 in reflectance), not rounding.
+# A difference between their reflectance and the ESA value at least this large is a defect, not
+# rounding (the baseline offset is 0.1).
 DIFFERENCE_MIN = 0.05
+# Differences within this of each other count as the same difference on every reading.
+UNIFORM_TOLERANCE = 0.002
+# The offset ESA adds from baseline 04.00, in reflectance.
+OFFSET_REFLECTANCE = 0.1
+# Environment variables the other project's code may see: nothing that holds a secret.
+KEEP_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "PYTHONPATH", "PROJ_DATA", "GDAL_DATA")
+SUBPROCESS_TIMEOUT = 300
 
 
 @dataclass(slots=True)
@@ -105,20 +120,71 @@ def function_hash(code: str) -> str:
     return hashlib.sha256(code.encode()).hexdigest()[:12]
 
 
-def load_functions(code: str, filename: str) -> dict[str, Any]:
-    """Run only the extracted functions' definitions, with the names they expect at module level."""
-    from typing import Optional
+# ----------------------------------------------------------------- running their code, apart
 
-    namespace: dict[str, Any] = {
-        "math": math,
-        "logger": logging.getLogger("outside_check.target"),
-        "Any": Any,
-        "Dict": dict,
-        "List": list,
-        "Optional": Optional,
-    }
-    exec(compile(code, filename, "exec"), namespace)
-    return namespace
+# The child process: defines the extracted functions with the module-level names they expect,
+# calls the entry function once, and prints its answer. It runs with the scrubbed environment of
+# :func:`scrubbed_env`, so the other project's code sees no token and no CI variable.
+RUNNER = r"""
+import json, logging, math, sys
+from typing import Any, Dict, List, Optional
+job = json.load(sys.stdin)
+ns = {"math": math, "logger": logging.getLogger("outside_check.target"), "Any": Any,
+      "Dict": Dict, "List": List, "Optional": Optional}
+exec(compile(job["code"], job["filename"], "exec"), ns)
+out = ns[job["entry"]]([job["feature"]], job["lat"], job["lon"], list(job["bands"]))
+print(json.dumps(out, default=str))
+"""
+
+
+def scrubbed_env(env: dict[str, str] | None = None) -> dict[str, str]:
+    """Only the variables in :data:`KEEP_ENV`; every token, key and CI variable is left out."""
+    source = os.environ if env is None else env
+    return {k: v for k, v in source.items() if k in KEEP_ENV}
+
+
+def isolated_sampler(code: str, filename: str, entry: str) -> Callable[..., dict[str, Any]]:
+    """Their entry function as a callable that runs it in a child process, apart from this one."""
+
+    def sample(
+        features: list[dict[str, Any]], lat: float, lon: float, bands: list[str]
+    ) -> dict[str, Any]:
+        job = {
+            "code": code,
+            "filename": filename,
+            "entry": entry,
+            "feature": features[0],
+            "lat": lat,
+            "lon": lon,
+            "bands": bands,
+        }
+        try:
+            done = subprocess.run(
+                [sys.executable, "-c", RUNNER],
+                input=json.dumps(job, default=str),
+                capture_output=True,
+                text=True,
+                env=scrubbed_env(),
+                timeout=SUBPROCESS_TIMEOUT,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return {"error": f"timed out after {SUBPROCESS_TIMEOUT} s", "values": {}}
+        if done.returncode != 0:
+            tail = (done.stderr or "").strip().splitlines()[-1:] or ["no output"]
+            return {"error": f"exit {done.returncode}: {tail[0][:200]}", "values": {}}
+        try:
+            answer = json.loads(done.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return {"error": "no JSON answer", "values": {}}
+        if not isinstance(answer, dict):
+            return {"error": "no JSON answer", "values": {}}
+        return answer
+
+    return sample
+
+
+# ----------------------------------------------------------------- comparing
 
 
 def esa_reflectance(raw: float, properties: dict[str, Any]) -> float:
@@ -152,6 +218,8 @@ def compare_point(
             "difference": round(theirs[band] - ours[band], 4),
         }
     out: dict[str, Any] = {"bands": rows}
+    if error := sampled.get("error"):
+        out["error"] = str(error)
     if {"B04", "B08"} <= theirs.keys():
         out["ndvi_theirs"] = _index(theirs["B08"], theirs["B04"])
         out["ndvi_ours"] = _index(ours["B08"], ours["B04"])
@@ -164,13 +232,40 @@ def compare_point(
     return out
 
 
-def verdict(scene: dict[str, Any]) -> bool:
-    """True when their value differs from the ESA value by the offset on any band of any point."""
-    for point in scene["points"].values():
-        for row in point["bands"].values():
-            if row["difference"] is not None and abs(row["difference"]) >= DIFFERENCE_MIN:
-                return True
-    return False
+def readings(scene: dict[str, Any]) -> list[dict[str, float]]:
+    """Every band row of the scene that was actually read."""
+    return [
+        row
+        for point in scene["points"].values()
+        for row in point["bands"].values()
+        if row.get("raw") is not None
+    ]
+
+
+def verdict(scene: dict[str, Any]) -> bool | None:
+    """True when a reading differs from the ESA value by at least :data:`DIFFERENCE_MIN`; False
+    when readings exist and none does; None when nothing was read."""
+    rows = readings(scene)
+    if not rows:
+        return None
+    return any(abs(r["difference"]) >= DIFFERENCE_MIN for r in rows)
+
+
+def uniform_difference(scene: dict[str, Any]) -> float | None:
+    """The one difference every reading shows (within :data:`UNIFORM_TOLERANCE`), else None."""
+    rows = readings(scene)
+    if not rows:
+        return None
+    diffs = [r["difference"] for r in rows]
+    if max(diffs) - min(diffs) > UNIFORM_TOLERANCE:
+        return None
+    return round(sum(diffs) / len(diffs), 4)
+
+
+def returns_raw_over_10000(scene: dict[str, Any]) -> bool:
+    """True when their reflectance equals ``raw / 10000`` on every reading."""
+    rows = readings(scene)
+    return bool(rows) and all(abs(r["theirs"] - r["raw"] / 10000.0) < 1e-6 for r in rows)
 
 
 def build_report(
@@ -180,6 +275,8 @@ def build_report(
     scenes: list[dict[str, Any]],
 ) -> dict[str, Any]:
     present = [s["item"] for s in scenes if verdict(s)]
+    unread = [s["item"] for s in scenes if verdict(s) is None]
+    read = [s for s in scenes if verdict(s) is not None]
     return {
         "target": target.name,
         "repo": target.repo,
@@ -191,7 +288,9 @@ def build_report(
         "still_at_head": None if head_hash is None else head_hash == code_hash,
         "scenes": scenes,
         "defect_on": present,
-        "defect": bool(present),
+        "unread": unread,
+        # None when no scene could be read: the finding is unknown, not absent.
+        "defect": bool(present) if read else None,
         "fingerprint": fingerprint(target, code_hash),
     }
 
@@ -219,6 +318,9 @@ def known_decision(
     return None
 
 
+# ----------------------------------------------------------------- words, from the numbers
+
+
 def _fmt(value: float | None, digits: int = 3) -> str:
     return "n/a" if value is None else f"{value:.{digits}f}"
 
@@ -226,7 +328,7 @@ def _fmt(value: float | None, digits: int = 3) -> str:
 def _scene_table(scene: dict[str, Any], bands: list[str]) -> str:
     lines = [
         f"Scene `{scene['item']}` ({scene['date']}, processing baseline {scene['baseline']}, "
-        f"offset {scene['offset_dn']:+.0f} DN):",
+        f"offset {scene['offset_dn']:+.0f} DN): {len(readings(scene))} readings.",
         "",
         "| Point | Band | Raw DN | Their reflectance | ESA reflectance | Difference |",
         "|---|---|---|---|---|---|",
@@ -238,6 +340,9 @@ def _scene_table(scene: dict[str, Any], bands: list[str]) -> str:
                 f"| {label} | {band} | {_fmt(row.get('raw'), 0)} | {_fmt(row.get('theirs'), 4)} | "
                 f"{_fmt(row.get('ours'), 4)} | {_fmt(row.get('difference'), 4)} |"
             )
+    errors = {label: p["error"] for label, p in scene["points"].items() if p.get("error")}
+    for label, error in errors.items():
+        lines.append(f"| {label} | | not read | | | {error} |")
     lines += [
         "",
         "| Point | NDVI (theirs) | NDVI (ESA) | NIR (theirs) | NIR (ESA) |",
@@ -251,24 +356,48 @@ def _scene_table(scene: dict[str, Any], bands: list[str]) -> str:
     return "\n".join(lines)
 
 
+def finding(report: dict[str, Any]) -> str:
+    """One line on what the numbers show, derived from them; "unread" when nothing was read."""
+    if report["defect"] is None:
+        return "unread: no scene could be read, so nothing is known about the function today"
+    offset_scenes = [s for s in report["scenes"] if s["offset_dn"] != 0 and verdict(s)]
+    if not offset_scenes:
+        return "not found: their values equal the ESA values on every reading"
+    scene = offset_scenes[-1]
+    same = uniform_difference(scene)
+    if same is not None:
+        return (
+            f"their reflectance differs from the ESA value by {same:+.4f} on every reading of "
+            f"scene {scene['item']} (baseline {scene['baseline']})"
+        )
+    diffs = [r["difference"] for r in readings(scene)]
+    return (
+        f"their reflectance differs from the ESA value by {min(diffs):+.4f} to {max(diffs):+.4f} "
+        f"on scene {scene['item']} (baseline {scene['baseline']})"
+    )
+
+
 def draft_upstream(report: dict[str, Any], target: Target) -> str:
-    """A facts-only draft for the upstream project, built from the numbers in the report."""
-    new = next((s for s in report["scenes"] if s["offset_dn"] != 0), None)
-    old = next((s for s in report["scenes"] if s["offset_dn"] == 0), None)
+    """A facts-only draft for the upstream project. Every sentence is derived from a number in the
+    report; sentences whose condition the numbers do not meet are left out."""
+    offset_scenes = [s for s in report["scenes"] if s["offset_dn"] != 0 and readings(s)]
+    plain_scenes = [s for s in report["scenes"] if s["offset_dn"] == 0 and readings(s)]
+    new = offset_scenes[-1] if offset_scenes else None
+    old = plain_scenes[0] if plain_scenes else None
     lines = [
-        f"`{target.entry}` in `{target.path}` (commit `{target.ref}`) converts `{target.collection}` "
-        "pixels with `raw * 0.0001`. From ESA processing baseline 04.00 (25 January 2022) every L2A "
-        "value carries BOA_ADD_OFFSET = -1000, and Planetary Computer serves those files unchanged, so "
-        "reflectance is `(raw - 1000) / 10000` for those scenes.",
+        f"`{target.entry}` in `{target.path}` (commit `{target.ref}`) was run unmodified on real "
+        f"`{target.collection}` pixels from Planetary Computer, and its reflectance compared with "
+        "the value ESA's product metadata defines for the scene's processing baseline "
+        "(BOA_ADD_OFFSET = -1000 from baseline 04.00; none before)."
     ]
     if new is not None:
         lines.append("")
         lines.append(
-            f"Real pixels, scene `{new['item']}` ({new['date']}, baseline {new['baseline']}), read "
-            "from Planetary Computer with the function above, unmodified:"
+            f"Scene `{new['item']}` ({new['date']}, baseline {new['baseline']}, offset "
+            f"{new['offset_dn']:+.0f} DN):"
         )
         lines.append("")
-        lines.append("| Point | Band | Raw DN | Function's reflectance | With the offset |")
+        lines.append("| Point | Band | Raw DN | Function's reflectance | ESA reflectance |")
         lines.append("|---|---|---|---|---|")
         for label, point in new["points"].items():
             for band, row in point["bands"].items():
@@ -277,46 +406,85 @@ def draft_upstream(report: dict[str, Any], target: Target) -> str:
                 lines.append(
                     f"| {label} | {band} | {row['raw']:.0f} | {row['theirs']:.4f} | {row['ours']:.4f} |"
                 )
-        water = [
-            (label, p) for label, p in new["points"].items() if p.get("nir_theirs") is not None
-        ]
-        for label, p in water:
-            if p["nir_ours"] < DARK_WATER_NIR_MAX <= p["nir_theirs"]:
+        same = uniform_difference(new)
+        if same is not None and abs(same) >= DIFFERENCE_MIN:
+            lines.append("")
+            lines.append(
+                f"The function's reflectance differs from the ESA value by {same:+.4f} on every one "
+                f"of the {len(readings(new))} readings."
+            )
+            if abs(same - OFFSET_REFLECTANCE) <= UNIFORM_TOLERANCE:
+                lines.append(
+                    "That is the baseline offset: 1000 DN, or 0.1 in reflectance, which ESA adds "
+                    "from processing baseline 04.00 and Planetary Computer serves unchanged."
+                )
+        if returns_raw_over_10000(new):
+            lines.append("")
+            lines.append(
+                "On every reading the function's reflectance equals `raw / 10000`; for this "
+                "baseline the ESA value is `(raw - 1000) / 10000`."
+            )
+        for label, p in new["points"].items():
+            nir_t, nir_o = p.get("nir_theirs"), p.get("nir_ours")
+            if nir_t is not None and nir_o is not None and nir_o < DARK_WATER_NIR_MAX <= nir_t:
                 lines.append("")
                 lines.append(
-                    f"At {label} the function reads near-infrared reflectance {p['nir_theirs']:.3f}; clear "
-                    f"deep water reflects under {DARK_WATER_NIR_MAX} there, and the value with the "
-                    f"offset is {p['nir_ours']:.3f}."
+                    f"At {label} the function reads near-infrared reflectance {nir_t:.3f}; clear deep "
+                    f"water reflects under {DARK_WATER_NIR_MAX} there, and the ESA value is "
+                    f"{nir_o:.3f}."
                 )
                 break
-    if old is not None and new is not None:
-        for label in new["points"]:
-            a, b = old["points"].get(label, {}), new["points"][label]
-            if a.get("ndvi_theirs") is not None and b.get("ndvi_theirs") is not None:
-                lines.append("")
-                lines.append(
-                    f"Compared with scene `{old['item']}` ({old['date']}, baseline {old['baseline']}, "
-                    f"no offset), the function reports NDVI at {label} as {a['ndvi_theirs']:.3f} then "
-                    f"{b['ndvi_theirs']:.3f}; with the offset the later value is {b['ndvi_ours']:.3f}."
-                )
-                break
+    if old is not None:
+        if all(r["difference"] == 0 for r in readings(old)):
+            lines.append("")
+            lines.append(
+                f"On scene `{old['item']}` ({old['date']}, baseline {old['baseline']}, no offset) "
+                f"the function and the ESA value agree on all {len(readings(old))} readings."
+            )
+        if new is not None:
+            for label in new["points"]:
+                a, b = old["points"].get(label, {}), new["points"][label]
+                if a.get("ndvi_theirs") is not None and b.get("ndvi_theirs") is not None:
+                    lines.append("")
+                    lines.append(
+                        f"NDVI at {label}: the function reports {a['ndvi_theirs']:.3f} "
+                        f"({old['date']}) then {b['ndvi_theirs']:.3f} ({new['date']}); from the ESA "
+                        f"values the later figure is {b['ndvi_ours']:.3f}."
+                    )
+                    break
     if report.get("still_at_head"):
         lines.append("")
         lines.append(
             f"The same function is on `{target.default_branch}` today (same source, checked by hash)."
         )
-    lines.append("")
-    lines.append(
-        "Suggested fix: for `sentinel-2-l2a` items with `s2:processing_baseline` >= 04.00, subtract "
-        "1000 from non-zero values before scaling. Key it on the item's baseline, not the date: "
-        "Planetary Computer also holds reprocessed 04.00 and 05.00 copies of some 2019 and 2021 "
-        "acquisitions, which carry the offset too."
-    )
+    if (
+        new is not None
+        and (same := uniform_difference(new)) is not None
+        and abs(same - OFFSET_REFLECTANCE) <= UNIFORM_TOLERANCE
+        and returns_raw_over_10000(new)
+    ):
+        lines.append("")
+        lines.append(
+            "Suggested fix: for `sentinel-2-l2a` items with `s2:processing_baseline` >= 04.00, "
+            "subtract 1000 from non-zero values before scaling. Key it on the item's baseline, not "
+            "the date: Planetary Computer also holds reprocessed 04.00 and 05.00 copies of some 2019 "
+            "and 2021 acquisitions, which carry the offset too."
+        )
     return "\n".join(lines)
 
 
+def issue_title(report: dict[str, Any], target: Target) -> str:
+    offset_scenes = [s for s in report["scenes"] if s["offset_dn"] != 0 and verdict(s)]
+    if offset_scenes and (same := uniform_difference(offset_scenes[-1])) is not None:
+        return (
+            f"Outside check: {target.name} reads Sentinel-2 L2A reflectance {same:+.3f} from the "
+            f"ESA value on baseline {offset_scenes[-1]['baseline']}"
+        )
+    return f"Outside check: {target.name}: Sentinel-2 L2A reflectance differs from the ESA value"
+
+
 def issue_body(report: dict[str, Any], target: Target, job_url: str | None = None) -> str:
-    status = "present" if report["defect"] else "not found"
+    status = {True: "present", False: "not found", None: "unread"}[report["defect"]]
     head = {
         True: "still on the default branch",
         False: "changed on the default branch",
@@ -327,11 +495,12 @@ def issue_body(report: dict[str, Any], target: Target, job_url: str | None = Non
         "",
         f"Project: `{target.repo}`, file `{target.path}`, commit `{target.ref}`; functions "
         f"{', '.join(f'`{f}`' for f in target.functions)} (source hash `{report['function_hash']}`), {head}.",
-        f"Finding: the offset defect is **{status}** "
-        f"({len(report['defect_on'])} of {len(report['scenes'])} scenes differ by at least {DIFFERENCE_MIN} in reflectance).",
+        f"Finding: **{status}**. {finding(report)[0].upper() + finding(report)[1:]}. "
+        f"{len(report['defect_on'])} of {len(report['scenes'])} scenes differ by at least "
+        f"{DIFFERENCE_MIN}; {len(report['unread'])} unread.",
         "",
-        "Evidence only. Their function was run unmodified on real Planetary Computer scenes; "
-        "the ESA value is the production rule AquaLens uses "
+        "Evidence only. Their function was run unmodified, in a child process with no token, on "
+        "real Planetary Computer scenes; the ESA value is the production rule AquaLens uses "
         "(`app.services.satellite.planetary_provider.boa_add_offset_dn`).",
         "",
     ]
@@ -422,8 +591,7 @@ def check_target(target: Target, client: Any) -> dict[str, Any]:  # pragma: no c
     except Exception as exc:  # the default branch may have moved the function
         LOGGER.warning("%s: default branch not read (%s)", target.name, exc)
         head_hash = None
-    namespace = load_functions(code, f"{target.repo}/{target.path}@{target.ref}")
-    sample = namespace[target.entry]
+    sample = isolated_sampler(code, f"{target.repo}/{target.path}@{target.ref}", target.entry)
     scenes = [run_scene(sample, feature_for(client, target.collection, target.old_item), target)]
     newest = newest_clear(client, target)
     if newest is not None:
@@ -444,7 +612,7 @@ def file_issue(
         "POST",
         f"/projects/{pid}/issues",
         {
-            "title": f"Outside check: {target.name} reads Sentinel-2 L2A without the baseline offset",
+            "title": issue_title(report, target),
             "description": issue_body(report, target, job_url),
             "labels": f"{ISSUE_LABEL},science",
         },
@@ -462,32 +630,66 @@ def file_issue(
     return str(issue["web_url"])
 
 
+def run(
+    targets: list[Target],
+    client: Any,
+    report_dir: Path,
+    *,
+    file_issues: bool,
+    known: dict[str, dict[str, Any]],
+    job_url: str | None,
+    check: Callable[[Target, Any], dict[str, Any]] = check_target,
+    file: Callable[[dict[str, Any], Target, str | None], str] = file_issue,
+) -> int:
+    """Every target, each on its own: an error on one is recorded and the others still run.
+
+    Exit 0 when every target was read; 1 when a target failed or its newest scene was unread.
+    """
+    report_dir.mkdir(parents=True, exist_ok=True)
+    reports: list[dict[str, Any]] = []
+    problems = 0
+    for target in targets:
+        try:
+            report = check(target, client)
+        except Exception as exc:
+            LOGGER.error("%s: %s", target.name, exc)
+            reports.append({"target": target.name, "repo": target.repo, "error": str(exc)})
+            print(f"{target.name}: error: {exc}")
+            problems += 1
+            continue
+        decision = known_decision(report, known)
+        report["known"] = decision
+        reports.append(report)
+        (report_dir / f"{target.name}.md").write_text(issue_body(report, target, job_url))
+        status = {True: "present", False: "not found", None: "unread"}[report["defect"]]
+        print(
+            f"{target.name}: defect {status}; still at head: {report['still_at_head']}; "
+            f"{'known: ' + str(decision.get('upstream')) if decision else 'not yet decided'}"
+        )
+        if report["defect"] is None or (
+            report["scenes"] and report["scenes"][-1]["item"] in report["unread"]
+        ):
+            problems += 1  # the newest scene was not read: the run says nothing about today
+        if file_issues and report["defect"] and decision is None:
+            print("evidence issue:", file(report, target, job_url))
+    (report_dir / "report.json").write_text(json.dumps(reports, indent=1, default=str))
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - network
     parser = argparse.ArgumentParser(prog="python -m app.science.outside_check")
     parser.add_argument("--registry", type=Path, default=REGISTRY_FILE)
     parser.add_argument("--report-dir", type=Path, default=Path("reports/outside-check"))
     parser.add_argument("--file-issue", action="store_true")
     args = parser.parse_args(argv)
-    args.report_dir.mkdir(parents=True, exist_ok=True)
-    client = _stac_client()
-    known = load_known_outside()
-    job_url = os.environ.get("CI_JOB_URL")
-    reports = []
-    for target in load_registry(args.registry):
-        report = check_target(target, client)
-        reports.append(report)
-        decision = known_decision(report, known)
-        report["known"] = decision
-        (args.report_dir / f"{target.name}.md").write_text(issue_body(report, target, job_url))
-        print(
-            f"{target.name}: defect {'present' if report['defect'] else 'not found'}; "
-            f"still at head: {report['still_at_head']}; "
-            f"{'known: ' + str(decision.get('upstream')) if decision else 'not yet decided'}"
-        )
-        if args.file_issue and report["defect"] and decision is None:
-            print("evidence issue:", file_issue(report, target, job_url))
-    (args.report_dir / "report.json").write_text(json.dumps(reports, indent=1, default=str))
-    return 0
+    return run(
+        load_registry(args.registry),
+        _stac_client(),
+        args.report_dir,
+        file_issues=args.file_issue,
+        known=load_known_outside(),
+        job_url=os.environ.get("CI_JOB_URL"),
+    )
 
 
 if __name__ == "__main__":
