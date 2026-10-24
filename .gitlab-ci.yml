@@ -900,6 +900,32 @@ goahead:
   allow_failure:
     exit_codes: [3]
 
+# Agents judged by code (ci/agent_notes.py): every number an agent wrote on an evidence issue is
+# looked for in the records it was written from (the issue's CI-written description, the notes people
+# and CI wrote before it, the linked jobs' artifacts); the numbers found nowhere are listed with their
+# context. A report, never a gate: the person who reads a note decides. Runs on the schedule and on
+# request, and on a merge request that changes the check.
+agent-notes:
+  stage: govern
+  image: $PYTHON_IMAGE
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web|api)$/
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [ci/agent_notes.py, ci/test_agent_notes.py]
+  variables:
+    # Read-only: GitLab.com serves notes to signed-in callers only, even on a public project.
+    GOAHEAD_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/agent_notes.py --report-dir reports/agent-notes
+  artifacts:
+    when: always
+    reports:
+      metrics: reports/agent-notes/metrics.txt
+    paths: [reports/agent-notes/]
+  allow_failure:
+    exit_codes: [3]
+
 # The approval ledgers of past releases (backend/ledgers/, shown on /verified) must still match
 # GitLab: every entry is read again and compared, and nothing from before a ledger was built may be
 # missing from it (ci/approval_ledger.py). Runs when a ledger or the script changes. GitLab not

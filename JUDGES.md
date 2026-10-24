@@ -80,6 +80,11 @@ audit, never by a user; each is linked; each changed the system afterwards.
   person's `science-signoff` after the latest push and a manual science gate; a published change restates
   every past result ([docs/duo_platform.md](docs/duo_platform.md)). `ci/duo_policy.py` fails CI if a flow
   could change the repository before a go-ahead, or if a release or deploy job is not manual.
+- **Agents are judged by code, not by reading.** `ci/agent_notes.py` takes every number an agent wrote on an
+  issue and looks for it in a record no model wrote (the CI-written description, the linked jobs' artifacts
+  and logs, cited diffs, the files the note names as they stood). First run, 24 Oct: 79 notes, 1,158 numbers,
+  990 backed (85 %), 168 listed with their context; none contradicts a record ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17440618056); [how, and what
+  the unbacked ones are](docs/agent_notes.md)).
 - **The world is watched every day.** Upstream Watch runs the production science on live imagery and checks
   the data provider contract ([docs/provider_contract.md](docs/provider_contract.md)); Security Watch files
   open findings; main-health turns a red main into one issue and closes it when main is green again (it did on 23 October:
