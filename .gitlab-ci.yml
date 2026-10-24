@@ -840,6 +840,29 @@ science-gate:
   script:
     - python ci/science_gate.py
 
+# The go-ahead guard (ci/goahead_guard.py): on every merge request pipeline, each commit authored by a
+# flow's service account must come after a person's decision (on this merge request or a linked issue)
+# that started that flow, in that order; the person and the requester are named. A commit with no such
+# go-ahead fails the job and turns the merge request red; at this project's role GitLab cannot refuse the
+# merge, so the person who merges reads it and stops (as with main-health). Reads with a read-only token
+# (GOAHEAD_TOKEN). GitLab not answering ends as a warning (exit 3): it says nothing about the merge request.
+goahead:
+  stage: govern
+  image: $PYTHON_IMAGE
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    # Read-only: GitLab.com serves notes to signed-in callers only, even on a public project.
+    GOAHEAD_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/goahead_guard.py
+  artifacts:
+    when: always
+    paths: [reports/goahead/]
+  allow_failure:
+    exit_codes: [3]
+
 # The approval ledgers of past releases (backend/ledgers/, shown on /verified) must still match
 # GitLab: every entry is read again and compared, and nothing from before a ledger was built may be
 # missing from it (ci/approval_ledger.py). Runs when a ledger or the script changes. GitLab not
