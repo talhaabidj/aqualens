@@ -151,10 +151,10 @@
         "additional": []
       },
       "latest_sync": {
-        "git_tag": "catalog-1.6.3",
-        "catalog_version": "1.2.0",
-        "synced_at": "2026-10-23T08:34:52.148Z",
-        "definition_hash": "a62bfca70e3c87c7"
+        "git_tag": "catalog-1.6.4",
+        "catalog_version": "1.3.0",
+        "synced_at": "2026-10-24T15:10:45.148Z",
+        "definition_hash": "c4a17a78f6f8434c"
       }
     },
     "flows/security-triage.yml": {
