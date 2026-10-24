@@ -42,6 +42,19 @@ The checks also say no: the science gate refused the agents' merge requests unti
 off, and Science Fix Proposal refused to write a fix without a go-ahead
 ([refusals on record](docs/assisted_loop.md#refusals-on-record)).
 
+## Incidents on record
+
+Five times something broke or went wrong around this project. Each was found by a check or by a person's
+audit, never by a user; each is linked; each changed the system afterwards.
+
+| When (UTC) | What went wrong | Found by | What was done | What changed afterwards |
+|---|---|---|---|---|
+| May 2026, found October | Every water-risk score since 2022 was wrong: ESA's +1000 DN offset was never subtracted and the unit tests were green ([#1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1)) | Earth Truth's first run on real scenes (17 physics violations), not any test in May | science 1.1.0: the offset rule, a governed re-baseline, a public restatement ([v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0)) | Earth Truth and lab truth on every change; the provider contract; [Then versus now](docs/risk_model.md) measures the May code against today's checks (28 of 86 fail) |
+| 20 Oct, overnight | New advisories turned `pip-audit` red on main and twelve merge requests were merged on top of it before anyone noticed ([record](docs/operations.md)) | the morning schedule, late | the advisories fixed; the gap named | `ci/main_health.py`: one `main-failing` issue, every other merge request's last job red until main is fixed; it first fired on 23 Oct ([#15](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/15): red at 14:28, closed by itself at 15:20 when main passed) |
+| 23 Oct, 09:17 | The provider contract's first scheduled run used 76.7 % more energy than the job's median (90.7 J against 51.3 J): each lake read five sources one after another, two lakes read the same scene twice | `green-report`, the energy regression alarm, on [pipeline 2980360542](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2980360542) | [MR 163](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/163): sources read in parallel, once per scene; the saving measured in CI ([footprint](docs/green.md#guardrails)) | the alarm stays on every scheduled run |
+| 23 Oct, 07:55 | Planetary Computer's new Sentinel-2 files stopped marking empty pixels (from April; every file since June) | the owner's one-off audit at 07:55; the provider contract's first run found it again on its own at 09:17 ([#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14)) | reported upstream ([microsoft/PlanetaryComputer#513](https://github.com/microsoft/PlanetaryComputer/issues/513)); the decision recorded by [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160) | [the data provider loop](#assisted-in-60-seconds-the-data-provider-loop-23-october-2026-utc); the next run listed it as known |
+| 19–23 Oct, platform | An approval step inside a flow fails when the session resumes ([gitlab-org/gitlab#632998](https://gitlab.com/gitlab-org/gitlab/-/issues/632998)) | the development runs | go-aheads moved out of flows into GitLab actions a reviewer already knows | the design in [docs/duo_platform.md](docs/duo_platform.md) |
+
 ## The rules, and where each is met
 
 | Requirement | Where |
