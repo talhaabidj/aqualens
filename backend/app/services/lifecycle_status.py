@@ -24,6 +24,10 @@ PROJECT = os.environ.get("AQUALENS_GITLAB_PROJECT", "87574631")
 BRANCH = os.environ.get("AQUALENS_GITLAB_BRANCH", "main")
 JOB = "lifecycle-report"
 REPORT = "reports/lifecycle/lifecycle.json"
+# A document missing any of these is not a lifecycle report: a failed read, retried in RETRY_S.
+REQUIRED = frozenset(
+    {"generated_at", "main", "production", "stages", "inbox", "incidents", "pipelines_footprint"}
+)
 PIPELINES = 20
 CACHE_S = 3600.0
 RETRY_S = 300.0
@@ -56,7 +60,7 @@ def read(get: Fetch = _get) -> dict[str, Any] | None:
             if not job:
                 continue
             doc = get(f"{p}/jobs/{job['id']}/artifacts/{REPORT}")
-            if not isinstance(doc, dict) or "stages" not in doc:
+            if not isinstance(doc, dict) or not doc.keys() >= REQUIRED:
                 return None
             return {**doc, "job_url": job.get("web_url")}
     except Exception:
