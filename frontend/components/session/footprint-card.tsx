@@ -50,7 +50,11 @@ export function FootprintCard({
     { key: "Compute", value: footprint.compute_co2e_g, className: "bg-emerald-500/80" },
     { key: "Hardware", value: footprint.embodied_co2e_g, className: "bg-amber-500/80" },
     // Receipts before method 1.1.0 did not count the imagery bytes.
-    { key: "Imagery transfer", value: footprint.transfer_co2e_g ?? 0, className: "bg-violet-500/80" },
+    {
+      key: "Imagery transfer",
+      value: footprint.transfer_co2e_g ?? 0,
+      className: "bg-violet-500/80",
+    },
   ].filter((p) => p.key !== "Imagery transfer" || footprint.transfer_co2e_g !== undefined);
   const total = parts.reduce((sum, p) => sum + p.value, 0) || 1;
 
