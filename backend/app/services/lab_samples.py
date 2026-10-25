@@ -125,7 +125,7 @@ def parse_csv(text: str) -> list[dict[str, Any]]:
 def signature(sampled_at: datetime, chla_ug_l: float, station: str | None) -> tuple:
     """What makes two rows the same sample: the moment (UTC), the value and the station. A file
     uploaded twice, or two exports that overlap, adds nothing."""
-    when = sampled_at if sampled_at.tzinfo else sampled_at.replace(tzinfo=UTC)
+    when = (sampled_at if sampled_at.tzinfo else sampled_at.replace(tzinfo=UTC)).astimezone(UTC)
     return (when.isoformat(), round(float(chla_ug_l), 3), (station or "").strip().lower())
 
 

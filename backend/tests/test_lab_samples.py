@@ -54,6 +54,12 @@ def test_upload_json_and_csv_list_newest_first_and_delete(client: TestClient, sa
         f"/api/v1/water-bodies/{wb}/lab-samples", json={"csv": csv + "2026-09-10,30,jetty\n"}
     )
     assert again.status_code == 201 and again.json() == {"added": 0, "skipped": 3, "total": 3}
+    # The same instant written with another offset is the same sample.
+    same = client.post(
+        f"/api/v1/water-bodies/{wb}/lab-samples",
+        json={"csv": "sampled_at,chla_ug_l,station\n2026-10-21T10:00:00+02:00,8.0,Intake\n"},
+    )
+    assert same.json() == {"added": 0, "skipped": 1, "total": 3}
     rows = client.get(f"/api/v1/water-bodies/{wb}/lab-samples").json()
     assert [x["chla_ug_l"] for x in rows] == [8.0, 19.5, 30.0]  # newest first
     gone = client.delete(f"/api/v1/water-bodies/{wb}/lab-samples/{rows[0]['id']}")
