@@ -12,12 +12,8 @@ import { api } from "@/lib/api-client";
 import type { WatchThreshold, UUID } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 
-/**
- * Email alerts for a water body, for people who cannot use browser notifications (a utility's
- * locked-down desktop, a shared inbox). Double opt-in: one confirmation email, nothing else until
- * its link is followed; every alert has a one-click link to stop. Shown only when the server
- * has email configured.
- */
+export const LINE_ERROR = "Enter a line between 0 and 1000 µg/L";
+
 /** The threshold to send, or null: a ticked box with a number from 0 to 1000. */
 export function thresholdFrom(withLine: boolean, line: string): WatchThreshold | null {
   if (!withLine || line.trim() === "") return null;
@@ -26,6 +22,12 @@ export function thresholdFrom(withLine: boolean, line: string): WatchThreshold |
   return { metric: "chla", value };
 }
 
+/**
+ * Email alerts for a water body, for people who cannot use browser notifications (a utility's
+ * locked-down desktop, a shared inbox). Double opt-in: one confirmation email, nothing else until
+ * its link is followed; every alert has a one-click link to stop. Shown only when the server
+ * has email configured.
+ */
 export function EmailWatch({ waterBodyId }: { waterBodyId: UUID }) {
   const id = useId();
   const config = useQuery({
@@ -44,10 +46,15 @@ export function EmailWatch({ waterBodyId }: { waterBodyId: UUID }) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!email.trim()) return;
+    const threshold = thresholdFrom(withLine, line);
+    if (withLine && !threshold) {
+      // A ticked box with no usable number must not sign up without the line it asked for.
+      setError(LINE_ERROR);
+      return;
+    }
     setStatus("sending");
     setError(null);
     try {
-      const threshold = thresholdFrom(withLine, line);
       await (threshold
         ? api.watchByEmail(waterBodyId, email.trim(), threshold)
         : api.watchByEmail(waterBodyId, email.trim()));

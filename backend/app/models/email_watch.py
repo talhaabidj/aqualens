@@ -7,9 +7,10 @@ link. The emailed token confirms and unsubscribes; only its SHA-256 is stored.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, String, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.models.base import IDMixin, TimestampMixin
@@ -42,3 +43,6 @@ class EmailWatch(IDMixin, TimestampMixin, SQLModel, table=True):
     threshold_metric: str | None = Field(default=None, sa_column=Column(String(20), nullable=True))
     threshold_value: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
     threshold_above: bool | None = Field(default=None, sa_column=Column(Boolean, nullable=True))
+    # A confirmed watcher's new wish ({"metric", "value"}; a null metric means no line), applied
+    # only when the newest confirmation link is followed.
+    pending_threshold: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))

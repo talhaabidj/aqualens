@@ -72,6 +72,27 @@ describe("EmailWatch", () => {
   });
 });
 
+describe("EmailWatch with a line", () => {
+  beforeEach(() => vi.mocked(api.watchByEmail).mockReset());
+
+  it("refuses to sign up when the box is ticked but the number is missing", async () => {
+    vi.mocked(api.getWatchConfig).mockResolvedValue({
+      enabled: false,
+      public_key: null,
+      email_enabled: true,
+    });
+    vi.mocked(api.watchByEmail).mockResolvedValue({ status: "check_your_inbox" });
+    renderForm();
+    await userEvent.click(await screen.findByRole("button", { name: /Email alerts/ }));
+    await userEvent.type(screen.getByLabelText("Email me when the risk level changes"), "a@b.org");
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.clear(screen.getByLabelText("Chlorophyll line in micrograms per litre"));
+    await userEvent.click(screen.getByRole("button", { name: "Send confirmation email" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a line between 0 and 1000");
+    expect(api.watchByEmail).not.toHaveBeenCalled();
+  });
+});
+
 describe("thresholdFrom", () => {
   it("sends a chlorophyll line only when the box is ticked and the number is sane", async () => {
     const { thresholdFrom } = await import("@/components/water-body/email-watch");

@@ -91,13 +91,9 @@ def subscribe(
         water_body_id=water_body_id, endpoint=sub.endpoint, p256dh="", auth=""
     )
     row.p256dh, row.auth = sub.p256dh, sub.auth
+    # A sign-up states the whole wish: a line, or none. Nothing is left over from an earlier one.
+    _set_threshold(row, threshold)
     db.add(row)
-    if threshold is not None:
-        row.threshold_metric, row.threshold_value, row.threshold_above = (
-            threshold[0],
-            threshold[1],
-            None,
-        )
     db.commit()
     db.refresh(row)
     return row
@@ -160,7 +156,12 @@ def request_email_watch(
 ) -> str:
     """Start (or repeat) an email sign-up. Returns "sent", "already_watching" or "recently_sent".
 
-    A new token is issued for every confirmation email, so only the newest link works.
+    A sign-up states the whole wish: a line of the watcher's own, or none. A new token is issued
+    for every confirmation email, so only the newest link works. A confirmed watcher who asks for
+    a different wish gets a confirmation email for the change, and the change is applied only
+    when that link is followed: knowing an address lets no one alter its alerts. While an earlier
+    email is recent nothing is sent and no wish is taken, so a link always means what its email
+    said.
     """
     email = normalise_email(address)
     if email is None:
@@ -171,15 +172,11 @@ def request_email_watch(
         )
     ).first()
     now = datetime.now(UTC)
-    if row is not None and row.confirmed_at is not None:
-        if threshold is not None:  # a watcher can change their line without a new confirmation
-            row.threshold_metric, row.threshold_value, row.threshold_above = (
-                threshold[0],
-                threshold[1],
-                None,
-            )
-            db.add(row)
-            db.commit()
+    change = row is not None and row.confirmed_at is not None
+    if change and (row.threshold_metric, row.threshold_value) == (
+        threshold[0] if threshold else None,
+        threshold[1] if threshold else None,
+    ):
         return "already_watching"
     sent_at = row.confirmation_sent_at if row else None
     if sent_at is not None and now - _aware(sent_at) < EMAIL_RESEND_AFTER:
@@ -189,26 +186,58 @@ def request_email_watch(
     if row is None:
         row = EmailWatch(water_body_id=water_body.id, email=email, token_hash="", api_base=base)
     row.token_hash, row.api_base, row.confirmation_sent_at = _token_hash(token), base, now
-    if threshold is not None:
-        row.threshold_metric, row.threshold_value, row.threshold_above = (
-            threshold[0],
-            threshold[1],
-            None,
-        )
+    if change:
+        row.pending_threshold = {
+            "metric": threshold[0] if threshold else None,
+            "value": threshold[1] if threshold else None,
+        }
+    else:
+        _set_threshold(row, threshold)
     db.add(row)
     db.commit()
     db.refresh(row)
     confirm, unsubscribe = _confirm_url(row, token), _unsubscribe_url(row)
-    msg = mailer.build(
-        email,
-        f"Confirm alerts for {water_body.name}",
-        f"Someone (hopefully you) asked AquaLens to email this address when the satellite risk "
-        f"level of {water_body.name} changes.\n\nConfirm: {confirm}\n\nIf it was not you, "
-        f"ignore this email: nothing else will be sent.\n\n{ADVISORY}\n",
-        unsubscribe,
-    )
+    if change:
+        wish = describe_threshold(threshold)
+        msg = mailer.build(
+            email,
+            f"Confirm a change to your alerts for {water_body.name}",
+            f"Someone (hopefully you) asked AquaLens to change the alerts this address gets for "
+            f"{water_body.name}: {wish}.\n\nConfirm the change: {confirm}\n\nIf it was not you, "
+            f"ignore this email: your alerts stay as they are.\n\n{ADVISORY}\n",
+            unsubscribe,
+        )
+    else:
+        msg = mailer.build(
+            email,
+            f"Confirm alerts for {water_body.name}",
+            f"Someone (hopefully you) asked AquaLens to email this address when the satellite risk "
+            f"level of {water_body.name} changes"
+            + (f", and {describe_threshold(threshold)}" if threshold else "")
+            + f".\n\nConfirm: {confirm}\n\nIf it was not you, "
+            f"ignore this email: nothing else will be sent.\n\n{ADVISORY}\n",
+            unsubscribe,
+        )
     mailer.send(msg)
     return "sent"
+
+
+def _set_threshold(
+    row: EmailWatch | WatchSubscription, threshold: tuple[str, float] | None
+) -> None:
+    """The row's line becomes ``threshold`` (or none); the crossing state starts afresh."""
+    row.threshold_metric = threshold[0] if threshold else None
+    row.threshold_value = threshold[1] if threshold else None
+    row.threshold_above = None
+
+
+def describe_threshold(threshold: tuple[str, float] | None) -> str:
+    if threshold is None:
+        return "no line of your own, only the level-change alerts"
+    metric, value = threshold
+    if metric == "chla":
+        return f"an email when the chlorophyll estimate crosses {value:g} µg/L"
+    return f"an email when the risk score crosses {value:g}"
 
 
 def _aware(when: datetime) -> datetime:
@@ -229,10 +258,22 @@ def _by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | N
 
 
 def confirm_email_watch(db: Session, token: str) -> EmailWatch | None:
-    """Follow the confirmation link; the address starts receiving alerts. None if unknown."""
+    """Follow the confirmation link: the address starts receiving alerts, or a confirmed
+    watcher's pending wish is applied. None if the link is unknown."""
     row = _by_token(db, token)
-    if row is not None and row.confirmed_at is None:
+    if row is None:
+        return None
+    changed = False
+    if row.pending_threshold is not None:  # a confirmed watcher's new wish, now confirmed
+        wish = row.pending_threshold
+        metric = wish.get("metric")
+        _set_threshold(row, (str(metric), float(wish["value"])) if metric else None)
+        row.pending_threshold = None
+        changed = True
+    if row.confirmed_at is None:
         row.confirmed_at = datetime.now(UTC)
+        changed = True
+    if changed:
         db.add(row)
         db.commit()
         db.refresh(row)

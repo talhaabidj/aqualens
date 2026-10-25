@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -246,6 +247,70 @@ def test_a_watcher_s_own_line_is_announced_once_per_crossing(
     assert "above your line" in smtp[-1].get_content()
 
 
+def test_a_confirmed_watcher_s_new_wish_waits_for_its_own_link(
+    client, smtp, db_engine, sample_polygon
+):
+    """Knowing an address must not let anyone change its alerts: the change is applied only when
+    the new confirmation link, sent to that address, is followed."""
+    from app.models.email_watch import EmailWatch
+
+    wb_id = _lake(sample_polygon)
+    url = f"/api/v1/water-bodies/{wb_id}/watch-email"
+    client.post(
+        url, json={"email": "ops@utility.org", "threshold": {"metric": "chla", "value": 12}}
+    )
+    assert "crosses 12 µg/L" in smtp[-1].get_content()
+    client.post(_path(_link(smtp[-1], "confirm")))
+    with Session(get_engine()) as db:
+        row = db.exec(select(EmailWatch)).one()
+        assert (row.threshold_value, row.pending_threshold) == (12.0, None)
+        row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=2)  # past the resend wait
+        db.add(row)
+        db.commit()
+    # The same wish again: nothing to confirm, nothing sent.
+    n = len(smtp)
+    client.post(
+        url, json={"email": "ops@utility.org", "threshold": {"metric": "chla", "value": 12}}
+    )
+    assert len(smtp) == n
+    # A new line: the row keeps 12 until the link in the change email is followed.
+    client.post(
+        url, json={"email": "ops@utility.org", "threshold": {"metric": "chla", "value": 24}}
+    )
+    change = smtp[-1]
+    assert "change" in change["Subject"].lower() and "crosses 24 µg/L" in change.get_content()
+    with Session(get_engine()) as db:
+        row = db.exec(select(EmailWatch)).one()
+        assert row.threshold_value == 12.0 and row.pending_threshold == {
+            "metric": "chla",
+            "value": 24.0,
+        }
+        row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=2)
+        db.add(row)
+        db.commit()
+    # A wish stated while that email is recent is not taken: the link means what its email said.
+    client.post(url, json={"email": "ops@utility.org"})
+    client.post(_path(_link(change, "confirm")))
+    with Session(get_engine()) as db:
+        row = db.exec(select(EmailWatch)).one()
+        assert (row.threshold_value, row.pending_threshold) == (24.0, None)
+        row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=2)
+        db.add(row)
+        db.commit()
+    # No line at all is a wish too, and clears the line once confirmed.
+    watch_endpoints.EMAIL_SIGNUPS.clear()  # the inbox's hourly allowance, not what is under test
+    client.post(url, json={"email": "ops@utility.org"})
+    assert "no line of your own" in smtp[-1].get_content()
+    client.post(_path(_link(smtp[-1], "confirm")))
+    with Session(get_engine()) as db:
+        row = db.exec(select(EmailWatch)).one()
+        assert (row.threshold_metric, row.threshold_value, row.pending_threshold) == (
+            None,
+            None,
+            None,
+        )
+
+
 def test_a_line_is_validated_and_stored_on_a_push_watch(
     client, db_engine, sample_polygon, monkeypatch
 ):
@@ -271,3 +336,8 @@ def test_a_line_is_validated_and_stored_on_a_push_watch(
             66.0,
             None,
         )
+    # A sign-up states the whole wish: one without a line clears the line.
+    assert client.post(f"/api/v1/water-bodies/{wb_id}/watch", json=sub).status_code == 201
+    with Session(get_engine()) as db:
+        row = db.exec(select(WatchSubscription)).one()
+        assert (row.threshold_metric, row.threshold_value) == (None, None)
