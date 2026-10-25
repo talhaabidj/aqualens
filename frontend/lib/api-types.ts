@@ -338,8 +338,19 @@ export type MonitoringSessionListItem = {
   /** Cloud over the whole Sentinel-2 tile (%); null without a scene. */
   scene_cloud_cover?: number | null;
   scene_image?: SceneImage | null;
+  /** The newest restatement, when a science fix moved this assessment's published result. */
+  restated?: RestatementBrief | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+};
+
+export type RestatementBrief = {
+  from_version: string;
+  to_version: string;
+  old_score: number;
+  old_level: RiskLevel | string;
+  new_level: RiskLevel | string;
+  at: ISODateTime;
 };
 
 export type ConfidenceLevel = "high" | "medium" | "low" | "insufficient";
@@ -993,6 +1004,10 @@ export type LifecycleReport = {
   jobs_scanned?: number | null;
 };
 
+/** A line of the watcher's own: an alert when the score (0-100) or the chlorophyll estimate
+ *  (µg/L) crosses it, in either direction. */
+export type WatchThreshold = { metric: "score" | "chla"; value: number };
+
 // --- A utility's own lab samples (/water-bodies/{id}/lab-samples, /lab-match) ------------------
 
 export type LabSample = {
@@ -1008,6 +1023,7 @@ export type LabSample = {
 };
 
 export type LabPair = {
+  sample_id: UUID;
   sampled_at: ISODateTime;
   lab: number;
   station: string | null;

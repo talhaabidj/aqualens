@@ -30,6 +30,7 @@ import type {
   ApiKey,
   ApiKeyIssued,
   WatchConfig,
+  WatchThreshold,
   WaterBody,
   WaterBodyCreate,
   WaterBodyUpdate,
@@ -250,10 +251,13 @@ export const api = {
   getSamplingPlan: (limit = 5) => request<SamplingPlan>(`/api/v1/planner?limit=${limit}`),
   listLabSamples: (id: UUID) => request<LabSample[]>(`/api/v1/water-bodies/${id}/lab-samples`),
   uploadLabSamples: (id: UUID, csv: string) =>
-    request<{ added: number; total: number }>(`/api/v1/water-bodies/${id}/lab-samples`, {
-      method: "POST",
-      json: { csv },
-    }),
+    request<{ added: number; skipped: number; total: number }>(
+      `/api/v1/water-bodies/${id}/lab-samples`,
+      {
+        method: "POST",
+        json: { csv },
+      },
+    ),
   deleteLabSample: (id: UUID, sampleId: UUID) =>
     request<void>(`/api/v1/water-bodies/${id}/lab-samples/${sampleId}`, { method: "DELETE" }),
   labMatch: (id: UUID) => request<LabMatchUp>(`/api/v1/water-bodies/${id}/lab-match`),
@@ -264,10 +268,10 @@ export const api = {
       method: "POST",
       json: subscription,
     }),
-  watchByEmail: (id: UUID, email: string) =>
+  watchByEmail: (id: UUID, email: string, threshold?: WatchThreshold | null) =>
     request<{ status: string }>(`/api/v1/water-bodies/${id}/watch-email`, {
       method: "POST",
-      json: { email },
+      json: threshold ? { email, threshold } : { email },
     }),
   unwatchWaterBody: (id: UUID, endpoint: string) =>
     request<void>(`/api/v1/water-bodies/${id}/unwatch`, { method: "POST", json: { endpoint } }),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html import escape
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -26,11 +27,25 @@ class PushKeys(BaseModel):
     auth: str = Field(min_length=8, max_length=100)
 
 
+class ThresholdIn(BaseModel):
+    """A line of the watcher's own: alert when the score (0-100) or the chlorophyll estimate
+    (µg/L; WHO alert level 1 is 12, level 2 is 24) crosses it, in either direction."""
+
+    metric: Literal["score", "chla"]
+    value: float = Field(ge=0, le=1000)
+
+    def pair(self) -> tuple[str, float]:
+        if self.metric == "score" and self.value > 100:
+            raise ValueError("a score line is between 0 and 100")
+        return (self.metric, float(self.value))
+
+
 class PushSubscriptionIn(BaseModel):
     """The browser's PushSubscription.toJSON()."""
 
     endpoint: str = Field(max_length=1000)
     keys: PushKeys
+    threshold: ThresholdIn | None = None
 
     @field_validator("endpoint")
     @classmethod
@@ -52,6 +67,7 @@ class WatchConfig(BaseModel):
 
 class EmailWatchIn(BaseModel):
     email: str = Field(max_length=254)
+    threshold: ThresholdIn | None = None
 
 
 @router.get("/watch/config", response_model=WatchConfig)
@@ -80,9 +96,21 @@ def watch(
         raise HTTPException(status_code=503, detail="Alerts are not configured on this server")
     _water_body(db, water_body_id)
     watchlist.subscribe(
-        db, water_body_id, webpush.Subscription(body.endpoint, body.keys.p256dh, body.keys.auth)
+        db,
+        water_body_id,
+        webpush.Subscription(body.endpoint, body.keys.p256dh, body.keys.auth),
+        _threshold(body.threshold),
     )
     return {"watching": True}
+
+
+def _threshold(threshold: ThresholdIn | None) -> tuple[str, float] | None:
+    if threshold is None:
+        return None
+    try:
+        return threshold.pair()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
 @router.post("/water-bodies/{water_body_id}/unwatch", status_code=status.HTTP_204_NO_CONTENT)
@@ -105,6 +133,7 @@ def watch_by_email(
     address = watchlist.normalise_email(body.email)
     if address is None:
         raise HTTPException(status_code=422, detail="That does not look like an email address")
+    threshold = _threshold(body.threshold)  # a bad line is refused whatever the limits say
     settings = get_settings()
     who = client_address(request, settings.aqualens_trusted_proxy_hops)
     if EMAIL_SIGNUPS.hit(f"ip:{who}", settings.aqualens_email_watch_per_ip_per_hour):
@@ -113,7 +142,7 @@ def watch_by_email(
     # One inbox gets at most a few confirmation emails an hour, from however many clients. Over
     # that, nothing is sent but the answer is the same, so it reveals nothing about the address.
     if not EMAIL_SIGNUPS.hit(f"to:{address}", settings.aqualens_email_watch_per_address_per_hour):
-        watchlist.request_email_watch(db, water_body, body.email)
+        watchlist.request_email_watch(db, water_body, body.email, threshold)
     return {"status": "check_your_inbox"}
 
 
@@ -188,6 +217,54 @@ def confirm_email(token: str = "", db: Session = Depends(get_session)) -> HTMLRe
     return _page(
         f"Watching {_name(db, row.water_body_id)}",
         "You will get an email when its satellite risk level changes. Every email has a link to stop.",
+    )
+
+
+@router.get("/watch/email/manage", response_class=HTMLResponse)
+def manage_email_watches(
+    watch: UUID, sig: str = "", db: Session = Depends(get_session)
+) -> HTMLResponse:
+    """Every lake this address watches, each with its stop link; reached from the link in any
+    of its emails. The credential is one watch's unsubscribe signature, so a wrong link shows
+    nothing about anyone."""
+    row = watchlist.by_signature(db, watch, sig)
+    if row is None:
+        return _page("Link not valid", "This link is old or wrong. Use the link in a newer email.")
+    rows = watchlist.watches_of(db, row)
+    if not rows:
+        return _page(
+            "No email alerts",
+            "This address is not watching any lake yet. Open a lake in AquaLens and choose "
+            "Email me.",
+        )
+    items = "".join(
+        f"<li><span>{escape(_name(db, r.water_body_id))}"
+        f"<small> · since {r.confirmed_at:%d %b %Y}</small></span>"
+        f'<a href="{escape(watchlist._unsubscribe_url(r))}">Stop</a></li>'
+        for r in rows
+        if r.confirmed_at
+    )
+    return _list_page(
+        "Lakes you watch by email",
+        f"{len(rows)} {'lake sends' if len(rows) == 1 else 'lakes send'} this address an email when "
+        "the satellite risk level changes. Stop any of them here.",
+        items,
+    )
+
+
+def _list_page(title: str, text: str, items_html: str) -> HTMLResponse:
+    site = watchlist._site_url() or "/"
+    return HTMLResponse(
+        "<!doctype html><html lang=en><meta charset=utf-8>"
+        '<meta name=viewport content="width=device-width,initial-scale=1">'
+        f"<title>{escape(title)} · AquaLens</title><style>{PAGE_STYLE}"
+        "ul{list-style:none;margin:0 0 1rem;padding:0}li{display:flex;justify-content:space-between;"
+        "gap:1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--line)}"
+        "li small{color:var(--muted)}li a{color:var(--primary);font-weight:600}</style>"
+        f'<body><main><a class=brand href="{escape(site)}">{DROP}AquaLens</a>'
+        f"<h1>{escape(title)}</h1><p>{escape(text)}</p><ul>{items_html}</ul>"
+        f'<p class=foot>Satellite screening of lakes and reservoirs · <a href="{escape(site)}">'
+        "Open AquaLens</a></p></main></body></html>"
     )
 
 

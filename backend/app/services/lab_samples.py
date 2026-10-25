@@ -122,6 +122,26 @@ def parse_csv(text: str) -> list[dict[str, Any]]:
     return parse_rows(rows)
 
 
+def signature(sampled_at: datetime, chla_ug_l: float, station: str | None) -> tuple:
+    """What makes two rows the same sample: the moment (UTC), the value and the station. A file
+    uploaded twice, or two exports that overlap, adds nothing."""
+    when = sampled_at if sampled_at.tzinfo else sampled_at.replace(tzinfo=UTC)
+    return (when.isoformat(), round(float(chla_ug_l), 3), (station or "").strip().lower())
+
+
+def new_rows(rows: list[dict[str, Any]], existing: list[LabSample]) -> tuple[list[dict], int]:
+    """The rows not already stored and not repeated within the upload, and how many were skipped."""
+    seen = {signature(s.sampled_at, s.chla_ug_l, s.station) for s in existing}
+    fresh: list[dict[str, Any]] = []
+    for row in rows:
+        key = signature(row["sampled_at"], row["chla_ug_l"], row.get("station"))
+        if key in seen:
+            continue
+        seen.add(key)
+        fresh.append(row)
+    return fresh, len(rows) - len(fresh)
+
+
 def match_ups(samples: list[LabSample], sessions: list[MonitoringSession]) -> dict[str, Any]:
     """Each sample paired with the nearest satellite look within a day that has a chlorophyll
     estimate; the WHO band of each side; and the summary a reader needs."""
@@ -148,6 +168,7 @@ def match_ups(samples: list[LabSample], sessions: list[MonitoringSession]) -> di
         if best is None:
             pairs.append(
                 {
+                    "sample_id": str(sample.id),
                     "sampled_at": sample.sampled_at.isoformat(),
                     "lab": sample.chla_ug_l,
                     "station": sample.station,
@@ -164,6 +185,7 @@ def match_ups(samples: list[LabSample], sessions: list[MonitoringSession]) -> di
         satellite = float((look.quality or {})["chla_ug_l"])
         pairs.append(
             {
+                "sample_id": str(sample.id),
                 "sampled_at": sample.sampled_at.isoformat(),
                 "lab": sample.chla_ug_l,
                 "station": sample.station,

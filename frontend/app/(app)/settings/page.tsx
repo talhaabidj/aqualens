@@ -7,6 +7,7 @@ import { SectionCard } from "@/components/app/section-card";
 import { GlyphCalendar, GlyphTheme } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ApiKeysCard } from "@/components/settings/api-keys-card";
+import { MyWatchesCard } from "@/components/settings/my-watches-card";
 import { OperatorKeyCard } from "@/components/settings/operator-key-card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -97,6 +98,10 @@ export default function SettingsPage() {
               </div>
             </div>
           </SectionCard>
+        </FadeIn>
+
+        <FadeIn>
+          <MyWatchesCard />
         </FadeIn>
 
         {/* Operator tools are not for visitors (QA doc 28): folded, open for someone who has a key. */}

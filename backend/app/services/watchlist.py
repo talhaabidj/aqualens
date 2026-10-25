@@ -31,6 +31,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx
+from sqlalchemy import or_
 from sqlmodel import Session, select
 
 from app.core.config import get_settings
@@ -76,7 +77,12 @@ def _message(
     }
 
 
-def subscribe(db: Session, water_body_id: UUID, sub: webpush.Subscription) -> WatchSubscription:
+def subscribe(
+    db: Session,
+    water_body_id: UUID,
+    sub: webpush.Subscription,
+    threshold: tuple[str, float] | None = None,
+) -> WatchSubscription:
     row = db.exec(
         select(WatchSubscription).where(
             WatchSubscription.water_body_id == water_body_id,
@@ -86,6 +92,8 @@ def subscribe(db: Session, water_body_id: UUID, sub: webpush.Subscription) -> Wa
         water_body_id=water_body_id, endpoint=sub.endpoint, p256dh="", auth=""
     )
     row.p256dh, row.auth = sub.p256dh, sub.auth
+    # A sign-up states the whole wish: a line, or none. Nothing is left over from an earlier one.
+    _set_threshold(row, threshold)
     db.add(row)
     db.commit()
     db.refresh(row)
@@ -128,6 +136,32 @@ def _unsubscribe_url(row: EmailWatch) -> str:
             f"?watch={row.id}&sig={unsubscribe_signature(row)}")  # fmt: skip
 
 
+def manage_url(row: EmailWatch) -> str:
+    """The page listing every lake this address watches, each with its stop link. The credential
+    is the same signature as the row's one-click unsubscribe, so a link in one email is enough."""
+    return (f"{row.api_base.rstrip('/')}/watch/email/manage"
+            f"?watch={row.id}&sig={unsubscribe_signature(row)}")  # fmt: skip
+
+
+def watches_of(db: Session, row: EmailWatch) -> list[EmailWatch]:
+    """Every confirmed watch of the same address, oldest first."""
+    return list(
+        db.exec(
+            select(EmailWatch)
+            .where(
+                EmailWatch.email == row.email,
+                EmailWatch.confirmed_at.is_not(None),  # type: ignore[union-attr]
+            )
+            .order_by(EmailWatch.created_at)
+        ).all()
+    )
+
+
+def by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | None:
+    """The watch a signed link names, or None when the link is wrong."""
+    return _by_signature(db, watch_id, signature)
+
+
 def email_enabled() -> bool:
     """Email alerts need an SMTP relay and the public API URL their links point to.
 
@@ -144,10 +178,17 @@ def public_api_base() -> str:
     return f"{public}/api/v1"
 
 
-def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str:
+def request_email_watch(
+    db: Session, water_body: WaterBody, address: str, threshold: tuple[str, float] | None = None
+) -> str:
     """Start (or repeat) an email sign-up. Returns "sent", "already_watching" or "recently_sent".
 
-    A new token is issued for every confirmation email, so only the newest link works.
+    A sign-up states the whole wish: a line of the watcher's own, or none. A new token is issued
+    for every confirmation email, so only the newest link works. A confirmed watcher who asks for
+    a different wish gets a confirmation email for the change, and the change is applied only
+    when that link is followed: knowing an address lets no one alter its alerts. While an earlier
+    email is recent nothing is sent and no wish is taken, so a link always means what its email
+    said.
     """
     email = normalise_email(address)
     if email is None:
@@ -158,7 +199,11 @@ def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str
         )
     ).first()
     now = datetime.now(UTC)
-    if row is not None and row.confirmed_at is not None:
+    change = row is not None and row.confirmed_at is not None
+    if change and (row.threshold_metric, row.threshold_value) == (
+        threshold[0] if threshold else None,
+        threshold[1] if threshold else None,
+    ):
         return "already_watching"
     sent_at = row.confirmation_sent_at if row else None
     if sent_at is not None and now - _aware(sent_at) < EMAIL_RESEND_AFTER:
@@ -167,21 +212,65 @@ def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str
     base = public_api_base()
     if row is None:
         row = EmailWatch(water_body_id=water_body.id, email=email, token_hash="", api_base=base)
-    row.token_hash, row.api_base, row.confirmation_sent_at = _token_hash(token), base, now
+    row.confirmation_sent_at = now
+    if change:
+        # The watcher's own token stays, so the stop links in every email already sent keep
+        # working whoever asked for this; only the link made for the change can apply it.
+        row.pending_token_hash = _token_hash(token)
+        row.pending_threshold = {
+            "metric": threshold[0] if threshold else None,
+            "value": threshold[1] if threshold else None,
+        }
+    else:
+        row.token_hash, row.api_base = _token_hash(token), base
+        _set_threshold(row, threshold)
     db.add(row)
     db.commit()
     db.refresh(row)
     confirm, unsubscribe = _confirm_url(row, token), _unsubscribe_url(row)
-    msg = mailer.build(
-        email,
-        f"Confirm alerts for {water_body.name}",
-        f"Someone (hopefully you) asked AquaLens to email this address when the satellite risk "
-        f"level of {water_body.name} changes.\n\nConfirm: {confirm}\n\nIf it was not you, "
-        f"ignore this email: nothing else will be sent.\n\n{ADVISORY}\n",
-        unsubscribe,
-    )
+    if change:
+        wish = describe_threshold(threshold)
+        msg = mailer.build(
+            email,
+            f"Confirm a change to your alerts for {water_body.name}",
+            f"Someone (hopefully you) asked AquaLens to change the alerts this address gets for "
+            f"{water_body.name}: {wish}.\n\nConfirm the change: {confirm}\n\nIf it was not you, "
+            f"ignore this email: your alerts stay as they are.\n\nEvery lake this address "
+            f"watches: {manage_url(row)}\n\n{ADVISORY}\n",
+            unsubscribe,
+        )
+    else:
+        msg = mailer.build(
+            email,
+            f"Confirm alerts for {water_body.name}",
+            f"Someone (hopefully you) asked AquaLens to email this address when the satellite risk "
+            f"level of {water_body.name} changes"
+            + (f", and {describe_threshold(threshold)}" if threshold else "")
+            + f".\n\nConfirm: {confirm}\n\nIf it was not you, "
+            f"ignore this email: nothing else will be sent.\n\nEvery lake this address watches: "
+            f"{manage_url(row)}\n\n{ADVISORY}\n",
+            unsubscribe,
+        )
     mailer.send(msg)
     return "sent"
+
+
+def _set_threshold(
+    row: EmailWatch | WatchSubscription, threshold: tuple[str, float] | None
+) -> None:
+    """The row's line becomes ``threshold`` (or none); the crossing state starts afresh."""
+    row.threshold_metric = threshold[0] if threshold else None
+    row.threshold_value = threshold[1] if threshold else None
+    row.threshold_above = None
+
+
+def describe_threshold(threshold: tuple[str, float] | None) -> str:
+    if threshold is None:
+        return "no line of your own, only the level-change alerts"
+    metric, value = threshold
+    if metric == "chla":
+        return f"an email when the chlorophyll estimate crosses {value:g} µg/L"
+    return f"an email when the risk score crosses {value:g}"
 
 
 def _aware(when: datetime) -> datetime:
@@ -191,7 +280,12 @@ def _aware(when: datetime) -> datetime:
 def _by_token(db: Session, token: str) -> EmailWatch | None:
     if not token or len(token) > 100:
         return None
-    return db.exec(select(EmailWatch).where(EmailWatch.token_hash == _token_hash(token))).first()
+    digest = _token_hash(token)
+    return db.exec(
+        select(EmailWatch).where(
+            or_(EmailWatch.token_hash == digest, EmailWatch.pending_token_hash == digest)
+        )
+    ).first()
 
 
 def _by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | None:
@@ -202,10 +296,24 @@ def _by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | N
 
 
 def confirm_email_watch(db: Session, token: str) -> EmailWatch | None:
-    """Follow the confirmation link; the address starts receiving alerts. None if unknown."""
+    """Follow the confirmation link: the address starts receiving alerts, or a confirmed
+    watcher's pending wish is applied. None if the link is unknown."""
     row = _by_token(db, token)
-    if row is not None and row.confirmed_at is None:
+    if row is None:
+        return None
+    changed = False
+    if row.pending_token_hash is not None and row.pending_token_hash == _token_hash(token):
+        # A confirmed watcher's new wish, confirmed from the link made for it (used once).
+        wish = row.pending_threshold or {}
+        metric = wish.get("metric")
+        _set_threshold(row, (str(metric), float(wish["value"])) if metric else None)
+        row.pending_threshold = None
+        row.pending_token_hash = None
+        changed = True
+    if row.confirmed_at is None:
         row.confirmed_at = datetime.now(UTC)
+        changed = True
+    if changed:
         db.add(row)
         db.commit()
         db.refresh(row)
@@ -258,7 +366,7 @@ def _announce_email(db: Session, water_body: WaterBody, level: str, message: dic
             row.email,
             message["title"],
             f"{message['email_body']}\n\nDetails: {message['url']}\n\n{ADVISORY}\n\n"
-            f"Stop these emails: {unsubscribe}\n",
+            f"Every lake you watch: {manage_url(row)}\nStop these emails: {unsubscribe}\n",
             unsubscribe,
         )
         if mailer.send(msg):
@@ -333,7 +441,8 @@ def notify_assessment(
             sess.id,
             "Tap for details.",
         )
-        return _announce(db, water_body, level, message, client)
+        sent = _announce(db, water_body, level, message, client)
+        return sent + _announce_thresholds(db, water_body, sess, risk, client)
     except Exception as exc:  # an alert must never fail an assessment
         LOGGER.warning("Watch alerts for session %s failed (%s)", sess.id, exc)
         return 0
@@ -372,3 +481,119 @@ def notify_restatement(
     except Exception as exc:  # an alert must never fail a restatement
         LOGGER.warning("Restatement alerts for session %s failed (%s)", sess.id, exc)
         return 0
+
+
+# ------------------------------------------------------------------------------ thresholds
+
+THRESHOLD_METRICS: dict[str, tuple[str, str]] = {
+    # metric -> (what it is called in an alert, unit)
+    "score": ("risk score", ""),
+    "chla": ("chlorophyll estimate", " µg/L"),
+}
+
+
+def threshold_metric_value(
+    sess: MonitoringSession, risk: RiskAssessment, metric: str
+) -> float | None:
+    """The value a watcher's line is compared with: the score out of 100, or the estimated
+    chlorophyll-a (µg/L) when the look has one."""
+    if metric == "score":
+        return float(risk.score) * 100.0
+    if metric == "chla":
+        value = (sess.quality or {}).get("chla_ug_l")
+        return float(value) if value is not None else None
+    return None
+
+
+def threshold_message(
+    water_body: WaterBody, metric: str, value: float, line: float, above: bool, session_id: UUID
+) -> dict[str, Any]:
+    what, unit = THRESHOLD_METRICS[metric]
+    side = "above" if above else "back below"
+    return _message(
+        water_body,
+        f"{what} {side} your line",
+        f"{what[0].upper()}{what[1:]} {value:.0f}{unit} is {side} your line of {line:g}{unit}. Advisory only.",
+        session_id,
+        "Tap for details.",
+    )
+
+
+def _announce_thresholds(
+    db: Session,
+    water_body: WaterBody,
+    sess: MonitoringSession,
+    risk: RiskAssessment,
+    client: httpx.Client | None,
+) -> int:
+    """Tell each watcher with a line of their own when this look crosses it, in either direction,
+    once per crossing. The first look after the line was set is announced only if it is above."""
+    emails = list(
+        db.exec(
+            select(EmailWatch).where(
+                EmailWatch.water_body_id == water_body.id,
+                EmailWatch.confirmed_at.is_not(None),  # type: ignore[union-attr]
+                EmailWatch.threshold_metric.is_not(None),  # type: ignore[union-attr]
+            )
+        ).all()
+    )
+    pushes = list(
+        db.exec(
+            select(WatchSubscription).where(
+                WatchSubscription.water_body_id == water_body.id,
+                WatchSubscription.threshold_metric.is_not(None),  # type: ignore[union-attr]
+            )
+        ).all()
+    )
+    if not emails and not pushes:
+        return 0
+    sent = 0
+    own_client = client is None and bool(pushes) and webpush.server_key() is not None
+    client = client or (httpx.Client() if own_client else None)
+    try:
+        for row in [*emails, *pushes]:
+            metric, line = row.threshold_metric or "", row.threshold_value
+            value = threshold_metric_value(sess, risk, metric) if line is not None else None
+            if value is None or line is None:
+                continue
+            above = value >= line
+            if row.threshold_above is None and not above:
+                row.threshold_above = False  # nothing to say below the line
+                db.add(row)
+                continue
+            if row.threshold_above == above:
+                continue
+            message = threshold_message(water_body, metric, value, line, above, sess.id)
+            delivered = False
+            if isinstance(row, EmailWatch):
+                if mailer.configured():
+                    unsubscribe = _unsubscribe_url(row)
+                    msg = mailer.build(
+                        row.email,
+                        message["title"],
+                        f"{message['email_body']}\n\nDetails: {message['url']}\n\n{ADVISORY}\n\n"
+                        f"Every lake you watch: {manage_url(row)}\nStop these emails: {unsubscribe}\n",
+                        unsubscribe,
+                    )
+                    delivered = bool(mailer.send(msg))
+            elif client is not None and webpush.server_key() is not None:
+                try:
+                    status = webpush.send(
+                        webpush.Subscription(row.endpoint, row.p256dh, row.auth), message, client
+                    )
+                except httpx.HTTPError as exc:
+                    LOGGER.warning("Push to %s failed (%s)", row.endpoint[:40], exc)
+                    continue
+                if status in webpush.GONE:
+                    db.delete(row)
+                    continue
+                delivered = 200 <= status < 300
+            if delivered:
+                row.threshold_above = above
+                db.add(row)
+                sent += 1
+        db.commit()
+    finally:
+        if own_client and client is not None:
+            client.close()
+    return sent
