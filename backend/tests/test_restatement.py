@@ -166,6 +166,12 @@ def test_api_exposes_restatements_publicly(client, db_engine, newer_science):
     detail = client.get(f"/api/v1/sessions/{sid}").json()
     assert detail["risk"]["science_version"] == "1.1.0"
     assert detail["restatements"][0]["reason"] == "BOA offset applied"
+    # The list carries the newest restatement, so a chart or a row can say the result moved.
+    item = next(i for i in client.get("/api/v1/sessions").json() if i["id"] == sid)
+    assert item["restated"]["from_version"] == "1.0.0"
+    assert item["restated"]["to_version"] == "1.1.0"
+    assert item["restated"]["old_level"] == "high" and item["restated"]["old_score"] == 0.9
+    assert item["restated"]["new_level"] == item["risk_level"]
 
 
 def test_a_restatement_drops_the_agents_summary_and_marks_their_trace(

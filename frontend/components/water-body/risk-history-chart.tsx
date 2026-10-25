@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 
-import type { MonitoringSessionListItem, RiskLevel } from "@/lib/api-types";
+import type { MonitoringSessionListItem, RestatementBrief, RiskLevel } from "@/lib/api-types";
 import { formatDate } from "@/lib/format";
 
 export type Look = {
@@ -23,7 +23,18 @@ export type Look = {
   assessments: number;
   /** Lowest and highest score across the assessments of this scene. */
   range: [number, number];
+  /** The newest assessment's restatement, when a science fix moved its published result. */
+  restated?: RestatementBrief | null;
 };
+
+/** "Restated 17 Oct 2026: science 1.0.0 → 1.1.0, 34 → 22 (medium → low)". */
+export function restatedText(look: Pick<Look, "restated" | "score">): string | null {
+  const r = look.restated;
+  if (!r) return null;
+  const old = Math.round(r.old_score * 100);
+  const levels = r.old_level === r.new_level ? "" : ` (${r.old_level} → ${r.new_level})`;
+  return `Restated ${formatDate(r.at)}: science ${r.from_version} → ${r.to_version}, ${old} → ${look.score}${levels}`;
+}
 
 /**
  * One entry per satellite scene: re-assessing the same scene gives the same picture, so repeats
@@ -47,6 +58,7 @@ export function looksFrom(sessions: MonitoringSessionListItem[]): Look[] {
         sessionId: s.id,
         assessments: 1,
         range: [score, score],
+        restated: s.restated ?? null,
       });
   }
   return [...byScene.values()].sort((a, b) => a.sceneDate.localeCompare(b.sceneDate));
@@ -133,7 +145,11 @@ export function RiskHistoryChart({ looks }: { looks: Look[] }) {
               labelFormatter={(v) =>
                 typeof v === "number" ? `Scene of ${formatDate(new Date(v))}` : ""
               }
-              formatter={(value) => [`${value ?? "–"} / 100`, "Risk score"]}
+              formatter={(value, _name, item) => {
+                const look = (item as { payload?: Look } | undefined)?.payload;
+                const note = look ? restatedText(look) : null;
+                return [`${value ?? "–"} / 100${note ? ` · ${note}` : ""}`, "Risk score"];
+              }}
               contentStyle={{
                 background: "var(--popover)",
                 border: "1px solid var(--border)",

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { jumpsAcrossLevels, looksFrom } from "@/components/water-body/risk-history-chart";
+import {
+  jumpsAcrossLevels,
+  looksFrom,
+  restatedText,
+} from "@/components/water-body/risk-history-chart";
 import type { MonitoringSessionListItem } from "@/lib/api-types";
 
 function session(
@@ -67,5 +71,27 @@ describe("jumpsAcrossLevels", () => {
       ]),
     ).toBe(false);
     expect(jumpsAcrossLevels([look("2026-07-01", "high")])).toBe(false);
+  });
+});
+
+describe("restatedText", () => {
+  it("carries the newest assessment's restatement into the look and words it", () => {
+    const restated = {
+      from_version: "1.0.0",
+      to_version: "1.1.0",
+      old_score: 0.34,
+      old_level: "medium",
+      new_level: "low",
+      at: "2026-10-17T13:00:00Z",
+    };
+    const [look] = looksFrom([{ ...session("a", "2026-09-26T05:00:00Z", 0.22), restated }]);
+    expect(look!.restated).toEqual(restated);
+    expect(restatedText(look!)).toMatch(
+      /^Restated .*2026: science 1\.0\.0 → 1\.1\.0, 34 → 22 \(medium → low\)$/,
+    );
+    expect(restatedText({ restated: null, score: 22 })).toBeNull();
+    expect(restatedText({ restated: { ...restated, new_level: "medium" }, score: 30 })).toMatch(
+      /34 → 30$/,
+    );
   });
 });
