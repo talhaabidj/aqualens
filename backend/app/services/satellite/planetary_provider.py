@@ -28,6 +28,7 @@ from rasterio.features import geometry_mask, geometry_window
 from rasterio.warp import transform_geom
 
 from app.core.logging import get_logger
+from app.green.coefficients import COG_HEADER_BYTES
 from app.science.fetch import GDAL_CLOUD_ENV
 from app.science.quality import CLOUDY
 from app.science.scene import KEPT_PROPERTIES, Grid, SceneCut
@@ -148,8 +149,9 @@ class PlanetaryComputerProvider:
         self._searches_lock = threading.Lock()  # assessments call fetch from several threads
         self._cuts = CutCache()
 
-    def _read_bands_cached(self, item: Any, geometry: dict[str, Any]) -> BandStack:
-        """:func:`read_cut` through the content-addressed :class:`CutCache`."""
+    def _read_bands_cached(self, item: Any, geometry: dict[str, Any]) -> tuple[BandStack, int]:
+        """:func:`read_cut` through the content-addressed :class:`CutCache`, and the bytes the
+        provider's files cost this time (0 on a cache hit: nothing was read)."""
         key = CutCache.key(item.id, geometry)
         hit = self._cuts.get(key)
         if isinstance(hit, NoClearViewError):
@@ -158,13 +160,20 @@ class PlanetaryComputerProvider:
             try:
                 hit = read_cut(item, geometry)
             except NoClearViewError as exc:
-                # Keep only the message: the live exception's traceback holds the scene arrays.
+                # Keep only the message: the live exception's traceback holds the scene arrays. The
+                # cached refusal costs nothing to serve again, so it carries no bytes.
                 self._cuts.put(key, NoClearViewError(str(exc)))
                 raise
             self._cuts.put(key, hit)
-        else:
-            LOGGER.info("Scene id=%s served from the cut cache (no imagery read)", item.id)
-        return bandstack_from_cut(hit)
+            read_bytes = int(getattr(hit, "meta", {}).get("provider_bytes", 0))
+            try:
+                return bandstack_from_cut(hit), read_bytes
+            except NoClearViewError as exc:
+                # Every band was read before the conversion found no clear pixel: that cost is real.
+                exc.provider_bytes = read_bytes
+                raise
+        LOGGER.info("Scene id=%s served from the cut cache (no imagery read)", item.id)
+        return bandstack_from_cut(hit), 0
 
     def _search(
         self, geometry: dict[str, Any], date_range: str, max_cloud_cover: float
@@ -222,12 +231,15 @@ class PlanetaryComputerProvider:
 
         # Scene-level cloud cover says nothing about this AOI: take the newest scene that has a
         # clear view of it, and never score one that has none (NoClearViewError).
-        signed, stack = None, None
+        signed, stack, provider_bytes = None, None, 0
         for item in items:
             candidate = planetary_computer.sign(item)
             try:
-                stack = self._read_bands_cached(candidate, geometry)
+                stack, read_bytes = self._read_bands_cached(candidate, geometry)
+                provider_bytes += read_bytes
             except NoClearViewError as exc:
+                # A refused scene still cost its SCL read; the receipt counts it.
+                provider_bytes += getattr(exc, "provider_bytes", 0)
                 LOGGER.info("Skipping scene id=%s: %s", candidate.id, exc)
                 continue
             except Exception as exc:  # pragma: no cover - exercised via integration
@@ -268,6 +280,7 @@ class PlanetaryComputerProvider:
                 "datetime": capture_dt.isoformat(),
                 "stac_id": signed.id,
             },
+            provider_bytes=provider_bytes,
         )
 
 
@@ -305,10 +318,13 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
     grids: dict[str, Grid] = {}
     scl, scl_grid, geom = _read_band(item.assets[SCL_KEY].href, geometry)
     if not _has_clear_view(scl, scl_grid, geom):
-        raise NoClearViewError(
+        error = NoClearViewError(
             f"scene {item.id}: the SCL shows no clear pixel over the AOI "
             "(cloud, shadow, cirrus or no data)"
         )
+        # The SCL window and its header were read before the scene was refused: that cost is real.
+        error.provider_bytes = scl.nbytes + COG_HEADER_BYTES
+        raise error
     dn[SCL_KEY], grids[SCL_KEY] = scl, scl_grid
     keys = list(BAND_KEYS.values())
     with ThreadPoolExecutor(max_workers=len(keys)) as pool:
@@ -316,7 +332,17 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
         for key, (data, grid, _) in zip(keys, reads, strict=True):
             dn[key], grids[key] = data, grid
     props = {k: item.properties.get(k) for k in KEPT_PROPERTIES}
-    return SceneCut(item_id=item.id, properties=props, geometry=geometry, dn=dn, grids=grids)
+    # What the provider's files cost to read: the decoded windows bound the compressed transfer
+    # from above (COGs are deflate-compressed), plus the header GDAL reads to find the blocks.
+    provider_bytes = sum(a.nbytes for a in dn.values()) + len(dn) * COG_HEADER_BYTES
+    return SceneCut(
+        item_id=item.id,
+        properties=props,
+        geometry=geometry,
+        dn=dn,
+        grids=grids,
+        meta={"provider_bytes": provider_bytes},
+    )
 
 
 def _has_clear_view(scl: np.ndarray, grid: Grid, geom: dict[str, Any]) -> bool:

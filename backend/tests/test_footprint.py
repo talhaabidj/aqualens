@@ -45,6 +45,37 @@ def test_llm_calls_dominate_and_scale():
     assert no_llm.llm_calls == 0 and no_llm.llm_tokens == 0
 
 
+def test_the_imagery_bytes_are_charged_and_a_window_is_far_below_a_tile():
+    """A 1.3 km square decodes about 138 KB (median of the 20 reference cuts); the seven files of one
+    scene are 1,291.9 MB (S2B 2026-10-21 T43SCT, sizes read from the provider)."""
+    cached = estimate(Measurement(cpu_seconds=1.0, wall_seconds=10.0), "us-west1", "s")
+    window = estimate(
+        Measurement(
+            cpu_seconds=1.0,
+            wall_seconds=10.0,
+            provider_bytes=138_000 + 7 * c.COG_HEADER_BYTES,
+        ),
+        "us-west1",
+        "s",
+    )
+    tile = estimate(
+        Measurement(cpu_seconds=1.0, wall_seconds=10.0, provider_bytes=1_291_900_000),
+        "us-west1",
+        "s",
+    )
+    assert cached.transfer_co2e_g == 0 and cached.provider_bytes == 0
+    # About 10-30 mg: the SWDM per-GB figures are top-down averages, so a quarter of a megabyte
+    # already shows; the whole tile would be grams.
+    assert 0.005 < window.transfer_co2e_g < 0.05
+    assert tile.transfer_co2e_g > 4_000 * window.transfer_co2e_g
+    assert (
+        tile.co2e_g.median > cached.co2e_g.median
+        and window.energy_wh.median > cached.energy_wh.median
+    )
+    assert c.TRANSFER_KWH_PER_GB.source in window.sources
+    assert window.as_dict()["provider_bytes"] == 138_000 + 7 * c.COG_HEADER_BYTES
+
+
 def test_cleaner_grid_lowers_compute_emissions():
     paris = estimate(AGENTIC, "europe-west9", "s")
     virginia = estimate(AGENTIC, "us-east1", "s")
@@ -60,7 +91,9 @@ def test_unknown_region_and_sources():
 
 def test_unknown_tokens_are_not_invented():
     r = estimate(
-        Measurement(1.0, 5.0, llm=(LlmUsage("gemini-2.5-flash", 1, None, None),)), "us-west1", "s"
+        Measurement(1.0, 5.0, llm=(LlmUsage("gemini-2.5-flash", 1, None, None),)),
+        "us-west1",
+        "s",
     )
     assert r.llm_calls == 1 and r.llm_tokens is None
 
@@ -87,7 +120,11 @@ def test_llm_usage_reads_models_calls_and_legacy_traces(db_engine, sample_polygo
                         "tokens_in": 30000,
                         "tokens_out": 700,
                     },
-                    {"agent": "reporter", "tokens_in": 2700, "tokens_out": 380},  # legacy record
+                    {
+                        "agent": "reporter",
+                        "tokens_in": 2700,
+                        "tokens_out": 380,
+                    },  # legacy record
                     {"agent": "scout", "tokens_in": 0, "tokens_out": 0},
                 ],
                 total_tokens_in=33500,
@@ -163,7 +200,10 @@ def test_verified_digest_aggregates_receipts(client, sample_polygon):
     assert windowed["assessments"] == 3 and windowed["window"] == 2
     assert windowed["total_co2e_g"] == pytest.approx(2 * heavy.co2e_g.median + lean.co2e_g.median)
     # The window holds the two newest receipts, oldest first.
-    assert [p["co2e_g"] for p in windowed["recent"]] == [heavy.co2e_g.median, lean.co2e_g.median]
+    assert [p["co2e_g"] for p in windowed["recent"]] == [
+        heavy.co2e_g.median,
+        lean.co2e_g.median,
+    ]
     assert windowed["median_llm_tokens"] == (heavy.llm_tokens + lean.llm_tokens) // 2
 
     body = client.get("/api/v1/verified").json()["footprint"]

@@ -695,6 +695,7 @@ def run_full(session_id: UUID) -> None:
 
 def _run_full(session_id: UUID) -> None:
     meter = Meter()
+    provider_bytes = 0
     started = time.perf_counter()
     with _open_session() as db, telemetry.tracer.start_as_current_span("assessment") as span:
         try:
@@ -709,6 +710,7 @@ def _run_full(session_id: UUID) -> None:
         try:
             with telemetry.tracer.start_as_current_span("assessment.imagery"):
                 bundle = retrieve_imagery(sess, water_body)
+                provider_bytes = bundle.provider_bytes
                 store_imagery_metadata(db, sess, bundle)
             LOGGER.info("Imagery acquired for session %s: %s", sess.id, bundle.scene_id)
 
@@ -741,7 +743,7 @@ def _run_full(session_id: UUID) -> None:
                     db.rollback()
                     done_message = "Assessment ready; the PDF could not be written"
 
-            record_footprint(db, sess, meter)
+            record_footprint(db, sess, meter, provider_bytes=provider_bytes)
             _set_status(db, sess, SessionStatus.COMPLETE, done_message)
             watchlist.notify_assessment(db, sess)
             span.set_attribute("aqualens.confidence", quality.level)

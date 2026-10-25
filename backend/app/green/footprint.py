@@ -1,8 +1,10 @@
 """Per-assessment footprint receipt: energy, carbon (SCI) and water, with a 90 % interval.
 
-SCI = (E × I + M) / R with R = one water assessment (ISO/IEC 21031:2024). E has two parts:
-the API's own compute (measured CPU and wall time) and the Gemini calls the assessment made
-(GSF SCI for AI, consumer view: provider energy per call from Google's 2025 measurements).
+SCI = (E × I + M) / R with R = one water assessment (ISO/IEC 21031:2024). E has three parts:
+the API's own compute (measured CPU and wall time), the data pulled from the imagery provider
+(bytes decoded from its files, charged with the Sustainable Web Design Model v4 per-GB energy and
+embodied figures) and the Gemini calls the assessment made (GSF SCI for AI, consumer view:
+provider energy per call from Google's 2025 measurements).
 Uncertainty is propagated by Monte Carlo over every coefficient's range (10,000 draws,
 vectorised; ~2 ms). Draws are seeded per assessment, so a receipt is reproducible.
 
@@ -39,6 +41,8 @@ class Measurement:
     wall_seconds: float
     memory_gb: float = API_MEMORY_GB
     llm: tuple[LlmUsage, ...] = ()
+    provider_bytes: int = 0
+    """Bytes decoded from the imagery provider's files for this assessment; 0 from the cut cache."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +60,8 @@ class Receipt:
     compute_co2e_g: float  # medians of each part, for the "where it comes from" breakdown
     llm_co2e_g: float
     embodied_co2e_g: float
+    transfer_co2e_g: float  # the imagery bytes: operational and embodied, median
+    provider_bytes: int
     llm_calls: int
     llm_tokens: int | None
     cpu_seconds: float
@@ -110,6 +116,13 @@ def estimate(m: Measurement, region: str, seed_key: str) -> Receipt:
     compute_g = compute_wh / 1000.0 * grid
     embodied_g = (m.wall_seconds / 3600.0) * _uniform(rng, c.EMBODIED_G_PER_VCPU_HOUR)
 
+    gb = m.provider_bytes / 1e9
+    transfer_grid = _uniform(rng, c.TRANSFER_GRID_G_PER_KWH)
+    transfer_wh = gb * _uniform(rng, c.TRANSFER_KWH_PER_GB) * 1000.0
+    transfer_g = (
+        transfer_wh / 1000.0 + gb * _uniform(rng, c.TRANSFER_EMBODIED_KWH_PER_GB)
+    ) * transfer_grid
+
     calls = sum(u.calls for u in m.llm)
     llm_wh = _lognormal(rng, c.LLM_WH_PER_CALL) * calls
     llm_g = llm_wh / 1000.0 * _uniform(rng, c.LLM_GRID_G_PER_KWH)
@@ -122,12 +135,14 @@ def estimate(m: Measurement, region: str, seed_key: str) -> Receipt:
         if u.tokens_in is not None and u.tokens_out is not None
     ]
     return Receipt(
-        energy_wh=_interval(compute_wh + llm_wh),
-        co2e_g=_interval(compute_g + llm_g + embodied_g),
+        energy_wh=_interval(compute_wh + transfer_wh + llm_wh),
+        co2e_g=_interval(compute_g + transfer_g + llm_g + embodied_g),
         water_ml=_interval(compute_ml + llm_ml),
         compute_co2e_g=float(np.median(compute_g)),
         llm_co2e_g=float(np.median(llm_g)),
         embodied_co2e_g=float(np.median(embodied_g)),
+        transfer_co2e_g=float(np.median(transfer_g)),
+        provider_bytes=int(m.provider_bytes),
         llm_calls=calls,
         llm_tokens=sum(tokens) if len(tokens) == len(m.llm) else None,
         cpu_seconds=round(m.cpu_seconds, 3),
@@ -144,6 +159,8 @@ def estimate(m: Measurement, region: str, seed_key: str) -> Receipt:
                 c.LLM_WH_PER_CALL.source,
                 c.LLM_GRID_G_PER_KWH.source,
                 c.WUE_L_PER_KWH.source,
+                c.TRANSFER_KWH_PER_GB.source,
+                c.TRANSFER_EMBODIED_KWH_PER_GB.source,
             }
         ),
     )
