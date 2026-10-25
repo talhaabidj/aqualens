@@ -249,6 +249,17 @@ export type SceneImage = {
   height: number;
 };
 
+/** Where the algae is: the share of scored water at or above WHO alert levels 1 and 2, and the
+ *  per-pixel map laid over the satellite picture (app.services.bloom). */
+export type Bloom = {
+  pixels: number;
+  share_above_12: number;
+  share_above_24: number;
+  png_url?: string | null;
+  /** minx, miny, maxx, maxy in degrees of the map, to place it on the picture. */
+  bbox?: [number, number, number, number] | number[] | null;
+};
+
 export type ActivityVerdict = "ok" | "care" | "avoid" | "treat";
 
 /** What a reading means for one everyday use of the water (swim, pets, fish, drink). */
@@ -295,6 +306,8 @@ export type MonitoringSessionDetail = {
   aoi_type: AOIType | null;
   /** How well the satellite saw the water; null on assessments made before October 2026. */
   quality?: Confidence | null;
+  /** Where the algae is (None until the pipeline finishes, or without scored water). */
+  bloom?: Bloom | null;
   indices: SpectralIndex[];
   evidence: FieldEvidence[];
   risk: RiskAssessment | null;
@@ -753,6 +766,27 @@ export type PlannerCalibration = {
   limits: string;
 };
 
+/** One guess of the later sample's WHO band: how often right, with its interval and error. */
+export type ForecastBlock = {
+  rate: number | null;
+  ci95: [number, number] | null;
+  median_abs_error_ug_l: number;
+};
+
+/** The persistence forecast checked against consecutive lab samples at one station. */
+export type ForecastCheck = {
+  pairs: number;
+  stations?: number;
+  gap_days_median?: number;
+  /** The pairing window in days, [shortest, longest]. */
+  window_days?: [number, number];
+  persistence?: ForecastBlock;
+  lab_persistence?: ForecastBlock;
+  nowcast?: ForecastBlock;
+  /** Persistence minus the lab's own last result, bootstrapped over the same pairs. */
+  persistence_minus_lab?: { difference: number; ci95: [number, number] };
+};
+
 /** Survey days in the lab data: was the station AquaLens scores highest where the lab found the
  * worst water? (app.science.sampling_backtest) */
 export type SampleFirst = {
@@ -809,6 +843,8 @@ export type LabTruth = {
   /** Year by year (the sample's year), to show whether the agreement holds over time. */
   by_year?: Record<string, LabTruthBlock>;
   sample_first?: SampleFirst | null;
+  /** Can the last look say what the next sample will be? Persistence against the lab. */
+  forecast?: ForecastCheck | null;
   epa_microcystin_ug_l: number;
   first_sample: string;
   last_sample: string;
@@ -1012,6 +1048,15 @@ export type LabMatchUp = {
   median_difference_ug_l: number | null;
   window_days: number;
   pairs: LabPair[];
+};
+
+/** What the next sample is likely to be: the last look carried forward, with its reliability. */
+export type WaterBodyForecast = {
+  latest: { session_id: UUID; captured_at: string; chla_ug_l: number; band: string } | null;
+  statement: string;
+  check: ForecastCheck | null;
+  own: { pairs: number; hits: number; rate: number | null };
+  window_days: [number, number];
 };
 
 /** An organisation's API key (operator only; the key itself is shown once, when issued). */

@@ -464,6 +464,7 @@ def _build_detail(
         water_fraction=sess.water_fraction,
         aoi_type=sess.aoi_type,
         quality=ConfidenceRead.model_validate(sess.quality) if sess.quality else None,
+        bloom=sess.bloom,
         indices=[SpectralIndexRead.model_validate(idx) for idx in indices],
         evidence=[EvidenceRead.model_validate(ev) for ev in evidence],
         risk=risk_read,

@@ -13,7 +13,7 @@ from app.core.guard import limit_creations, limit_live_reads, require_operator
 from app.models.lab_sample import LabSample
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
-from app.schemas.lab_sample import LabMatchUp, LabSampleRead, LabSamplesUpload
+from app.schemas.lab_sample import ForecastRead, LabMatchUp, LabSampleRead, LabSamplesUpload
 from app.schemas.water_body import (
     WaterBodyBulkDelete,
     WaterBodyBulkDeleteResult,
@@ -21,6 +21,7 @@ from app.schemas.water_body import (
     WaterBodyRead,
     WaterBodyUpdate,
 )
+from app.services import forecast as forecast_service
 from app.services import lab_samples
 from app.utils.geo import area_km2, centroid_geojson
 from app.utils.location import stored_name
@@ -282,6 +283,29 @@ def lab_match(water_body_id: UUID, response: Response, db: Session = Depends(get
     )
     response.headers["Cache-Control"] = "public, max-age=60"
     return lab_samples.match_ups(samples, sessions)
+
+
+@router.get("/{water_body_id}/forecast", response_model=ForecastRead)
+def water_body_forecast(
+    water_body_id: UUID, response: Response, db: Session = Depends(get_session)
+) -> dict:
+    """What the next sample is likely to be: the last look carried forward, with how often that
+    guess was right on the NOAA survey and, where this water body has lab samples, here."""
+    from app.services.verification import lab_truth_snapshot
+
+    _require_water_body(db, water_body_id)
+    samples = list(db.exec(select(LabSample).where(LabSample.water_body_id == water_body_id)).all())
+    sessions = list(
+        db.exec(
+            select(MonitoringSession).where(
+                MonitoringSession.water_body_id == water_body_id,
+                MonitoringSession.status == SessionStatus.COMPLETE,
+            )
+        ).all()
+    )
+    check = (lab_truth_snapshot() or {}).get("forecast")
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return forecast_service.forecast(samples, sessions, check)
 
 
 def _require_water_body(db: Session, water_body_id: UUID) -> WaterBody:

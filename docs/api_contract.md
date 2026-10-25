@@ -65,6 +65,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` `POST` | `/water-bodies/{id}/lab-samples` | A utility's own lab chlorophyll-a samples at this water body: list (public), upload as JSON rows or a CSV with a header (**Operator**; every row checked, a bad row refuses the upload; a row already stored, same moment, value and station, is skipped and counted). |
 | `DELETE` | `/water-bodies/{id}/lab-samples/{id}` | Remove one sample (**Operator**). |
 | `GET` | `/water-bodies/{id}/lab-match` | Each lab sample beside the satellite look within a day of it, the WHO band of each side, and how often they agreed. |
+| `GET` | `/water-bodies/{id}/forecast` | What the next sample is likely to be: the last look carried forward, with how often that guess was right on the NOAA survey and against this water body's own lab samples. No model is fitted. |
 | `GET` `POST` | `/api-keys` | **Operator**, and 503 when no operator key is configured. List keys, or issue one (shown once) with its own hourly assessment quota. |
 | `DELETE` | `/api-keys/{id}` | **Operator**, 503 without an operator key. Revoke a key. |
 | `POST` | `/mcp` | Read-only MCP endpoint (JSON-RPC, at most 20 messages per batch); see `docs/mcp.md`. |

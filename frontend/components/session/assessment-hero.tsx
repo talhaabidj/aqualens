@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ArtCloudy } from "@/components/art/illustrations";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { ScenePicture } from "@/components/session/scene-picture";
+import { env } from "@/lib/env";
 import type {
   CitizenSummary,
   Confidence,
@@ -161,6 +162,14 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
         <ScenePicture
           image={session.scene_image}
           geometry={session.water_body.geometry as never}
+          overlay={
+            session.bloom?.png_url && session.bloom.bbox
+              ? {
+                  url: `${env.NEXT_PUBLIC_API_URL}${session.bloom.png_url}`,
+                  bbox: session.bloom.bbox,
+                }
+              : null
+          }
           level={level}
           alt={`Sentinel-2 image of ${session.water_body.name}`}
           priority

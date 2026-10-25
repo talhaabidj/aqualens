@@ -48,3 +48,26 @@ class LabMatchUp(BaseModel):
     median_difference_ug_l: float | None
     window_days: int
     pairs: list[dict[str, Any]]
+
+
+class ForecastLatest(BaseModel):
+    session_id: UUID
+    captured_at: datetime
+    chla_ug_l: float
+    band: str
+
+
+class ForecastOwnCheck(BaseModel):
+    pairs: int
+    hits: int
+    rate: float | None
+
+
+class ForecastRead(BaseModel):
+    """Persistence as the only forecast, with its measured reliability beside it."""
+
+    latest: ForecastLatest | None
+    statement: str
+    check: dict[str, Any] | None
+    own: ForecastOwnCheck
+    window_days: list[int]

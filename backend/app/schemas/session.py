@@ -147,6 +147,16 @@ class ConfidenceRead(BaseModel):
     """Experimental chlorophyll-a estimate (Mishra & Mishra 2012), µg/L."""
 
 
+class BloomRead(BaseModel):
+    """The bloom extent of an assessment and its per-pixel map (app.services.bloom)."""
+
+    pixels: int
+    share_above_12: float
+    share_above_24: float
+    png_url: str | None = None
+    bbox: list[float] | None = None
+
+
 class SessionDetailRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -167,6 +177,9 @@ class SessionDetailRead(BaseModel):
     water_fraction: float | None = None
     aoi_type: AOIType | None = None
     quality: ConfidenceRead | None = None
+    # Where the algae is: shares of scored water at or above WHO alert levels 1 and 2, and the
+    # map laid over the satellite picture (None until the pipeline finishes, or without water).
+    bloom: BloomRead | None = None
     indices: list[SpectralIndexRead] = Field(default_factory=list)
     evidence: list[EvidenceRead] = Field(default_factory=list)
     risk: RiskAssessmentRead | None = None

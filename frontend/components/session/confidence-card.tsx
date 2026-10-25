@@ -1,7 +1,7 @@
 import { GlyphConfidence, GlyphLab, GlyphRain } from "@/components/art/glyphs";
 import { SectionCard } from "@/components/app/section-card";
 import { TermInfo } from "@/components/ui/term-info";
-import type { Confidence } from "@/lib/api-types";
+import type { Bloom, Confidence } from "@/lib/api-types";
 import { SCIENCE } from "@/lib/science";
 import { cn } from "@/lib/utils";
 
@@ -35,13 +35,26 @@ function whoBand(chla: number): string {
   return "below WHO alert level 1";
 }
 
+/** "34 %" of the scored water at or above WHO alert level 1; "under 1 %" when some but few. */
+export function bloomExtentText(bloom: Bloom): string {
+  return shareText(bloom.share_above_12);
+}
+
+/** A share of the scored water as a percentage: "0 %", "under 1 %" when some but few, else rounded. */
+export function shareText(share: number): string {
+  const pct = share * 100;
+  if (pct === 0) return "0 %";
+  if (pct < 1) return "under 1 %";
+  return `${Math.round(pct)} %`;
+}
+
 /**
  * How well the satellite saw the water, next to the score and never inside it: the confidence
  * level and its reasons, how close lab tests come to the score, and the experimental chlorophyll-a
  * estimate.
  * With too little clear water there is no score at all, and this card says so instead.
  */
-export function ConfidenceCard({ quality }: { quality: Confidence }) {
+export function ConfidenceCard({ quality, bloom }: { quality: Confidence; bloom?: Bloom | null }) {
   const insufficient = quality.level === "insufficient";
   return (
     <SectionCard
@@ -101,6 +114,19 @@ export function ConfidenceCard({ quality }: { quality: Confidence }) {
                 {Math.round(SCIENCE.confidence.lab_within_rms_share * 100)}% of samples
               </dd>
             </div>
+            {bloom && bloom.pixels > 0 ? (
+              <div className="rounded-md border border-border bg-surface-1 p-3">
+                <dt className="inline-flex items-center gap-1 eyebrow">Where the algae is</dt>
+                <dd className="mt-1 font-mono text-lg tabular-nums">{bloomExtentText(bloom)}</dd>
+                <dd className="text-xs text-muted-foreground">
+                  of the scored water at or above WHO alert level 1 (12 µg/L)
+                  {bloom.share_above_24 > 0
+                    ? `; ${shareText(bloom.share_above_24)} at or above level 2 (24)`
+                    : ""}
+                  {bloom.png_url ? " · shown on the picture" : ""}
+                </dd>
+              </div>
+            ) : null}
             {quality.chla_ug_l !== null ? (
               <div className="rounded-md border border-border bg-surface-1 p-3">
                 <dt className="inline-flex items-center gap-1 eyebrow">

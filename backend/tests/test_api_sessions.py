@@ -298,3 +298,16 @@ def test_a_new_water_body_is_always_assessed(client: TestClient, sample_polygon,
         json={"new_water_body": {"name": "Fresh Lake", "geometry": sample_polygon}},
     )
     assert created.status_code == 201
+
+
+def test_a_completed_assessment_carries_its_bloom_extent(client: TestClient, sample_polygon):
+    wb = client.post(
+        "/api/v1/water-bodies", json={"name": "Bloom Lake", "geometry": sample_polygon}
+    ).json()
+    created = client.post("/api/v1/sessions", json={"water_body_id": wb["id"]}).json()
+    done = _complete(client, created["id"])
+    bloom = done["bloom"]
+    assert bloom is not None and bloom["pixels"] > 0
+    assert 0 <= bloom["share_above_24"] <= bloom["share_above_12"] <= 1
+    # The sample provider has no georeference, so there is an extent but no map.
+    assert bloom.get("png_url") is None

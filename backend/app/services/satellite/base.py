@@ -50,6 +50,9 @@ class BandStack:
     """Pixels inside the AOI polygon with data (before the cloud mask); 0 when unknown."""
     cloud_pixels: int = 0
     """Of those, pixels removed as SCL cloud, cloud shadow or thin cirrus."""
+    bounds_lonlat: tuple[float, float, float, float] | None = None
+    """minx, miny, maxx, maxy (degrees) of the arrays' window, so a per-pixel map can be laid
+    over a picture; None when the provider has no georeference (the sample provider)."""
 
     def shape(self) -> tuple[int, int]:
         return self.green.shape  # type: ignore[return-value]

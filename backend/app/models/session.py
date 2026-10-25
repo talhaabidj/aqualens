@@ -84,6 +84,10 @@ class MonitoringSession(IDMixin, TimestampMixin, SQLModel, table=True):
     # water pixels, cloud share, glint, the hazard's 90 % interval, estimated chlorophyll-a.
     quality: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
 
+    # Where the algae is (app.services.bloom): the share of scored water at or above the WHO alert
+    # levels, and the per-pixel map's URL and lon/lat bbox when the scene's position is known.
+    bloom: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+
     # Land-vs-water classification computed from the NDWI mask.
     water_fraction: float | None = Field(default=None, ge=0.0, le=1.0)
     aoi_type: AOIType | None = Field(
