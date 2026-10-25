@@ -282,8 +282,10 @@ sessions again every day, so new fixes appear without a commit.
 ## Making it visible
 
 - **On every assessment:** a footprint card with carbon (and its 90 % interval), water, energy, the
-  Gemini / compute / hardware split, and the call and token counts. When an explanation was reused,
-  it says "No Gemini call" and links to the assessment it came from (MR 11, MR 14).
+  Gemini / compute / hardware / imagery-transfer split, the call and token counts, and the bytes read from
+  the imagery provider ("253 KB read from the imagery provider, not a whole scene"; "No imagery read" when
+  the scene cut came from the cache). When an explanation was reused, it says "No Gemini call" and
+  links to the assessment it came from (MR 11, MR 14).
 - **On `/verified`, publicly:** the typical assessment's footprint, its spread, totals for every
   assessment the service has run, and a bar per recent assessment, so a change in cost shows as a
   step (MR 13).

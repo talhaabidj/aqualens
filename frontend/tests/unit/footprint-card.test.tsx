@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { FootprintCard, ledDuration } from "@/components/session/footprint-card";
+import { FootprintCard, fmtBytes, ledDuration } from "@/components/session/footprint-card";
 import type { Footprint } from "@/lib/api-types";
 
 const FOOTPRINT: Footprint = {
@@ -37,9 +37,40 @@ describe("FootprintCard", () => {
     expect(screen.getByRole("img", { name: /Gemini 98%/ })).toBeInTheDocument();
   });
 
+  it("shows the imagery transfer segment and the bytes read when the receipt has them", () => {
+    render(
+      <FootprintCard
+        footprint={{ ...FOOTPRINT, transfer_co2e_g: 0.02, provider_bytes: 252_688, method_version: "1.1.0" }}
+      />,
+    );
+    expect(screen.getByRole("img", { name: /Imagery transfer 3%/ })).toBeInTheDocument();
+    expect(screen.getByText(/253 KB read from the imagery provider, not a whole scene/)).toBeInTheDocument();
+  });
+
+  it("says when no imagery was read", () => {
+    render(<FootprintCard footprint={{ ...FOOTPRINT, transfer_co2e_g: 0, provider_bytes: 0 }} />);
+    expect(screen.getByText(/No imagery read: the scene cut came from the cache/)).toBeInTheDocument();
+  });
+
+  it("shows no transfer segment for a receipt from before the bytes were counted", () => {
+    render(<FootprintCard footprint={FOOTPRINT} />);
+    expect(screen.queryByText(/Imagery transfer/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/imagery provider/)).not.toBeInTheDocument();
+  });
+
   it("does not invent token counts", () => {
     render(<FootprintCard footprint={{ ...FOOTPRINT, llm_calls: 1, llm_tokens: null }} />);
     expect(screen.getByText(/1 Gemini call;/)).toBeInTheDocument();
+  });
+});
+
+describe("fmtBytes", () => {
+  it("rounds to KB below a megabyte and to one decimal of MB above", () => {
+    expect(fmtBytes(500)).toBe("1 KB");
+    expect(fmtBytes(252_688)).toBe("253 KB");
+    expect(fmtBytes(1_291_900_000)).toBe("1291.9 MB");
+    expect(fmtBytes(999_600)).toBe("1.0 MB"); // never "1000 KB"
+    expect(fmtBytes(999_400)).toBe("999 KB");
   });
 });
 

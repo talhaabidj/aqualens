@@ -25,6 +25,13 @@ export function fmt(value: number, unit: string): string {
   return `${value.toFixed(digits)} ${unit}`;
 }
 
+/** Bytes as KB or MB, one decimal: what the imagery provider's files cost to read. */
+export function fmtBytes(bytes: number): string {
+  // Switch to MB where the KB figure would round to 1000.
+  if (bytes >= 999_500) return `${(bytes / 1e6).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+}
+
 /**
  * The measured environmental cost of this one assessment (SCI, ISO/IEC 21031), with the 90 %
  * interval from the Monte Carlo receipt. Water monitoring should show its own footprint.
@@ -42,7 +49,9 @@ export function FootprintCard({
     { key: "Gemini", value: footprint.llm_co2e_g, className: "bg-sky-500/80" },
     { key: "Compute", value: footprint.compute_co2e_g, className: "bg-emerald-500/80" },
     { key: "Hardware", value: footprint.embodied_co2e_g, className: "bg-amber-500/80" },
-  ];
+    // Receipts before method 1.1.0 did not count the imagery bytes.
+    { key: "Imagery transfer", value: footprint.transfer_co2e_g ?? 0, className: "bg-violet-500/80" },
+  ].filter((p) => p.key !== "Imagery transfer" || footprint.transfer_co2e_g !== undefined);
   const total = parts.reduce((sum, p) => sum + p.value, 0) || 1;
 
   return (
@@ -122,6 +131,11 @@ export function FootprintCard({
           {footprint.llm_calls === 1 ? "" : "s"}
           {footprint.llm_tokens !== null ? `, ${footprint.llm_tokens.toLocaleString()} tokens` : ""}
           ; grid {footprint.grid_g_per_kwh} g/kWh ({footprint.region}).
+          {footprint.provider_bytes === undefined
+            ? ""
+            : footprint.provider_bytes === 0
+              ? " No imagery read: the scene cut came from the cache."
+              : ` ${fmtBytes(footprint.provider_bytes)} read from the imagery provider, not a whole scene (about 1.3 GB).`}
         </p>
         <details className="text-2xs text-muted-foreground">
           <summary className="cursor-pointer select-none">How this is measured</summary>
