@@ -76,7 +76,12 @@ def _message(
     }
 
 
-def subscribe(db: Session, water_body_id: UUID, sub: webpush.Subscription) -> WatchSubscription:
+def subscribe(
+    db: Session,
+    water_body_id: UUID,
+    sub: webpush.Subscription,
+    threshold: tuple[str, float] | None = None,
+) -> WatchSubscription:
     row = db.exec(
         select(WatchSubscription).where(
             WatchSubscription.water_body_id == water_body_id,
@@ -87,6 +92,12 @@ def subscribe(db: Session, water_body_id: UUID, sub: webpush.Subscription) -> Wa
     )
     row.p256dh, row.auth = sub.p256dh, sub.auth
     db.add(row)
+    if threshold is not None:
+        row.threshold_metric, row.threshold_value, row.threshold_above = (
+            threshold[0],
+            threshold[1],
+            None,
+        )
     db.commit()
     db.refresh(row)
     return row
@@ -144,7 +155,9 @@ def public_api_base() -> str:
     return f"{public}/api/v1"
 
 
-def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str:
+def request_email_watch(
+    db: Session, water_body: WaterBody, address: str, threshold: tuple[str, float] | None = None
+) -> str:
     """Start (or repeat) an email sign-up. Returns "sent", "already_watching" or "recently_sent".
 
     A new token is issued for every confirmation email, so only the newest link works.
@@ -159,6 +172,14 @@ def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str
     ).first()
     now = datetime.now(UTC)
     if row is not None and row.confirmed_at is not None:
+        if threshold is not None:  # a watcher can change their line without a new confirmation
+            row.threshold_metric, row.threshold_value, row.threshold_above = (
+                threshold[0],
+                threshold[1],
+                None,
+            )
+            db.add(row)
+            db.commit()
         return "already_watching"
     sent_at = row.confirmation_sent_at if row else None
     if sent_at is not None and now - _aware(sent_at) < EMAIL_RESEND_AFTER:
@@ -168,6 +189,12 @@ def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str
     if row is None:
         row = EmailWatch(water_body_id=water_body.id, email=email, token_hash="", api_base=base)
     row.token_hash, row.api_base, row.confirmation_sent_at = _token_hash(token), base, now
+    if threshold is not None:
+        row.threshold_metric, row.threshold_value, row.threshold_above = (
+            threshold[0],
+            threshold[1],
+            None,
+        )
     db.add(row)
     db.commit()
     db.refresh(row)
@@ -333,7 +360,8 @@ def notify_assessment(
             sess.id,
             "Tap for details.",
         )
-        return _announce(db, water_body, level, message, client)
+        sent = _announce(db, water_body, level, message, client)
+        return sent + _announce_thresholds(db, water_body, sess, risk, client)
     except Exception as exc:  # an alert must never fail an assessment
         LOGGER.warning("Watch alerts for session %s failed (%s)", sess.id, exc)
         return 0
@@ -372,3 +400,119 @@ def notify_restatement(
     except Exception as exc:  # an alert must never fail a restatement
         LOGGER.warning("Restatement alerts for session %s failed (%s)", sess.id, exc)
         return 0
+
+
+# ------------------------------------------------------------------------------ thresholds
+
+THRESHOLD_METRICS: dict[str, tuple[str, str]] = {
+    # metric -> (what it is called in an alert, unit)
+    "score": ("risk score", ""),
+    "chla": ("chlorophyll estimate", " µg/L"),
+}
+
+
+def threshold_metric_value(
+    sess: MonitoringSession, risk: RiskAssessment, metric: str
+) -> float | None:
+    """The value a watcher's line is compared with: the score out of 100, or the estimated
+    chlorophyll-a (µg/L) when the look has one."""
+    if metric == "score":
+        return float(risk.score) * 100.0
+    if metric == "chla":
+        value = (sess.quality or {}).get("chla_ug_l")
+        return float(value) if value is not None else None
+    return None
+
+
+def threshold_message(
+    water_body: WaterBody, metric: str, value: float, line: float, above: bool, session_id: UUID
+) -> dict[str, Any]:
+    what, unit = THRESHOLD_METRICS[metric]
+    side = "above" if above else "back below"
+    return _message(
+        water_body,
+        f"{what} {side} your line",
+        f"{what[0].upper()}{what[1:]} {value:.0f}{unit} is {side} your line of {line:g}{unit}. Advisory only.",
+        session_id,
+        "Tap for details.",
+    )
+
+
+def _announce_thresholds(
+    db: Session,
+    water_body: WaterBody,
+    sess: MonitoringSession,
+    risk: RiskAssessment,
+    client: httpx.Client | None,
+) -> int:
+    """Tell each watcher with a line of their own when this look crosses it, in either direction,
+    once per crossing. The first look after the line was set is announced only if it is above."""
+    emails = list(
+        db.exec(
+            select(EmailWatch).where(
+                EmailWatch.water_body_id == water_body.id,
+                EmailWatch.confirmed_at.is_not(None),  # type: ignore[union-attr]
+                EmailWatch.threshold_metric.is_not(None),  # type: ignore[union-attr]
+            )
+        ).all()
+    )
+    pushes = list(
+        db.exec(
+            select(WatchSubscription).where(
+                WatchSubscription.water_body_id == water_body.id,
+                WatchSubscription.threshold_metric.is_not(None),  # type: ignore[union-attr]
+            )
+        ).all()
+    )
+    if not emails and not pushes:
+        return 0
+    sent = 0
+    own_client = client is None and bool(pushes) and webpush.server_key() is not None
+    client = client or (httpx.Client() if own_client else None)
+    try:
+        for row in [*emails, *pushes]:
+            metric, line = row.threshold_metric or "", row.threshold_value
+            value = threshold_metric_value(sess, risk, metric) if line is not None else None
+            if value is None or line is None:
+                continue
+            above = value >= line
+            if row.threshold_above is None and not above:
+                row.threshold_above = False  # nothing to say below the line
+                db.add(row)
+                continue
+            if row.threshold_above == above:
+                continue
+            message = threshold_message(water_body, metric, value, line, above, sess.id)
+            delivered = False
+            if isinstance(row, EmailWatch):
+                if mailer.configured():
+                    unsubscribe = _unsubscribe_url(row)
+                    msg = mailer.build(
+                        row.email,
+                        message["title"],
+                        f"{message['email_body']}\n\nDetails: {message['url']}\n\n{ADVISORY}\n\n"
+                        f"Stop these emails: {unsubscribe}\n",
+                        unsubscribe,
+                    )
+                    delivered = bool(mailer.send(msg))
+            elif client is not None and webpush.server_key() is not None:
+                try:
+                    status = webpush.send(
+                        webpush.Subscription(row.endpoint, row.p256dh, row.auth), message, client
+                    )
+                except httpx.HTTPError as exc:
+                    LOGGER.warning("Push to %s failed (%s)", row.endpoint[:40], exc)
+                    continue
+                if status in webpush.GONE:
+                    db.delete(row)
+                    continue
+                delivered = 200 <= status < 300
+            if delivered:
+                row.threshold_above = above
+                db.add(row)
+                sent += 1
+        db.commit()
+    finally:
+        if own_client and client is not None:
+            client.close()
+    return sent

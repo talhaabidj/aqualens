@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api } from "@/lib/api-client";
-import type { UUID } from "@/lib/api-types";
+import type { WatchThreshold, UUID } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
 
 /**
@@ -18,6 +18,14 @@ import { queryKeys } from "@/lib/query-keys";
  * its link is followed; every alert has a one-click link to stop. Shown only when the server
  * has email configured.
  */
+/** The threshold to send, or null: a ticked box with a number from 0 to 1000. */
+export function thresholdFrom(withLine: boolean, line: string): WatchThreshold | null {
+  if (!withLine || line.trim() === "") return null;
+  const value = Number(line);
+  if (!Number.isFinite(value) || value < 0 || value > 1000) return null;
+  return { metric: "chla", value };
+}
+
 export function EmailWatch({ waterBodyId }: { waterBodyId: UUID }) {
   const id = useId();
   const config = useQuery({
@@ -26,6 +34,8 @@ export function EmailWatch({ waterBodyId }: { waterBodyId: UUID }) {
     staleTime: Infinity,
   });
   const [email, setEmail] = useState("");
+  const [withLine, setWithLine] = useState(false);
+  const [line, setLine] = useState("12");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +47,10 @@ export function EmailWatch({ waterBodyId }: { waterBodyId: UUID }) {
     setStatus("sending");
     setError(null);
     try {
-      await api.watchByEmail(waterBodyId, email.trim());
+      const threshold = thresholdFrom(withLine, line);
+      await (threshold
+        ? api.watchByEmail(waterBodyId, email.trim(), threshold)
+        : api.watchByEmail(waterBodyId, email.trim()));
       setStatus("sent");
     } catch (err) {
       setStatus("idle");
@@ -74,6 +87,30 @@ export function EmailWatch({ waterBodyId }: { waterBodyId: UUID }) {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@utility.org"
             />
+            <label className="flex items-start gap-2 text-xs">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={withLine}
+                onChange={(e) => setWithLine(e.target.checked)}
+              />
+              <span>
+                Also tell me when the chlorophyll estimate crosses{" "}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={1000}
+                  step={1}
+                  value={line}
+                  onChange={(e) => setLine(e.target.value)}
+                  disabled={!withLine}
+                  aria-label="Chlorophyll line in micrograms per litre"
+                  className="mx-1 w-14 rounded border border-border bg-background px-1 py-0.5 text-right tabular-nums disabled:opacity-50"
+                />
+                µg/L (WHO alert level 1 is 12, level 2 is 24)
+              </span>
+            </label>
             {error ? (
               <p className="text-xs text-destructive" role="alert">
                 {error}

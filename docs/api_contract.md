@@ -48,7 +48,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `POST` | `/planner` | The same ranking with your own weights per water body. |
 | `GET` | `/watch/config` | Whether push and email alerts are available, and the public key browsers need. |
 | `POST` | `/water-bodies/{id}/watch` · `/unwatch` | Subscribe or unsubscribe a browser push endpoint. |
-| `POST` | `/water-bodies/{id}/watch-email` | Start an email sign-up (`{"email"}`, one plain address); sends one confirmation email; 202 whatever the address's state. 503 unless SMTP and `AQUALENS_PUBLIC_API_URL` are configured: links are never built from the request's host. |
+| `POST` | `/water-bodies/{id}/watch-email` | Start an email sign-up (`{"email"}`, one plain address); sends one confirmation email; 202 whatever the address's state. 503 unless SMTP and `AQUALENS_PUBLIC_API_URL` are configured: links are never built from the request's host. Both `watch` and `watch-email` accept an optional `threshold` `{metric: "score" | "chla", value}`: an alert when the score (0-100) or the chlorophyll estimate (µg/L) crosses that line, in either direction, once per crossing, next to the level-change alert. |
 | `GET` · `POST` | `/watch/email/confirm?token=` | Confirmation page; the POST confirms (mail scanners only GET). |
 | `GET` · `POST` | `/watch/email/unsubscribe?watch=&sig=` | Unsubscribe page; the POST (also RFC 8058 one-click) deletes the address. |
 | `GET` | `/verified` | This build's Earth Truth result, NOAA lab truth (with a year-by-year breakdown), GLORIA out-of-sample lab truth by region, restatements, footprint digest, the approval ledger of each release in brief, data sources. |

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html import escape
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -26,11 +27,25 @@ class PushKeys(BaseModel):
     auth: str = Field(min_length=8, max_length=100)
 
 
+class ThresholdIn(BaseModel):
+    """A line of the watcher's own: alert when the score (0-100) or the chlorophyll estimate
+    (µg/L; WHO alert level 1 is 12, level 2 is 24) crosses it, in either direction."""
+
+    metric: Literal["score", "chla"]
+    value: float = Field(ge=0, le=1000)
+
+    def pair(self) -> tuple[str, float]:
+        if self.metric == "score" and self.value > 100:
+            raise ValueError("a score line is between 0 and 100")
+        return (self.metric, float(self.value))
+
+
 class PushSubscriptionIn(BaseModel):
     """The browser's PushSubscription.toJSON()."""
 
     endpoint: str = Field(max_length=1000)
     keys: PushKeys
+    threshold: ThresholdIn | None = None
 
     @field_validator("endpoint")
     @classmethod
@@ -52,6 +67,7 @@ class WatchConfig(BaseModel):
 
 class EmailWatchIn(BaseModel):
     email: str = Field(max_length=254)
+    threshold: ThresholdIn | None = None
 
 
 @router.get("/watch/config", response_model=WatchConfig)
@@ -80,9 +96,21 @@ def watch(
         raise HTTPException(status_code=503, detail="Alerts are not configured on this server")
     _water_body(db, water_body_id)
     watchlist.subscribe(
-        db, water_body_id, webpush.Subscription(body.endpoint, body.keys.p256dh, body.keys.auth)
+        db,
+        water_body_id,
+        webpush.Subscription(body.endpoint, body.keys.p256dh, body.keys.auth),
+        _threshold(body.threshold),
     )
     return {"watching": True}
+
+
+def _threshold(threshold: ThresholdIn | None) -> tuple[str, float] | None:
+    if threshold is None:
+        return None
+    try:
+        return threshold.pair()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
 
 
 @router.post("/water-bodies/{water_body_id}/unwatch", status_code=status.HTTP_204_NO_CONTENT)
@@ -113,7 +141,7 @@ def watch_by_email(
     # One inbox gets at most a few confirmation emails an hour, from however many clients. Over
     # that, nothing is sent but the answer is the same, so it reveals nothing about the address.
     if not EMAIL_SIGNUPS.hit(f"to:{address}", settings.aqualens_email_watch_per_address_per_hour):
-        watchlist.request_email_watch(db, water_body, body.email)
+        watchlist.request_email_watch(db, water_body, body.email, _threshold(body.threshold))
     return {"status": "check_your_inbox"}
 
 

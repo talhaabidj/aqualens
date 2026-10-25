@@ -14,6 +14,7 @@ from app.api.v1.endpoints import watch as watch_endpoints
 from app.core import config as config_module
 from app.core.database import get_engine
 from app.models.email_watch import EmailWatch
+from app.models.watch import WatchSubscription
 from app.services import mailer, watchlist
 from tests.test_pipeline import _seed_water_body
 from tests.test_watchlist import _assess
@@ -213,3 +214,60 @@ def test_one_inbox_gets_few_confirmations_however_many_lakes_name_it(
     assert {a.status_code for a in answers} == {202}
     assert len({str(a.json()) for a in answers}) == 1  # the same answer: nothing revealed
     assert len(smtp) == 3
+
+
+def test_a_watcher_s_own_line_is_announced_once_per_crossing(
+    client, smtp, db_engine, sample_polygon, monkeypatch
+):
+    wb_id = _lake(sample_polygon)
+    r = client.post(
+        f"/api/v1/water-bodies/{wb_id}/watch-email",
+        json={"email": "ops@utility.org", "threshold": {"metric": "chla", "value": 12}},
+    )
+    assert r.status_code == 202
+    client.post(_path(_link(smtp[-1], "confirm")))
+    readings = iter([19.0, 19.0, 5.0, 5.0, 30.0])
+    monkeypatch.setattr(
+        watchlist, "threshold_metric_value", lambda sess, risk, metric: next(readings)
+    )
+    _assess(wb_id)  # the level-change alert for the first look, and the line crossed: above
+    bodies = [m.get_content() for m in smtp]
+    assert sum("above your line of 12 µg/L" in b for b in bodies) == 1
+    assert any("Chlorophyll estimate 19 µg/L is above" in b for b in bodies)
+    n = len(smtp)
+    _assess(wb_id)  # still above: nothing new
+    assert len(smtp) == n
+    _assess(wb_id)  # back below: once
+    assert "back below your line of 12 µg/L" in smtp[-1].get_content()
+    n = len(smtp)
+    _assess(wb_id)  # still below: nothing
+    assert len(smtp) == n
+    _assess(wb_id)  # above again
+    assert "above your line" in smtp[-1].get_content()
+
+
+def test_a_line_is_validated_and_stored_on_a_push_watch(
+    client, db_engine, sample_polygon, monkeypatch
+):
+    from app.services import webpush
+
+    monkeypatch.setattr(webpush, "server_key", lambda: object())
+    wb_id = _lake(sample_polygon)
+    sub = {"endpoint": "https://push.example.org/x", "keys": {"p256dh": "k" * 24, "auth": "a" * 12}}
+    bad = client.post(
+        f"/api/v1/water-bodies/{wb_id}/watch",
+        json={**sub, "threshold": {"metric": "score", "value": 140}},
+    )
+    assert bad.status_code == 422
+    ok = client.post(
+        f"/api/v1/water-bodies/{wb_id}/watch",
+        json={**sub, "threshold": {"metric": "score", "value": 66}},
+    )
+    assert ok.status_code == 201
+    with Session(get_engine()) as db:
+        row = db.exec(select(WatchSubscription)).one()
+        assert (row.threshold_metric, row.threshold_value, row.threshold_above) == (
+            "score",
+            66.0,
+            None,
+        )

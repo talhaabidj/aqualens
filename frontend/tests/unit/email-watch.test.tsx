@@ -71,3 +71,15 @@ describe("EmailWatch", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many sign-ups from here");
   });
 });
+
+describe("thresholdFrom", () => {
+  it("sends a chlorophyll line only when the box is ticked and the number is sane", async () => {
+    const { thresholdFrom } = await import("@/components/water-body/email-watch");
+    expect(thresholdFrom(false, "12")).toBeNull();
+    expect(thresholdFrom(true, "12")).toEqual({ metric: "chla", value: 12 });
+    expect(thresholdFrom(true, "24.5")).toEqual({ metric: "chla", value: 24.5 });
+    expect(thresholdFrom(true, "")).toBeNull();
+    expect(thresholdFrom(true, "-1")).toBeNull();
+    expect(thresholdFrom(true, "5000")).toBeNull();
+  });
+});

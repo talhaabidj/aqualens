@@ -1,0 +1,36 @@
+"""A line of the watcher's own on each watch: alert when the score or the chlorophyll estimate
+crosses it, in either direction, next to the level-change alert every watch already gets.
+
+``threshold_metric`` is "score" (0-100) or "chla" (estimated chlorophyll-a, µg/L);
+``threshold_value`` the line; ``threshold_above`` the last state announced (NULL until the first
+assessment after the watch was set), so a crossing is announced once.
+"""
+
+from __future__ import annotations
+
+import sqlalchemy as sa
+
+from alembic import op
+
+revision: str = "0017_watch_thresholds"
+down_revision: str | None = "0016_session_requested_by"
+branch_labels = None
+depends_on = None
+
+TABLES = ("email_watches", "watch_subscriptions")
+
+
+def upgrade() -> None:
+    for table in TABLES:
+        with op.batch_alter_table(table) as batch:
+            batch.add_column(sa.Column("threshold_metric", sa.String(length=20), nullable=True))
+            batch.add_column(sa.Column("threshold_value", sa.Float(), nullable=True))
+            batch.add_column(sa.Column("threshold_above", sa.Boolean(), nullable=True))
+
+
+def downgrade() -> None:
+    for table in TABLES:
+        with op.batch_alter_table(table) as batch:
+            batch.drop_column("threshold_above")
+            batch.drop_column("threshold_value")
+            batch.drop_column("threshold_metric")
