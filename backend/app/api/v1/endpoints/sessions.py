@@ -32,7 +32,6 @@ from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.schemas.agent_trace import AgentTraceRead, TraceSuperseded
 from app.schemas.evidence import EvidenceRead
-from app.schemas.field_brief import FieldBrief
 from app.schemas.footprint import FootprintRead
 from app.schemas.indices import SpectralIndexRead
 from app.schemas.restatement import RestatementRead
@@ -344,26 +343,6 @@ def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> Age
             restated_at=last.created_at,
         )
     return read
-
-
-@router.get("/{session_id}/field-brief", response_model=FieldBrief)
-def get_field_brief(session_id: UUID, db: Session = Depends(get_session)) -> FieldBrief:
-    """Return the Field Liaison's structured action plan (legacy).
-
-    404 when the session has no legacy FieldBrief payload.
-    """
-    risk = db.exec(
-        select(RiskAssessment).where(RiskAssessment.session_id == session_id)
-    ).one_or_none()
-    if risk is None or not risk.field_brief:
-        raise HTTPException(status_code=404, detail="No field brief for this session")
-    try:
-        return FieldBrief.model_validate(risk.field_brief)
-    except Exception:
-        # The legacy JSON column now stores Reporter payloads for new
-        # runs, so this compatibility endpoint should gracefully return
-        # 404 when the row no longer contains a FieldBrief shape.
-        raise HTTPException(status_code=404, detail="No field brief for this session") from None
 
 
 def _unscored(sess: MonitoringSession) -> bool:
