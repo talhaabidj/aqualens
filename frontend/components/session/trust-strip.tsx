@@ -46,23 +46,38 @@ export function trustItems(
   const items: TrustItem[] = [];
   if (verified) {
     const et = verified.earth_truth;
-    const version = scienceVersion || verified.build.science_version;
+    // The checks ran on the build that serves this page, so the label names its science version.
+    // A result made with an older version says so: the pass claim is not about that one.
+    const current = verified.build.science_version;
+    const note =
+      scienceVersion && scienceVersion !== current
+        ? ` (this result was made with ${scienceVersion})`
+        : "";
     const scenes = et.summary.sites;
     const failures = et.summary.invariant_failures;
     const when = checkedWhen(et.checked_at, now);
-    items.push(
-      failures === 0 && et.summary.passed
-        ? {
-            label: `Science ${version}`,
-            value: `every physics check passes on ${scenes} real scenes, checked ${when}`,
-            tone: "ok",
-          }
-        : {
-            label: `Science ${version}`,
-            value: `${failures} physics ${failures === 1 ? "check fails" : "checks fail"} on the ${scenes} real reference scenes, checked ${when}`,
-            tone: "warn",
-          },
-    );
+    const label = `Science ${current}`;
+    if (failures === 0 && et.summary.passed) {
+      items.push({
+        label,
+        value: `every physics check passes on ${scenes} real scenes, checked ${when}${note}`,
+        tone: "ok",
+      });
+    } else if (failures > 0) {
+      items.push({
+        label,
+        value: `${failures} physics ${failures === 1 ? "check fails" : "checks fail"} on the ${scenes} real reference scenes, checked ${when}${note}`,
+        tone: "warn",
+      });
+    } else {
+      // Every physics check holds, yet the run did not pass: new violations or regressions
+      // against the approved values on the reference scenes.
+      items.push({
+        label,
+        value: `physics checks did not pass: new violations or regressions on the ${scenes} reference scenes, checked ${when}${note}`,
+        tone: "warn",
+      });
+    }
   }
   if (live) {
     const provider = live.upstream?.provider ?? null;

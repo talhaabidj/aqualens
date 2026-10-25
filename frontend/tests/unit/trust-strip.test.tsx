@@ -82,9 +82,16 @@ describe("trustItems", () => {
     });
   });
 
-  it("states the result's own science version, the provider contract and the models", () => {
+  it("names the checked science version, notes an older result, the provider contract and the models", () => {
     const items = trustItems(VERIFIED, LIVE, "1.0.0", NOW);
-    expect(items.map((i) => i.label)).toEqual(["Science 1.0.0", "Data provider", "AI explanation"]);
+    // The checks ran on the current build (1.1.0); the result's older version is noted, not claimed.
+    expect(items.map((i) => i.label)).toEqual(["Science 1.1.0", "Data provider", "AI explanation"]);
+    expect(items[0]).toEqual({
+      label: "Science 1.1.0",
+      value:
+        "every physics check passes on 20 real scenes, checked today (this result was made with 1.0.0)",
+      tone: "ok",
+    });
     expect(items[1]).toEqual({
       label: "Data provider",
       value: "delivers what the science assumes, checked today",
@@ -114,6 +121,19 @@ describe("trustItems", () => {
     expect(items[0]).toEqual({
       label: "Science 1.1.0",
       value: "3 physics checks fail on the 20 real reference scenes, checked on 21 Oct",
+      tone: "warn",
+    });
+    const notPassed = {
+      ...VERIFIED,
+      earth_truth: {
+        ...VERIFIED.earth_truth,
+        summary: { ...VERIFIED.earth_truth.summary, invariant_failures: 0, passed: false },
+      },
+    } as VerifiedReport;
+    expect(trustItems(notPassed, undefined, "1.1.0", NOW)[0]).toEqual({
+      label: "Science 1.1.0",
+      value:
+        "physics checks did not pass: new violations or regressions on the 20 reference scenes, checked today",
       tone: "warn",
     });
     expect(items[1]).toMatchObject({
