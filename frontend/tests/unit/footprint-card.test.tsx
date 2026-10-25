@@ -69,6 +69,8 @@ describe("fmtBytes", () => {
     expect(fmtBytes(500)).toBe("1 KB");
     expect(fmtBytes(252_688)).toBe("253 KB");
     expect(fmtBytes(1_291_900_000)).toBe("1291.9 MB");
+    expect(fmtBytes(999_600)).toBe("1.0 MB"); // never "1000 KB"
+    expect(fmtBytes(999_400)).toBe("999 KB");
   });
 });
 

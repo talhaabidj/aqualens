@@ -27,7 +27,8 @@ export function fmt(value: number, unit: string): string {
 
 /** Bytes as KB or MB, one decimal: what the imagery provider's files cost to read. */
 export function fmtBytes(bytes: number): string {
-  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
+  // Switch to MB where the KB figure would round to 1000.
+  if (bytes >= 999_500) return `${(bytes / 1e6).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 }
 
