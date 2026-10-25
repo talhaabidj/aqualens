@@ -80,12 +80,15 @@ is killed; one they pass is a change the tests would let through.
 
 First run in CI, 25 October 2026 ([job 17445956851](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17445956851); 2,612 mutants, about three minutes):
 
-| Check | Mutants | Killed | Survived | Killed share | Floor |
-|---|---|---|---|---|---|
-| `duo_policy` | 715 | 590 | 123 (2 timeouts) | 82 % | 78 % |
-| `goahead_guard` | 441 | 338 | 103 | 77 % | 71 % |
-| `main_health` | 530 | 324 | 177 | 61 % | 56 % |
-| `agent_notes` | 926 | 523 | 226 | 56 % | 51 % |
+| Check | Mutants | Killed | Survived | No tests | Killed share | Floor |
+|---|---|---|---|---|---|---|
+| `duo_policy` | 715 | 590 | 123 (2 timeouts) | 0 | 82 % | 78 % |
+| `goahead_guard` | 441 | 338 | 103 | 0 | 77 % | 71 % |
+| `main_health` | 530 | 324 | 177 | 29 | 61 % | 56 % |
+| `agent_notes` | 926 | 523 | 226 | 177 | 56 % | 51 % |
+
+"No tests" is a mutant on a line no test reaches: the same gap as a survivor, shown apart because it
+says where tests are missing rather than where they are weak.
 
 A few mutants change side between runs (a timeout on one runner is a kill on another), so the shares
 move by a point. The floors are the measured shares less five points; a check that falls under its floor fails the job, so
@@ -96,7 +99,9 @@ no test pins, and real gaps. The largest block is `agent_notes`' network code (`
 the tests inject fakes instead of calling GitLab. That is a known boundary, not a surprise, and it is why the
 share is stated per check rather than as one number.
 
-The job runs on request, on the schedule, and on a merge request that changes a check or its tests. Locally:
+The job runs on request, on the schedule (as a warning, so a mutant that flips under runner load cannot
+open `main-failing` and stop every merge request), and on a merge request that changes a check or its
+tests, where it blocks. Locally:
 `cd ci && mutmut run && mutmut results --all true > results.txt && cd .. && python ci/mutation_report.py
 ci/results.txt reports/mutation` (the checks import each other by bare name, so mutmut runs inside `ci/`;
 `duo_policy` reads the repository from its parent, so the job links `flows/`, `agents/`, `docs/`,

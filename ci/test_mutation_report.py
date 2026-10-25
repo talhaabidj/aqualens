@@ -21,6 +21,7 @@ RESULTS = """
     main_health.x_run__mutmut_1: killed
     main_health.x_run__mutmut_2: killed
     main_health.x_run__mutmut_3: survived
+    main_health.x_run__mutmut_4: no tests
 not a mutant line
 """
 
@@ -40,6 +41,7 @@ def test_judge_applies_the_floors(monkeypatch):
     rows, problems = mr.judge(mr.parse(RESULTS))
     by = {r["module"]: r for r in rows}
     assert by["duo_policy"]["killed_share"] == 0.75 and by["duo_policy"]["timeout"] == 0
+    assert by["main_health"]["other"] == 1 and by["main_health"]["total"] == 4
     # goahead_guard: 1 of 3 killed (33 %) is under its 70 % floor.
     assert any(p.startswith("goahead_guard: 1 of 3 killed (33 %)") for p in problems)
     monkeypatch.setitem(mr.FLOORS, "goahead_guard", 0.3)
@@ -55,8 +57,9 @@ def test_main_writes_the_report_and_fails_under_a_floor(tmp_path, monkeypatch):
     results.write_text(RESULTS)
     assert mr.main([str(results), str(tmp_path / "out")]) == 1
     text = (tmp_path / "out" / "summary.md").read_text()
-    assert "**8 of 12 mutants killed**" in text
-    assert "| `duo_policy` | 4 | 3 | 1 | 0 | 75 % | 60 % |" in text
+    assert "**8 of 13 mutants killed**" in text
+    assert "| `main_health` | 4 | 2 | 1 | 0 | 1 | 50 % | 60 % |" in text
+    assert "| `duo_policy` | 4 | 3 | 1 | 0 | 0 | 75 % | 60 % |" in text
     assert "goahead_guard: 1 of 3 killed (33 %) is under the floor of 70 %" in text
     assert "`main_health` (1): `x_run__mutmut_3`" in text
     metrics = (tmp_path / "out" / "metrics.txt").read_text()

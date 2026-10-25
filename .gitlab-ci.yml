@@ -937,7 +937,11 @@ mutation:
   image: $PYTHON_IMAGE
   needs: []
   rules:
+    # On the schedule a floor missed is a warning: a mutant that flips between timeout and kill under
+    # runner load must not open main-failing and stop every merge request. On a merge request that
+    # changes a check or its tests, it blocks.
     - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web|api)$/
+      allow_failure: true
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - ci/duo_policy.py
@@ -954,8 +958,9 @@ mutation:
     - pip install -q "mutmut==3.8.0" "pytest==9.1.1" pyyaml
     - for p in flows agents docs README.md .gitlab-ci.yml; do ln -s "../$p" "ci/$p"; done
     - mkdir -p ci/.gitlab && ln -s ../../.gitlab/duo ci/.gitlab/duo
-    - cd ci && mutmut run && mutmut results --all true > ../reports-mutation-results.txt; cd ..
-    - mkdir -p reports/mutation && mv reports-mutation-results.txt reports/mutation/results.txt
+    - mkdir -p reports/mutation
+    # The results are written even when the run fails, and the run's own status decides the step.
+    - cd ci && { mutmut run; status=$?; mutmut results --all true > ../reports/mutation/results.txt; cd ..; [ "$status" -eq 0 ]; }
     - python ci/mutation_report.py reports/mutation/results.txt reports/mutation
   artifacts:
     when: always

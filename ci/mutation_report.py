@@ -98,16 +98,17 @@ def markdown(
         "### The guards, tested by breaking them (mutmut)",
         "",
         f"**{killed} of {total} mutants killed** across the four checks. A killed mutant is a change to a "
-        "check that its tests noticed; a survivor is one they would let through.",
+        "check that its tests noticed; a survivor is one they would let through; a mutant with no tests sits on "
+        "a line no test reaches, which is the same gap by another name.",
         "",
-        "| Check | Mutants | Killed | Survived | Timeout | Killed share | Floor |",
-        "|---|---|---|---|---|---|---|",
+        "| Check | Mutants | Killed | Survived | Timeout | No tests / other | Killed share | Floor |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         floor = f"{100 * r['floor']:.0f} %" if r["floor"] is not None else "none"
         lines.append(
             f"| `{r['module']}` | {r['total']} | {r['killed']} | {r['survived']} | {r['timeout']} | "
-            f"{100 * r['killed_share']:.0f} % | {floor} |"
+            f"{r['other']} | {100 * r['killed_share']:.0f} % | {floor} |"
         )
     lines += [
         "",
