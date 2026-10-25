@@ -455,15 +455,27 @@ def test_the_newest_decision_brief_and_drift_explainer_note_are_linked_from_the_
     get, _ = gitlab()
     links = lr.latest_science_mr_links(get, P)
     assert links == {
-        "brief": {"title": "decision brief on !170", "url": "https://g/mr/170"},
-        "drift": {"title": "Drift Explainer on !170", "url": "https://g/mr/170#note_4034098013"},
+        "brief": {"title": "newest decision brief: !170", "url": "https://g/mr/170"},
+        "drift": {
+            "title": "newest Drift Explainer before/after: !170",
+            "url": "https://g/mr/170#note_4034098013",
+        },
     }
     doc = lr.build(get, P, repo(tmp_path), URL)
     by = {s["id"]: s for s in doc["stages"]}
-    assert by["create"]["links"][-1]["title"] == "decision brief on !170"
+    assert by["create"]["links"][-1]["title"] == "newest decision brief: !170"
     assert by["verify"]["links"][-1]["url"].endswith("#note_4034098013")
-    assert any("decision brief" in f for f in by["create"]["facts"])
-    assert any("Drift Explainer" in f for f in by["verify"]["facts"])
+    assert any(f.startswith("newest decision brief: !170:") for f in by["create"]["facts"])
+    assert any(
+        f.startswith("newest Drift Explainer before/after: !170:") for f in by["verify"]["facts"]
+    )
+
+    def no_page(path: str) -> Any:  # a record without web_url cannot be linked
+        if "merge_requests?state=all" in path:
+            return [{"iid": 9, "description": "<!-- decision-brief:start -->"}]
+        return []
+
+    assert lr.latest_science_mr_links(no_page, P) == {"brief": None, "drift": None}
 
     def none(path: str) -> Any:
         if (

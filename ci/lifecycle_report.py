@@ -229,8 +229,10 @@ def latest_science_mr_links(
         for mr in mrs:
             if BRIEF_MARK not in (mr.get("description") or ""):
                 continue
+            if not mr.get("web_url"):
+                continue  # a record without a page cannot be linked
             if brief is None:
-                brief = link(f"decision brief on !{mr['iid']}", mr.get("web_url"))
+                brief = link(f"newest decision brief: !{mr['iid']}", mr["web_url"])
             if drift is None:
                 notes = (
                     _try(
@@ -248,9 +250,10 @@ def latest_science_mr_links(
                     ),
                     None,
                 )
-                if note:
+                if note and mr.get("web_url"):
                     drift = link(
-                        f"Drift Explainer on !{mr['iid']}", f"{mr.get('web_url')}#note_{note['id']}"
+                        f"newest Drift Explainer before/after: !{mr['iid']}",
+                        f"{mr.get('web_url')}#note_{note['id']}",
                     )
             if brief and drift:
                 return {"brief": brief, "drift": drift}
@@ -714,12 +717,14 @@ def build(
     }
     if mr_links["brief"]:
         stages["create"]["facts"].append(
-            "every science merge request carries a decision brief: the Earth Truth verdict, the scores that move, the lab truth and the go-aheads still missing"
+            f"{mr_links['brief']['title']}: the Earth Truth verdict, the scores that move, "
+            "the lab truth and the go-aheads still missing, written by CI into the merge request"
         )
         stages["create"]["links"].append(mr_links["brief"])
     if mr_links["drift"]:
         stages["verify"]["facts"].append(
-            "Drift Explainer writes the before/after of public scores on every science merge request marked ready"
+            f"{mr_links['drift']['title']}: what the change does to public scores, as a note "
+            "on the merge request"
         )
         stages["verify"]["links"].append(mr_links["drift"])
     box = inbox(get, project)
