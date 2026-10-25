@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import { SectionCard } from "@/components/app/section-card";
 import { GlyphAlert } from "@/components/art/glyphs";
-import { WatchButton, watched } from "@/components/water-body/watch-button";
-import { useMounted } from "@/hooks/use-mounted";
+import { WATCHES_CHANGED, WatchButton, watched } from "@/components/water-body/watch-button";
 import { useWaterBodies } from "@/hooks/use-water-bodies";
 import type { WaterBody } from "@/lib/api-types";
 import { waterBodyTitle } from "@/lib/location";
@@ -16,25 +16,39 @@ export function watchesLead(n: number): string {
   return `${n} ${n === 1 ? "lake alerts" : "lakes alert"} this browser when its risk level changes.`;
 }
 
-/** The card from the ids this browser remembers and the water bodies they name. */
+/**
+ * The card from the ids this browser remembers and the water bodies they name. While the lake
+ * list is still loading, or failed, a browser that watches lakes is never told it watches none.
+ */
 export function MyWatchesCardView({
   ids,
   waterBodies,
+  loading = false,
+  error = false,
 }: {
   ids: string[];
   waterBodies: WaterBody[] | undefined;
+  loading?: boolean;
+  error?: boolean;
 }) {
   const rows = ids
     .map((id) => waterBodies?.find((w) => w.id === id))
     .filter((w): w is WaterBody => Boolean(w));
+  const unresolved = ids.length > 0 && waterBodies === undefined;
+  const lead = unresolved
+    ? error
+      ? `${ids.length} ${ids.length === 1 ? "lake alerts" : "lakes alert"} this browser; their names could not be loaded.`
+      : "Loading the lakes this browser watches"
+    : watchesLead(rows.length);
   return (
-    <SectionCard
-      id="watches-heading"
-      glyph={GlyphAlert}
-      title="Lakes you watch"
-      lead={watchesLead(rows.length)}
-    >
-      {rows.length ? (
+    <SectionCard id="watches-heading" glyph={GlyphAlert} title="Lakes you watch" lead={lead}>
+      {unresolved ? (
+        <p className="text-sm text-muted-foreground" role="status" aria-busy={loading && !error}>
+          {error
+            ? "The lake list could not be loaded right now. The alerts themselves are unaffected."
+            : "One moment."}
+        </p>
+      ) : rows.length ? (
         <ul className="divide-y divide-border">
           {rows.map((w) => (
             <li
@@ -65,10 +79,32 @@ export function MyWatchesCardView({
   );
 }
 
+/** The ids this browser watches, refreshed whenever a watch button changes them. */
+export function useWatchedIds(): string[] {
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    const refresh = () => setIds(watched());
+    refresh();
+    window.addEventListener(WATCHES_CHANGED, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(WATCHES_CHANGED, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  return ids;
+}
+
 /** The lakes this browser watches by push, read from the button's own memory. */
 export function MyWatchesCard() {
-  const mounted = useMounted();
-  const ids = mounted ? watched() : [];
+  const ids = useWatchedIds();
   const waterBodies = useWaterBodies();
-  return <MyWatchesCardView ids={ids} waterBodies={waterBodies.data} />;
+  return (
+    <MyWatchesCardView
+      ids={ids}
+      waterBodies={waterBodies.data}
+      loading={waterBodies.isPending}
+      error={waterBodies.isError}
+    />
+  );
 }

@@ -236,4 +236,4 @@ def test_the_manage_page_lists_every_lake_the_address_watches_and_nothing_for_a_
     client.post(_path(html.unescape(stops[-1])))  # the second lake's watch
     _assess(first)
     assert "Every lake you watch" in smtp[-1].get_content()
-    assert "1 lake send" in client.get(_path(_link(smtp[-1], "manage"))).text
+    assert "1 lake sends this address" in client.get(_path(_link(smtp[-1], "manage"))).text

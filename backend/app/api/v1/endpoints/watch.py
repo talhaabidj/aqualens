@@ -217,7 +217,7 @@ def manage_email_watches(
     )
     return _list_page(
         "Lakes you watch by email",
-        f"{len(rows)} {'lake' if len(rows) == 1 else 'lakes'} send this address an email when "
+        f"{len(rows)} {'lake sends' if len(rows) == 1 else 'lakes send'} this address an email when "
         "the satellite risk level changes. Stop any of them here.",
         items,
     )

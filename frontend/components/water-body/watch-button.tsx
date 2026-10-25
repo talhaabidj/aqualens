@@ -24,6 +24,9 @@ export function watched(): string[] {
   }
 }
 
+/** Fired on `window` whenever the remembered set changes, so a list of watches can refresh. */
+export const WATCHES_CHANGED = "aqualens:watches-changed";
+
 function remember(id: UUID, on: boolean) {
   try {
     const ids = new Set(watched());
@@ -33,6 +36,7 @@ function remember(id: UUID, on: boolean) {
   } catch {
     // Storage blocked: watching still works server-side, the button just forgets its state.
   }
+  window.dispatchEvent(new Event(WATCHES_CHANGED));
 }
 
 /** Browsers want the VAPID key as raw bytes. */
