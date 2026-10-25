@@ -133,6 +133,7 @@ def watch_by_email(
     address = watchlist.normalise_email(body.email)
     if address is None:
         raise HTTPException(status_code=422, detail="That does not look like an email address")
+    threshold = _threshold(body.threshold)  # a bad line is refused whatever the limits say
     settings = get_settings()
     who = client_address(request, settings.aqualens_trusted_proxy_hops)
     if EMAIL_SIGNUPS.hit(f"ip:{who}", settings.aqualens_email_watch_per_ip_per_hour):
@@ -141,7 +142,7 @@ def watch_by_email(
     # One inbox gets at most a few confirmation emails an hour, from however many clients. Over
     # that, nothing is sent but the answer is the same, so it reveals nothing about the address.
     if not EMAIL_SIGNUPS.hit(f"to:{address}", settings.aqualens_email_watch_per_address_per_hour):
-        watchlist.request_email_watch(db, water_body, body.email, _threshold(body.threshold))
+        watchlist.request_email_watch(db, water_body, body.email, threshold)
     return {"status": "check_your_inbox"}
 
 

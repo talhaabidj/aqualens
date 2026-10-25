@@ -44,5 +44,9 @@ class EmailWatch(IDMixin, TimestampMixin, SQLModel, table=True):
     threshold_value: float | None = Field(default=None, sa_column=Column(Float, nullable=True))
     threshold_above: bool | None = Field(default=None, sa_column=Column(Boolean, nullable=True))
     # A confirmed watcher's new wish ({"metric", "value"}; a null metric means no line), applied
-    # only when the newest confirmation link is followed.
+    # only when the link made for it is followed. The watcher's own token is left alone, so the
+    # stop links in every email already sent keep working.
     pending_threshold: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    pending_token_hash: str | None = Field(
+        default=None, sa_column=Column(String(64), nullable=True, index=True)
+    )

@@ -273,30 +273,44 @@ def test_a_confirmed_watcher_s_new_wish_waits_for_its_own_link(
         url, json={"email": "ops@utility.org", "threshold": {"metric": "chla", "value": 12}}
     )
     assert len(smtp) == n
-    # A new line: the row keeps 12 until the link in the change email is followed.
+    # A new line: the row keeps 12 until the link in the change email is followed, and the stop
+    # links already sent keep working, since the watcher's own token is not touched.
+    first = smtp[0]
     client.post(
         url, json={"email": "ops@utility.org", "threshold": {"metric": "chla", "value": 24}}
     )
     change = smtp[-1]
     assert "change" in change["Subject"].lower() and "crosses 24 µg/L" in change.get_content()
+    assert change["List-Unsubscribe"] == first["List-Unsubscribe"]
     with Session(get_engine()) as db:
         row = db.exec(select(EmailWatch)).one()
         assert row.threshold_value == 12.0 and row.pending_threshold == {
             "metric": "chla",
             "value": 24.0,
         }
-        row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=2)
-        db.add(row)
-        db.commit()
-    # A wish stated while that email is recent is not taken: the link means what its email said.
+        assert row.pending_token_hash is not None
+    # A wish stated while that email is recent is not taken, and nothing is sent: the link means
+    # what its email said. (The inbox's hourly allowance is cleared so the rule itself is hit.)
+    watch_endpoints.EMAIL_SIGNUPS.clear()
+    n = len(smtp)
     client.post(url, json={"email": "ops@utility.org"})
+    assert len(smtp) == n
+    with Session(get_engine()) as db:
+        row = db.exec(select(EmailWatch)).one()
+        assert row.pending_threshold == {"metric": "chla", "value": 24.0}
     client.post(_path(_link(change, "confirm")))
     with Session(get_engine()) as db:
         row = db.exec(select(EmailWatch)).one()
-        assert (row.threshold_value, row.pending_threshold) == (24.0, None)
+        assert (row.threshold_value, row.pending_threshold, row.pending_token_hash) == (
+            24.0,
+            None,
+            None,
+        )
         row.confirmation_sent_at = datetime.now(UTC) - timedelta(hours=2)
         db.add(row)
         db.commit()
+    # The change link is used once.
+    assert "not valid" in client.post(_path(_link(change, "confirm"))).text.lower()
     # No line at all is a wish too, and clears the line once confirmed.
     watch_endpoints.EMAIL_SIGNUPS.clear()  # the inbox's hourly allowance, not what is under test
     client.post(url, json={"email": "ops@utility.org"})

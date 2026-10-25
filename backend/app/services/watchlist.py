@@ -31,6 +31,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx
+from sqlalchemy import or_
 from sqlmodel import Session, select
 
 from app.core.config import get_settings
@@ -185,13 +186,17 @@ def request_email_watch(
     base = public_api_base()
     if row is None:
         row = EmailWatch(water_body_id=water_body.id, email=email, token_hash="", api_base=base)
-    row.token_hash, row.api_base, row.confirmation_sent_at = _token_hash(token), base, now
+    row.confirmation_sent_at = now
     if change:
+        # The watcher's own token stays, so the stop links in every email already sent keep
+        # working whoever asked for this; only the link made for the change can apply it.
+        row.pending_token_hash = _token_hash(token)
         row.pending_threshold = {
             "metric": threshold[0] if threshold else None,
             "value": threshold[1] if threshold else None,
         }
     else:
+        row.token_hash, row.api_base = _token_hash(token), base
         _set_threshold(row, threshold)
     db.add(row)
     db.commit()
@@ -247,7 +252,12 @@ def _aware(when: datetime) -> datetime:
 def _by_token(db: Session, token: str) -> EmailWatch | None:
     if not token or len(token) > 100:
         return None
-    return db.exec(select(EmailWatch).where(EmailWatch.token_hash == _token_hash(token))).first()
+    digest = _token_hash(token)
+    return db.exec(
+        select(EmailWatch).where(
+            or_(EmailWatch.token_hash == digest, EmailWatch.pending_token_hash == digest)
+        )
+    ).first()
 
 
 def _by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | None:
@@ -264,11 +274,13 @@ def confirm_email_watch(db: Session, token: str) -> EmailWatch | None:
     if row is None:
         return None
     changed = False
-    if row.pending_threshold is not None:  # a confirmed watcher's new wish, now confirmed
-        wish = row.pending_threshold
+    if row.pending_token_hash is not None and row.pending_token_hash == _token_hash(token):
+        # A confirmed watcher's new wish, confirmed from the link made for it (used once).
+        wish = row.pending_threshold or {}
         metric = wish.get("metric")
         _set_threshold(row, (str(metric), float(wish["value"])) if metric else None)
         row.pending_threshold = None
+        row.pending_token_hash = None
         changed = True
     if row.confirmed_at is None:
         row.confirmed_at = datetime.now(UTC)
