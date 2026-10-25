@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0018_lab_samples"
-down_revision: str | None = "0016_session_requested_by"
+down_revision: str | None = "0017_watch_thresholds"
 branch_labels = None
 depends_on = None
 
