@@ -7,6 +7,7 @@ import {
   LifecycleView,
   STAGE_NAMES,
   stripParts,
+  utcDay,
   utcWhen,
 } from "@/components/verified/lifecycle-view";
 import { api, BackendError } from "@/lib/api-client";
@@ -122,6 +123,8 @@ const REPORT: LifecycleReport = {
 describe("utcWhen and the status strip", () => {
   it("writes times in UTC and says not yet without one", () => {
     expect(utcWhen("2026-10-25T06:18:46+00:00")).toBe("25 Oct 06:18 UTC");
+    expect(utcDay("2026-09-17T23:30:00Z")).toBe("17 Sept");
+    expect(utcDay(null)).toBe("not yet");
     expect(utcWhen(null)).toBe("not yet");
     expect(utcWhen("nope")).toBe("not yet");
   });
@@ -147,6 +150,12 @@ describe("utcWhen and the status strip", () => {
       "production deployed",
       "nothing waits for a person",
     ]);
+    expect(
+      stripParts({
+        ...REPORT,
+        release: { ...REPORT.release!, built_at: "2026-09-17T13:00:00Z" },
+      })[1],
+    ).toBe("last release v1.1.0, 17 Sept, every ledger rule holds");
   });
 });
 

@@ -19,6 +19,7 @@ AquaLens answers questions about its own records over the Model Context Protocol
 | `list_restatements` | Assessments re-scored after a science correction, newest first, with the reason. |
 | `sampling_plan` | Water bodies ranked by the value of a field sample, with the reason for each. |
 | `verified` | This build's Earth Truth result and the science version. |
+| `lifecycle` | How the service is looked after, from the daily lifecycle report: every stage's last run, what waits for a person, the incidents, whether main is green. A tool error ("not built yet") until the first report exists. |
 
 An assessment with *insufficient* confidence (too little clear water) returns no level and no
 score, as everywhere else in AquaLens.

@@ -87,12 +87,19 @@ const RESULT_TONE = {
 } as const;
 const RESULT_WORD = { ok: "holds", warn: "needs a look", none: "not run yet" } as const;
 
-/** "25 Oct 06:00 UTC" from an ISO time; "not yet" without one. */
-export function utcWhen(at: string | null | undefined): string {
+/** "25 Oct" from an ISO time; "not yet" without one. */
+export function utcDay(at: string | null | undefined): string {
   if (!at) return "not yet";
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return "not yet";
-  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })} ${d.toISOString().slice(11, 16)} UTC`;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** "25 Oct 06:00 UTC" from an ISO time; "not yet" without one. */
+export function utcWhen(at: string | null | undefined): string {
+  const day = utcDay(at);
+  if (day === "not yet") return day;
+  return `${day} ${new Date(at as string).toISOString().slice(11, 16)} UTC`;
 }
 
 /** The one-line status strip: main, the last release, production, what waits for a person. */
@@ -108,7 +115,7 @@ export function stripParts(report: LifecycleReport): string[] {
   }
   if (report.release) {
     parts.push(
-      `last release v${report.release.version}, ${utcWhen(report.release.built_at).slice(0, 6).trim()}, ${report.release.ok ? "every ledger rule holds" : "a ledger rule is broken"}`,
+      `last release v${report.release.version}, ${utcDay(report.release.built_at)}, ${report.release.ok ? "every ledger rule holds" : "a ledger rule is broken"}`,
     );
   } else {
     parts.push("no release yet");
