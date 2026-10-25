@@ -28,6 +28,7 @@ import { ProcessingSkeleton } from "@/components/session/processing-skeleton";
 import { RiskCard, summaryQuotesLimitations } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
 import { ShareButton } from "@/components/session/share-button";
+import { TrustStrip } from "@/components/session/trust-strip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -256,6 +257,11 @@ export default function SessionDetailPage() {
                     </div>
                   ) : null}
                 </Disclosure>
+              </FadeIn>
+            ) : null}
+            {data.status === "complete" && !insufficient ? (
+              <FadeIn>
+                <TrustStrip scienceVersion={data.risk?.science_version ?? null} />
               </FadeIn>
             ) : null}
             <FadeIn>
