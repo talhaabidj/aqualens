@@ -25,11 +25,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-# Killed share each check must keep (set from the first measured run, 25 October 2026, less 5 points).
+# Killed share each check must keep: the first CI run (25 October 2026, job 17445956851) less 5 points.
 FLOORS = {
     "duo_policy": 0.78,  # measured 83 % (590 of 715)
-    "goahead_guard": 0.71,  # 76 % (336 of 441)
-    "agent_notes": 0.51,  # 56 % (521 of 926; 177 mutants sit in network code no test reaches)
+    "goahead_guard": 0.71,  # 77 % (338 of 441)
+    "agent_notes": 0.51,  # 56 % (523 of 926; 177 mutants sit in network code no test reaches)
     "main_health": 0.56,  # 61 % (324 of 530)
 }
 LINE = re.compile(

@@ -68,10 +68,10 @@ def test_main_writes_the_report_and_fails_under_a_floor(tmp_path, monkeypatch):
 
 
 def test_the_floors_sit_under_the_measured_shares():
-    measured = {
+    measured = {  # the first CI run, job 17445956851
         "duo_policy": 590 / 715,
-        "goahead_guard": 336 / 441,
-        "agent_notes": 521 / 926,
+        "goahead_guard": 338 / 441,
+        "agent_notes": 523 / 926,
         "main_health": 324 / 530,
     }
     for module, share in measured.items():
