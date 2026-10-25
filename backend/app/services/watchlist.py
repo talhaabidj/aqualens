@@ -128,6 +128,32 @@ def _unsubscribe_url(row: EmailWatch) -> str:
             f"?watch={row.id}&sig={unsubscribe_signature(row)}")  # fmt: skip
 
 
+def manage_url(row: EmailWatch) -> str:
+    """The page listing every lake this address watches, each with its stop link. The credential
+    is the same signature as the row's one-click unsubscribe, so a link in one email is enough."""
+    return (f"{row.api_base.rstrip('/')}/watch/email/manage"
+            f"?watch={row.id}&sig={unsubscribe_signature(row)}")  # fmt: skip
+
+
+def watches_of(db: Session, row: EmailWatch) -> list[EmailWatch]:
+    """Every confirmed watch of the same address, oldest first."""
+    return list(
+        db.exec(
+            select(EmailWatch)
+            .where(
+                EmailWatch.email == row.email,
+                EmailWatch.confirmed_at.is_not(None),  # type: ignore[union-attr]
+            )
+            .order_by(EmailWatch.created_at)
+        ).all()
+    )
+
+
+def by_signature(db: Session, watch_id: UUID, signature: str) -> EmailWatch | None:
+    """The watch a signed link names, or None when the link is wrong."""
+    return _by_signature(db, watch_id, signature)
+
+
 def email_enabled() -> bool:
     """Email alerts need an SMTP relay and the public API URL their links point to.
 
@@ -177,7 +203,8 @@ def request_email_watch(db: Session, water_body: WaterBody, address: str) -> str
         f"Confirm alerts for {water_body.name}",
         f"Someone (hopefully you) asked AquaLens to email this address when the satellite risk "
         f"level of {water_body.name} changes.\n\nConfirm: {confirm}\n\nIf it was not you, "
-        f"ignore this email: nothing else will be sent.\n\n{ADVISORY}\n",
+        f"ignore this email: nothing else will be sent.\n\nEvery lake this address watches: "
+        f"{manage_url(row)}\n\n{ADVISORY}\n",
         unsubscribe,
     )
     mailer.send(msg)
@@ -258,7 +285,7 @@ def _announce_email(db: Session, water_body: WaterBody, level: str, message: dic
             row.email,
             message["title"],
             f"{message['email_body']}\n\nDetails: {message['url']}\n\n{ADVISORY}\n\n"
-            f"Stop these emails: {unsubscribe}\n",
+            f"Every lake you watch: {manage_url(row)}\nStop these emails: {unsubscribe}\n",
             unsubscribe,
         )
         if mailer.send(msg):

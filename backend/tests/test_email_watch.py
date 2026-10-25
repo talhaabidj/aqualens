@@ -3,6 +3,7 @@ no inbox flooding, nothing leaked about who watches what. A fake SMTP sender rec
 
 from __future__ import annotations
 
+import html
 import re
 from collections.abc import Iterator
 from urllib.parse import parse_qs, urlparse
@@ -213,3 +214,26 @@ def test_one_inbox_gets_few_confirmations_however_many_lakes_name_it(
     assert {a.status_code for a in answers} == {202}
     assert len({str(a.json()) for a in answers}) == 1  # the same answer: nothing revealed
     assert len(smtp) == 3
+
+
+def test_the_manage_page_lists_every_lake_the_address_watches_and_nothing_for_a_wrong_link(
+    client, smtp, db_engine, sample_polygon
+):
+    first, second = _lake(sample_polygon), _lake(sample_polygon)
+    for wb_id in (first, second):
+        client.post(f"/api/v1/water-bodies/{wb_id}/watch-email", json={"email": "ops@utility.org"})
+        client.post(_path(_link(smtp[-1], "confirm")))
+    manage = _path(_link(smtp[-1], "manage"))
+    assert "Every lake this address watches" in smtp[-1].get_content()
+    page = client.get(manage)
+    assert page.status_code == 200
+    assert "2 lakes send this address an email" in page.text
+    assert page.text.count("/watch/email/unsubscribe?watch=") == 2
+    # A wrong signature shows nothing about anyone.
+    assert "Link not valid" in client.get(manage[:-4] + "0000").text
+    # Stopping one lake from the page leaves one; the alert mail still carries the manage link.
+    stops = re.findall(r'href="([^"]*/watch/email/unsubscribe\?[^"]*)"', page.text)
+    client.post(_path(html.unescape(stops[-1])))  # the second lake's watch
+    _assess(first)
+    assert "Every lake you watch" in smtp[-1].get_content()
+    assert "1 lake send" in client.get(_path(_link(smtp[-1], "manage"))).text

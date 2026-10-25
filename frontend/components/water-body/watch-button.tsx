@@ -15,7 +15,8 @@ import { useHydrated } from "@/hooks/use-hydrated";
 const STORE = "aqualens-watched";
 type State = "checking" | "off" | "on" | "busy" | "denied" | "unsupported";
 
-function watched(): string[] {
+/** The water bodies this browser watches by push, as the button remembers them. */
+export function watched(): string[] {
   try {
     return JSON.parse(localStorage.getItem(STORE) ?? "[]") as string[];
   } catch {
