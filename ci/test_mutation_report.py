@@ -33,7 +33,7 @@ def test_parse_counts_by_module_and_status():
     assert mr.survivors(RESULTS)["main_health"] == ["x_run__mutmut_3"]
 
 
-TEST_FLOORS = {"duo_policy": 0.60, "goahead_guard": 0.70, "agent_notes": 0.60, "main_health": 0.60}
+TEST_FLOORS = {"duo_policy": 0.60, "goahead_guard": 0.70, "agent_notes": 0.60, "main_health": 0.50}
 
 
 def test_judge_applies_the_floors(monkeypatch):
@@ -58,7 +58,7 @@ def test_main_writes_the_report_and_fails_under_a_floor(tmp_path, monkeypatch):
     assert mr.main([str(results), str(tmp_path / "out")]) == 1
     text = (tmp_path / "out" / "summary.md").read_text()
     assert "**8 of 13 mutants killed**" in text
-    assert "| `main_health` | 4 | 2 | 1 | 0 | 1 | 50 % | 60 % |" in text
+    assert "| `main_health` | 4 | 2 | 1 | 0 | 1 | 50 % | 50 % |" in text
     assert "| `duo_policy` | 4 | 3 | 1 | 0 | 0 | 75 % | 60 % |" in text
     assert "goahead_guard: 1 of 3 killed (33 %) is under the floor of 70 %" in text
     assert "`main_health` (1): `x_run__mutmut_3`" in text
