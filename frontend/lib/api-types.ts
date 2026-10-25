@@ -973,6 +973,10 @@ export type LifecycleReport = {
   jobs_scanned?: number | null;
 };
 
+/** A line of the watcher's own: an alert when the score (0-100) or the chlorophyll estimate
+ *  (µg/L) crosses it, in either direction. */
+export type WatchThreshold = { metric: "score" | "chla"; value: number };
+
 // --- A utility's own lab samples (/water-bodies/{id}/lab-samples, /lab-match) ------------------
 
 export type LabSample = {

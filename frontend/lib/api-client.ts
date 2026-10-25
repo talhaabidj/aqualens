@@ -29,6 +29,7 @@ import type {
   ApiKey,
   ApiKeyIssued,
   WatchConfig,
+  WatchThreshold,
   WaterBody,
   WaterBodyCreate,
   WaterBodyUpdate,
@@ -262,10 +263,10 @@ export const api = {
       method: "POST",
       json: subscription,
     }),
-  watchByEmail: (id: UUID, email: string) =>
+  watchByEmail: (id: UUID, email: string, threshold?: WatchThreshold | null) =>
     request<{ status: string }>(`/api/v1/water-bodies/${id}/watch-email`, {
       method: "POST",
-      json: { email },
+      json: threshold ? { email, threshold } : { email },
     }),
   unwatchWaterBody: (id: UUID, endpoint: string) =>
     request<void>(`/api/v1/water-bodies/${id}/unwatch`, { method: "POST", json: { endpoint } }),
