@@ -155,6 +155,23 @@ def gitlab(*, failing_main: bool = False, pipelines_ok: bool = True) -> tuple[An
             }
         if path.endswith("jobs/90/artifacts/reports/green/report.json"):
             return {"sci_g_per_pipeline": 0.34, "energy_joules": 1200.5}
+        if "merge_requests?state=all" in path:
+            return [
+                {"iid": 171, "web_url": "https://g/mr/171", "description": "no brief here"},
+                {
+                    "iid": 170,
+                    "web_url": "https://g/mr/170",
+                    "description": "x <!-- decision-brief:start --> brief <!-- decision-brief:end -->",
+                },
+            ]
+        if path.endswith("merge_requests/170/notes?per_page=100&sort=desc"):
+            return [
+                {"id": 1, "author": {"username": "GitLabDuo"}},
+                {
+                    "id": 4034098013,
+                    "author": {"username": "ai-aqualens-drift-explainer-gitlab-ai-hackathon"},
+                },
+            ]
         if "artifacts" in path:
             raise OSError("404")
         raise AssertionError(path)
@@ -243,7 +260,7 @@ def test_every_stage_has_a_result_facts_and_links_from_records(tmp_path: Path) -
     assert by["create"]["facts"][0].startswith("4 agent commits in 38 merge requests")
     assert "2 refusals on record" in by["create"]["facts"]
     assert by["verify"]["result"] == "ok"
-    assert by["verify"]["facts"] == [
+    assert by["verify"]["facts"][:3] == [
         "Earth Truth passed on main: the production science on 20 real scenes",
         "lab-checked: within ±24 points on 64 % of 174 samples",
         "the May code under today's checks: 3 of 8 checks fail; the level differs on 2 of 3 scenes",
@@ -430,3 +447,44 @@ def test_package_falls_back_to_the_release_when_its_pipeline_is_older_than_the_j
         {"title": "release v1.1.0", "url": "https://g/aqualens/-/releases/v1.1.0"}
     ]
     assert lr.package_stage([], None)["facts"] == ["Image build: not run yet"]
+
+
+def test_the_newest_decision_brief_and_drift_explainer_note_are_linked_from_the_cards(
+    tmp_path: Path,
+) -> None:
+    get, _ = gitlab()
+    links = lr.latest_science_mr_links(get, P)
+    assert links == {
+        "brief": {"title": "newest decision brief: !170", "url": "https://g/mr/170"},
+        "drift": {
+            "title": "newest Drift Explainer before/after: !170",
+            "url": "https://g/mr/170#note_4034098013",
+        },
+    }
+    doc = lr.build(get, P, repo(tmp_path), URL)
+    by = {s["id"]: s for s in doc["stages"]}
+    assert by["create"]["links"][-1]["title"] == "newest decision brief: !170"
+    assert by["verify"]["links"][-1]["url"].endswith("#note_4034098013")
+    assert any(f.startswith("newest decision brief: !170:") for f in by["create"]["facts"])
+    assert any(
+        f.startswith("newest Drift Explainer before/after: !170:") for f in by["verify"]["facts"]
+    )
+
+    def no_page(path: str) -> Any:  # a record without web_url cannot be linked
+        if "merge_requests?state=all" in path:
+            return [{"iid": 9, "description": "<!-- decision-brief:start -->"}]
+        return []
+
+    assert lr.latest_science_mr_links(no_page, P) == {"brief": None, "drift": None}
+
+    def none(path: str) -> Any:
+        if (
+            "/jobs?scope" in path
+            or "pipelines" in path
+            or "issues?" in path
+            or "merge_requests" in path
+        ):
+            return []
+        raise OSError("down")
+
+    assert lr.latest_science_mr_links(none, P) == {"brief": None, "drift": None}

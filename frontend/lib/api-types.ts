@@ -325,8 +325,19 @@ export type MonitoringSessionListItem = {
   /** Cloud over the whole Sentinel-2 tile (%); null without a scene. */
   scene_cloud_cover?: number | null;
   scene_image?: SceneImage | null;
+  /** The newest restatement, when a science fix moved this assessment's published result. */
+  restated?: RestatementBrief | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+};
+
+export type RestatementBrief = {
+  from_version: string;
+  to_version: string;
+  old_score: number;
+  old_level: RiskLevel | string;
+  new_level: RiskLevel | string;
+  at: ISODateTime;
 };
 
 export type ConfidenceLevel = "high" | "medium" | "low" | "insufficient";

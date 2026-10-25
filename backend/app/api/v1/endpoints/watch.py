@@ -220,6 +220,54 @@ def confirm_email(token: str = "", db: Session = Depends(get_session)) -> HTMLRe
     )
 
 
+@router.get("/watch/email/manage", response_class=HTMLResponse)
+def manage_email_watches(
+    watch: UUID, sig: str = "", db: Session = Depends(get_session)
+) -> HTMLResponse:
+    """Every lake this address watches, each with its stop link; reached from the link in any
+    of its emails. The credential is one watch's unsubscribe signature, so a wrong link shows
+    nothing about anyone."""
+    row = watchlist.by_signature(db, watch, sig)
+    if row is None:
+        return _page("Link not valid", "This link is old or wrong. Use the link in a newer email.")
+    rows = watchlist.watches_of(db, row)
+    if not rows:
+        return _page(
+            "No email alerts",
+            "This address is not watching any lake yet. Open a lake in AquaLens and choose "
+            "Email me.",
+        )
+    items = "".join(
+        f"<li><span>{escape(_name(db, r.water_body_id))}"
+        f"<small> · since {r.confirmed_at:%d %b %Y}</small></span>"
+        f'<a href="{escape(watchlist._unsubscribe_url(r))}">Stop</a></li>'
+        for r in rows
+        if r.confirmed_at
+    )
+    return _list_page(
+        "Lakes you watch by email",
+        f"{len(rows)} {'lake sends' if len(rows) == 1 else 'lakes send'} this address an email when "
+        "the satellite risk level changes. Stop any of them here.",
+        items,
+    )
+
+
+def _list_page(title: str, text: str, items_html: str) -> HTMLResponse:
+    site = watchlist._site_url() or "/"
+    return HTMLResponse(
+        "<!doctype html><html lang=en><meta charset=utf-8>"
+        '<meta name=viewport content="width=device-width,initial-scale=1">'
+        f"<title>{escape(title)} · AquaLens</title><style>{PAGE_STYLE}"
+        "ul{list-style:none;margin:0 0 1rem;padding:0}li{display:flex;justify-content:space-between;"
+        "gap:1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--line)}"
+        "li small{color:var(--muted)}li a{color:var(--primary);font-weight:600}</style>"
+        f'<body><main><a class=brand href="{escape(site)}">{DROP}AquaLens</a>'
+        f"<h1>{escape(title)}</h1><p>{escape(text)}</p><ul>{items_html}</ul>"
+        f'<p class=foot>Satellite screening of lakes and reservoirs · <a href="{escape(site)}">'
+        "Open AquaLens</a></p></main></body></html>"
+    )
+
+
 @router.get("/watch/email/unsubscribe", response_class=HTMLResponse)
 def unsubscribe_page(request: Request, watch: UUID, sig: str = "") -> HTMLResponse:
     return _page(

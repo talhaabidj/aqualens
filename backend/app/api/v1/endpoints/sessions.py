@@ -40,6 +40,7 @@ from app.schemas.risk import RiskAssessmentRead
 from app.schemas.session import (
     CitizenSummaryRead,
     ConfidenceRead,
+    RestatementBrief,
     SessionCreate,
     SessionDetailRead,
     SessionListItem,
@@ -253,6 +254,7 @@ def list_sessions(
     )
 
     rows = db.exec(statement).all()
+    restated = _newest_restatements(db, [sess.id for sess, _, _ in rows])
     items: list[SessionListItem] = []
     for sess, wb, risk in rows:
         lat, lng = _centroid_lat_lng(wb.centroid)
@@ -273,11 +275,37 @@ def list_sessions(
                 scene_capture_date=sess.scene_capture_date,
                 scene_cloud_cover=sess.scene_cloud_cover,
                 scene_image=scene_image(sess.scene_id, wb.geometry),
+                # An unscored look publishes no level, so no restatement of one either.
+                restated=None if _unscored(sess) else restated.get(sess.id),
                 created_at=sess.created_at,
                 updated_at=sess.updated_at,
             )
         )
     return items
+
+
+def _newest_restatements(db: Session, session_ids: list[UUID]) -> dict[UUID, RestatementBrief]:
+    """The newest restatement per session, in one query, for a page of list items."""
+    if not session_ids:
+        return {}
+    rows = db.exec(
+        select(Restatement)
+        .where(col(Restatement.session_id).in_(session_ids))
+        .order_by(col(Restatement.created_at).desc())
+    ).all()
+    out: dict[UUID, RestatementBrief] = {}
+    for r in rows:
+        if r.session_id in out:
+            continue
+        out[r.session_id] = RestatementBrief(
+            from_version=r.from_version,
+            to_version=r.to_version,
+            old_score=r.old_score,
+            old_level=r.old_level,
+            new_level=r.new_level,
+            at=r.created_at,
+        )
+    return out
 
 
 @router.delete(
