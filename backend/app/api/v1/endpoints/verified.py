@@ -4,6 +4,7 @@ the approval ledger of each release, sources."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import ValidationError
 from sqlalchemy import func
 from sqlmodel import Session, select
 
@@ -66,11 +67,23 @@ def lifecycle(response: Response) -> LifecycleRead:
     daily ``lifecycle-report`` job (GitLab's own records; cached an hour). 503 until the first
     report has been built."""
     doc = lifecycle_status.latest()
+    short = {"Cache-Control": "public, max-age=60"}
     if doc is None:
-        response.headers["Cache-Control"] = "public, max-age=60"
-        raise HTTPException(status_code=503, detail="The lifecycle report has not been built yet")
+        raise HTTPException(
+            status_code=503, detail="The lifecycle report has not been built yet", headers=short
+        )
+    try:
+        read = LifecycleRead.model_validate(doc)
+    except ValidationError:
+        # A report of another shape (an older or newer builder) is not served half-right: the
+        # same answer as no report, with the short cache, so the next good build shows.
+        raise HTTPException(
+            status_code=503,
+            detail="The lifecycle report could not be read in this build",
+            headers=short,
+        ) from None
     response.headers["Cache-Control"] = "public, max-age=300"
-    return LifecycleRead.model_validate(doc)
+    return read
 
 
 @router.get("/releases/{version}", response_model=LedgerRead)

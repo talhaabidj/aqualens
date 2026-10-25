@@ -233,3 +233,68 @@ def test_a_same_sized_outline_that_only_half_overlaps_is_its_own_water_body(clie
     ).json()
     assert west["water_body"]["id"] != shifted["water_body"]["id"]
     assert shifted["water_body"]["name"] == "East"
+
+
+def _complete(client: TestClient, session_id: str) -> dict:
+    """The session as the API shows it once the background run has finished."""
+    for _ in range(50):
+        body = client.get(f"/api/v1/sessions/{session_id}").json()
+        if body["status"] == "complete":
+            return body
+        time.sleep(0.1)
+    raise AssertionError(f"session did not complete: {body['status']}")
+
+
+def test_the_newest_scene_already_assessed_is_returned_instead_of_run_again(
+    client: TestClient, sample_polygon, monkeypatch
+):
+    from app.services.satellite.sample_provider import SampleProvider
+
+    wb = client.post(
+        "/api/v1/water-bodies", json={"name": "Dup Lake", "geometry": sample_polygon}
+    ).json()
+    first = client.post("/api/v1/sessions", json={"water_body_id": wb["id"]})
+    assert first.status_code == 201
+    done = _complete(client, first.json()["id"])
+    scene = done["scene_id"]
+    assert scene
+
+    # The catalogue says the newest scene is the one already read.
+    monkeypatch.setattr(SampleProvider, "newest_scene_id", lambda self, **kw: scene)
+    again = client.post("/api/v1/sessions", json={"water_body_id": wb["id"]})
+    assert again.status_code == 200
+    assert again.headers["x-aqualens-reused"] == "scene"
+    assert again.json()["id"] == done["id"]
+
+    # force runs anyway, and a newer scene in the catalogue runs anyway.
+    forced = client.post("/api/v1/sessions", json={"water_body_id": wb["id"], "force": True})
+    assert forced.status_code == 201 and forced.json()["id"] != done["id"]
+    monkeypatch.setattr(SampleProvider, "newest_scene_id", lambda self, **kw: "S2B_newer")
+    newer = client.post("/api/v1/sessions", json={"water_body_id": wb["id"]})
+    assert newer.status_code == 201 and newer.json()["id"] not in {done["id"], forced.json()["id"]}
+
+
+def test_a_catalogue_that_cannot_be_asked_never_blocks_a_run(
+    client: TestClient, sample_polygon, monkeypatch
+):
+    from app.services.satellite.sample_provider import SampleProvider
+
+    def boom(self, **kw):
+        raise OSError("catalogue down")
+
+    monkeypatch.setattr(SampleProvider, "newest_scene_id", boom)
+    wb = client.post(
+        "/api/v1/water-bodies", json={"name": "Quiet Lake", "geometry": sample_polygon}
+    ).json()
+    assert client.post("/api/v1/sessions", json={"water_body_id": wb["id"]}).status_code == 201
+
+
+def test_a_new_water_body_is_always_assessed(client: TestClient, sample_polygon, monkeypatch):
+    from app.services.satellite.sample_provider import SampleProvider
+
+    monkeypatch.setattr(SampleProvider, "newest_scene_id", lambda self, **kw: "anything")
+    created = client.post(
+        "/api/v1/sessions",
+        json={"new_water_body": {"name": "Fresh Lake", "geometry": sample_polygon}},
+    )
+    assert created.status_code == 201

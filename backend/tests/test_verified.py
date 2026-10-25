@@ -88,6 +88,7 @@ def test_lifecycle_is_served_from_the_daily_report_or_says_it_is_not_built(clien
     monkeypatch.setattr(lifecycle_status, "latest", lambda: None)
     r = client.get("/api/v1/verified/lifecycle")
     assert r.status_code == 503 and "not been built" in r.json()["detail"]
+    assert r.headers["cache-control"] == "public, max-age=60"
     doc = {
         "generated_at": "2026-10-25T12:00:00Z",
         "project_url": "https://g/aqualens",
@@ -121,3 +122,12 @@ def test_lifecycle_is_served_from_the_daily_report_or_says_it_is_not_built(clien
     assert r.headers["cache-control"] == "public, max-age=300"
     assert r.json()["stages"][0]["facts"] == ["Upstream Watch: not run yet"]
     assert r.json()["job_url"] == "https://g/jobs/7"
+
+
+def test_a_lifecycle_report_of_another_shape_is_a_503_not_a_500(client, monkeypatch):
+    from app.services import lifecycle_status
+
+    monkeypatch.setattr(lifecycle_status, "latest", lambda: {"stages": "not a list", "main": {}})
+    r = client.get("/api/v1/verified/lifecycle")
+    assert r.status_code == 503 and "could not be read" in r.json()["detail"]
+    assert r.headers["cache-control"] == "public, max-age=60"

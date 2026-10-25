@@ -8,6 +8,14 @@ from app.services import lifecycle_status as ls
 
 DOC = {
     "generated_at": "2026-10-25T12:00:00Z",
+    "main": {
+        "sha": "abc",
+        "status": "success",
+        "url": None,
+        "green_since": None,
+        "failing_issue": None,
+    },
+    "production": {"deployed": False},
     "stages": [{"id": "plan", "result": "ok", "last_run_at": None, "facts": ["x"], "links": []}],
     "inbox": {"url": None, "updated_at": None, "items": []},
     "incidents": [],
@@ -54,6 +62,8 @@ def test_a_missing_or_wrong_artifact_gives_none() -> None:
     get, _ = gitlab(doc=None)
     assert ls.read(get) is None
     get, _ = gitlab(doc={"not": "a report"})
+    assert ls.read(get) is None
+    get, _ = gitlab(doc={"stages": [], "main": {}})  # some keys, not a whole report
     assert ls.read(get) is None
 
     def down(path: str) -> Any:

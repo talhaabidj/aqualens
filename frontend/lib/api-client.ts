@@ -2,6 +2,7 @@ import { env } from "@/lib/env";
 import { getOperatorKey } from "@/lib/operator-key";
 import type {
   AgentTrace,
+  CreatedSession,
   AiBudget,
   BackendErrorBody,
   EvidenceCreate,
@@ -166,11 +167,12 @@ export const api = {
       json: payload,
     }),
 
-  createSession: (payload: SessionCreatePayload) =>
-    request<MonitoringSessionDetail>("/api/v1/sessions", {
-      method: "POST",
-      json: payload,
-    }),
+  createSession: async (payload: SessionCreatePayload): Promise<CreatedSession> => {
+    // 200 means the newest scene was already assessed and that assessment is returned; 201 a run.
+    const response = await send("/api/v1/sessions", { method: "POST", json: payload });
+    const session = (await response!.json()) as MonitoringSessionDetail;
+    return { ...session, reused: response!.status === 200 };
+  },
   listSessions: (params?: SessionListParams) =>
     request<MonitoringSessionListItem[]>(sessionsPath(params)).then((items) =>
       items.map(withoutUnscoredLevel),

@@ -84,3 +84,16 @@ class SatelliteProvider(Protocol):
         end_date: date,
         max_cloud_cover: float,
     ) -> ImageryBundle: ...
+
+    def newest_scene_id(
+        self,
+        *,
+        geometry: dict[str, Any],
+        start_date: date,
+        end_date: date,
+        max_cloud_cover: float,
+    ) -> str | None:
+        """The id of the newest catalogue scene ``fetch`` would consider for this window, or None
+        when the provider has no catalogue to ask. A scene-level answer: ``fetch`` may still skip
+        it for cloud over the area."""
+        ...

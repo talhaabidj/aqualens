@@ -346,8 +346,14 @@ export type Confidence = {
   chla_ug_l: number | null;
 };
 
+/** What POST /sessions answers: the assessment, and whether it is an existing one of the same
+ *  newest scene (200 with X-AquaLens-Reused) rather than a new run (201). */
+export type CreatedSession = MonitoringSessionDetail & { reused: boolean };
+
 export type SessionCreatePayload = {
   water_body_id?: UUID;
+  /** Run even when the newest scene for this window was already assessed for this water body. */
+  force?: boolean;
   new_water_body?: {
     name: string;
     description?: string | null;
