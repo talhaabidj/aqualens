@@ -50,7 +50,7 @@ describe("ScenePicture with a map", () => {
       "true",
     );
     expect(screen.getByLabelText(/Map colours/)).toBeInTheDocument();
-    render(<ScenePicture image={image} alt="lake" />);
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    const { container } = render(<ScenePicture image={image} alt="lake" />);
+    expect(container.querySelector("button")).toBeNull();
   });
 });

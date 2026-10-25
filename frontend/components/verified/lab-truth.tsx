@@ -80,10 +80,25 @@ function RiskLevelTruth({ block }: { block: LabTruthBlock }) {
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 /**
- * The product's promise checked against the lab: on survey days with several stations, was the
- * station AquaLens scores highest where the lab found alert-level, or the worst, water? A random
- * pick is the baseline.
+ * What the rates show, said only as far as the paired comparison allows: persistence "worse
+ * than", "better than" or "not clearly different from" a lab's own last result, from the
+ * bootstrap of the per-pair difference (the two guesses are scored on the same pairs).
  */
+export function forecastConclusion(check: ForecastCheck): string {
+  const d = check.persistence_minus_lab;
+  const points = (x: number) => `${x > 0 ? "+" : ""}${Math.round(x * 100)}`;
+  const paired = d
+    ? ` (${points(d.difference)} points against the lab's own last result, 95 % CI ${points(d.ci95[0])} to ${points(d.ci95[1])})`
+    : "";
+  if (d && d.ci95[1] < 0) {
+    return `So AquaLens does not forecast: carrying the last look forward is worse than carrying the last lab result${paired}, and the page says so where a reader might expect one.`;
+  }
+  if (d && d.ci95[0] > 0) {
+    return `Carrying the last look forward beats carrying the last lab result here${paired}. AquaLens still fits no forecast model; it shows this persistence rate beside each latest look.`;
+  }
+  return `So AquaLens does not forecast: carrying the last look forward is not clearly better than carrying the last lab result${paired}, and the page says so where a reader might expect one.`;
+}
+
 /** The honest answer to "can it forecast?": persistence against the lab, beside what a lab's own
  *  last result and the satellite's own nowcast manage. */
 export function ForecastCheckView({
@@ -108,7 +123,8 @@ export function ForecastCheckView({
         Can the last look say what the next sample will be? ({label})
       </h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        {result.pairs} pairs of consecutive samples at {result.stations} stations, 3 to 14 days
+        {result.pairs} pairs of consecutive samples at {result.stations} stations,{" "}
+        {result.window_days ? `${result.window_days[0]} to ${result.window_days[1]}` : "a few"} days
         apart. How often each guess was in the later sample&apos;s WHO band:
       </p>
       <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
@@ -126,14 +142,16 @@ export function ForecastCheckView({
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
-        So AquaLens does not forecast: carrying the last look forward is worse than carrying the
-        last lab result, and the page says so where a reader might expect one.
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{forecastConclusion(result)}</p>
     </div>
   );
 }
 
+/**
+ * The product's promise checked against the lab: on survey days with several stations, was the
+ * station AquaLens scores highest where the lab found alert-level, or the worst, water? A random
+ * pick is the baseline.
+ */
 export function SampleFirstCheck({
   result,
   label,

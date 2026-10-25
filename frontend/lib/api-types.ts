@@ -766,8 +766,7 @@ export type PlannerCalibration = {
   limits: string;
 };
 
-/** Survey days in the lab data: was the station AquaLens scores highest where the lab found the
- * worst water? (app.science.sampling_backtest) */
+/** One guess of the later sample's WHO band: how often right, with its interval and error. */
 export type ForecastBlock = {
   rate: number | null;
   ci95: [number, number] | null;
@@ -779,11 +778,17 @@ export type ForecastCheck = {
   pairs: number;
   stations?: number;
   gap_days_median?: number;
+  /** The pairing window in days, [shortest, longest]. */
+  window_days?: [number, number];
   persistence?: ForecastBlock;
   lab_persistence?: ForecastBlock;
   nowcast?: ForecastBlock;
+  /** Persistence minus the lab's own last result, bootstrapped over the same pairs. */
+  persistence_minus_lab?: { difference: number; ci95: [number, number] };
 };
 
+/** Survey days in the lab data: was the station AquaLens scores highest where the lab found the
+ * worst water? (app.science.sampling_backtest) */
 export type SampleFirst = {
   days: number;
   stations_per_day?: number | null;

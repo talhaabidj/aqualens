@@ -35,12 +35,6 @@ function whoBand(chla: number): string {
   return "below WHO alert level 1";
 }
 
-/**
- * How well the satellite saw the water, next to the score and never inside it: the confidence
- * level and its reasons, how close lab tests come to the score, and the experimental chlorophyll-a
- * estimate.
- * With too little clear water there is no score at all, and this card says so instead.
- */
 /** "34 %" of the scored water at or above WHO alert level 1; "under 1 %" when some but few. */
 export function bloomExtentText(bloom: Bloom): string {
   const pct = bloom.share_above_12 * 100;
@@ -49,6 +43,12 @@ export function bloomExtentText(bloom: Bloom): string {
   return `${Math.round(pct)} %`;
 }
 
+/**
+ * How well the satellite saw the water, next to the score and never inside it: the confidence
+ * level and its reasons, how close lab tests come to the score, and the experimental chlorophyll-a
+ * estimate.
+ * With too little clear water there is no score at all, and this card says so instead.
+ */
 export function ConfidenceCard({ quality, bloom }: { quality: Confidence; bloom?: Bloom | null }) {
   const insufficient = quality.level === "insufficient";
   return (

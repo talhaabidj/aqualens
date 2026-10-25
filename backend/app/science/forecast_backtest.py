@@ -94,7 +94,7 @@ def _rate(hits: np.ndarray, rng: np.random.Generator) -> dict[str, Any]:
 def backtest(matchups: list[MatchUp]) -> dict[str, Any]:
     ps = pairs(matchups)
     if not ps:
-        return {"pairs": 0}
+        return {"pairs": 0, "window_days": [MIN_GAP, MAX_GAP]}
     rng = np.random.default_rng(SEED)
     lab_later = np.array([m2.chla for _, m2 in ps])
     sat_earlier = np.array([float(estimate_chla(np.asarray([m1.ndci]))[0]) for m1, _ in ps])
@@ -103,20 +103,27 @@ def backtest(matchups: list[MatchUp]) -> dict[str, Any]:
     later_band = np.array([_band(c) for c in lab_later])
     gaps = np.array([(_day(m2) - _day(m1)).days for m1, m2 in ps])
 
+    def hits_of(estimate: np.ndarray) -> np.ndarray:
+        return np.asarray(np.array([_band(c) for c in estimate]) == later_band, dtype=float)
+
     def block(estimate: np.ndarray) -> dict[str, Any]:
-        hits = (np.array([_band(c) for c in estimate]) == later_band).astype(float)
         return {
-            **_rate(hits, rng),
+            **_rate(hits_of(estimate), rng),
             "median_abs_error_ug_l": round(float(np.median(np.abs(estimate - lab_later))), 1),
         }
 
+    # The two guesses are scored on the same pairs, so the honest comparison is paired: the
+    # bootstrap of the per-pair difference in hits, not two separate intervals held side by side.
+    paired = _rate(hits_of(sat_earlier) - hits_of(lab_earlier), rng)
     return {
         "pairs": len(ps),
+        "window_days": [MIN_GAP, MAX_GAP],
         "stations": len({_station(m1) for m1, _ in ps}),
         "gap_days_median": float(np.median(gaps)),
         "persistence": block(sat_earlier),
         "lab_persistence": block(lab_earlier),
         "nowcast": block(sat_later),
+        "persistence_minus_lab": {"difference": paired["rate"], "ci95": paired["ci95"]},
     }
 
 
@@ -128,6 +135,7 @@ def markdown(title: str, result: dict[str, Any]) -> str:
     if not result.get("pairs"):
         return f"### {title}: forecast\n\nNo station was sampled twice within {MAX_GAP} days.\n"
     p, lp, nc = result["persistence"], result["lab_persistence"], result["nowcast"]
+    d = result["persistence_minus_lab"]
     return (
         f"### {title}: can the last look say what the next sample will be?\n\n"
         f"{result['pairs']} pairs of consecutive samples at {result['stations']} stations, "
@@ -140,5 +148,8 @@ def markdown(title: str, result: dict[str, Any]) -> str:
         f"{_pct(lp['ci95'][0])} to {_pct(lp['ci95'][1])} | {lp['median_abs_error_ug_l']} |\n"
         f"| Nowcast: the satellite estimate on the later date (the ceiling) | {_pct(nc['rate'])} | "
         f"{_pct(nc['ci95'][0])} to {_pct(nc['ci95'][1])} | {nc['median_abs_error_ug_l']} |\n\n"
+        f"Persistence minus the lab's own last result, paired over the same pairs: "
+        f"{d['difference'] * 100:+.0f} points (95 % CI {d['ci95'][0] * 100:+.0f} to "
+        f"{d['ci95'][1] * 100:+.0f}).\n\n"
         'No model is fitted: this is what "likely the same next week" is worth, measured.\n'
     )

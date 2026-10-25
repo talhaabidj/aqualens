@@ -33,11 +33,6 @@ function outlinePath(
   return `M${points.join("L")}Z`;
 }
 
-/**
- * The water as the satellite saw it: a true-colour crop of the Sentinel-2 scene the assessment
- * used, with the assessed outline drawn on top in the colour of its risk level. Fades in once the
- * picture has loaded; without a real scene (or if the picture cannot load) an illustration stands in.
- */
 /** Where a map with its own lon/lat bbox sits on the picture, in percent of the picture. */
 export function overlayBox(
   mapBbox: readonly number[] | null | undefined,
@@ -58,6 +53,11 @@ export function overlayBox(
   };
 }
 
+/**
+ * The water as the satellite saw it: a true-colour crop of the Sentinel-2 scene the assessment
+ * used, with the assessed outline drawn on top in the colour of its risk level. Fades in once the
+ * picture has loaded; without a real scene (or if the picture cannot load) an illustration stands in.
+ */
 export function ScenePicture({
   image,
   geometry,

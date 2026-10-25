@@ -57,5 +57,5 @@ def test_persistence_is_scored_against_the_later_lab_band_beside_its_two_baselin
     assert r["persistence"]["ci95"][0] <= 0.5 <= r["persistence"]["ci95"][1]
     assert r["persistence"]["median_abs_error_ug_l"] > 0
     assert "Persistence" in fb.markdown("NOAA", r)
-    assert fb.backtest([]) == {"pairs": 0}
+    assert fb.backtest([]) == {"pairs": 0, "window_days": [3, 14]}
     assert "No station was sampled twice" in fb.markdown("X", {"pairs": 0})
