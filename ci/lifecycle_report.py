@@ -201,6 +201,64 @@ def release_info(repo: Path, project_url: str | None = None) -> dict[str, Any] |
     }
 
 
+DRIFT_AGENT = "drift-explainer"
+BRIEF_MARK = "<!-- decision-brief:start -->"
+
+
+def latest_science_mr_links(
+    get: Get, project: str, pages: int = 2
+) -> dict[str, dict[str, str] | None]:
+    """The newest merge request carrying a decision brief, and the newest Drift Explainer note.
+
+    Both live on individual merge requests (the brief in the description, the before/after as a
+    note by the flow's service account), so the lifecycle page could not show them. One pass over
+    the newest merge requests by update time; notes are read only for the ones that carry a brief,
+    until one Drift Explainer note is found.
+    """
+    brief: dict[str, str] | None = None
+    drift: dict[str, str] | None = None
+    for page in range(1, pages + 1):
+        mrs = (
+            _try(
+                get,
+                f"projects/{project}/merge_requests?state=all&order_by=updated_at&per_page=50&page={page}",
+                [],
+            )
+            or []
+        )
+        for mr in mrs:
+            if BRIEF_MARK not in (mr.get("description") or ""):
+                continue
+            if brief is None:
+                brief = link(f"decision brief on !{mr['iid']}", mr.get("web_url"))
+            if drift is None:
+                notes = (
+                    _try(
+                        get,
+                        f"projects/{project}/merge_requests/{mr['iid']}/notes?per_page=100&sort=desc",
+                        [],
+                    )
+                    or []
+                )
+                note = next(
+                    (
+                        n
+                        for n in notes
+                        if DRIFT_AGENT in ((n.get("author") or {}).get("username") or "")
+                    ),
+                    None,
+                )
+                if note:
+                    drift = link(
+                        f"Drift Explainer on !{mr['iid']}", f"{mr.get('web_url')}#note_{note['id']}"
+                    )
+            if brief and drift:
+                return {"brief": brief, "drift": drift}
+        if len(mrs) < 50:
+            break
+    return {"brief": brief, "drift": drift}
+
+
 # ---------------------------------------------------------------------------------- stages
 
 
@@ -642,6 +700,7 @@ def build(
     jobs = scan_jobs(get, project)
     main = main_status(get, project)
     release = release_info(repo, project_url)
+    mr_links = latest_science_mr_links(get, project)
     stages = {
         "plan": plan_stage(get, project, jobs),
         "create": create_stage(get, project, jobs, repo),
@@ -653,6 +712,16 @@ def build(
         "monitor": monitor_stage(get, project, jobs),
         "govern": govern_stage(get, project, jobs, main),
     }
+    if mr_links["brief"]:
+        stages["create"]["facts"].append(
+            "every science merge request carries a decision brief: the Earth Truth verdict, the scores that move, the lab truth and the go-aheads still missing"
+        )
+        stages["create"]["links"].append(mr_links["brief"])
+    if mr_links["drift"]:
+        stages["verify"]["facts"].append(
+            "Drift Explainer writes the before/after of public scores on every science merge request marked ready"
+        )
+        stages["verify"]["links"].append(mr_links["drift"])
     box = inbox(get, project)
     return {
         "generated_at": (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ"),
