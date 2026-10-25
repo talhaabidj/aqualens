@@ -69,6 +69,38 @@ turns the merge request red; at this project's role GitLab cannot be set to refu
 who merges reads it and stops, as with `main-health`. It reads with the approval ledger's own reader, so the per-release ledger and the
 per-merge-request guard agree. Planted-breach tests: `ci/test_goahead_guard.py`.
 
+## The checks, tested by breaking them
+
+The four checks in `ci/` that stand between an agent and the repository (`duo_policy.py`,
+`goahead_guard.py`, `agent_notes.py`, `main_health.py`) have tests; mutation testing asks how well those
+tests would notice if a check stopped working. The `mutation` job (`ci/pyproject.toml`,
+`ci/mutation_report.py`; mutmut 3.8) rewrites each check one small change at a time (an operator flipped, a
+constant moved, a branch removed) and runs the check's tests against every mutant. A mutant the tests fail
+is killed; one they pass is a change the tests would let through.
+
+First run, 25 October 2026, 2,612 mutants in about two and a half minutes:
+
+| Check | Mutants | Killed | Survived | Killed share | Floor |
+|---|---|---|---|---|---|
+| `duo_policy` | 715 | 590 | 123 (2 timeouts) | 82 % | 78 % |
+| `goahead_guard` | 441 | 336 | 104 (1 timeout) | 76 % | 71 % |
+| `main_health` | 530 | 324 | 177 | 61 % | 56 % |
+| `agent_notes` | 926 | 521 | 228 | 56 % | 51 % |
+
+The floors are the measured shares less five points; a check that falls under its floor fails the job, so
+the tests may not quietly get weaker. Every run lists the survivors by check. Read honestly, they are of
+three kinds: equivalent mutants (a change with no observable effect), wording of messages and reports that
+no test pins, and real gaps. The largest block is `agent_notes`' network code (`raw_get_with`,
+`artifact_texts`, `job_trace`, `latest_main_jobs`): 177 of its mutants sit on lines no test reaches, because
+the tests inject fakes instead of calling GitLab. That is a known boundary, not a surprise, and it is why the
+share is stated per check rather than as one number.
+
+The job runs on request, on the schedule, and on a merge request that changes a check or its tests. Locally:
+`cd ci && mutmut run && mutmut results --all true > results.txt && cd .. && python ci/mutation_report.py
+ci/results.txt reports/mutation` (the checks import each other by bare name, so mutmut runs inside `ci/`;
+`duo_policy` reads the repository from its parent, so the job links `flows/`, `agents/`, `docs/`,
+`.gitlab/duo`, `README.md` and `.gitlab-ci.yml` into `ci/` first).
+
 ## What waits for you, in one place
 
 A go-ahead on a science change used to mean reading the issue, the merge request, its pipeline, the
