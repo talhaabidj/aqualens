@@ -21,6 +21,17 @@ class SampleProvider:
 
     name = "aqualens-sample"
 
+    def newest_scene_id(
+        self,
+        *,
+        geometry: dict[str, Any],
+        start_date: date,
+        end_date: date,
+        max_cloud_cover: float,
+    ) -> str | None:
+        """No catalogue: every request makes a new sample scene, so nothing is ever reused."""
+        return None
+
     def fetch(
         self,
         *,

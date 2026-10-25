@@ -207,6 +207,21 @@ class PlanetaryComputerProvider:
             self._client = Client.open(self._stac_url)
         return self._client
 
+    def newest_scene_id(
+        self,
+        *,
+        geometry: dict[str, Any],
+        start_date: date,
+        end_date: date,
+        max_cloud_cover: float,
+    ) -> str | None:
+        """The newest scene the catalogue offers for this window (the first ``fetch`` would try);
+        one cached STAC search, no band read."""
+        items = self._search(
+            geometry, f"{start_date.isoformat()}/{end_date.isoformat()}", max_cloud_cover
+        )
+        return str(items[0].id) if items else None
+
     def fetch(
         self,
         *,
