@@ -12,6 +12,7 @@ import math
 import socket
 import time
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -34,6 +35,7 @@ from app.models.water_body import WaterBody
 from app.science import version as science_version
 from app.services import (
     ai_budget,
+    bloom,
     confidence,
     explanation_cache,
     place_names,
@@ -41,7 +43,7 @@ from app.services import (
     watchlist,
 )
 from app.services.citizen_summary import land_without_water
-from app.services.indices import IndexAggregate, compute_all
+from app.services.indices import IndexAggregate, IndexBundle, compute_all
 from app.services.report_generator import (
     persist_report,
     render_report_html,
@@ -49,7 +51,12 @@ from app.services.report_generator import (
 )
 from app.services.risk_model import RiskScore, score_risk
 from app.services.run_liveness import heartbeat
-from app.services.satellite.base import ImageryBundle, NoClearViewError, SceneNotFoundError
+from app.services.satellite.base import (
+    BandStack,
+    ImageryBundle,
+    NoClearViewError,
+    SceneNotFoundError,
+)
 from app.services.satellite.factory import get_satellite_provider
 from app.utils.location import centroid_lat_lng, is_placeholder_name
 from app.utils.numbers import as_float, finite_or_none
@@ -128,6 +135,23 @@ def _store_aoi_classification(
     sess.aoi_type = _classify_aoi(water_fraction)
     if quality is not None:
         sess.quality = quality.as_dict()
+    db.add(sess)
+    db.commit()
+
+
+def _store_bloom(
+    db: DBSession, sess: MonitoringSession, stack: BandStack, index_bundle: IndexBundle
+) -> None:
+    """Where the algae is, from the same pixels the score used; never fails the assessment."""
+    from app.core.config import get_settings  # local import to keep module light
+
+    try:
+        sess.bloom = bloom.compute(
+            stack, index_bundle.scored, sess.id, Path(get_settings().upload_dir)
+        )
+    except Exception:
+        LOGGER.exception("Bloom extent for session %s failed", sess.id)
+        sess.bloom = None
     db.add(sess)
     db.commit()
 
@@ -720,6 +744,7 @@ def _run_full(session_id: UUID) -> None:
                 indices = store_indices(db, sess, index_bundle.aggregates)
                 quality = confidence.assess(bundle.bands, index_bundle)
                 _store_aoi_classification(db, sess, index_bundle.water_fraction, quality)
+                _store_bloom(db, sess, bundle.bands, index_bundle)
             LOGGER.info(
                 "Indices computed for session %s · water_fraction=%.2f aoi=%s",
                 sess.id,

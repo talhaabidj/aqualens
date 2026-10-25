@@ -192,3 +192,20 @@ def cross_baseline_nir(before_p10: float, after_p10: float) -> InvariantResult:
         CROSS_BASELINE_NIR_P10_DELTA_MAX,
         "change in dark-water NIR between pre- and post-2022 baselines at a calm site",
     )
+
+
+def bloom_extent_consistent(share_above_12: float, share_above_24: float) -> InvariantResult:
+    """The published bloom extent must be a share, and the share at or above WHO alert level 2
+    can never exceed the share at or above level 1 (the same pixels, a higher line)."""
+    ok = (
+        0.0 <= share_above_24 <= share_above_12 <= 1.0
+        and np.isfinite(share_above_12)
+        and np.isfinite(share_above_24)
+    )
+    return InvariantResult(
+        "bloom_extent_consistent",
+        bool(ok),
+        float(share_above_12 - share_above_24),
+        0.0,
+        "share of scored water at or above WHO level 1 minus the share at or above level 2 (>= 0, both in [0, 1])",
+    )

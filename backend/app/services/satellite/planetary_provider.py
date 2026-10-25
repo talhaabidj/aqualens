@@ -25,7 +25,8 @@ import planetary_computer
 import rasterio
 from pystac_client import Client
 from rasterio.features import geometry_mask, geometry_window
-from rasterio.warp import transform_geom
+from rasterio.transform import array_bounds
+from rasterio.warp import transform_bounds, transform_geom
 
 from app.core.logging import get_logger
 from app.green.coefficients import COG_HEADER_BYTES
@@ -535,4 +536,21 @@ def bandstack_from_cut(cut: SceneCut) -> BandStack:
         valid_mask=valid_mask,
         aoi_pixels=int(np.count_nonzero(has_data)),
         cloud_pixels=int(np.count_nonzero(has_data & cloud)),
+        bounds_lonlat=window_bounds_lonlat(target),
     )
+
+
+def window_bounds_lonlat(grid: Grid) -> tuple[float, float, float, float] | None:
+    """The window's lon/lat bounds (minx, miny, maxx, maxy), so a per-pixel map can be laid over a
+    picture. The window is a rectangle in the scene's UTM grid; its lon/lat outline is very nearly
+    one at these sizes (a few kilometres). None when the grid cannot be transformed."""
+    try:
+        rows, cols = grid.shape
+        west, south, east, north = array_bounds(rows, cols, grid.transform)
+        return tuple(  # type: ignore[return-value]
+            round(float(v), 6)
+            for v in transform_bounds(grid.crs, "EPSG:4326", west, south, east, north)
+        )
+    except Exception:
+        LOGGER.warning("could not transform the window bounds of %s to lon/lat", grid.crs)
+        return None

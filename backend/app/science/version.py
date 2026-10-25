@@ -34,6 +34,10 @@ History:
              MR 170). On 758 lab match-ups the 163 that fail it have larger chlorophyll errors
              (median |log10| 0.430 vs 0.288); 101 go from high to medium confidence and 62 from
              medium to low. Earth Truth: Nasser (glint) medium -> low.
+           - the bloom extent (share of the scored water at or above WHO alert levels 1 and 2)
+             and a per-pixel chlorophyll map are published with every assessment, from the same
+             pixels and the same chlorophyll rule as the score; Earth Truth checks the shares on
+             every reference scene (bloom_extent_consistent). No score moves: no version bump.
            During development these fixes were numbered 1.2.0 and 1.3.0, and the last one 1.2.0
            again; all are folded into 1.1.0, the one product and science version for the
            hackathon, and no 1.2.0 or 1.3.0 was ever published. Release v1.1.0 is cut again to

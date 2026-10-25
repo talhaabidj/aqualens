@@ -211,7 +211,7 @@ export default function SessionDetailPage() {
                 ) : null}
                 {data.quality ? (
                   <FadeIn>
-                    <ConfidenceCard quality={data.quality} />
+                    <ConfidenceCard quality={data.quality} bloom={data.bloom ?? null} />
                   </FadeIn>
                 ) : null}
               </div>

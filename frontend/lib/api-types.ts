@@ -249,6 +249,17 @@ export type SceneImage = {
   height: number;
 };
 
+/** Where the algae is: the share of scored water at or above WHO alert levels 1 and 2, and the
+ *  per-pixel map laid over the satellite picture (app.services.bloom). */
+export type Bloom = {
+  pixels: number;
+  share_above_12: number;
+  share_above_24: number;
+  png_url?: string | null;
+  /** minx, miny, maxx, maxy in degrees of the map, to place it on the picture. */
+  bbox?: [number, number, number, number] | number[] | null;
+};
+
 export type ActivityVerdict = "ok" | "care" | "avoid" | "treat";
 
 /** What a reading means for one everyday use of the water (swim, pets, fish, drink). */
@@ -295,6 +306,8 @@ export type MonitoringSessionDetail = {
   aoi_type: AOIType | null;
   /** How well the satellite saw the water; null on assessments made before October 2026. */
   quality?: Confidence | null;
+  /** Where the algae is (None until the pipeline finishes, or without scored water). */
+  bloom?: Bloom | null;
   indices: SpectralIndex[];
   evidence: FieldEvidence[];
   risk: RiskAssessment | null;
