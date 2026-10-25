@@ -18,6 +18,7 @@ export const queryKeys = {
   drivers: (id: UUID) => ["sessions", id, "drivers"] as const,
   verified: ["verified"] as const,
   live: ["verified", "live"] as const,
+  lifecycle: ["verified", "lifecycle"] as const,
   ledger: (version: string) => ["verified", "releases", version] as const,
   watchConfig: ["watch", "config"] as const,
   samplingPlan: ["planner"] as const,

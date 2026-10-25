@@ -1,0 +1,60 @@
+[
+  {
+    "when": "May 2026, found October",
+    "what": "Every water-risk score since 2022 was wrong: ESA's +1000 DN offset was never subtracted and the unit tests were green",
+    "found_by": "Earth Truth's first run on real scenes (17 physics violations), not any test in May",
+    "done": "science 1.1.0: the offset rule, a governed re-baseline, a public restatement",
+    "changed": "Earth Truth and lab truth on every change; the provider contract; Then versus now measures the May code against today's checks (28 of 86 fail)",
+    "links": [
+      {"title": "#1", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/1"},
+      {"title": "release v1.1.0", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0"},
+      {"title": "Then versus now", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/risk_model.md"}
+    ]
+  },
+  {
+    "when": "20 Oct 2026, overnight",
+    "what": "New advisories turned pip-audit red on main and twelve merge requests were merged on top of it before anyone noticed",
+    "found_by": "the morning schedule, late",
+    "done": "the advisories fixed; the gap named",
+    "changed": "ci/main_health.py: one main-failing issue, every other merge request's last job red until main is fixed; it first fired on 23 Oct (#15: red at 14:28, closed by itself at 15:20 when main passed)",
+    "links": [
+      {"title": "record", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/operations.md"},
+      {"title": "#15", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/15"}
+    ]
+  },
+  {
+    "when": "23 Oct 2026, 09:17 UTC",
+    "what": "The provider contract's first scheduled run used 76.7 % more energy than the job's median (90.7 J against 51.3 J): each lake read five sources one after another, two lakes read the same scene twice",
+    "found_by": "green-report, the energy regression alarm",
+    "done": "MR 163: sources read in parallel, once per scene; the saving measured in CI",
+    "changed": "the alarm stays on every scheduled run",
+    "links": [
+      {"title": "pipeline 2980360542", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2980360542"},
+      {"title": "MR 163", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/163"},
+      {"title": "footprint guardrails", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/green.md#guardrails"}
+    ]
+  },
+  {
+    "when": "23 Oct 2026, 07:55 UTC",
+    "what": "Planetary Computer's new Sentinel-2 files stopped marking empty pixels (from April; every file since June)",
+    "found_by": "the owner's one-off audit at 07:55; the provider contract's first run found it again on its own at 09:17",
+    "done": "reported upstream (microsoft/PlanetaryComputer#513); the decision recorded by MR 160",
+    "changed": "the data provider loop; the next run listed it as known",
+    "links": [
+      {"title": "#14", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14"},
+      {"title": "microsoft/PlanetaryComputer#513", "url": "https://github.com/microsoft/PlanetaryComputer/issues/513"},
+      {"title": "MR 160", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160"}
+    ]
+  },
+  {
+    "when": "19 to 23 Oct 2026, platform",
+    "what": "An approval step inside a flow fails when the session resumes",
+    "found_by": "the development runs",
+    "done": "go-aheads moved out of flows into GitLab actions a reviewer already knows",
+    "changed": "the design in docs/duo_platform.md",
+    "links": [
+      {"title": "gitlab-org/gitlab#632998", "url": "https://gitlab.com/gitlab-org/gitlab/-/issues/632998"},
+      {"title": "docs/duo_platform.md", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/duo_platform.md"}
+    ]
+  }
+]

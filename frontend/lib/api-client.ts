@@ -22,6 +22,7 @@ import type {
   SamplingPlan,
   VerifiedReport,
   LiveReport,
+  LifecycleReport,
   ApiKey,
   ApiKeyIssued,
   WatchConfig,
@@ -220,6 +221,7 @@ export const api = {
 
   getVerified: () => request<VerifiedReport>("/api/v1/verified"),
   getLive: () => request<LiveReport>("/api/v1/verified/live"),
+  getLifecycle: () => request<LifecycleReport>("/api/v1/verified/lifecycle"),
   // Organisation API keys: operator only, so the list sends the operator key too.
   listApiKeys: (operatorKey: string) =>
     request<ApiKey[]>("/api/v1/api-keys", { headers: { authorization: `Bearer ${operatorKey}` } }),

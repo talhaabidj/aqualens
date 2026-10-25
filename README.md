@@ -164,6 +164,9 @@ user's voice is the next thing this needs.
   GeoJSON and SDG 6.3.2 rows, an API with keys, and a read-only [MCP server](docs/mcp.md).
 - **Check itself in public**: `/verified` shows the running build's Earth Truth, the lab truth, every
   restatement, the footprint and each release's fixes and approvals.
+- **Show how it is looked after**: `/verified/lifecycle` shows every lifecycle stage's last run, what
+  waits for a person, the incidents on record and the pipelines' footprint, built once a day from
+  GitLab's own records (`ci/lifecycle_report.py`).
 
 A deterministic core decides every number; five Gemini agents choose context and write the brief,
 can never move the risk band, and each has a deterministic fallback

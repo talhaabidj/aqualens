@@ -881,6 +881,81 @@ export type LiveReport = {
   models: { status: string; models: { name: string; available: boolean | null }[] };
 };
 
+// --- Lifecycle report (/verified/lifecycle) -------------------------------------------------
+
+export type LifecycleLink = { title: string; url: string };
+
+/** One lifecycle stage as the daily report saw it (ci/lifecycle_report.py). */
+export type LifecycleStageReport = {
+  id:
+    | "plan"
+    | "create"
+    | "verify"
+    | "package"
+    | "secure"
+    | "release"
+    | "configure"
+    | "monitor"
+    | "govern"
+    | string;
+  result: "ok" | "warn" | "none";
+  last_run_at: string | null;
+  facts: string[];
+  links: LifecycleLink[];
+};
+
+export type LifecycleInboxItem = {
+  kind: string;
+  ref: string;
+  url: string;
+  title: string;
+  next: string;
+};
+
+export type LifecycleIncident = {
+  when: string;
+  what: string;
+  found_by: string;
+  done: string;
+  changed: string;
+  links: LifecycleLink[];
+};
+
+/** How the service is looked after, built once a day by CI from GitLab's own records. */
+export type LifecycleReport = {
+  generated_at: string;
+  project_url?: string | null;
+  job_url?: string | null;
+  main: {
+    sha: string | null;
+    status: string;
+    url: string | null;
+    green_since: string | null;
+    failing_issue: LifecycleLink | null;
+  };
+  release: {
+    version: string;
+    tag: string;
+    built_at: string;
+    ok: boolean;
+    counts: Record<string, number>;
+    rules_pass: number;
+    rules: number;
+  } | null;
+  production: { deployed: boolean };
+  stages: LifecycleStageReport[];
+  inbox: { url: string | null; updated_at: string | null; items: LifecycleInboxItem[] };
+  incidents: LifecycleIncident[];
+  pipelines_footprint: {
+    pipeline_id: number | null;
+    finished_at: string | null;
+    sci_g: number;
+    energy_joules: number | null;
+    url: string | null;
+  }[];
+  jobs_scanned?: number | null;
+};
+
 /** An organisation's API key (operator only; the key itself is shown once, when issued). */
 export type ApiKey = {
   id: string;

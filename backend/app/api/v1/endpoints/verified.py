@@ -12,8 +12,8 @@ from app.core.database import get_session
 from app.green.digest import footprint_digest
 from app.models.restatement import Restatement
 from app.schemas.restatement import RestatementRead
-from app.schemas.verified import LedgerRead, LiveRead, VerifiedRead
-from app.services import ledgers, upstream_status, verification
+from app.schemas.verified import LedgerRead, LifecycleRead, LiveRead, VerifiedRead
+from app.services import ledgers, lifecycle_status, upstream_status, verification
 
 router = APIRouter(prefix="/verified", tags=["verification"])
 
@@ -57,6 +57,20 @@ def live(response: Response, db: Session = Depends(get_session)) -> LiveRead:
             "models": health.cached_models(),
         }
     )
+
+
+@router.get("/lifecycle", response_model=LifecycleRead)
+def lifecycle(response: Response) -> LifecycleRead:
+    """How this service is looked after after the code is written: each lifecycle stage's last
+    run, what waits for a person, the incidents on record and the pipelines' footprint, from the
+    daily ``lifecycle-report`` job (GitLab's own records; cached an hour). 503 until the first
+    report has been built."""
+    doc = lifecycle_status.latest()
+    if doc is None:
+        response.headers["Cache-Control"] = "public, max-age=60"
+        raise HTTPException(status_code=503, detail="The lifecycle report has not been built yet")
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return LifecycleRead.model_validate(doc)
 
 
 @router.get("/releases/{version}", response_model=LedgerRead)
