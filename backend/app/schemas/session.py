@@ -65,6 +65,17 @@ class SessionStatusRead(BaseModel):
     updated_at: datetime
 
 
+class RestatementBrief(BaseModel):
+    """The newest restatement of an assessment, for lists: a science fix moved its public result."""
+
+    from_version: str
+    to_version: str
+    old_score: float
+    old_level: str
+    new_level: str
+    at: datetime
+
+
 class SessionListItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -85,6 +96,8 @@ class SessionListItem(BaseModel):
     """Cloud over the whole Sentinel-2 tile (%), as the catalogue reports it; None without a scene."""
     # True-colour picture of the water from the scene used (app.utils.scene_image); None without one.
     scene_image: SceneImage | None = None
+    # The newest restatement, when a science fix moved this assessment's published result.
+    restated: RestatementBrief | None = None
     created_at: datetime
     updated_at: datetime
 

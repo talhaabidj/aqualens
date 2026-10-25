@@ -15,13 +15,17 @@ import { useHydrated } from "@/hooks/use-hydrated";
 const STORE = "aqualens-watched";
 type State = "checking" | "off" | "on" | "busy" | "denied" | "unsupported";
 
-function watched(): string[] {
+/** The water bodies this browser watches by push, as the button remembers them. */
+export function watched(): string[] {
   try {
     return JSON.parse(localStorage.getItem(STORE) ?? "[]") as string[];
   } catch {
     return [];
   }
 }
+
+/** Fired on `window` whenever the remembered set changes, so a list of watches can refresh. */
+export const WATCHES_CHANGED = "aqualens:watches-changed";
 
 function remember(id: UUID, on: boolean) {
   try {
@@ -32,6 +36,7 @@ function remember(id: UUID, on: boolean) {
   } catch {
     // Storage blocked: watching still works server-side, the button just forgets its state.
   }
+  window.dispatchEvent(new Event(WATCHES_CHANGED));
 }
 
 /** Browsers want the VAPID key as raw bytes. */
