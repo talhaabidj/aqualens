@@ -40,16 +40,25 @@ describe("FootprintCard", () => {
   it("shows the imagery transfer segment and the bytes read when the receipt has them", () => {
     render(
       <FootprintCard
-        footprint={{ ...FOOTPRINT, transfer_co2e_g: 0.02, provider_bytes: 252_688, method_version: "1.1.0" }}
+        footprint={{
+          ...FOOTPRINT,
+          transfer_co2e_g: 0.02,
+          provider_bytes: 252_688,
+          method_version: "1.1.0",
+        }}
       />,
     );
     expect(screen.getByRole("img", { name: /Imagery transfer 3%/ })).toBeInTheDocument();
-    expect(screen.getByText(/253 KB read from the imagery provider, not a whole scene/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/253 KB read from the imagery provider, not a whole scene/),
+    ).toBeInTheDocument();
   });
 
   it("says when no imagery was read", () => {
     render(<FootprintCard footprint={{ ...FOOTPRINT, transfer_co2e_g: 0, provider_bytes: 0 }} />);
-    expect(screen.getByText(/No imagery read: the scene cut came from the cache/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/No imagery read: the scene cut came from the cache/),
+    ).toBeInTheDocument();
   });
 
   it("shows no transfer segment for a receipt from before the bytes were counted", () => {
