@@ -962,6 +962,42 @@ export type LifecycleReport = {
   jobs_scanned?: number | null;
 };
 
+// --- A utility's own lab samples (/water-bodies/{id}/lab-samples, /lab-match) ------------------
+
+export type LabSample = {
+  id: UUID;
+  water_body_id: UUID;
+  sampled_at: ISODateTime;
+  chla_ug_l: number;
+  latitude: number | null;
+  longitude: number | null;
+  station: string | null;
+  source: string | null;
+  created_at: ISODateTime;
+};
+
+export type LabPair = {
+  sampled_at: ISODateTime;
+  lab: number;
+  station: string | null;
+  satellite: number | null;
+  session_id: UUID | null;
+  days_apart: number | null;
+  lab_band: string;
+  satellite_band: string | null;
+  same_band: boolean | null;
+};
+
+export type LabMatchUp = {
+  samples: number;
+  paired: number;
+  same_band: number;
+  same_band_share: number | null;
+  median_difference_ug_l: number | null;
+  window_days: number;
+  pairs: LabPair[];
+};
+
 /** An organisation's API key (operator only; the key itself is shown once, when issued). */
 export type ApiKey = {
   id: string;

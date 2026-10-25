@@ -6,6 +6,7 @@ from app.models.api_key import ApiKey
 from app.models.email_watch import EmailWatch
 from app.models.evidence import FieldEvidence
 from app.models.footprint import AssessmentFootprint
+from app.models.lab_sample import LabSample
 from app.models.llm_cache import LlmResponseCache
 from app.models.report import Report
 from app.models.restatement import Restatement
@@ -25,6 +26,7 @@ __all__ = [
     "EmailWatch",
     "FieldEvidence",
     "IndexName",
+    "LabSample",
     "LlmResponseCache",
     "MemoryKind",
     "MonitoringSession",

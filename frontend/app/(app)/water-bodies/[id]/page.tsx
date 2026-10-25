@@ -21,6 +21,7 @@ import {
   RiskHistoryChart,
   VariableReadingsNote,
 } from "@/components/water-body/risk-history-chart";
+import { LabSamplesCard } from "@/components/water-body/lab-samples-card";
 import { SatelliteTrendCard } from "@/components/water-body/satellite-trend";
 import { EmailWatch } from "@/components/water-body/email-watch";
 import { WatchButton } from "@/components/water-body/watch-button";
@@ -210,6 +211,9 @@ export default function WaterBodyDetail() {
 
           <FadeIn>
             <SatelliteTrendCard waterBodyId={wb.id} />
+          </FadeIn>
+          <FadeIn>
+            <LabSamplesCard waterBodyId={wb.id} />
           </FadeIn>
 
           <FadeIn>
