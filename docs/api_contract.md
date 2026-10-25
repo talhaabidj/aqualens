@@ -43,7 +43,6 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `POST` | `/sessions/{id}/evidence/{id}/confirm` | Count an unverified observation in the score and re-score (**Operator**). |
 | `DELETE` | `/sessions/{id}/evidence/{id}` | Remove an observation and its photo; re-scores if it counted (**Operator**). |
 | `GET` | `/sessions/{id}/trace` | The agent trace (404 when the agent layer was off). |
-| `GET` | `/sessions/{id}/field-brief` | Legacy compatibility (404 when absent). |
 | `GET` | `/sessions/{id}/report` | The PDF report, rendered once per version of what it shows (ETag; 304 when unchanged). |
 | `GET` | `/planner` | Where to sample first: value-of-information ranking; uncertainty calibrated against NOAA lab samples (`assumptions.calibration`). |
 | `POST` | `/planner` | The same ranking with your own weights per water body. |
@@ -133,18 +132,14 @@ GET    /api/v1/sessions/{id}
 GET    /api/v1/sessions/{id}/indices
 GET    /api/v1/sessions/{id}/risk
 GET    /api/v1/sessions/{id}/trace        -> AgentTrace, 404 if absent
-GET    /api/v1/sessions/{id}/field-brief  -> legacy FieldBrief, 404 if absent
 GET    /api/v1/sessions/{id}/report       -> application/pdf
 ```
 
-`/trace` is produced by the multi-agent layer. `/field-brief` is kept
-for backward compatibility with older traces that still persisted the
-retired Field Liaison payload; new runs now persist Reporter summary
-JSON in the same nullable column.
-
-Both endpoints return 404 for sessions where the relevant payload is
-absent (including sessions run with `AQUALENS_AGENTIC_MODE=false` or
-`AQUALENS_FAKE_GEMINI=true`).
+`/trace` is produced by the multi-agent layer. It returns 404 for
+sessions without a trace (including sessions run with
+`AQUALENS_AGENTIC_MODE=false` or `AQUALENS_FAKE_GEMINI=true`). The
+Reporter's summary is part of `GET /sessions/{id}` (`citizen_summary`);
+the retired Field Liaison brief has no endpoint.
 
 `POST /sessions` accepts either an existing water body or a new one in
 the same payload:

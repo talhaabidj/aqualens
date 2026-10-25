@@ -86,10 +86,9 @@ class RiskAssessment(IDMixin, TimestampMixin, SQLModel, table=True):
         ),
     )
 
-    # Legacy JSON slot from the retired Field Liaison stage. New runs
-    # store Reporter summary payloads here so we can ship citizen copy
-    # with the risk row in one query. The /field-brief endpoint treats
-    # non-FieldBrief payloads as absent for backward compatibility.
+    # JSON slot that once held the retired Field Liaison's brief. Runs
+    # store the Reporter's summary payload here so the citizen copy ships
+    # with the risk row in one query; nothing serves the old shape any more.
     field_brief: dict[str, Any] | None = Field(
         default=None,
         sa_column=Column(JSON, nullable=True),
