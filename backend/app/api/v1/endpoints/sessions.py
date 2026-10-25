@@ -190,7 +190,9 @@ def _already_assessed_newest_scene(
             max_cloud_cover=max_cloud_cover,
         )
     except Exception:
-        LOGGER.warning("Could not ask the catalogue for the newest scene of %s", wb.id)
+        LOGGER.warning(
+            "Could not ask the catalogue for the newest scene of %s", wb.id, exc_info=True
+        )
         return None
     if not newest:
         return None
