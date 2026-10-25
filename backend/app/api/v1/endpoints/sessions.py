@@ -275,7 +275,8 @@ def list_sessions(
                 scene_capture_date=sess.scene_capture_date,
                 scene_cloud_cover=sess.scene_cloud_cover,
                 scene_image=scene_image(sess.scene_id, wb.geometry),
-                restated=restated.get(sess.id),
+                # An unscored look publishes no level, so no restatement of one either.
+                restated=None if _unscored(sess) else restated.get(sess.id),
                 created_at=sess.created_at,
                 updated_at=sess.updated_at,
             )

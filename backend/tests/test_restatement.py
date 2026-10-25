@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from uuid import UUID
 
 import numpy as np
 import pytest
@@ -172,6 +173,15 @@ def test_api_exposes_restatements_publicly(client, db_engine, newer_science):
     assert item["restated"]["to_version"] == "1.1.0"
     assert item["restated"]["old_level"] == "high" and item["restated"]["old_score"] == 0.9
     assert item["restated"]["new_level"] == item["risk_level"]
+    # An unscored look publishes no level, so no restatement of one either.
+    with Session(db_engine) as db:
+        row = db.get(MonitoringSession, UUID(sid))
+        assert row is not None
+        row.quality = {**(row.quality or {}), "level": "insufficient"}
+        db.add(row)
+        db.commit()
+    item = next(i for i in client.get("/api/v1/sessions").json() if i["id"] == sid)
+    assert item["risk_level"] is None and item["restated"] is None
 
 
 def test_a_restatement_drops_the_agents_summary_and_marks_their_trace(

@@ -156,6 +156,9 @@ export function RiskHistoryChart({ looks }: { looks: Look[] }) {
                 borderRadius: 8,
                 fontFamily: "var(--font-mono)",
                 fontSize: 11,
+                // A restatement note is long; wrap it instead of running past the chart.
+                whiteSpace: "normal",
+                maxWidth: 280,
               }}
             />
             {/* Straight segments: the satellite saw the water on these days only, and a smoothed
