@@ -1205,6 +1205,25 @@ ledger-refresh:
       - reports/ledger/
     expire_in: 30 days
 
+# Lifecycle report: how the service is looked after, as one document from recorded jobs, artifacts
+# and issues (ci/lifecycle_report.py). The API serves the newest one (GET /api/v1/verified/lifecycle)
+# and /verified/lifecycle shows it. Only reads; writes an artifact.
+lifecycle-report:
+  stage: report
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  interruptible: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(schedule|web|api)$/
+  needs: []
+  variables:
+    GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
+  script:
+    - python ci/lifecycle_report.py build --out reports/lifecycle
+  artifacts:
+    paths:
+      - reports/lifecycle/
+    expire_in: 30 days
+
 # Security Watch: GitLab's vulnerability report for the default branch (every scanner, without what a
 # person dismissed) as one evidence issue labelled `security`, grouped by source. It files the issue
 # and starts Security Triage (advisory) through the flows API, or keeps the open one up to date; the

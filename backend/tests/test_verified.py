@@ -80,3 +80,54 @@ def test_verified_publishes_the_planner_calibration(client):
     assert round(cal["sigma_at_look_points"], 1) == planner.SIGMA_DEFAULT
     assert cal["drift_points_per_day"] == planner.DRIFT_PER_DAY
     assert cal["look_n"] >= 100 and "chlorophyll" in cal["component"]
+
+
+def test_lifecycle_is_served_from_the_daily_report_or_says_it_is_not_built(client, monkeypatch):
+    from app.services import lifecycle_status
+
+    monkeypatch.setattr(lifecycle_status, "latest", lambda: None)
+    r = client.get("/api/v1/verified/lifecycle")
+    assert r.status_code == 503 and "not been built" in r.json()["detail"]
+    assert r.headers["cache-control"] == "public, max-age=60"
+    doc = {
+        "generated_at": "2026-10-25T12:00:00Z",
+        "project_url": "https://g/aqualens",
+        "job_url": "https://g/jobs/7",
+        "main": {
+            "sha": "abc",
+            "status": "success",
+            "url": None,
+            "green_since": None,
+            "failing_issue": None,
+        },
+        "release": None,
+        "production": {"deployed": False},
+        "stages": [
+            {
+                "id": "plan",
+                "result": "none",
+                "last_run_at": None,
+                "facts": ["Upstream Watch: not run yet"],
+                "links": [],
+            }
+        ],
+        "inbox": {"url": None, "updated_at": None, "items": []},
+        "incidents": [],
+        "pipelines_footprint": [],
+        "jobs_scanned": 0,
+    }
+    monkeypatch.setattr(lifecycle_status, "latest", lambda: doc)
+    r = client.get("/api/v1/verified/lifecycle")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "public, max-age=300"
+    assert r.json()["stages"][0]["facts"] == ["Upstream Watch: not run yet"]
+    assert r.json()["job_url"] == "https://g/jobs/7"
+
+
+def test_a_lifecycle_report_of_another_shape_is_a_503_not_a_500(client, monkeypatch):
+    from app.services import lifecycle_status
+
+    monkeypatch.setattr(lifecycle_status, "latest", lambda: {"stages": "not a list", "main": {}})
+    r = client.get("/api/v1/verified/lifecycle")
+    assert r.status_code == 503 and "could not be read" in r.json()["detail"]
+    assert r.headers["cache-control"] == "public, max-age=60"

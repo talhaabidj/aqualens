@@ -148,6 +148,9 @@ The lifecycle is triggered by the world, not only by code:
 5. **agents never decide a number**: they explain, propose and commit what a person approved.
 
 ### Presentation
+In the product itself, `/verified/lifecycle` shows every stage's last run, what waits for a person, the
+incidents and the pipelines' footprint, built once a day from GitLab's records by
+[`ci/lifecycle_report.py`](ci/lifecycle_report.py) (the page needs the deployment to be public).
 Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
 and [step by step](docs/assisted_loop.md) (every go-ahead linked). Live views of every evidence issue and
 merge request: the [Judge dashboard](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Judge-dashboard) (wiki, GLQL). What each agent read, decided and

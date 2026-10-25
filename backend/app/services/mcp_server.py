@@ -31,7 +31,11 @@ from app.science import version as science_version
 from app.utils.numbers import finite_or_none
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_INFO = {"name": "aqualens", "title": "AquaLens water-quality records", "version": "1.1.0"}
+SERVER_INFO = {
+    "name": "aqualens",
+    "title": "AquaLens water-quality records",
+    "version": "1.1.0",
+}
 INSTRUCTIONS = (
     "AquaLens screens lakes and reservoirs from Sentinel-2 satellite imagery and publishes an "
     "advisory 0-100 water-quality risk score with a confidence. It is not a laboratory result and "
@@ -39,7 +43,12 @@ INSTRUCTIONS = (
     "confidence and science version; an 'insufficient' confidence means there is no score."
 )
 
-PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS = -32700, -32600, -32601, -32602
+PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS = (
+    -32700,
+    -32600,
+    -32601,
+    -32602,
+)
 
 
 class ToolError(Exception):
@@ -150,7 +159,9 @@ def latest_assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
 
 
 def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
-    from app.api.v1.endpoints.sessions import get_session_detail  # the public API's own view
+    from app.api.v1.endpoints.sessions import (
+        get_session_detail,
+    )  # the public API's own view
 
     try:
         session_id = UUID(str(args.get("assessment_id")))
@@ -166,9 +177,9 @@ def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
         "assessment_id": str(d.id),
         "water_body": d.water_body.name,
         "drinking_water_source": d.water_body.drinking_water_source,
-        "scene_date": d.scene_capture_date.date().isoformat() if d.scene_capture_date else None,
+        "scene_date": (d.scene_capture_date.date().isoformat() if d.scene_capture_date else None),
         "level": None if insufficient or d.risk is None else d.risk.level,
-        "score": None if insufficient or d.risk is None else round(d.risk.score * 100, 1),
+        "score": (None if insufficient or d.risk is None else round(d.risk.score * 100, 1)),
         "urgency": d.risk.urgency if d.risk else None,
         "science_version": d.risk.science_version if d.risk else None,
         "confidence": quality,
@@ -230,6 +241,24 @@ def verified(db: Session, args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def lifecycle(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+    """How the service is looked after, from the daily lifecycle report (GitLab's own records)."""
+    from app.services import lifecycle_status
+
+    doc = lifecycle_status.latest()
+    if doc is None:
+        raise ToolError("The lifecycle report has not been built yet")
+    return {
+        "generated_at": doc.get("generated_at"),
+        "main": doc.get("main"),
+        "release": doc.get("release"),
+        "production": doc.get("production"),
+        "stages": doc.get("stages"),
+        "inbox": doc.get("inbox"),
+        "incidents": doc.get("incidents"),
+    }
+
+
 def _schema(
     properties: dict[str, Any] | None = None, required: list[str] | None = None
 ) -> dict[str, Any]:
@@ -261,7 +290,10 @@ TOOLS: dict[str, Tool] = {
             "get_assessment",
             "One assessment",
             "One assessment by its id, in full.",
-            _schema({"assessment_id": {"type": "string", "format": "uuid"}}, ["assessment_id"]),
+            _schema(
+                {"assessment_id": {"type": "string", "format": "uuid"}},
+                ["assessment_id"],
+            ),
             assessment,
         ),
         Tool(
@@ -286,6 +318,15 @@ TOOLS: dict[str, Tool] = {
             _schema(),
             verified,
         ),
+        Tool(
+            "lifecycle",
+            "How is the service looked after?",
+            "Every lifecycle stage's last run (plan, create, verify, package, secure, release, "
+            "configure, monitor, govern) with its facts and links, what waits for a person, the "
+            "incidents on record and whether main is green, from the daily lifecycle report.",
+            _schema(),
+            lifecycle,
+        ),
     )
 }
 
@@ -303,7 +344,11 @@ def handle(message: Any, db: Session) -> dict[str, Any] | None:
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or "method" not in message:
         return _error(message.get("id") if isinstance(message, dict) else None, INVALID_REQUEST,
                       "not a JSON-RPC 2.0 request")  # fmt: skip
-    method, params, id_ = message["method"], message.get("params") or {}, message.get("id")
+    method, params, id_ = (
+        message["method"],
+        message.get("params") or {},
+        message.get("id"),
+    )
     if "id" not in message:  # a notification (e.g. notifications/initialized): acknowledge
         return None
     if not isinstance(params, dict):

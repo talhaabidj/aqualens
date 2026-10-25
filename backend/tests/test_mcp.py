@@ -40,7 +40,7 @@ def test_every_tool_is_listed_read_only_with_a_schema(client):
     tools = _rpc(client, "tools/list").json()["result"]["tools"]
     assert {t["name"] for t in tools} == {
         "list_water_bodies", "latest_assessment", "get_assessment",
-        "list_restatements", "sampling_plan", "verified",
+        "list_restatements", "sampling_plan", "verified", "lifecycle",
     }  # fmt: skip
     for t in tools:
         assert t["annotations"]["readOnlyHint"] is True
@@ -77,7 +77,10 @@ def test_an_insufficient_look_has_no_level_or_score(client, sample_polygon):
     with Session(get_engine()) as db:
         wb = _seed_water_body(db, sample_polygon)
         sess = _assessment(db, wb, 80.0, 1)
-        sess.quality = {"level": "insufficient", "reasons": ["only 12 clear water pixels"]}
+        sess.quality = {
+            "level": "insufficient",
+            "reasons": ["only 12 clear water pixels"],
+        }
         db.add(sess)
         db.commit()
         session_id = str(sess.id)
@@ -87,7 +90,9 @@ def test_an_insufficient_look_has_no_level_or_score(client, sample_polygon):
     assert got["level"] is None and got["score"] is None
 
 
-def test_tool_errors_are_readable_results_and_protocol_errors_are_jsonrpc_errors(client):
+def test_tool_errors_are_readable_results_and_protocol_errors_are_jsonrpc_errors(
+    client,
+):
     missing = _rpc(client, "tools/call", {"name": "latest_assessment",
                                           "arguments": {"water_body": "Atlantis"}}).json()  # fmt: skip
     assert (

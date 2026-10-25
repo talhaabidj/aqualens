@@ -427,3 +427,31 @@ class LiveRead(BaseModel):
     upstream: UpstreamToday | None = None
     science: dict[str, Any]
     models: dict[str, Any]
+
+
+class LifecycleStage(BaseModel):
+    """One lifecycle stage as the daily report saw it (ci/lifecycle_report.py)."""
+
+    id: str
+    result: Literal["ok", "warn", "none"]
+    last_run_at: str | None = None
+    facts: list[str]
+    links: list[dict[str, str]]
+
+
+class LifecycleRead(BaseModel):
+    """How the service is looked after (GET /api/v1/verified/lifecycle): every stage's last run,
+    what waits for a person, the incidents on record and the pipelines' footprint, built once a day
+    by CI from GitLab's own records."""
+
+    generated_at: str
+    project_url: str | None = None
+    job_url: str | None = None
+    main: dict[str, Any]
+    release: dict[str, Any] | None = None
+    production: dict[str, Any]
+    stages: list[LifecycleStage]
+    inbox: dict[str, Any]
+    incidents: list[dict[str, Any]]
+    pipelines_footprint: list[dict[str, Any]]
+    jobs_scanned: int | None = None
