@@ -160,7 +160,8 @@ class PlanetaryComputerProvider:
             try:
                 hit = read_cut(item, geometry)
             except NoClearViewError as exc:
-                # Keep only the message: the live exception's traceback holds the scene arrays.
+                # Keep only the message: the live exception's traceback holds the scene arrays. The
+                # cached refusal costs nothing to serve again, so it carries no bytes.
                 self._cuts.put(key, NoClearViewError(str(exc)))
                 raise
             self._cuts.put(key, hit)
@@ -228,8 +229,11 @@ class PlanetaryComputerProvider:
         for item in items:
             candidate = planetary_computer.sign(item)
             try:
-                stack, provider_bytes = self._read_bands_cached(candidate, geometry)
+                stack, read_bytes = self._read_bands_cached(candidate, geometry)
+                provider_bytes += read_bytes
             except NoClearViewError as exc:
+                # A refused scene still cost its SCL read; the receipt counts it.
+                provider_bytes += getattr(exc, "provider_bytes", 0)
                 LOGGER.info("Skipping scene id=%s: %s", candidate.id, exc)
                 continue
             except Exception as exc:  # pragma: no cover - exercised via integration
@@ -308,10 +312,13 @@ def read_cut(item: Any, geometry: dict[str, Any]) -> SceneCut:
     grids: dict[str, Grid] = {}
     scl, scl_grid, geom = _read_band(item.assets[SCL_KEY].href, geometry)
     if not _has_clear_view(scl, scl_grid, geom):
-        raise NoClearViewError(
+        error = NoClearViewError(
             f"scene {item.id}: the SCL shows no clear pixel over the AOI "
             "(cloud, shadow, cirrus or no data)"
         )
+        # The SCL window and its header were read before the scene was refused: that cost is real.
+        error.provider_bytes = scl.nbytes + COG_HEADER_BYTES
+        raise error
     dn[SCL_KEY], grids[SCL_KEY] = scl, scl_grid
     keys = list(BAND_KEYS.values())
     with ThreadPoolExecutor(max_workers=len(keys)) as pool:

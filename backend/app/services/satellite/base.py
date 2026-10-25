@@ -20,9 +20,14 @@ class SceneNotFoundError(SatelliteError):
 class NoClearViewError(SceneNotFoundError):
     """Raised when a scene has no clear pixel over the AOI (all cloud, shadow, cirrus or no data).
 
+    ``provider_bytes`` (set by the reader) is what refusing the scene cost to read: the SCL window
+    and its header. A refusal served from the cache carries none.
+
     Scoring such a scene would aggregate empty pixel sets into NaN, and the risk model clamps NaN
     to the top of every range: a fully clouded lake would read as high risk.
     """
+
+    provider_bytes: int = 0
 
 
 @dataclass(slots=True)

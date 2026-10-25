@@ -51,15 +51,21 @@ def test_a_cloudy_scene_is_not_read_again_to_be_skipped_again(monkeypatch):
 
     def cloudy(item, geometry):
         reads.append(item.id)
-        raise NoClearViewError("no clear pixel")
+        error = NoClearViewError("no clear pixel")
+        error.provider_bytes = 2_200 + 16_384  # the SCL window and its header were read
+        raise error
 
     monkeypatch.setattr(pp, "read_cut", cloudy)
     provider = pp.PlanetaryComputerProvider("https://stac.invalid")
     item = SimpleNamespace(id="cloudy")
+    costs = []
     for _ in range(2):
-        with pytest.raises(NoClearViewError):
+        with pytest.raises(NoClearViewError) as raised:
             provider._read_bands_cached(item, AOI)
+        costs.append(raised.value.provider_bytes)
     assert reads == ["cloudy"]
+    # The refusal cost its SCL read once; the cached refusal costs nothing.
+    assert costs == [2_200 + 16_384, 0]
 
 
 def test_least_recently_used_cuts_go_first_and_oversize_cuts_are_not_kept():

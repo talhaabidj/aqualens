@@ -4,7 +4,8 @@ Every page must keep largest contentful paint at or under 2.5 s and cumulative l
 under 0.1, the "good" thresholds of Google's Core Web Vitals, and transfer at most 1.0 MB on a first
 visit (Lighthouse's total byte weight). Each page's carbon per first view is reported with the
 Sustainable Web Design Model v4 (data centre, network and user device, operational and embodied, on
-the model's global grid). Total blocking time and the category scores are reported, not enforced. Writes ``summary.md`` and ``metrics.txt`` (GitLab metrics report)
+the model's global grid). Total blocking time and the category scores are reported, not enforced.
+Writes ``summary.md`` and ``metrics.txt`` (GitLab metrics report)
 beside the reports and exits 1 when a page breaks a budget.
 
 Usage: python ci/lighthouse_check.py [reports/lighthouse]
