@@ -49,6 +49,11 @@ describe("inboxLead", () => {
 });
 
 describe("InboxCardView", () => {
+  it("survives a malformed refresh time", () => {
+    render(<InboxCardView items={[]} url={null} updatedAt="not a date" />);
+    expect(screen.getByText(/refreshed not yet/)).toBeInTheDocument();
+  });
+
   it("lists each item with its link and next action, and links the inbox", () => {
     render(<InboxCardView items={ITEMS} url="https://g/11" updatedAt="2026-10-25T10:55:00Z" />);
     expect(screen.getByRole("link", { name: "#13" })).toHaveAttribute("href", "https://g/13");
@@ -57,7 +62,7 @@ describe("InboxCardView", () => {
       "href",
       "https://g/11",
     );
-    expect(screen.getByText(/refreshed 2026-10-25 10:55 UTC/)).toBeInTheDocument();
+    expect(screen.getByText(/refreshed 25 Oct 10:55 UTC/)).toBeInTheDocument();
   });
 });
 

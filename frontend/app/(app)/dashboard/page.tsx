@@ -182,9 +182,7 @@ export default function DashboardPage() {
             <SamplingPlanCard />
           </FadeIn>
           <div className="space-y-6">
-            <FadeIn delay={0.05}>
-              <InboxCard />
-            </FadeIn>
+            <InboxCard />
             <FadeIn delay={0.05}>
               <RecentAssessments sessions={recent.data ?? []} loading={recent.isLoading} />
             </FadeIn>

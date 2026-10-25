@@ -5,6 +5,8 @@ import { ArrowUpRight } from "lucide-react";
 
 import { SectionCard } from "@/components/app/section-card";
 import { GlyphApproval } from "@/components/art/glyphs";
+import { FadeIn } from "@/components/motion/fade-in";
+import { utcWhen } from "@/components/verified/lifecycle-view";
 import { useMounted } from "@/hooks/use-mounted";
 import { api, BackendError } from "@/lib/api-client";
 import type { LifecycleInboxItem } from "@/lib/api-types";
@@ -28,56 +30,57 @@ export function InboxCardView({
   updatedAt: string | null;
 }) {
   return (
-    <SectionCard
-      id="inbox-heading"
-      glyph={GlyphApproval}
-      title="What waits for a person"
-      lead={inboxLead(items.length)}
-      action={
-        url ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Inbox on GitLab <ArrowUpRight className="size-3.5" aria-hidden />
-          </a>
-        ) : undefined
-      }
-    >
-      {items.length ? (
-        <ul className="divide-y divide-border text-sm">
-          {items.map((item) => (
-            <li key={`${item.ref}-${item.title}`} className="py-3 first:pt-0 last:pb-0">
-              <p>
-                <span className="text-muted-foreground">{item.kind} · </span>
-                {item.url ? (
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    {item.ref}
-                  </a>
-                ) : (
-                  <span className="font-medium">{item.ref}</span>
-                )}{" "}
-                {item.title}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Next: {item.next}</p>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {updatedAt ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          From the go-ahead inbox, refreshed{" "}
-          {new Date(updatedAt).toISOString().slice(0, 16).replace("T", " ")} UTC.
-        </p>
-      ) : null}
-    </SectionCard>
+    <FadeIn>
+      <SectionCard
+        id="inbox-heading"
+        glyph={GlyphApproval}
+        title="What waits for a person"
+        lead={inboxLead(items.length)}
+        action={
+          url ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+            >
+              Inbox on GitLab <ArrowUpRight className="size-3.5" aria-hidden />
+            </a>
+          ) : undefined
+        }
+      >
+        {items.length ? (
+          <ul className="divide-y divide-border text-sm">
+            {items.map((item) => (
+              <li key={`${item.ref}-${item.title}`} className="py-3 first:pt-0 last:pb-0">
+                <p>
+                  <span className="text-muted-foreground">{item.kind} · </span>
+                  {item.url ? (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {item.ref}
+                    </a>
+                  ) : (
+                    <span className="font-medium">{item.ref}</span>
+                  )}{" "}
+                  {item.title}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Next: {item.next}</p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {updatedAt ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            From the go-ahead inbox, refreshed {utcWhen(updatedAt)}.
+          </p>
+        ) : null}
+      </SectionCard>
+    </FadeIn>
   );
 }
 
