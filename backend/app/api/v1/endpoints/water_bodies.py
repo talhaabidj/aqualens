@@ -5,12 +5,15 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.guard import limit_creations, limit_live_reads, require_operator
+from app.models.lab_sample import LabSample
+from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
+from app.schemas.lab_sample import LabMatchUp, LabSampleRead, LabSamplesUpload
 from app.schemas.water_body import (
     WaterBodyBulkDelete,
     WaterBodyBulkDeleteResult,
@@ -18,6 +21,7 @@ from app.schemas.water_body import (
     WaterBodyRead,
     WaterBodyUpdate,
 )
+from app.services import lab_samples
 from app.utils.geo import area_km2, centroid_geojson
 from app.utils.location import stored_name
 
@@ -185,3 +189,103 @@ def water_body_trend(
     # A gap from a transient error must not be pinned by caches; a complete view may be.
     response.headers["Cache-Control"] = "public, max-age=3600" if result["complete"] else "no-store"
     return result
+
+
+# ------------------------------------------------------------------ a utility's own lab samples
+
+
+@router.get("/{water_body_id}/lab-samples", response_model=list[LabSampleRead])
+def list_lab_samples(
+    water_body_id: UUID, response: Response, db: Session = Depends(get_session)
+) -> list[LabSample]:
+    """The lab samples uploaded for this water body, newest first."""
+    _require_water_body(db, water_body_id)
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return list(
+        db.exec(
+            select(LabSample)
+            .where(LabSample.water_body_id == water_body_id)
+            .order_by(col(LabSample.sampled_at).desc())
+            .limit(lab_samples.MAX_SAMPLES_PER_WATER_BODY)
+        ).all()
+    )
+
+
+@router.post(
+    "/{water_body_id}/lab-samples",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_operator)],
+)
+def upload_lab_samples(
+    water_body_id: UUID, body: LabSamplesUpload, db: Session = Depends(get_session)
+) -> dict[str, int]:
+    """Add lab samples (**Operator**): JSON rows or a CSV. Every row is checked before any is
+    stored; a bad row refuses the whole upload with its row number. A row already stored is
+    skipped and counted in ``skipped``."""
+    _require_water_body(db, water_body_id)
+    try:
+        if body.csv is not None:
+            rows = lab_samples.parse_csv(body.csv)
+        elif body.samples:
+            rows = lab_samples.parse_rows([s.model_dump() for s in body.samples])
+        else:
+            raise lab_samples.LabSampleError("send samples or csv")
+    except lab_samples.LabSampleError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    existing = list(
+        db.exec(select(LabSample).where(LabSample.water_body_id == water_body_id)).all()
+    )
+    # A sample already stored (same moment, value and station) is skipped, so a file uploaded
+    # twice or two overlapping exports do not weight the agreement figures towards repeated days.
+    rows, skipped = lab_samples.new_rows(rows, existing)
+    have = len(existing)
+    if have + len(rows) > lab_samples.MAX_SAMPLES_PER_WATER_BODY:
+        raise HTTPException(
+            status_code=422,
+            detail=f"at most {lab_samples.MAX_SAMPLES_PER_WATER_BODY} samples per water body",
+        )
+    for row in rows:
+        db.add(LabSample(water_body_id=water_body_id, **row))
+    db.commit()
+    return {"added": len(rows), "skipped": skipped, "total": have + len(rows)}
+
+
+@router.delete(
+    "/{water_body_id}/lab-samples/{sample_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_operator)],
+)
+def delete_lab_sample(
+    water_body_id: UUID, sample_id: UUID, db: Session = Depends(get_session)
+) -> Response:
+    row = db.get(LabSample, sample_id)
+    if row is None or row.water_body_id != water_body_id:
+        raise HTTPException(status_code=404, detail="Lab sample not found")
+    db.delete(row)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{water_body_id}/lab-match", response_model=LabMatchUp)
+def lab_match(water_body_id: UUID, response: Response, db: Session = Depends(get_session)) -> dict:
+    """Each lab sample beside the satellite look taken within a day of it, with the WHO band of
+    each side, and how often the two agreed: how the satellite does on this water."""
+    _require_water_body(db, water_body_id)
+    samples = list(db.exec(select(LabSample).where(LabSample.water_body_id == water_body_id)).all())
+    sessions = list(
+        db.exec(
+            select(MonitoringSession).where(
+                MonitoringSession.water_body_id == water_body_id,
+                MonitoringSession.status == SessionStatus.COMPLETE,
+            )
+        ).all()
+    )
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return lab_samples.match_ups(samples, sessions)
+
+
+def _require_water_body(db: Session, water_body_id: UUID) -> WaterBody:
+    wb = db.get(WaterBody, water_body_id)
+    if wb is None:
+        raise HTTPException(status_code=404, detail="Water body not found")
+    return wb

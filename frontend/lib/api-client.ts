@@ -7,6 +7,8 @@ import type {
   BackendErrorBody,
   EvidenceCreate,
   FieldEvidence,
+  LabMatchUp,
+  LabSample,
   Ledger,
   WaterBodyBulkDelete,
   WaterBodyBulkDeleteResult,
@@ -246,6 +248,18 @@ export const api = {
   getDrivers: (id: UUID) => request<SessionDrivers>(`/api/v1/sessions/${id}/drivers`),
   reportUrl: (id: UUID) => `${env.NEXT_PUBLIC_API_URL}/api/v1/sessions/${id}/report`,
   getSamplingPlan: (limit = 5) => request<SamplingPlan>(`/api/v1/planner?limit=${limit}`),
+  listLabSamples: (id: UUID) => request<LabSample[]>(`/api/v1/water-bodies/${id}/lab-samples`),
+  uploadLabSamples: (id: UUID, csv: string) =>
+    request<{ added: number; skipped: number; total: number }>(
+      `/api/v1/water-bodies/${id}/lab-samples`,
+      {
+        method: "POST",
+        json: { csv },
+      },
+    ),
+  deleteLabSample: (id: UUID, sampleId: UUID) =>
+    request<void>(`/api/v1/water-bodies/${id}/lab-samples/${sampleId}`, { method: "DELETE" }),
+  labMatch: (id: UUID) => request<LabMatchUp>(`/api/v1/water-bodies/${id}/lab-match`),
   getWatchConfig: () => request<WatchConfig>("/api/v1/watch/config"),
   watchWaterBody: (id: UUID, subscription: PushSubscriptionJSON) =>
     request<{ watching: boolean }>(`/api/v1/water-bodies/${id}/watch`, {

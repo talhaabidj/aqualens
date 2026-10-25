@@ -19,6 +19,8 @@ export const queryKeys = {
   verified: ["verified"] as const,
   live: ["verified", "live"] as const,
   lifecycle: ["verified", "lifecycle"] as const,
+  labSamples: (id: string) => ["water-bodies", id, "lab-samples"] as const,
+  labMatch: (id: string) => ["water-bodies", id, "lab-match"] as const,
   ledger: (version: string) => ["verified", "releases", version] as const,
   watchConfig: ["watch", "config"] as const,
   samplingPlan: ["planner"] as const,
