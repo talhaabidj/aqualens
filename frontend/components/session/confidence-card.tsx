@@ -37,7 +37,12 @@ function whoBand(chla: number): string {
 
 /** "34 %" of the scored water at or above WHO alert level 1; "under 1 %" when some but few. */
 export function bloomExtentText(bloom: Bloom): string {
-  const pct = bloom.share_above_12 * 100;
+  return shareText(bloom.share_above_12);
+}
+
+/** A share of the scored water as a percentage: "0 %", "under 1 %" when some but few, else rounded. */
+export function shareText(share: number): string {
+  const pct = share * 100;
   if (pct === 0) return "0 %";
   if (pct < 1) return "under 1 %";
   return `${Math.round(pct)} %`;
@@ -116,7 +121,7 @@ export function ConfidenceCard({ quality, bloom }: { quality: Confidence; bloom?
                 <dd className="text-xs text-muted-foreground">
                   of the scored water at or above WHO alert level 1 (12 µg/L)
                   {bloom.share_above_24 > 0
-                    ? `; ${Math.round(bloom.share_above_24 * 100)} % at or above level 2 (24)`
+                    ? `; ${shareText(bloom.share_above_24)} at or above level 2 (24)`
                     : ""}
                   {bloom.png_url ? " · shown on the picture" : ""}
                 </dd>

@@ -58,4 +58,6 @@ def test_forecast_carries_the_last_look_forward_and_checks_it_on_own_samples(
 
 
 def test_statement_without_a_check_states_only_the_guess():
-    assert svc.statement(None, None, {"pairs": 0, "hits": 0, "rate": None}).startswith("No forecast")
+    assert svc.statement(None, None, {"pairs": 0, "hits": 0, "rate": None}).startswith(
+        "No forecast"
+    )

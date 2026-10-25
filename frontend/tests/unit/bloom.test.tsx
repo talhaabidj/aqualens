@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { bloomExtentText } from "@/components/session/confidence-card";
+import { bloomExtentText, shareText } from "@/components/session/confidence-card";
 import { overlayBox, ScenePicture } from "@/components/session/scene-picture";
 
 describe("overlayBox", () => {
@@ -27,6 +27,9 @@ describe("bloomExtentText", () => {
       "under 1 %",
     );
     expect(bloomExtentText({ pixels: 10, share_above_12: 0, share_above_24: 0 })).toBe("0 %");
+    // The level 2 share uses the same wording, so a few pixels never read as "0 %".
+    expect(shareText(0.004)).toBe("under 1 %");
+    expect(shareText(0.08)).toBe("8 %");
   });
 });
 

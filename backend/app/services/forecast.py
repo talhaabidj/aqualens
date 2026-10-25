@@ -61,7 +61,9 @@ def own_check(samples: list[LabSample], sessions: list[MonitoringSession]) -> di
     return {"pairs": pairs, "hits": hits, "rate": round(hits / pairs, 3) if pairs else None}
 
 
-def statement(look: MonitoringSession | None, check: dict[str, Any] | None, own: dict[str, Any]) -> str:
+def statement(
+    look: MonitoringSession | None, check: dict[str, Any] | None, own: dict[str, Any]
+) -> str:
     """One or two sentences a reader can act on, with the reliability in the same breath."""
     if look is None:
         return "No forecast: there is no completed look with a chlorophyll estimate yet."
@@ -80,7 +82,9 @@ def statement(look: MonitoringSession | None, check: dict[str, Any] | None, own:
             f" a lab's own last result, {lp['rate'] * 100:.0f} %."
         )
     if own["pairs"]:
-        text += f" Here, it was right {own['hits']} of {own['pairs']} times against your own samples."
+        text += (
+            f" Here, it was right {own['hits']} of {own['pairs']} times against your own samples."
+        )
     return text
 
 
