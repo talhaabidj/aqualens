@@ -16,6 +16,7 @@ import { AssessAgainButton } from "@/components/water-body/assess-again-button";
 import { DrinkingWaterBadge } from "@/components/water-body/drinking-water-badge";
 import { DrinkingWaterToggle } from "@/components/water-body/drinking-water-toggle";
 import {
+  restatedText,
   jumpsAcrossLevels,
   looksFrom,
   RiskHistoryChart,
@@ -251,6 +252,7 @@ export default function WaterBodyDetail() {
                           </span>
                           <span className="block text-xs text-muted-foreground">
                             {formatRelative(look.sceneDate)}
+                            {restatedText(look) ? ` · ${restatedText(look)}` : ""}
                             {look.assessments > 1
                               ? ` · assessed ${look.assessments} times, ${
                                   look.range[0] === look.range[1]
