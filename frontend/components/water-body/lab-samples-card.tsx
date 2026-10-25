@@ -17,7 +17,7 @@ import { getOperatorKey } from "@/lib/operator-key";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
-/** "On 5 of 7 lab days the satellite was in the lab's WHO band" from the match-up summary. */
+/** "On 5 of 7 lab samples the satellite was in the lab's WHO band" from the match-up summary. */
 export function matchLead(m: LabMatchUp): string {
   if (m.samples === 0) return "No lab samples yet.";
   if (m.paired === 0)
@@ -26,12 +26,17 @@ export function matchLead(m: LabMatchUp): string {
     m.median_difference_ug_l === null
       ? ""
       : `; the satellite read ${Math.abs(m.median_difference_ug_l).toFixed(1)} µg/L ${m.median_difference_ug_l >= 0 ? "higher" : "lower"} than the lab in the middle case`;
-  return `On ${m.same_band} of ${m.paired} lab ${m.paired === 1 ? "day" : "days"} with a satellite look within ${m.window_days} day, the satellite was in the lab's WHO band${diff}.`;
+  return `For ${m.same_band} of ${m.paired} lab ${m.paired === 1 ? "sample" : "samples"} with a satellite look within ${m.window_days} day, the satellite was in the lab's WHO band${diff}.`;
 }
 
-function PairRow({ pair }: { pair: LabPair }) {
+function PairRow({ pair, onDelete }: { pair: LabPair; onDelete?: (sampleId: string) => void }) {
   return (
-    <li className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 py-2 text-sm">
+    <li
+      className={cn(
+        "grid items-center gap-x-4 py-2 text-sm",
+        onDelete ? "grid-cols-[1fr_auto_auto_auto]" : "grid-cols-[1fr_auto_auto]",
+      )}
+    >
       <span>
         {formatDate(pair.sampled_at)}
         {pair.station ? <span className="text-muted-foreground"> · {pair.station}</span> : null}
@@ -67,6 +72,16 @@ function PairRow({ pair }: { pair: LabPair }) {
           </>
         )}
       </span>
+      {onDelete ? (
+        <button
+          type="button"
+          onClick={() => onDelete(pair.sample_id)}
+          className="text-xs text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+          aria-label={`Remove the lab sample of ${formatDate(pair.sampled_at)}${pair.station ? ` at ${pair.station}` : ""}`}
+        >
+          Remove
+        </button>
+      ) : null}
     </li>
   );
 }
@@ -76,11 +91,13 @@ export function LabSamplesCardView({
   match,
   operator,
   onUpload,
+  onDelete,
   uploading,
 }: {
   match: LabMatchUp | undefined;
   operator: boolean;
   onUpload?: (csv: string) => void;
+  onDelete?: (sampleId: string) => void;
   uploading?: boolean;
 }) {
   const [csv, setCsv] = useState("");
@@ -100,13 +117,14 @@ export function LabSamplesCardView({
             .reverse()
             .slice(0, 12)
             .map((p) => (
-              <PairRow key={`${p.sampled_at}-${p.station ?? ""}-${p.lab}`} pair={p} />
+              <PairRow key={p.sample_id} pair={p} onDelete={operator ? onDelete : undefined} />
             ))}
         </ul>
       ) : null}
       <p className="mt-3 text-xs text-muted-foreground">
-        Chlorophyll-a in µg/L; bands are the WHO alert levels (12 and 24). A lab day is paired with
-        the satellite look within {match.window_days} day of it. Screening, not a lab result.
+        Chlorophyll-a in µg/L; bands are the WHO alert levels (12 and 24). Each lab sample is paired
+        with the satellite look within {match.window_days} day of it; several stations on one day
+        count separately. Screening, not a lab result.
       </p>
       {operator && onUpload ? (
         <form
@@ -150,7 +168,10 @@ export function LabSamplesCard({ waterBodyId }: { waterBodyId: string }) {
   const upload = useMutation({
     mutationFn: (csv: string) => api.uploadLabSamples(waterBodyId, csv),
     onSuccess: (r) => {
-      toast.success(`${r.added} lab ${r.added === 1 ? "sample" : "samples"} added`);
+      toast.success(
+        `${r.added} lab ${r.added === 1 ? "sample" : "samples"} added` +
+          (r.skipped ? `; ${r.skipped} already stored, skipped` : ""),
+      );
       qc.invalidateQueries({ queryKey: queryKeys.labMatch(waterBodyId) });
       qc.invalidateQueries({ queryKey: queryKeys.labSamples(waterBodyId) });
     },
@@ -159,11 +180,24 @@ export function LabSamplesCard({ waterBodyId }: { waterBodyId: string }) {
         description: error instanceof Error ? error.message : undefined,
       }),
   });
+  const remove = useMutation({
+    mutationFn: (sampleId: string) => api.deleteLabSample(waterBodyId, sampleId),
+    onSuccess: () => {
+      toast.success("Lab sample removed");
+      qc.invalidateQueries({ queryKey: queryKeys.labMatch(waterBodyId) });
+      qc.invalidateQueries({ queryKey: queryKeys.labSamples(waterBodyId) });
+    },
+    onError: (error) =>
+      toast.error("Could not remove the sample", {
+        description: error instanceof Error ? error.message : undefined,
+      }),
+  });
   return (
     <LabSamplesCardView
       match={match.data}
       operator={operator}
       onUpload={(csv) => upload.mutate(csv)}
+      onDelete={(sampleId) => remove.mutate(sampleId)}
       uploading={upload.isPending}
     />
   );

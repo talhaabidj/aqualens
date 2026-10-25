@@ -992,6 +992,7 @@ export type LabSample = {
 };
 
 export type LabPair = {
+  sample_id: UUID;
   sampled_at: ISODateTime;
   lab: number;
   station: string | null;

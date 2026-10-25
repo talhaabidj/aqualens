@@ -220,7 +220,8 @@ def upload_lab_samples(
     water_body_id: UUID, body: LabSamplesUpload, db: Session = Depends(get_session)
 ) -> dict[str, int]:
     """Add lab samples (**Operator**): JSON rows or a CSV. Every row is checked before any is
-    stored; a bad row refuses the whole upload with its row number."""
+    stored; a bad row refuses the whole upload with its row number. A row already stored is
+    skipped and counted in ``skipped``."""
     _require_water_body(db, water_body_id)
     try:
         if body.csv is not None:
@@ -231,9 +232,13 @@ def upload_lab_samples(
             raise lab_samples.LabSampleError("send samples or csv")
     except lab_samples.LabSampleError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
-    have = db.exec(
-        select(func.count()).select_from(LabSample).where(LabSample.water_body_id == water_body_id)
-    ).one()
+    existing = list(
+        db.exec(select(LabSample).where(LabSample.water_body_id == water_body_id)).all()
+    )
+    # A sample already stored (same moment, value and station) is skipped, so a file uploaded
+    # twice or two overlapping exports do not weight the agreement figures towards repeated days.
+    rows, skipped = lab_samples.new_rows(rows, existing)
+    have = len(existing)
     if have + len(rows) > lab_samples.MAX_SAMPLES_PER_WATER_BODY:
         raise HTTPException(
             status_code=422,
@@ -242,7 +247,7 @@ def upload_lab_samples(
     for row in rows:
         db.add(LabSample(water_body_id=water_body_id, **row))
     db.commit()
-    return {"added": len(rows), "total": have + len(rows)}
+    return {"added": len(rows), "skipped": skipped, "total": have + len(rows)}
 
 
 @router.delete(

@@ -45,10 +45,15 @@ def test_upload_json_and_csv_list_newest_first_and_delete(client: TestClient, sa
         f"/api/v1/water-bodies/{wb}/lab-samples",
         json={"samples": [{"sampled_at": "2026-10-20", "chla_ug_l": 19.5, "station": "Intake"}]},
     )
-    assert r.status_code == 201 and r.json() == {"added": 1, "total": 1}
+    assert r.status_code == 201 and r.json() == {"added": 1, "skipped": 0, "total": 1}
     csv = "sample_date,value,station\n2026-10-21T08:00:00Z,8.0,Intake\n2026-09-10,30,Jetty\n"
     r = client.post(f"/api/v1/water-bodies/{wb}/lab-samples", json={"csv": csv})
-    assert r.status_code == 201 and r.json() == {"added": 2, "total": 3}
+    assert r.status_code == 201 and r.json() == {"added": 2, "skipped": 0, "total": 3}
+    # The same file again, and a row repeated within one upload, add nothing.
+    again = client.post(
+        f"/api/v1/water-bodies/{wb}/lab-samples", json={"csv": csv + "2026-09-10,30,jetty\n"}
+    )
+    assert again.status_code == 201 and again.json() == {"added": 0, "skipped": 3, "total": 3}
     rows = client.get(f"/api/v1/water-bodies/{wb}/lab-samples").json()
     assert [x["chla_ug_l"] for x in rows] == [8.0, 19.5, 30.0]  # newest first
     gone = client.delete(f"/api/v1/water-bodies/{wb}/lab-samples/{rows[0]['id']}")

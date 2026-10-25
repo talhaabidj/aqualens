@@ -250,10 +250,13 @@ export const api = {
   getSamplingPlan: (limit = 5) => request<SamplingPlan>(`/api/v1/planner?limit=${limit}`),
   listLabSamples: (id: UUID) => request<LabSample[]>(`/api/v1/water-bodies/${id}/lab-samples`),
   uploadLabSamples: (id: UUID, csv: string) =>
-    request<{ added: number; total: number }>(`/api/v1/water-bodies/${id}/lab-samples`, {
-      method: "POST",
-      json: { csv },
-    }),
+    request<{ added: number; skipped: number; total: number }>(
+      `/api/v1/water-bodies/${id}/lab-samples`,
+      {
+        method: "POST",
+        json: { csv },
+      },
+    ),
   deleteLabSample: (id: UUID, sampleId: UUID) =>
     request<void>(`/api/v1/water-bodies/${id}/lab-samples/${sampleId}`, { method: "DELETE" }),
   labMatch: (id: UUID) => request<LabMatchUp>(`/api/v1/water-bodies/${id}/lab-match`),

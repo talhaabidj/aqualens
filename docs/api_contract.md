@@ -62,7 +62,7 @@ means the call needs `Authorization: Bearer <AQUALENS_ADMIN_TOKEN>` when a key i
 | `GET` | `/exports/assessments.geojson` | The same as a GeoJSON FeatureCollection for GIS tools (`water_body_id`, `latest=true` for one feature per water body). |
 | `GET` | `/exports/gems.csv` | GEMS/Water-style long rows of Earth-observation indicators (SDG 6.3.2 Level 2). |
 | `GET` | `/water-bodies/{id}/trend` | One clear look per month (`months` 1–24), scored with the production science; gaps stay gaps. A view with uncached months reads live imagery and is **Limited** separately (`AQUALENS_LIVE_READS_*`); `complete: false` (and `Cache-Control: no-store`) when a month failed transiently. |
-| `GET` `POST` | `/water-bodies/{id}/lab-samples` | A utility's own lab chlorophyll-a samples at this water body: list (public), upload as JSON rows or a CSV with a header (**Operator**; every row checked, a bad row refuses the upload). |
+| `GET` `POST` | `/water-bodies/{id}/lab-samples` | A utility's own lab chlorophyll-a samples at this water body: list (public), upload as JSON rows or a CSV with a header (**Operator**; every row checked, a bad row refuses the upload; a row already stored, same moment, value and station, is skipped and counted). |
 | `DELETE` | `/water-bodies/{id}/lab-samples/{id}` | Remove one sample (**Operator**). |
 | `GET` | `/water-bodies/{id}/lab-match` | Each lab sample beside the satellite look within a day of it, the WHO band of each side, and how often they agreed. |
 | `GET` `POST` | `/api-keys` | **Operator**, and 503 when no operator key is configured. List keys, or issue one (shown once) with its own hourly assessment quota. |
