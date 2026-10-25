@@ -138,8 +138,11 @@ GET    /api/v1/sessions/{id}/report       -> application/pdf
 `/trace` is produced by the multi-agent layer. It returns 404 for
 sessions without a trace (including sessions run with
 `AQUALENS_AGENTIC_MODE=false` or `AQUALENS_FAKE_GEMINI=true`). The
-Reporter's summary is part of `GET /sessions/{id}` (`citizen_summary`);
-the retired Field Liaison brief has no endpoint.
+Reporter's summary is part of `GET /sessions/{id}` (`citizen_summary`).
+The retired Field Liaison brief has no endpoint of its own; the raw
+`field_brief` column is still returned inside the risk payload (for runs
+from before the Reporter it holds the old brief, for later runs the
+Reporter's summary).
 
 `POST /sessions` accepts either an existing water body or a new one in
 the same payload:

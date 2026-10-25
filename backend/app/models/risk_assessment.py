@@ -88,7 +88,8 @@ class RiskAssessment(IDMixin, TimestampMixin, SQLModel, table=True):
 
     # JSON slot that once held the retired Field Liaison's brief. Runs
     # store the Reporter's summary payload here so the citizen copy ships
-    # with the risk row in one query; nothing serves the old shape any more.
+    # with the risk row in one query. No endpoint serves the old shape on
+    # its own any more; the raw column is still part of the risk payload.
     field_brief: dict[str, Any] | None = Field(
         default=None,
         sa_column=Column(JSON, nullable=True),
