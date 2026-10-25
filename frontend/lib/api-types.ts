@@ -973,6 +973,10 @@ export type LifecycleReport = {
   jobs_scanned?: number | null;
 };
 
+/** A line of the watcher's own: an alert when the score (0-100) or the chlorophyll estimate
+ *  (µg/L) crosses it, in either direction. */
+export type WatchThreshold = { metric: "score" | "chla"; value: number };
+
 /** An organisation's API key (operator only; the key itself is shown once, when issued). */
 export type ApiKey = {
   id: string;
