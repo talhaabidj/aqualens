@@ -1,7 +1,13 @@
 import { FlaskConical } from "lucide-react";
 
 import { FadeIn } from "@/components/motion/fade-in";
-import type { LabTruth, LabTruthBlock, OutOfSampleLabTruth, SampleFirst } from "@/lib/api-types";
+import type {
+  ForecastCheck,
+  LabTruth,
+  LabTruthBlock,
+  OutOfSampleLabTruth,
+  SampleFirst,
+} from "@/lib/api-types";
 
 const NCEI = "https://doi.org/10.25921/11da-3x54";
 
@@ -78,6 +84,56 @@ const pct = (x: number) => `${Math.round(x * 100)} %`;
  * station AquaLens scores highest where the lab found alert-level, or the worst, water? A random
  * pick is the baseline.
  */
+/** The honest answer to "can it forecast?": persistence against the lab, beside what a lab's own
+ *  last result and the satellite's own nowcast manage. */
+export function ForecastCheckView({
+  result,
+  label,
+}: {
+  result?: ForecastCheck | null;
+  label: string;
+}) {
+  const p = result?.persistence;
+  const lp = result?.lab_persistence;
+  const nc = result?.nowcast;
+  if (!result || !result.pairs || !p || !lp || !nc || p.rate === null || !p.ci95) return null;
+  const rows = [
+    { text: "the last satellite look, carried forward (persistence)", block: p },
+    { text: "the last lab result, carried forward", block: lp },
+    { text: "the satellite on the day itself (the ceiling)", block: nc },
+  ];
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-medium">
+        Can the last look say what the next sample will be? ({label})
+      </h3>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {result.pairs} pairs of consecutive samples at {result.stations} stations, 3 to 14 days
+        apart. How often each guess was in the later sample&apos;s WHO band:
+      </p>
+      <dl className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+        {rows.map((r) => (
+          <div key={r.text} className="flex flex-col bg-card p-4">
+            <dt className="text-xs text-muted-foreground">{r.text}</dt>
+            <dd className="order-first text-2xl font-semibold tracking-tight tabular-nums">
+              {pct(r.block.rate ?? 0)}
+              {r.block.ci95 ? (
+                <span className="ms-2 text-xs text-muted-foreground">
+                  95 % CI {pct(r.block.ci95[0])}–{pct(r.block.ci95[1])}
+                </span>
+              ) : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-muted-foreground">
+        So AquaLens does not forecast: carrying the last look forward is worse than carrying the
+        last lab result, and the page says so where a reader might expect one.
+      </p>
+    </div>
+  );
+}
+
 export function SampleFirstCheck({
   result,
   label,
@@ -282,6 +338,7 @@ export function LabTruthSection({ lab, embedded }: { lab: LabTruth; embedded?: b
       <FadeIn>
         <RiskLevelTruth block={lab.overall} />
         <SampleFirstCheck result={lab.sample_first} label="NOAA, western Lake Erie" />
+        <ForecastCheckView result={lab.forecast} label="NOAA, western Lake Erie" />
         <YearByYear years={lab.by_year} />
       </FadeIn>
 

@@ -21,6 +21,7 @@ import {
   RiskHistoryChart,
   VariableReadingsNote,
 } from "@/components/water-body/risk-history-chart";
+import { ForecastNote } from "@/components/water-body/forecast-note";
 import { LabSamplesCard } from "@/components/water-body/lab-samples-card";
 import { SatelliteTrendCard } from "@/components/water-body/satellite-trend";
 import { EmailWatch } from "@/components/water-body/email-watch";
@@ -178,6 +179,7 @@ export default function WaterBodyDetail() {
                   ? `Satellite image of ${formatDate(latestSession.scene_capture_date)}, ${formatRelative(latestSession.scene_capture_date)}.`
                   : null}
               </p>
+              <ForecastNote id={id} />
               <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
                 Open the assessment
                 <ArrowRight

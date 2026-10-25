@@ -8,6 +8,7 @@ import type {
   EvidenceCreate,
   FieldEvidence,
   LabMatchUp,
+  WaterBodyForecast,
   LabSample,
   Ledger,
   WaterBodyBulkDelete,
@@ -256,6 +257,7 @@ export const api = {
   deleteLabSample: (id: UUID, sampleId: UUID) =>
     request<void>(`/api/v1/water-bodies/${id}/lab-samples/${sampleId}`, { method: "DELETE" }),
   labMatch: (id: UUID) => request<LabMatchUp>(`/api/v1/water-bodies/${id}/lab-match`),
+  forecast: (id: UUID) => request<WaterBodyForecast>(`/api/v1/water-bodies/${id}/forecast`),
   getWatchConfig: () => request<WatchConfig>("/api/v1/watch/config"),
   watchWaterBody: (id: UUID, subscription: PushSubscriptionJSON) =>
     request<{ watching: boolean }>(`/api/v1/water-bodies/${id}/watch`, {

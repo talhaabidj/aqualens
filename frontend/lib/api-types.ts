@@ -757,6 +757,22 @@ export type PlannerCalibration = {
 
 /** Survey days in the lab data: was the station AquaLens scores highest where the lab found the
  * worst water? (app.science.sampling_backtest) */
+export type ForecastBlock = {
+  rate: number | null;
+  ci95: [number, number] | null;
+  median_abs_error_ug_l: number;
+};
+
+/** The persistence forecast checked against consecutive lab samples at one station. */
+export type ForecastCheck = {
+  pairs: number;
+  stations?: number;
+  gap_days_median?: number;
+  persistence?: ForecastBlock;
+  lab_persistence?: ForecastBlock;
+  nowcast?: ForecastBlock;
+};
+
 export type SampleFirst = {
   days: number;
   stations_per_day?: number | null;
@@ -811,6 +827,8 @@ export type LabTruth = {
   /** Year by year (the sample's year), to show whether the agreement holds over time. */
   by_year?: Record<string, LabTruthBlock>;
   sample_first?: SampleFirst | null;
+  /** Can the last look say what the next sample will be? Persistence against the lab. */
+  forecast?: ForecastCheck | null;
   epa_microcystin_ug_l: number;
   first_sample: string;
   last_sample: string;
@@ -1009,6 +1027,15 @@ export type LabMatchUp = {
   median_difference_ug_l: number | null;
   window_days: number;
   pairs: LabPair[];
+};
+
+/** What the next sample is likely to be: the last look carried forward, with its reliability. */
+export type WaterBodyForecast = {
+  latest: { session_id: UUID; captured_at: string; chla_ug_l: number; band: string } | null;
+  statement: string;
+  check: ForecastCheck | null;
+  own: { pairs: number; hits: number; rate: number | null };
+  window_days: [number, number];
 };
 
 /** An organisation's API key (operator only; the key itself is shown once, when issued). */

@@ -418,7 +418,7 @@ def summarise_block(rows: list[MatchUp]) -> dict[str, Any]:
 
 
 def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
-    from app.science import sampling_backtest  # it reads this module's MatchUp
+    from app.science import forecast_backtest, sampling_backtest  # they read this module's MatchUp
 
     block = summarise_block
     eras = sorted({m.era for m in matchups})
@@ -430,6 +430,8 @@ def summarise(matchups: list[MatchUp]) -> dict[str, Any]:
         "by_year": {y: block([m for m in matchups if m.name.startswith(y)]) for y in years},
         # Whether the station AquaLens scores highest is where the lab found the worst water.
         "sample_first": sampling_backtest.backtest(matchups),
+        # Whether the last look says anything about the next sample at the same station.
+        "forecast": forecast_backtest.backtest(matchups),
         "epa_microcystin_ug_l": EPA_MICROCYSTIN_UG_L,
         "bootstrap": {"resamples": BOOTSTRAP, "seed": SEED},
     }
