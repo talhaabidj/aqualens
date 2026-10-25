@@ -78,16 +78,17 @@ tests would notice if a check stopped working. The `mutation` job (`ci/pyproject
 constant moved, a branch removed) and runs the check's tests against every mutant. A mutant the tests fail
 is killed; one they pass is a change the tests would let through.
 
-First run, 25 October 2026, 2,612 mutants in about two and a half minutes:
+First run in CI, 25 October 2026 ([job 17445956851](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17445956851); 2,612 mutants, about three minutes):
 
 | Check | Mutants | Killed | Survived | Killed share | Floor |
 |---|---|---|---|---|---|
 | `duo_policy` | 715 | 590 | 123 (2 timeouts) | 82 % | 78 % |
-| `goahead_guard` | 441 | 336 | 104 (1 timeout) | 76 % | 71 % |
+| `goahead_guard` | 441 | 338 | 103 | 77 % | 71 % |
 | `main_health` | 530 | 324 | 177 | 61 % | 56 % |
-| `agent_notes` | 926 | 521 | 228 | 56 % | 51 % |
+| `agent_notes` | 926 | 523 | 226 | 56 % | 51 % |
 
-The floors are the measured shares less five points; a check that falls under its floor fails the job, so
+A few mutants change side between runs (a timeout on one runner is a kill on another), so the shares
+move by a point. The floors are the measured shares less five points; a check that falls under its floor fails the job, so
 the tests may not quietly get weaker. Every run lists the survivors by check. Read honestly, they are of
 three kinds: equivalent mutants (a change with no observable effect), wording of messages and reports that
 no test pins, and real gaps. The largest block is `agent_notes`' network code (`raw_get_with`,

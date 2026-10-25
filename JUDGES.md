@@ -87,9 +87,10 @@ audit, never by a user; each is linked; each changed the system afterwards.
   the unbacked ones are](docs/agent_notes.md)).
 - **The checks are tested by breaking them.** mutmut rewrites the four checks that stand between an agent and
   the repository (`duo_policy`, `goahead_guard`, `agent_notes`, `main_health`) one small change at a time and
-  runs their tests against every mutant: **2,612 mutants, 1,771 killed (68 %)**; 82 %, 76 %, 56 % and 61 % by
+  runs their tests against every mutant: **2,612 mutants, 1,775 killed (68 %)**; 82 %, 77 %, 56 % and 61 % by
   check (agent_notes' network code has no test by design, 177 mutants). A check that falls under its floor
-  fails the `mutation` job; every run lists the survivors ([how](docs/duo_platform.md#the-checks-tested-by-breaking-them)).
+  fails the `mutation` job; every run lists the survivors ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17445956851),
+  [how](docs/duo_platform.md#the-checks-tested-by-breaking-them)).
 - **The world is watched every day.** Upstream Watch runs the production science on live imagery and checks
   the data provider contract ([docs/provider_contract.md](docs/provider_contract.md)); Security Watch files
   open findings; main-health turns a red main into one issue and closes it when main is green again (it did on 23 October:
