@@ -13,10 +13,13 @@ from app.services.satellite.base import NoClearViewError
 
 def cut(item_id: str, kb: int = 4):
     dn = {"B03": np.zeros(kb * 512, dtype=np.uint16)}  # kb KiB
-    return SimpleNamespace(item_id=item_id, dn=dn)
+    return SimpleNamespace(item_id=item_id, dn=dn, meta={"provider_bytes": kb * 1024 + 16_384})
 
 
-AOI = {"type": "Polygon", "coordinates": [[[9.2, 45.9], [9.3, 45.9], [9.3, 46.0], [9.2, 45.9]]]}
+AOI = {
+    "type": "Polygon",
+    "coordinates": [[[9.2, 45.9], [9.3, 45.9], [9.3, 46.0], [9.2, 45.9]]],
+}
 
 
 def test_the_same_scene_and_area_are_read_once(monkeypatch):
@@ -27,10 +30,17 @@ def test_the_same_scene_and_area_are_read_once(monkeypatch):
     monkeypatch.setattr(pp, "bandstack_from_cut", lambda c: ("stack", c.item_id))
     provider = pp.PlanetaryComputerProvider("https://stac.invalid")
     item = SimpleNamespace(id="S2B_MSIL2A_20251001_R022_T32TNR_20251001")
-    assert provider._read_bands_cached(item, AOI) == ("stack", item.id)
-    assert provider._read_bands_cached(item, AOI) == ("stack", item.id)
+    # The first read reports what the provider's files cost; the cached one reports nothing read.
+    assert provider._read_bands_cached(item, AOI) == (
+        ("stack", item.id),
+        4 * 1024 + 16_384,
+    )
+    assert provider._read_bands_cached(item, AOI) == (("stack", item.id), 0)
     assert reads == [item.id]
-    other_area = {**AOI, "coordinates": [[[9.0, 45.0], [9.1, 45.0], [9.1, 45.1], [9.0, 45.0]]]}
+    other_area = {
+        **AOI,
+        "coordinates": [[[9.0, 45.0], [9.1, 45.0], [9.1, 45.1], [9.0, 45.0]]],
+    }
     provider._read_bands_cached(item, other_area)
     assert reads == [item.id, item.id]
     assert (provider._cuts.hits, provider._cuts.misses) == (1, 2)
@@ -72,7 +82,7 @@ def test_cached_cloudy_answers_are_fresh_exceptions_without_the_scene(monkeypatc
     big = np.zeros(10_000)
 
     def cloudy(item, geometry):
-        scene = big  # noqa: F841 - would be kept alive by the live exception's traceback
+        scene = big  # noqa: F841 - kept alive by the live exception's traceback
         raise NoClearViewError("no clear pixel")
 
     monkeypatch.setattr(pp, "read_cut", cloudy)

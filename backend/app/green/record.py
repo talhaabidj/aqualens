@@ -63,12 +63,21 @@ def llm_usage(db: Session, sess: MonitoringSession) -> tuple[LlmUsage, ...]:
 
 
 def record_footprint(
-    db: Session, sess: MonitoringSession, meter: Meter
+    db: Session, sess: MonitoringSession, meter: Meter, provider_bytes: int = 0
 ) -> AssessmentFootprint | None:
-    """Estimate and upsert the receipt. Never raises: a footprint must not fail an assessment."""
+    """Estimate and upsert the receipt. Never raises: a footprint must not fail an assessment.
+
+    ``provider_bytes`` is what the imagery provider's files cost to read for this run (0 when the
+    scene cut came from the cache).
+    """
     try:
         cpu_s, wall_s = meter.elapsed()
-        measurement = Measurement(cpu_seconds=cpu_s, wall_seconds=wall_s, llm=llm_usage(db, sess))
+        measurement = Measurement(
+            cpu_seconds=cpu_s,
+            wall_seconds=wall_s,
+            llm=llm_usage(db, sess),
+            provider_bytes=provider_bytes,
+        )
         receipt = estimate(measurement, get_settings().aqualens_grid_region, seed_key=str(sess.id))
         row = db.exec(
             select(AssessmentFootprint).where(AssessmentFootprint.session_id == sess.id)

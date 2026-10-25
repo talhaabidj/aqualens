@@ -61,6 +61,9 @@ class ImageryBundle:
     provider: str
     thumbnail_url: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    provider_bytes: int = 0
+    """Bytes decoded from the provider's files for this retrieval (an upper bound of the compressed
+    transfer, plus one header read per file); 0 when the scene cut came from the cache."""
 
 
 class SatelliteProvider(Protocol):

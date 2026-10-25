@@ -66,6 +66,11 @@ Each assessment is measured while it runs and stores a receipt
   following the Green Software Foundation's SCI for AI (consumer view) for the model calls.
 - **E, the API's own compute**: measured process CPU time and wall time, converted with Cloud Carbon
   Footprint's per-vCPU and memory power coefficients and Google's fleet PUE.
+- **E, the imagery bytes**: what the assessment pulled from the data provider, charged with the
+  Sustainable Web Design Model v4 per-GB energy for data centres and networks (operational and
+  embodied) on the model's global grid. The bytes are what the API decodes from the provider's files
+  (an upper bound of the compressed transfer) plus one header read per file; a scene cut served from
+  the cache costs nothing. Since 25 October (method 1.1.0).
 - **E, the Gemini calls**: counted from the agent trace, per model. Google does not disclose
   per-call energy, so each call is charged Google's published median Gemini prompt (0.24 Wh,
   0.26 mL water, arXiv 2508.15734), with the range widened upwards because AquaLens prompts carry
@@ -87,8 +92,12 @@ Each assessment is measured while it runs and stores a receipt
 | Gemini grid | 125–450 g/kWh | implied by Google 2025, to a fossil-heavier grid |
 | Data-centre water (API) | 0.5–1.8 L/kWh | typical hyperscale WUE (The Green Grid) |
 | Embodied | 0.4–1.0 g per vCPU-hour | Boavizta / CCF time-and-resource share |
+| Imagery bytes, energy | 0.057–0.228 kWh/GB (data centre 0.055 + network 0.059, ×0.5–2) | Sustainable Web Design Model v4 |
+| Imagery bytes, embodied | 0.0125–0.05 kWh/GB (0.012 + 0.013, ×0.5–2) | Sustainable Web Design Model v4 |
+| Imagery bytes, grid | 494 g/kWh ±15 % (global, Ember) | SWDM v4: the provider's region and route are not known |
 
-Gemini is 95–98 % of a fresh assessment's carbon; the API's own compute is under 1 %.
+Gemini is 95–98 % of a fresh assessment's carbon; the API's own compute is under 1 %; the imagery
+bytes of a 1.3 km square are about 10–30 mg (3–10 %), and 0 on a cache hit.
 
 ### The pipeline
 
@@ -206,7 +215,20 @@ times, backend and Earth Truth 16, e2e 10. The other 35 changed code every job r
 | Change | Effect, measured |
 |---|---|
 | **Render each PDF report once per version of what it shows.** It was re-rendered with WeasyPrint on every download. It is now cached under a SHA-256 of the renderer (code, template, logo) and every row the report reads, so a new template, a restatement or new field evidence still renders a fresh one; the key is also the ETag, so a browser holding the current version gets a 304 and no body. | Local stack, 7 assessments: first download 0.57 s median (0.50–0.71 s), every later one 0.009 s (−98 %). |
+| **Read windows, not tiles.** Every band is a cloud-optimised GeoTIFF read by HTTP range requests for the area's blocks only (`GDAL_DISABLE_READDIR_ON_OPEN`, merged ranges, HTTP/2). The seven files of one scene are **1,291.9 MB** (S2B 2026-10-21, tile T43SCT, sizes read from the provider on 25 October); a 1.3 km reference square decodes **81–165 KB** (median 138 KB over the 20 reference cuts), a 150 m lab-station square 2.2 KB, about 82 KB per km². Since 25 October the receipt charges those bytes (SWDM v4), so the choice is measured, not asserted: on the model's figures a window of a quarter of a megabyte is 10–30 mg, the whole scene would be 50–200 g, more than a hundred fresh assessments. | Measured from the frozen cuts and the provider's file sizes; the per-assessment figure is in every receipt (`provider_bytes`, `transfer_co2e_g`). |
 | **Concurrent band reads and a satellite-search cache.** The six bands of a scene are read in parallel, and identical STAC searches are answered from a one-hour cache. | Cold band reads of one scene, 6 sites × 2 rounds in alternating order: median 7.96 s → 5.64 s (p90 9.36 → 7.26 s). The search cache was not measured separately. |
+
+## The web pages
+
+Lighthouse runs on four pages of the CI stack in the `e2e` job (landing, dashboard, `/verified`,
+an assessment) and, since 25 October, `ci/lighthouse_check.py` turns each page's total byte weight into
+grams per first view with the **Sustainable Web Design Model v4** (data centre, network and user
+device segments, operational and embodied, 0.300 kWh/GB in all, on the model's global grid of
+494 g/kWh; nothing cached, every ratio 1). A page over **1.0 MB** on a first visit fails the job, as
+an LCP over 2.5 s does. On main at the last run (job 17441269351, Lighthouse 13.5.0): landing 0.86 MB,
+dashboard 0.75 MB, `/verified` 0.84 MB, assessment 0.89 MB, so **0.11–0.13 g per first view**; return
+visits are mostly cached. The figures are published as GitLab metrics (`lighthouse_<page>_bytes`,
+`lighthouse_<page>_co2e_mg_per_view`) on every e2e run.
 
 ## The lifecycle agents
 

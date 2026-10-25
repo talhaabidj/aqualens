@@ -75,5 +75,20 @@ RUNNER_GRID_G_PER_KWH = 579.0  # GitLab hosted runners, GCP us-east1 (Google Clo
 # per-region figure is published for the deployment region, so a wide typical range is used.
 WUE_L_PER_KWH = Uniform(0.5, 1.8, "typical hyperscale WUE range (The Green Grid metric)")
 
-METHOD_VERSION = "1.0.0"
+# --- Data transfer from the imagery provider ---------------------------------------------------
+# Sustainable Web Design Model v4 (sustainablewebdesign.org, "Estimating digital emissions"): energy
+# per GB transferred, data centres 0.055 + networks 0.059 kWh/GB operational and 0.012 + 0.013 kWh/GB
+# embodied; the user-device segment does not apply (the API is the consumer). Halved and doubled to
+# span the literature. The grid is SWDM's global 494 g/kWh (Ember): the provider's region and the
+# route are not known. Bytes are what the API decodes from the provider's files, an upper bound of
+# the compressed transfer, plus one header read per file.
+TRANSFER_KWH_PER_GB = Uniform(
+    0.057, 0.228, "SWDM v4, data centre 0.055 + network 0.059 kWh/GB (x0.5-2)"
+)
+TRANSFER_EMBODIED_KWH_PER_GB = Uniform(
+    0.0125, 0.05, "SWDM v4 embodied, 0.012 + 0.013 kWh/GB (x0.5-2)"
+)
+TRANSFER_GRID_G_PER_KWH = Uniform(420.0, 570.0, "SWDM v4 global grid 494 g/kWh (Ember), +-15 %")
+COG_HEADER_BYTES = 16_384  # GDAL reads this much of a cloud-optimised GeoTIFF before the AOI blocks
+METHOD_VERSION = "1.1.0"
 METHOD = "ISO/IEC 21031:2024 SCI, GSF SCI for AI (consumer); Monte Carlo 10,000 draws"
