@@ -1,0 +1,18 @@
+# Mutation testing of the four checks that stand between an agent and the repository (job
+# `mutation`, ci/mutation_report.py). Run from this directory: `cd ci && mutmut run`. The checks are
+# imported by their bare names (the tests insert this directory on sys.path), so mutmut must run here.
+# duo_policy reads the repository from its parent directory; the job links flows/, agents/, docs/,
+# .gitlab/duo, README.md and .gitlab-ci.yml into ci/ first, because the mutants run one level deeper.
+# The one test that checks the real repository is left out: it is not a test of the check.
+[tool.mutmut]
+source_paths = ["duo_policy.py", "goahead_guard.py", "agent_notes.py", "main_health.py"]
+pytest_add_cli_args_test_selection = ["test_duo_policy.py", "test_goahead_guard.py", "test_agent_notes.py", "test_main_health.py"]
+pytest_add_cli_args = ["--deselect", "test_duo_policy.py::test_the_repository_holds_the_policy"]
+also_copy = ["approval_ledger.py", "catalog_enable.py", "catalog_publish.py", "commit_rebaseline.py", "dco_check.py", "decision_brief.py", "gitlab_gql.py", "gitlab_rate.py", "green_report.py", "licence_gate.py", "licences_python.py", "lighthouse_check.py", "llm_energy_crosscheck.py", "mutation_report.py", "production_incident.py", "release_evidence.py", "release_version.py", "science_gate.py", "security_watch.py", "test_duo_policy.py", "test_goahead_guard.py", "test_agent_notes.py", "test_main_health.py"]
+
+# The same line length as backend/pyproject.toml, so a formatter run from this directory agrees with CI.
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+line-length = 100

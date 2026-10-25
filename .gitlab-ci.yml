@@ -926,6 +926,48 @@ agent-notes:
   allow_failure:
     exit_codes: [3]
 
+# The guards, tested by breaking them (ci/pyproject.toml, ci/mutation_report.py): mutmut rewrites
+# duo_policy, goahead_guard, agent_notes and main_health one small change at a time and runs each
+# check's tests against every mutant. A check whose killed share falls under its floor fails the job.
+# Runs on request, on the schedule, and on a merge request that changes a check or its tests. The
+# checks import each other by bare name, so mutmut runs inside ci/; duo_policy reads the repository
+# from its parent directory, so the files it reads are linked into ci/ first.
+mutation:
+  stage: govern
+  image: $PYTHON_IMAGE
+  needs: []
+  rules:
+    # On the schedule a floor missed is a warning: a mutant that flips between timeout and kill under
+    # runner load must not open main-failing and stop every merge request. On a merge request that
+    # changes a check or its tests, it blocks.
+    - if: $CI_PIPELINE_SOURCE =~ /^(schedule|web|api)$/
+      allow_failure: true
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - ci/duo_policy.py
+        - ci/goahead_guard.py
+        - ci/agent_notes.py
+        - ci/main_health.py
+        - ci/test_duo_policy.py
+        - ci/test_goahead_guard.py
+        - ci/test_agent_notes.py
+        - ci/test_main_health.py
+        - ci/pyproject.toml
+        - ci/mutation_report.py
+  script:
+    - pip install -q "mutmut==3.8.0" "pytest==9.1.1" pyyaml
+    - for p in flows agents docs README.md .gitlab-ci.yml; do ln -s "../$p" "ci/$p"; done
+    - mkdir -p ci/.gitlab && ln -s ../../.gitlab/duo ci/.gitlab/duo
+    - mkdir -p reports/mutation
+    # The results are written even when the run fails, and the run's own status decides the step.
+    - cd ci && { mutmut run; status=$?; mutmut results --all true > ../reports/mutation/results.txt; cd ..; [ "$status" -eq 0 ]; }
+    - python ci/mutation_report.py reports/mutation/results.txt reports/mutation
+  artifacts:
+    when: always
+    reports:
+      metrics: reports/mutation/metrics.txt
+    paths: [reports/mutation/]
+
 # The approval ledgers of past releases (backend/ledgers/, shown on /verified) must still match
 # GitLab: every entry is read again and compared, and nothing from before a ledger was built may be
 # missing from it (ci/approval_ledger.py). Runs when a ledger or the script changes. GitLab not
