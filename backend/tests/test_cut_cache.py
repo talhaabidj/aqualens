@@ -68,6 +68,19 @@ def test_a_cloudy_scene_is_not_read_again_to_be_skipped_again(monkeypatch):
     assert costs == [2_200 + 16_384, 0]
 
 
+def test_a_scene_refused_after_a_full_read_still_reports_its_bytes(monkeypatch):
+    monkeypatch.setattr(pp, "read_cut", lambda item, geometry: cut(item.id, 8))
+
+    def no_clear_pixel(c):
+        raise NoClearViewError("no clear pixel after masking")
+
+    monkeypatch.setattr(pp, "bandstack_from_cut", no_clear_pixel)
+    provider = pp.PlanetaryComputerProvider("https://stac.invalid")
+    with pytest.raises(NoClearViewError) as raised:
+        provider._read_bands_cached(SimpleNamespace(id="masked"), AOI)
+    assert raised.value.provider_bytes == 8 * 1024 + 16_384
+
+
 def test_least_recently_used_cuts_go_first_and_oversize_cuts_are_not_kept():
     cache = pp.CutCache(max_bytes=10 * 1024)
     cache.put("a", cut("a", 4))

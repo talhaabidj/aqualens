@@ -165,7 +165,13 @@ class PlanetaryComputerProvider:
                 self._cuts.put(key, NoClearViewError(str(exc)))
                 raise
             self._cuts.put(key, hit)
-            return bandstack_from_cut(hit), int(getattr(hit, "meta", {}).get("provider_bytes", 0))
+            read_bytes = int(getattr(hit, "meta", {}).get("provider_bytes", 0))
+            try:
+                return bandstack_from_cut(hit), read_bytes
+            except NoClearViewError as exc:
+                # Every band was read before the conversion found no clear pixel: that cost is real.
+                exc.provider_bytes = read_bytes
+                raise
         LOGGER.info("Scene id=%s served from the cut cache (no imagery read)", item.id)
         return bandstack_from_cut(hit), 0
 
