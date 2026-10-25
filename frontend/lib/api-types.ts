@@ -624,6 +624,10 @@ export type Footprint = {
   compute_co2e_g: number;
   llm_co2e_g: number;
   embodied_co2e_g: number;
+  /** The imagery bytes pulled from the data provider, charged with SWDM v4 (receipts from method 1.1.0 on). */
+  transfer_co2e_g?: number;
+  /** Bytes decoded from the provider's files for this assessment; 0 when the scene cut came from the cache. */
+  provider_bytes?: number;
   llm_calls: number;
   llm_tokens: number | null;
   cpu_seconds: number;
