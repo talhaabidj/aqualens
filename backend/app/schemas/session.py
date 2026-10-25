@@ -33,6 +33,10 @@ class SessionCreate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     max_cloud_cover: float = Field(default=30.0, ge=0.0, le=100.0)
+    # When the newest scene the catalogue offers for this window has already been assessed for
+    # this water body, the API answers 200 with that assessment instead of running it again
+    # (header ``X-AquaLens-Reused: scene``). ``force`` runs anyway.
+    force: bool = False
 
     @model_validator(mode="after")
     def _exactly_one_source(self) -> SessionCreate:

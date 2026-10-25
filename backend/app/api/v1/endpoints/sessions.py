@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -48,9 +49,12 @@ from app.schemas.water_body import WaterBodyRead
 from app.services import water_body_match
 from app.services.citizen_summary import build_citizen_summary
 from app.services.pipeline import run_full
+from app.services.satellite.factory import get_satellite_provider
 from app.utils.geo import area_km2, centroid_geojson
 from app.utils.location import stored_name
 from app.utils.scene_image import scene_image
+
+LOGGER = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 # A year and a day: the 12-month view on a water body is the longest window anything asks for.
@@ -119,6 +123,7 @@ def create_session(
     payload: SessionCreate,
     background: BackgroundTasks,
     request: Request,
+    response: Response,
     db: Session = Depends(get_session),
 ) -> SessionDetailRead:
     default_start, default_end = _default_window()
@@ -143,6 +148,15 @@ def create_session(
         )
     wb = _resolve_water_body(payload, db)
 
+    if payload.water_body_id is not None and not payload.force:
+        existing = _already_assessed_newest_scene(
+            db, wb, start_date, end_date, payload.max_cloud_cover
+        )
+        if existing is not None:
+            response.status_code = status.HTTP_200_OK
+            response.headers["X-AquaLens-Reused"] = "scene"
+            return get_session_detail(existing.id, db)
+
     sess = MonitoringSession(
         water_body_id=wb.id,
         start_date=start_date,
@@ -159,6 +173,36 @@ def create_session(
     runner.enqueue(run_full, sess.id)
 
     return _build_detail(db, sess, wb, [], [], None, None)
+
+
+def _already_assessed_newest_scene(
+    db: Session, wb: WaterBody, start_date: date, end_date: date, max_cloud_cover: float
+) -> MonitoringSession | None:
+    """The completed assessment of this water body that already read the newest scene the
+    catalogue offers for the window, or None. Re-assessing the same scene gives the same picture
+    and costs an imagery read, so the API returns that assessment instead (unless ``force``). A
+    catalogue that cannot be asked gives None: the run then goes ahead as before."""
+    try:
+        newest = get_satellite_provider().newest_scene_id(
+            geometry=wb.geometry,
+            start_date=start_date,
+            end_date=end_date,
+            max_cloud_cover=max_cloud_cover,
+        )
+    except Exception:
+        LOGGER.warning("Could not ask the catalogue for the newest scene of %s", wb.id)
+        return None
+    if not newest:
+        return None
+    return db.exec(
+        select(MonitoringSession)
+        .where(
+            MonitoringSession.water_body_id == wb.id,
+            MonitoringSession.status == SessionStatus.COMPLETE,
+            MonitoringSession.scene_id == newest,
+        )
+        .order_by(col(MonitoringSession.created_at).desc())
+    ).first()
 
 
 @router.get("", response_model=list[SessionListItem])
