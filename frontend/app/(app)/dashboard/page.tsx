@@ -7,6 +7,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import { LoadProblem } from "@/components/app/load-problem";
 import { PageHeader } from "@/components/app/page-header";
 import { SectionCard } from "@/components/app/section-card";
+import { InboxCard } from "@/components/dashboard/inbox-card";
 import {
   GlyphAlert,
   GlyphHistory,
@@ -181,6 +182,7 @@ export default function DashboardPage() {
             <SamplingPlanCard />
           </FadeIn>
           <div className="space-y-6">
+            <InboxCard />
             <FadeIn delay={0.05}>
               <RecentAssessments sessions={recent.data ?? []} loading={recent.isLoading} />
             </FadeIn>
