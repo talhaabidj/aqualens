@@ -11,9 +11,10 @@ import { WhoItsFor } from "@/components/marketing/who-its-for";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "AquaLens — is the water OK today?",
+  // buildMetadata adds " · AquaLens", so the name is not repeated here.
+  title: "Satellite water check for any lake",
   description:
-    "Check any lake or reservoir from space in about a minute: what its newest satellite photo means for swimming, pets, fishing and drinking water, and where a lab sample would tell water managers most. Free, no account.",
+    "Check any lake from space, free, no account. AquaLens turns its newest satellite image into plain advice for swimming, pets, fishing and drinking water.",
   path: "/",
 });
 
