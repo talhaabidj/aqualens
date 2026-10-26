@@ -1,8 +1,8 @@
 # Deploying AquaLens on Render and Vercel ($0 layout)
 
 The API runs on **Render** as a Docker web service built from `backend/Dockerfile`, the web app on
-**Vercel** from `frontend/`, and the database on **Neon** (free PostgreSQL with PostGIS and
-pgvector, no expiry). Deploys are not automatic: the pipeline's manual **deploy-hosted** job asks
+**Vercel** from `frontend/`, and the database on **Render Postgres** (free, PostGIS and pgvector,
+wired to the API by reference in the Blueprint so nobody handles its password). Deploys are not automatic: the pipeline's manual **deploy-hosted** job asks
 both hosts to build `main`, waits until the API reports that commit and the web app answers, then
 runs the production checks. What is live is what a person approved, and nothing changes after the
 submission deadline unless someone starts the job. The Cloud Run layout in
@@ -12,18 +12,18 @@ submission deadline unless someone starts the job. The Cloud Run layout in
 |---|---|---|
 | Render web service `aqualens-api` ([`render.yaml`](../../render.yaml)) | Free | Spins down after 15 minutes without traffic and takes about a minute to wake; the daily check retries through that. No persistent disk: the per-pixel bloom maps and cached PDF reports under `data/` vanish on each restart or deploy (the extent figures stay in the database, the picture hides a map that is gone, and a report is rendered again on request). 750 instance hours a month. |
 | Vercel project (`frontend/`, [`vercel.json`](../../frontend/vercel.json)) | Hobby | Within the free build and bandwidth allowances for a demo. |
-| Neon database | Free | 0.5 GB, enough for years of assessments. |
+| Render Postgres `aqualens-db` | Free | 1 GB; **expires 30 days after creation**, then 14 days of grace before deletion. Created 26 Oct 2026, it covers the judging period to 16 Nov; upgrade it (Basic, a few dollars a month) or recreate it before 25 Nov if the service should live on. |
 
-Render's own free Postgres is deleted 30 days after creation (14 days of grace), which is shorter
-than the judging period, so the database goes to Neon. To keep the bloom maps across restarts, move
-the Render service to the Starter plan and add a disk: in `render.yaml` set `plan: starter` and
-add `disk: {name: data, mountPath: /app/data, sizeGB: 1}` under the service.
+The May 2026 deployment (`aqualens-backend` on Render, `aqualens` on Vercel) is separate and stays
+as it is until 16 Nov; this layout uses new names (`aqualens-api`, `aqualens-db`, `aqualens-web`).
+To keep the bloom maps across restarts, move the Render service to the Starter plan and add a disk:
+in `render.yaml` set `plan: starter` and add `disk: {name: data, mountPath: /app/data, sizeGB: 1}`
+under the service.
 
 ## One-time setup (owner, about 20 minutes)
 
-1. **Database.** Create a free project on https://neon.tech (region US West). Copy the connection
-   string; use it as `DATABASE_URL`, as `postgresql://USER:PASSWORD@HOST/DB?sslmode=require`
-   (the API accepts `postgres://` too). The migrations enable `postgis` and `vector` themselves.
+1. **Database.** Nothing to do: the Blueprint creates `aqualens-db` and hands its connection
+   string to the API. The migrations enable `postgis` and `vector` themselves.
 2. **Web Push key** (alerts in the browser; optional): generate a P-256 key and keep the PEM for
    step 3:
    ```bash
@@ -33,7 +33,6 @@ add `disk: {name: data, mountPath: /app/data, sizeGB: 1}` under the service.
    Deployment Credentials; the account needs Maintainer on the project), then **New > Blueprint**,
    pick this repository and branch `main`. Render reads `render.yaml` and asks for the values marked
    `sync: false`:
-   - `DATABASE_URL`: the Neon string;
    - `GOOGLE_API_KEY`: the Gemini key; `GOOGLE_API_KEY_FALLBACKS`: comma-separated fallback keys,
      or empty;
    - `AQUALENS_VAPID_PRIVATE_KEY`: the PEM from step 2, or empty (no browser push);
@@ -45,7 +44,8 @@ add `disk: {name: data, mountPath: /app/data, sizeGB: 1}` under the service.
    Deploy the Blueprint: the first build is the first deploy. Then open the service's **Settings**
    and copy the **Deploy Hook** URL.
 4. **Vercel.** Sign in at https://vercel.com, **Add New > Project**, import the GitLab repository,
-   set **Root Directory** to `frontend` and add two environment variables for Production:
+   name the project `aqualens-web` (the May project is `aqualens`), set **Root Directory** to
+   `frontend` and add two environment variables for Production:
    `NEXT_PUBLIC_API_URL` = the Render URL from step 3, `NEXT_PUBLIC_SITE_URL` =
    `https://<project>.vercel.app`. Deploy. Then in **Settings > Git > Deploy Hooks** create a hook
    for `main` and copy its URL. `vercel.json` turns off deployments on push, so later deploys come

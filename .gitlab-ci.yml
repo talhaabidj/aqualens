@@ -859,7 +859,7 @@ production-health:
     expire_in: 90 days
 
 # ---------------------------------------------------------------- Deploy (Render + Vercel)
-# The $0 hosted layout: the API on Render, the web app on Vercel, the database on Neon
+# The $0 hosted layout: the API and its Postgres on Render, the web app on Vercel
 # (deploy/hosted/README.md). Neither host builds on push; this manual job calls their deploy hooks,
 # waits until the API reports this commit and the web app answers, then runs the production checks.
 # What is live is what a person approved, and nothing changes after the submission deadline unless

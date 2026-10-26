@@ -4,8 +4,10 @@
 # start (no separate job on this host), health on /api/v1/health. Deploys are not automatic:
 # the pipeline's manual deploy-hosted job calls this service's deploy hook, so what is live is
 # what a person approved, and nothing changes after the submission deadline by itself.
-# The database is external (Neon, or a Render Postgres created separately): deploy/hosted/README.md.
-# The web app is on Vercel (frontend/vercel.json).
+# The database is the free Render Postgres below, wired in by reference, so its password is never
+# handled by a person (it expires 30 days after creation, with 14 days of grace: deploy/hosted/README.md).
+# The web app is on Vercel (frontend/vercel.json). The May 2026 service (aqualens-backend) is a
+# separate deployment and is not touched by this Blueprint.
 services:
   - type: web
     name: aqualens-api
@@ -21,7 +23,9 @@ services:
     envVars:
       # Secrets and URLs are entered once, when the Blueprint is created (sync: false).
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: aqualens-db
+          property: connectionString
       - key: GOOGLE_API_KEY
         sync: false
       - key: GOOGLE_API_KEY_FALLBACKS
@@ -52,3 +56,11 @@ services:
         value: /app/data/uploads
       - key: REPORT_DIR
         value: /app/data/reports
+
+databases:
+  - name: aqualens-db
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"
+    databaseName: aqualens
+    user: aqualens
