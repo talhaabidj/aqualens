@@ -9,7 +9,7 @@
 [![Next.js 16](https://img.shields.io/badge/next.js-16-000000.svg)](https://nextjs.org)
 [![GitLab Duo Agent Platform](https://img.shields.io/badge/GitLab%20Duo-Agent%20Platform-fc6d26.svg)](flows/)
 
-[User manual](docs/user_manual.md) · [Run and operate](docs/operations.md) · [Architecture](docs/architecture.md) · [Duo platform](docs/duo_platform.md) · [Step by step](docs/assisted_loop.md) · [Risk model](docs/risk_model.md) · [Footprint](docs/green.md) · [Outside Check](docs/outside_check.md) · [Science Gate kit](kit/README.md) · [Deploy](deploy/gcp/README.md)
+[User manual](docs/user_manual.md) · [Run and operate](docs/operations.md) · [Architecture](docs/architecture.md) · [Duo platform](docs/duo_platform.md) · [Step by step](docs/assisted_loop.md) · [Risk model](docs/risk_model.md) · [Footprint](docs/green.md) · [Outside Check](docs/outside_check.md) · [Science Gate kit](kit/README.md) · [Deploy](deploy/gcp/README.md) · [Render + Vercel](deploy/hosted/README.md)
 
 </div>
 

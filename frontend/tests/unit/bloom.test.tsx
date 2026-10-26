@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { bloomExtentText, shareText } from "@/components/session/confidence-card";
 import { overlayBox, ScenePicture } from "@/components/session/scene-picture";
@@ -55,5 +55,27 @@ describe("ScenePicture with a map", () => {
     expect(screen.getByLabelText(/Map colours/)).toBeInTheDocument();
     const { container } = render(<ScenePicture image={image} alt="lake" />);
     expect(container.querySelector("button")).toBeNull();
+  });
+
+  it("drops the map, its toggle and legend when the map image is gone", () => {
+    const image = {
+      url: "https://img.example/x.jpg",
+      bbox: [73.0, 33.6, 73.2, 33.8] as [number, number, number, number],
+      width: 720,
+      height: 480,
+    };
+    const { container } = render(
+      <ScenePicture
+        image={image}
+        alt="lake"
+        overlay={{ url: "/uploads/bloom/gone.png", bbox: [73.05, 33.65, 73.15, 33.75] }}
+      />,
+    );
+    const map = container.querySelector('img[src="/uploads/bloom/gone.png"]');
+    expect(map).not.toBeNull();
+    fireEvent.error(map!);
+    expect(container.querySelector('img[src="/uploads/bloom/gone.png"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /where the algae is/ })).toBeNull();
+    expect(screen.queryByLabelText(/Map colours/)).toBeNull();
   });
 });
