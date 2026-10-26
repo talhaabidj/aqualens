@@ -145,22 +145,33 @@ function RestatementChip({ restatement }: { restatement: Restatement }) {
 export const PATCH_SHARE = 0.1;
 
 /**
- * The extra line when algae patches reach the WHO alert level over a real part of the water, even
- * if the level for the whole lake is lower: the level is kept, and the reader is told where to take
- * care. Null when the share is below PATCH_SHARE or unknown.
+ * The extra line when algae reaches the WHO alert level over a real part of the water although the
+ * lake's level is Low: the level is kept, and the reader is told where to take care. Medium and High
+ * already say the water is at that level, so they get no line. Null when the share is below
+ * PATCH_SHARE or unknown, or the level is not Low.
  */
-export function patchWarning(shareAbove12: number | null | undefined): string | null {
-  if (shareAbove12 == null || shareAbove12 < PATCH_SHARE) return null;
-  return `Patches of this water reach the WHO alert level (${Math.floor(shareAbove12 * 100 + 0.5)} % of the water scored): avoid green or scummy areas.`;
+export function patchWarning(
+  shareAbove12: number | null | undefined,
+  level: RiskLevel | null | undefined,
+): string | null {
+  if (level !== "low" || shareAbove12 == null || shareAbove12 < PATCH_SHARE) return null;
+  const percent = Math.floor(shareAbove12 * 100 + 0.5);
+  // "Patches" only while it is less than half the water.
+  const lead = percent >= 50 ? "Most of this water reaches" : "Patches of this water reach";
+  return `${lead} the WHO alert level (${percent} % of the water scored): avoid green or scummy areas.`;
 }
 
 /** The line for a result, or null where the result gives no verdict (unscored, or not water). */
 export function resultPatchWarning(
   shareAbove12: number | null | undefined,
-  { insufficient, notWater }: { insufficient: boolean; notWater: boolean },
+  {
+    insufficient,
+    notWater,
+    level,
+  }: { insufficient: boolean; notWater: boolean; level: RiskLevel | null | undefined },
 ): string | null {
   if (insufficient || notWater) return null;
-  return patchWarning(shareAbove12);
+  return patchWarning(shareAbove12, level);
 }
 
 export function AssessmentHero({ session }: { session: MonitoringSessionDetail }) {
@@ -173,6 +184,7 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
   const patch = resultPatchWarning(session.bloom?.share_above_12, {
     insufficient,
     notWater: summary?.tone === "not_water",
+    level: risk?.level,
   });
   const style = level ? LEVEL_STYLE[level] : null;
   // Scored pixels (clear water that went into the score), as the confidence card counts them.
