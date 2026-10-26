@@ -278,7 +278,7 @@ def test_every_stage_has_a_result_facts_and_links_from_records(tmp_path: Path) -
     ]
     assert (
         by["configure"]["result"] == "none"
-        and "deploy-production: not run yet" in by["configure"]["facts"]
+        and "no production deployment run yet" in by["configure"]["facts"]
     )
     assert by["monitor"]["facts"] == [
         "staging deployed inside CI on 2026-10-18: checks passed",
@@ -488,3 +488,27 @@ def test_the_newest_decision_brief_and_drift_explainer_note_are_linked_from_the_
         raise OSError("down")
 
     assert lr.latest_science_mr_links(none, P) == {"brief": None, "drift": None}
+
+
+def test_a_hosted_deploy_counts_as_production_with_its_own_check(tmp_path: Path) -> None:
+    """The Render + Vercel deploy job (deploy-hosted) runs the production checks itself; until a
+    daily check exists, its health record is the production record."""
+    base, _ = gitlab()
+    hosted = job("deploy-hosted", 95, at="2026-10-26T15:52:00Z")
+    record = {"checked_at": "2026-10-26T15:51:40+00:00", "up": True}
+
+    def get(path: str) -> Any:
+        if "/jobs?scope" in path:
+            return [hosted, *JOBS] if "page=1" in path else []
+        if path.endswith("jobs/95/artifacts/reports/production-health/health.json"):
+            return record
+        return base(path)
+
+    doc = lr.build(get, P, repo(tmp_path), URL)
+    by = {s["id"]: s for s in doc["stages"]}
+    assert by["configure"]["result"] == "ok"
+    assert by["configure"]["facts"] == ["deploy-hosted (Render API + Vercel web app) succeeded"]
+    assert by["configure"]["links"] == [{"title": "deploy-hosted job", "url": "https://g/jobs/95"}]
+    assert "production up at the last check (2026-10-26T15:51 UTC)" in by["monitor"]["facts"]
+    assert by["monitor"]["result"] == "ok"
+    assert doc["production"] == {"deployed": True}
