@@ -92,3 +92,36 @@ def test_render_pdf_returns_pdf_bytes():
     pdf = render_report_pdf(html)
     assert pdf.startswith(b"%PDF")
     assert len(pdf) > 5_000
+
+
+def test_a_large_patch_at_the_alert_level_adds_a_line_and_keeps_the_level():
+    wb, sess, indices, evidence, risk = _fixtures()
+    sess.bloom = {"pixels": 1000, "share_above_12": 0.3847, "share_above_24": 0.0}
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "Patches of this water reach the WHO alert level (38 % of the water scored)" in html
+    assert '<span class="risk-pill medium">MEDIUM</span>' in html  # the level is kept
+    sess.bloom = {"pixels": 1000, "share_above_12": 0.05, "share_above_24": 0.0}
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "Patches of this water" not in html
+
+
+def test_the_patch_line_rounds_half_up_like_the_web_page():
+    from app.services import bloom
+
+    assert "(39 % of the water scored)" in (bloom.patch_warning(0.385) or "")
+    assert "(10 % of the water scored)" in (bloom.patch_warning(0.1) or "")
+    assert bloom.patch_warning(0.0999) is None
+
+
+def test_no_patch_line_where_the_report_gives_no_verdict():
+    wb, sess, indices, evidence, risk = _fixtures()
+    sess.bloom = {"pixels": 1000, "share_above_12": 0.5, "share_above_24": 0.2}
+    sess.quality = {"level": "insufficient"}
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "Patches of this water" not in html

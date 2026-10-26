@@ -33,6 +33,24 @@ LEVEL_1, LEVEL_2 = hazard.WHO_CHLA_BANDS_UG_L
 COLOURS = {0: (45, 212, 191, 70), 1: (245, 158, 11, 170), 2: (225, 29, 72, 190)}
 SUBDIR = "bloom"
 
+# From this share of the scored water at or above WHO alert level 1, a result warns about patches,
+# whatever its level for the lake as a whole (the web page uses the same threshold).
+PATCH_SHARE = 0.1
+
+
+def patch_warning(share_above_12: float | None) -> str | None:
+    """The line a result adds when algae patches reach the WHO alert level over a real part of the
+    water; the level is kept. None below PATCH_SHARE or without an extent."""
+    if share_above_12 is None or share_above_12 < PATCH_SHARE:
+        return None
+    # Half up, as the web page does (Python's round() goes half to even: 38.5 would read 38 here
+    # and 39 on the page).
+    percent = int(share_above_12 * 100 + 0.5)
+    return (
+        f"Patches of this water reach the WHO alert level ({percent} % of the "
+        "water scored): avoid green or scummy areas."
+    )
+
 
 def extent(stack: BandStack, scored: np.ndarray | None) -> dict[str, Any] | None:
     """The shares of scored water at or above the WHO alert levels, or None without scored water."""
