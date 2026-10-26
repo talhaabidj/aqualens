@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Deploy to the hosted layout (API on Render, web app on Vercel; deploy/hosted/README.md):
-# - Render builds the pipeline's commit from its deploy hook (pinned with ref);
+# - Render builds the pipeline's commit from its deploy hook (pinned with ref) when RENDER_DEPLOY_HOOK
+#   is set; without it, start the deploy of that commit on Render's dashboard and the job waits;
 # - the web app is built here and uploaded with the Vercel CLI (the GitLab project cannot be linked
 #   to Vercel: that needs Maintainer on the project, which the hackathon group does not grant);
 # then wait until the API reports this commit and the web app answers, and run the production
-# checks (deploy/gcp/verify.sh). Needs RENDER_DEPLOY_HOOK, VERCEL_TOKEN, VERCEL_TEAM,
+# checks (deploy/gcp/verify.sh). Needs VERCEL_TOKEN, VERCEL_TEAM,
 # PRODUCTION_API_URL, PRODUCTION_WEB_URL and CI_COMMIT_SHA; node and python3 on the path.
 set -euo pipefail
-: "${RENDER_DEPLOY_HOOK:?}" "${VERCEL_TOKEN:?}" "${VERCEL_TEAM:?}" "${PRODUCTION_API_URL:?}" "${PRODUCTION_WEB_URL:?}"
+: "${VERCEL_TOKEN:?}" "${VERCEL_TEAM:?}" "${PRODUCTION_API_URL:?}" "${PRODUCTION_WEB_URL:?}"
 sha=${CI_COMMIT_SHA:?}
 VERCEL_CLI=${VERCEL_CLI:-vercel@65.2.0}
-VERCEL_PROJECT=${VERCEL_PROJECT:-aqualens-web}
+VERCEL_PROJECT=${VERCEL_PROJECT:-aqualens-hosted}
 
 # Both hosts build what they are pointed at, so the pipeline's commit must still be the head of
 # main: Render is pinned to it (ref); the Vercel upload is made from this checkout.
@@ -20,9 +21,13 @@ if [ "$head" != "$sha" ]; then
   echo "main has moved on to $head; start deploy-hosted from that commit's pipeline instead" >&2
   exit 1
 fi
-case "$RENDER_DEPLOY_HOOK" in *\?*) sep='&' ;; *) sep='?' ;; esac
-render=$(curl -sSf --max-time 30 -X POST "${RENDER_DEPLOY_HOOK}${sep}ref=${sha}")
-echo "Render deploy requested: $(python3 -c 'import json,sys; print(json.load(sys.stdin).get("deploy", {}).get("id", "?"))' <<<"$render")"
+if [ -n "${RENDER_DEPLOY_HOOK:-}" ]; then
+  case "$RENDER_DEPLOY_HOOK" in *\?*) sep='&' ;; *) sep='?' ;; esac
+  render=$(curl -sSf --max-time 30 -X POST "${RENDER_DEPLOY_HOOK}${sep}ref=${sha}")
+  echo "Render deploy requested: $(python3 -c 'import json,sys; print(json.load(sys.stdin).get("deploy", {}).get("id", "?"))' <<<"$render")"
+else
+  echo "No RENDER_DEPLOY_HOOK: deploy $sha from the aqualens-api page on Render (Manual Deploy > Deploy latest commit); waiting for it."
+fi
 
 # The web app: built here against the hosted API URL, uploaded prebuilt. `vercel link --yes
 # --project` creates the project the first time; vercel.json carries the install and build.

@@ -873,7 +873,7 @@ deploy-hosted:
   interruptible: false
   resource_group: production
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $RENDER_DEPLOY_HOOK && $VERCEL_TOKEN
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $VERCEL_TOKEN
       when: manual
       allow_failure: true  # optional like deploy-staging: a pipeline is not blocked waiting for it
   variables:
