@@ -34,7 +34,7 @@ vercel link --yes --project "$VERCEL_PROJECT" --scope "$VERCEL_TEAM" --token "$V
 vercel pull --yes --environment=production --scope "$VERCEL_TEAM" --token "$VERCEL_TOKEN" >/dev/null
 vercel build --prod --token "$VERCEL_TOKEN" 2>&1 | tail -5
 web_url=$(vercel deploy --prebuilt --prod --yes --scope "$VERCEL_TEAM" --token "$VERCEL_TOKEN" \
-  -m gitlabDeployment=1 -m gitlabCommitSha="$sha" 2>/dev/null | tail -1)
+  -m gitlabDeployment=1 -m gitlabCommitSha="$sha" | tail -1)
 echo "Vercel deployment: $web_url"
 cd ..
 
