@@ -131,9 +131,9 @@ evidence: [`docs/green.md`](green.md).
 
 Production runs on Google Cloud Run, set up as code and deployed by the pipeline after a manual
 approval, with no stored cloud keys (Workload Identity Federation): [`deploy/gcp/README.md`](../deploy/gcp/README.md).
-A $0 layout without a cloud account, the API on Render, the web app on Vercel and the database on
-Neon, deployed by the same kind of manual job (`deploy-hosted`) and checked daily by the same
-script: [`deploy/hosted/README.md`](../deploy/hosted/README.md).
+A $0 layout without a cloud account, the API and its Postgres on Render and the web app on Vercel,
+deployed by the same kind of manual job (`deploy-hosted`) and checked daily by the same script:
+[`deploy/hosted/README.md`](../deploy/hosted/README.md).
 Before that approval, `deploy-staging` deploys the same images inside the pipeline (PostGIS,
 migrations, API and web app), runs the production checks against them and one real assessment on
 live Sentinel-2 imagery, and records it as the GitLab `staging` environment
