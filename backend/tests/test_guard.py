@@ -91,6 +91,29 @@ def test_client_address_trusts_only_the_configured_proxies():
     assert guard.client_address(forged, 0) == "10.0.0.1"
 
 
+def test_an_edge_header_names_the_client_behind_a_changing_proxy_chain():
+    """Behind Cloudflare and Render's proxy, X-Forwarded-For's right-hand entry is a proxy that
+    changes per request; Cloudflare's CF-Connecting-IP is the client, and is used when configured.
+    """
+
+    class Req:
+        def __init__(self, headers: dict[str, str]):
+            self.headers = headers
+            self.client = type("C", (), {"host": "10.0.0.1"})()
+
+    first = Req({"x-forwarded-for": "198.51.100.7, 172.70.1.1", "cf-connecting-ip": "198.51.100.7"})
+    second = Req(
+        {"x-forwarded-for": "198.51.100.7, 172.70.2.2", "cf-connecting-ip": "198.51.100.7"}
+    )
+    assert guard.client_address(first, 1) != guard.client_address(second, 1)  # the bug
+    assert guard.client_address(first, 1, "cf-connecting-ip") == "198.51.100.7"
+    assert guard.client_address(second, 1, "cf-connecting-ip") == "198.51.100.7"
+    # Without the header (a request that did not come through the edge) the old rule applies.
+    assert guard.client_address(Req({"x-forwarded-for": "203.0.113.9"}), 1, "cf-connecting-ip") == (
+        "203.0.113.9"
+    )
+
+
 def test_browsers_may_send_patch_and_the_operator_key_cross_origin(client):
     """The web app runs on another origin: PATCH (rename, drinking-water flag) and the
     Authorization header must pass the CORS preflight."""

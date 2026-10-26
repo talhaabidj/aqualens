@@ -72,11 +72,19 @@ LIVE_READS = SlidingWindow()
 CREATIONS = SlidingWindow()
 
 
-def client_address(request: Request, trusted_hops: int) -> str:
-    """The caller's address: ``trusted_hops`` entries from the right of X-Forwarded-For.
+def client_address(request: Request, trusted_hops: int, header: str | None = None) -> str:
+    """The caller's address: the ``header`` an edge proxy sets (for example Cloudflare's
+    CF-Connecting-IP), else ``trusted_hops`` entries from the right of X-Forwarded-For.
 
-    Proxies append, so entries to the left of the trusted ones can be forged by the client.
+    Proxies append, so entries to the left of the trusted ones can be forged by the client. A
+    named header is used only where the edge in front of the API overwrites it (Cloudflare does);
+    behind a chain of proxies that changes per request, X-Forwarded-For's right-hand entries are
+    proxy addresses, not the client.
     """
+    if header:
+        value = request.headers.get(header, "").strip()
+        if value:
+            return value
     if trusted_hops > 0:
         forwarded = [
             p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()
@@ -164,7 +172,9 @@ def require_configured_operator(request: Request) -> None:
 def limit_live_reads(request: Request) -> None:
     """Rate-limit work that reads live imagery for a request (an uncached 12-month view)."""
     settings = get_settings()
-    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    who = client_address(
+        request, settings.aqualens_trusted_proxy_hops, settings.aqualens_client_ip_header
+    )
     wait = LIVE_READS.hit(f"ip:{who}", settings.aqualens_live_reads_per_ip_per_hour)
     if wait:
         _too_many(wait, "You have asked for the maximum number of new 12-month views this hour.")
@@ -190,7 +200,9 @@ def limit_assessments(request: Request, db: Session = Depends(get_session)) -> N
         if wait:
             _too_many(wait, f"{key.organisation} has used its hourly assessment quota.")
         return
-    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    who = client_address(
+        request, settings.aqualens_trusted_proxy_hops, settings.aqualens_client_ip_header
+    )
     wait = ASSESSMENTS.hit(f"ip:{who}", settings.aqualens_assessments_per_ip_per_hour)
     if wait:
         _too_many(wait, "You have started the maximum number of assessments for this hour.")
@@ -216,7 +228,9 @@ def limit_creations(request: Request, db: Session = Depends(get_session)) -> Non
             )
         return
     settings = get_settings()
-    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    who = client_address(
+        request, settings.aqualens_trusted_proxy_hops, settings.aqualens_client_ip_header
+    )
     wait = CREATIONS.hit(f"ip:{who}", settings.aqualens_water_bodies_per_ip_per_hour)
     if wait:
         _too_many(wait, "You have added the maximum number of water bodies for this hour.")
