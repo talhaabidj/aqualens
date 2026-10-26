@@ -1,0 +1,54 @@
+# Render Blueprint for the AquaLens API (https://render.com/docs/blueprint-spec).
+#
+# One Docker web service built from backend/Dockerfile on the main branch, migrations applied at
+# start (no separate job on this host), health on /api/v1/health. Deploys are not automatic:
+# the pipeline's manual deploy-hosted job calls this service's deploy hook, so what is live is
+# what a person approved, and nothing changes after the submission deadline by itself.
+# The database is external (Neon, or a Render Postgres created separately): deploy/hosted/README.md.
+# The web app is on Vercel (frontend/vercel.json).
+services:
+  - type: web
+    name: aqualens-api
+    runtime: docker
+    repo: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens
+    branch: main
+    region: oregon
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: off
+    envVars:
+      # Secrets and URLs are entered once, when the Blueprint is created (sync: false).
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY_FALLBACKS
+        sync: false
+      - key: AQUALENS_VAPID_PRIVATE_KEY
+        sync: false
+      - key: AQUALENS_ADMIN_TOKEN
+        generateValue: true
+      - key: CORS_ALLOW_ORIGINS
+        sync: false
+      - key: AQUALENS_PUBLIC_API_URL
+        sync: false
+      - key: AQUALENS_MIGRATE_ON_START
+        value: "1"
+      - key: AQUALENS_TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: AQUALENS_ENVIRONMENT
+        value: production
+      - key: AQUALENS_GEMINI_CALLS_PER_DAY
+        value: "350"
+      - key: AQUALENS_GRID_REGION
+        value: us-west1
+      - key: GITLAB_PROJECT_ID
+        value: "87574631"
+      - key: GITLAB_PROJECT_NAME
+        value: aqualens
+      - key: UPLOAD_DIR
+        value: /app/data/uploads
+      - key: REPORT_DIR
+        value: /app/data/reports

@@ -832,7 +832,7 @@ monitor-production:
 
 # Every day (the scheduled pipeline) until the judging ends: production answers and still runs its
 # released science. The same check as monitor-production; the job history is the uptime record.
-# Present once the Google Cloud variables exist.
+# Present once the Google Cloud variables exist, or the hosted layout's URLs.
 production-health:
   stage: monitor
   image: $CI_PY_IMAGE:$CI_PY_TAG
@@ -840,6 +840,11 @@ production-health:
   interruptible: false
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $GCP_WIF_PROVIDER
+    # The hosted layout (deploy/hosted/README.md): the same check against its URLs.
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $PRODUCTION_API_URL && $PRODUCTION_WEB_URL
+      variables:
+        API_URL: $PRODUCTION_API_URL
+        DEPLOY_URL: $PRODUCTION_WEB_URL
   variables:
     # Opens or updates the production-incident issue (ci/production_incident.py).
     GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
@@ -852,6 +857,37 @@ production-health:
     reports:
       metrics: reports/production-health/metrics.txt
     expire_in: 90 days
+
+# ---------------------------------------------------------------- Deploy (Render + Vercel)
+# The $0 hosted layout: the API on Render, the web app on Vercel, the database on Neon
+# (deploy/hosted/README.md). Neither host builds on push; this manual job calls their deploy hooks,
+# waits until the API reports this commit and the web app answers, then runs the production checks.
+# What is live is what a person approved, and nothing changes after the submission deadline unless
+# someone starts it. Present once the hook variables exist.
+deploy-hosted:
+  extends: [.eco_ci]
+  stage: deploy
+  image: $CI_PY_IMAGE:$CI_PY_TAG
+  needs: []
+  interruptible: false
+  resource_group: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $RENDER_DEPLOY_HOOK && $VERCEL_DEPLOY_HOOK
+      when: manual
+      allow_failure: true  # optional like deploy-staging: a pipeline is not blocked waiting for it
+  variables:
+    ECO_CI_LABEL: "deploy-hosted (Render + Vercel)"
+  environment:
+    name: hosted
+    url: $PRODUCTION_WEB_URL
+  script:
+    - deploy/hosted/deploy.sh
+  artifacts:
+    when: always
+    reports:
+      dotenv: deploy.env
+      metrics: reports/production-health/metrics.txt
+    paths: [eco/, reports/production-health/]
 
 # ---------------------------------------------------------------- Govern
 # Science change control (AGENTS.md): a merge request that touches the governed science must be

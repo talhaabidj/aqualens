@@ -85,10 +85,13 @@ export function ScenePicture({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  // A map that is gone (a host without a persistent disk loses it on restart) is not drawn, and
+  // its toggle and legend go with it: the extent figures on the page stay.
+  const [mapGone, setMapGone] = useState(false);
   const [showMap, setShowMap] = useState(true);
   const path = image && showOutline ? outlinePath(geometry, image.bbox) : null;
   const stroke = OUTLINE[level ?? "none"];
-  const box = image && overlay ? overlayBox(overlay.bbox, image.bbox) : null;
+  const box = image && overlay && !mapGone ? overlayBox(overlay.bbox, image.bbox) : null;
 
   return (
     <div
@@ -122,6 +125,7 @@ export function ScenePicture({
               src={overlay!.url}
               alt=""
               aria-hidden
+              onError={() => setMapGone(true)}
               className={cn(
                 "pointer-events-none absolute transition-opacity duration-700",
                 loaded ? "opacity-100" : "opacity-0",
