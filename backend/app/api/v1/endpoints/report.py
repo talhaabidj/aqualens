@@ -31,7 +31,8 @@ from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
-from app.services import report_generator
+from app.science import version as science_version
+from app.services import bloom, citizen_summary, forecast, lab_samples, report_generator
 from app.services.report_generator import (
     persist_report,
     render_report_html,
@@ -45,8 +46,11 @@ router = APIRouter(prefix="/sessions/{session_id}/report", tags=["reports"])
 
 @lru_cache(maxsize=1)
 def _renderer_digest() -> str:
-    """The renderer's own version: its code, template and logo (fixed for a process)."""
+    """The renderer's own version: its code, template and logo, and the modules that write its
+    sentences (fixed for a process). A wording change in any of them must not serve a cached PDF."""
     h = hashlib.sha256(Path(report_generator.__file__).read_bytes())
+    for module in (bloom, citizen_summary, forecast, lab_samples, science_version):
+        h.update(Path(module.__file__).read_bytes())
     templates = files("app.services.templates")
     for name in ("report.html.j2", "brand-logo.png"):
         h.update(templates.joinpath(name).read_bytes())

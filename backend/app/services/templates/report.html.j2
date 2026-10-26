@@ -8,7 +8,7 @@
       size: A4;
       margin: 22mm 18mm;
       @bottom-center {
-        content: "AquaLens · Page " counter(page) " of " counter(pages);
+        content: "AquaLens · science v{{ science_version }} · Page " counter(page) " of " counter(pages);
         font-family: "Helvetica Neue", Arial, sans-serif;
         font-size: 8pt;
         color: #6b7280;
@@ -385,7 +385,7 @@
         Monitoring window {{ session.start_date }} → {{ session.end_date }}
       </p>
       <p class="meta">
-        Generated {{ generated_at }}<br/>
+        Generated {{ generated_at }} · science v{{ science_version }}<br/>
         <span class="session-id">Session {{ session.id }}</span>
       </p>
     </div>
@@ -455,6 +455,14 @@
           </td>
         </tr>
       </table>
+      {% if chlorophyll or confidence %}
+      <p style="margin-top: 8pt; font-size: 9pt;">
+        {% if chlorophyll %}<strong>Chlorophyll-a</strong> ≈ {{ chlorophyll.value }} µg/L,
+        {{ chlorophyll.band }}{% if confidence %} · {% endif %}{% endif %}
+        {% if confidence %}<strong>Confidence</strong> {{ confidence.level }}{% if confidence.reasons %}:
+        {{ confidence.reasons | join("; ") }}{% endif %}{% endif %}
+      </p>
+      {% endif %}
       <p style="margin-top: 10pt;"><strong>Recommendation.</strong> {{ risk.recommendation }}</p>
       <p><strong>Reasoning.</strong> {{ risk.reasoning }}</p>
     </div>
@@ -493,7 +501,7 @@
     </div>
     {% endif %}
 
-    <div style="margin-top: 12pt; border: 1pt solid var(--line); border-radius: 8pt; padding: 10pt 12pt; background: #f8fafc;">
+    <div style="margin-top: 12pt; border: 1pt solid var(--line); border-radius: 8pt; padding: 10pt 12pt; background: #f8fafc; break-inside: avoid;">
       <p style="margin: 0 0 6pt; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute);">
         How to read the score
       </p>
@@ -501,18 +509,23 @@
         <tr style="border: 0;">
           <td style="border: 0; padding: 2pt 6pt 2pt 0;">
             <span style="display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; background: var(--risk-low); margin-right: 4pt; vertical-align: middle;"></span>
-            <strong>Low</strong> · 0–32 · no sign of the algae build-up of WHO alert level 1
+            <strong>Low</strong> · 0–32 · chlorophyll-a below WHO alert level 1 (<span style="white-space: nowrap;">12 µg/L</span>)
           </td>
           <td style="border: 0; padding: 2pt 6pt;">
             <span style="display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; background: var(--risk-medium); margin-right: 4pt; vertical-align: middle;"></span>
-            <strong>Medium</strong> · 33–65 · reads like WHO alert level 1: algae building up
+            <strong>Medium</strong> · 33–65 · WHO alert level 1 (<span style="white-space: nowrap;">12–24 µg/L</span>): algae building up
           </td>
           <td style="border: 0; padding: 2pt 0 2pt 6pt;">
             <span style="display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; background: var(--risk-high); margin-right: 4pt; vertical-align: middle;"></span>
-            <strong>High</strong> · 66–100 · reads like WHO alert level 2: a bloom may be under way
+            <strong>High</strong> · 66–100 · WHO alert level 2 (<span style="white-space: nowrap;">24 µg/L</span> and up): a bloom may be under way
           </td>
         </tr>
       </table>
+      <p style="margin: 6pt 0 0; font-size: 8.5pt; color: var(--mute);">
+        Science v{{ science_version }}: the level follows the chlorophyll-a estimate on the WHO (2021)
+        recreational alert levels. Murky water, floating plants or a field report can raise it, never
+        lower it. How well the satellite saw the water is the confidence, which never moves the score.
+      </p>
     </div>
 
     <div class="disclaimer">
@@ -536,7 +549,7 @@
       </tr>
       <tr>
         <th>Capture date</th>
-        <td>{{ session.scene_capture_date or "—" }}</td>
+        <td>{{ captured_at or "—" }}</td>
       </tr>
       <tr>
         <th>Cloud cover</th>
@@ -654,11 +667,11 @@
     <table>
       <tr>
         <th style="width: 22%;">NDWI</th>
-        <td>Tells us where water actually is — built from near-infrared and short-wave infrared light.</td>
+        <td>Where the water is, from green and near-infrared light. A pixel is scored as water only when NDWI and MNDWI are both above 0.</td>
       </tr>
       <tr>
         <th>MNDWI</th>
-        <td>Same idea as NDWI but more reliable in cities (uses green light instead of NIR).</td>
+        <td>Like NDWI with short-wave infrared in place of near-infrared: more reliable near towns and in murky water.</td>
       </tr>
       <tr>
         <th>NDTI</th>
@@ -666,7 +679,7 @@
       </tr>
       <tr>
         <th>NDCI</th>
-        <td>A proxy for chlorophyll-a; an early-warning for algal blooms (not a confirmed measurement).</td>
+        <td>Chlorophyll index from red-edge and red light; AquaLens turns it into the chlorophyll-a estimate below.</td>
       </tr>
       <tr>
         <th>NDVI</th>
@@ -677,8 +690,16 @@
         <td>A second water-vs-land moisture signal that complements NDWI/MNDWI.</td>
       </tr>
       <tr>
+        <th>Chlorophyll-a</th>
+        <td>Estimated from NDCI (Mishra &amp; Mishra, 2012), in µg/L, from the median over the scored water. WHO alert level 1 starts at 12 µg/L and level 2 at 24 µg/L. Against 213 lab samples it reads low (median −5.4 µg/L). An estimate, not a measurement.</td>
+      </tr>
+      <tr>
         <th>Risk score</th>
-        <td>0–100 number combining the indices and any field evidence. Low &lt; 33, Medium &lt; 66, High otherwise.</td>
+        <td>0–100, placed on the WHO alert levels by the chlorophyll-a estimate; murky water, floating plants or a field report can raise it. Low &lt; 33, Medium &lt; 66, High otherwise.</td>
+      </tr>
+      <tr>
+        <th>Confidence</th>
+        <td>How well the satellite saw the water: clear water pixels, cloud and shore. It never moves the score; too little clear water gives no score at all.</td>
       </tr>
       <tr>
         <th>Urgency</th>
@@ -687,6 +708,10 @@
       <tr>
         <th>Cloud cover</th>
         <td>Percentage of the satellite scene hidden by clouds. We picked the most recent scene below the threshold you set.</td>
+      </tr>
+      <tr>
+        <th>Science version</th>
+        <td>The version of the scoring rules that produced this report. 1.1.0 since 17 October 2026; older assessments were restated with it.</td>
       </tr>
       <tr>
         <th>Provider</th>

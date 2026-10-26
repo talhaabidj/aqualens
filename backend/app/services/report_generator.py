@@ -20,7 +20,8 @@ from app.models.session import MonitoringSession
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.schemas.risk import RiskAssessmentRead
-from app.services import bloom
+from app.science.version import SCIENCE_VERSION
+from app.services import bloom, forecast, lab_samples
 from app.services.citizen_summary import build_citizen_summary
 from app.utils.charts import index_bar_svg
 from app.utils.location import format_location_label
@@ -110,8 +111,31 @@ def render_report_html(
         else bloom.patch_warning((session.bloom or {}).get("share_above_12"), risk.level)
     )
 
+    quality = session.quality or {}
+    chla = finite_or_none(quality.get("chla_ug_l"))
+    # The chlorophyll estimate the level comes from (science 1.1.0), rounded down to tenths like the
+    # web page and the forecast so it stays on the same side of the 12 and 24 ug/L lines.
+    chlorophyll = (
+        None
+        if withheld or risk is None or chla is None
+        else {
+            "value": forecast.chla_text(chla),
+            "band": forecast.BAND_WORD[lab_samples.who_band(chla)],
+        }
+    )
+    confidence = (
+        None
+        if withheld or risk is None or quality.get("level") not in ("high", "medium", "low")
+        else {"level": quality["level"], "reasons": list(quality.get("reasons") or [])}
+    )
+    captured = session.scene_capture_date
+
     return _TEMPLATE.render(
         patch_warning=patch,
+        chlorophyll=chlorophyll,
+        confidence=confidence,
+        science_version=(risk.science_version if risk is not None else None) or SCIENCE_VERSION,
+        captured_at=captured.strftime("%Y-%m-%d %H:%M UTC") if captured is not None else None,
         session=session,
         water_body=water_body,
         location_label=format_location_label(name=water_body.name, centroid=water_body.centroid),
@@ -277,7 +301,8 @@ def _summarise_agent_trace(risk: RiskAssessment | None) -> dict[str, object] | N
         # so the PDF shows the planning step even though the
         # orchestrator doesn't always record it as a separate run.
         plan = trace.coordinator_plan or {}
-        if plan and (plan.get("plan") or plan.get("rationale")):
+        planned = bool(plan and (plan.get("plan") or plan.get("rationale")))
+        if planned:
             steps.append(
                 {
                     "label": _AGENT_STEP_META["coordinator"]["label"],
@@ -292,7 +317,8 @@ def _summarise_agent_trace(risk: RiskAssessment | None) -> dict[str, object] | N
                 continue
             agents_ran.append(name)
             meta = _AGENT_STEP_META.get(name)
-            if meta is None:
+            # The plan above is the coordinator's row; its run would print the same row twice.
+            if meta is None or (name == "coordinator" and planned):
                 continue
             steps.append(
                 {
