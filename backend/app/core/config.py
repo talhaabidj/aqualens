@@ -249,6 +249,14 @@ class Settings(BaseSettings):
             "by sending a request with a forged X-Forwarded-For and checking which address is limited."
         ),
     )
+    aqualens_client_ip_header: str | None = Field(
+        default=None,
+        description=(
+            "A header the edge in front of the API sets to the client address and overwrites when a "
+            "client sends it (cf-connecting-ip behind Cloudflare, as on Render). When present it is "
+            "used instead of X-Forwarded-For; unset uses AQUALENS_TRUSTED_PROXY_HOPS."
+        ),
+    )
     aqualens_llm_cache_ttl_hours: int = Field(
         default=168,
         ge=0,

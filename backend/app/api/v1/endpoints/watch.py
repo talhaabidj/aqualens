@@ -135,7 +135,9 @@ def watch_by_email(
         raise HTTPException(status_code=422, detail="That does not look like an email address")
     threshold = _threshold(body.threshold)  # a bad line is refused whatever the limits say
     settings = get_settings()
-    who = client_address(request, settings.aqualens_trusted_proxy_hops)
+    who = client_address(
+        request, settings.aqualens_trusted_proxy_hops, settings.aqualens_client_ip_header
+    )
     if EMAIL_SIGNUPS.hit(f"ip:{who}", settings.aqualens_email_watch_per_ip_per_hour):
         raise HTTPException(status_code=429, detail="Too many sign-ups from here; try again later")
     water_body = _water_body(db, water_body_id)

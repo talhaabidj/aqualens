@@ -87,5 +87,8 @@ the last four months through the public API (see [`deploy/gcp/README.md`](../gcp
 
 The same as on Cloud Run: visitor assessments are rate-limited per client and per service, Gemini
 calls for anonymous runs are capped by `AQUALENS_GEMINI_CALLS_PER_DAY` (350), and the operator key
-is needed to delete or edit shared water bodies. Render sits behind one proxy
-(`AQUALENS_TRUSTED_PROXY_HOPS=1`), so the per-client limits see real client addresses.
+is needed to delete or edit shared water bodies. Render sits behind Cloudflare and
+its own proxy, so the right-hand entry of `X-Forwarded-For` is a proxy address that changes from
+request to request; the per-client limits read Cloudflare's `CF-Connecting-IP` instead
+(`AQUALENS_CLIENT_IP_HEADER`, set in `render.yaml`). Measured on 27 Oct before this setting: the
+demo seed started 9 assessments from one address against a limit of 6 an hour.

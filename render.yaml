@@ -44,6 +44,10 @@ services:
         value: "1"
       - key: AQUALENS_TRUSTED_PROXY_HOPS
         value: "1"
+      # Render sits behind Cloudflare, then its own proxy: X-Forwarded-For's right-hand entry is a
+      # proxy that changes per request, so the per-client limits read Cloudflare's header instead.
+      - key: AQUALENS_CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: AQUALENS_ENVIRONMENT
         value: production
       - key: AQUALENS_GEMINI_CALLS_PER_DAY
