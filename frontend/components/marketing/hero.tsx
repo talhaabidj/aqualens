@@ -23,20 +23,19 @@ export function Hero() {
           className="max-w-4xl animate-page-in text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance [animation-fill-mode:both] motion-reduce:animate-none sm:text-6xl"
           style={{ animationDelay: "80ms" }}
         >
-          Is the water{" "}
-          <span className="bg-linear-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
-            OK today
+          Satellites watch every lake.{" "}
+          <span className="block bg-linear-to-br from-aqua-300 via-aqua-500 to-aqua-700 bg-clip-text text-transparent">
+            Now you can, too.
           </span>
-          ?
         </h1>
 
         <p
           className="mt-5 max-w-2xl animate-page-in text-base text-balance text-muted-foreground [animation-fill-mode:both] motion-reduce:animate-none sm:text-lg"
           style={{ animationDelay: "160ms" }}
         >
-          Pick any lake or reservoir. AquaLens reads its newest satellite photo and tells you, in
-          plain words, what it means for swimming, pets, fishing and drinking water. Water managers
-          also see where a lab sample would tell them most.
+          Pick any lake or reservoir. AquaLens reads its newest satellite image and tells you, in
+          plain words, what it means for swimming, pets, fishing and drinking water, and how sure it
+          is.
         </p>
 
         <div
