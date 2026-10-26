@@ -522,24 +522,44 @@ def release_stage(release: dict[str, Any] | None, project_url: str) -> dict[str,
     )
 
 
+# The two deployment layouts: Cloud Run (deploy/gcp) and Render + Vercel (deploy/hosted). Both
+# deploy jobs run the same production checks and leave reports/production-health/health.json.
+DEPLOY_JOBS = ("deploy-production", "deploy-hosted")
+LAYOUT = {"deploy-production": "Cloud Run", "deploy-hosted": "Render API + Vercel web app"}
+
+
+def newest_of(
+    jobs: list[dict[str, Any]], names: tuple[str, ...], ref: str | None = "main"
+) -> dict[str, Any] | None:
+    """The newest job named any of ``names`` (jobs come newest first), whatever its status."""
+    for j in jobs:
+        if j.get("name") in names and (not ref or j.get("ref") == ref):
+            return j
+    return None
+
+
 def configure_stage(jobs: list[dict[str, Any]], repo: Path) -> dict[str, Any]:
-    deploy = newest(jobs, "deploy-production", status=None)
-    written = (repo / "deploy/gcp/deploy.sh").exists()
+    deploy = newest_of(jobs, DEPLOY_JOBS)
     if not deploy:
+        written = [
+            f"{layout} deployment written (deploy/{folder})"
+            for layout, folder in (("Cloud Run", "gcp"), ("Render + Vercel", "hosted"))
+            if (repo / f"deploy/{folder}/deploy.sh").exists()
+        ]
         return _stage(
             "none",
             None,
-            [
-                ("Cloud Run deployment written (deploy/gcp)" if written else "no deployment code"),
-                "deploy-production: not run yet",
-            ],
+            [*(written or ["no deployment code"]), "no production deployment run yet"],
             [],
         )
+    name = str(deploy.get("name"))
     return _stage(
         "ok" if deploy.get("status") == "success" else "warn",
         deploy.get("finished_at"),
-        [f"deploy-production {'succeeded' if deploy.get('status') == 'success' else 'failed'}"],
-        [link("deploy-production job", deploy.get("web_url"))],
+        [
+            f"{name} ({LAYOUT[name]}) {'succeeded' if deploy.get('status') == 'success' else 'failed'}"
+        ],
+        [link(f"{name} job", deploy.get("web_url"))],
     )
 
 
@@ -556,16 +576,30 @@ def monitor_stage(get: Get, project: str, jobs: list[dict[str, Any]]) -> dict[st
         links.append(link("deploy-staging job", staging.get("web_url")))
         result = "ok" if staging.get("status") == "success" else "warn"
         last = staging.get("finished_at")
-    health = newest(jobs, "production-health", ref=None, status=None)
-    record = (
-        artifact(get, project, health, "reports/production-health/health.json") if health else None
-    )
-    if isinstance(record, dict):
+    # The newest production check that left a record: the daily one (any ref, it runs on the
+    # schedule), or the one a deploy job on main ran right after deploying. A deploy job that failed
+    # before its checks leaves none and must not hide an older good record. At most a few jobs are
+    # read.
+    health: dict[str, Any] | None = None
+    record: Any = None
+    candidates = [
+        j
+        for j in jobs
+        if j.get("name") == "production-health"
+        or (j.get("name") in DEPLOY_JOBS and j.get("ref") == "main")
+    ]
+    for j in candidates[:5]:
+        found = artifact(get, project, j, "reports/production-health/health.json")
+        if isinstance(found, dict):
+            health, record = j, found
+            break
+    if health is not None and isinstance(record, dict):
         up = bool(record.get("up"))
+        when = "daily check" if health and health.get("name") == "production-health" else "check"
         facts.append(
-            f"production {'up' if up else 'down'} at the last daily check ({str(record.get('checked_at') or '')[:16]} UTC)"
+            f"production {'up' if up else 'down'} at the last {when} ({str(record.get('checked_at') or '')[:16]} UTC)"
         )
-        links.append(link("production-health job", health.get("web_url")))
+        links.append(link(f"{health.get('name')} job", health.get("web_url")))
         result = "ok" if up else "warn"
         last = health.get("finished_at")
     else:

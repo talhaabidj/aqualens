@@ -278,7 +278,7 @@ def test_every_stage_has_a_result_facts_and_links_from_records(tmp_path: Path) -
     ]
     assert (
         by["configure"]["result"] == "none"
-        and "deploy-production: not run yet" in by["configure"]["facts"]
+        and "no production deployment run yet" in by["configure"]["facts"]
     )
     assert by["monitor"]["facts"] == [
         "staging deployed inside CI on 2026-10-18: checks passed",
@@ -488,3 +488,58 @@ def test_the_newest_decision_brief_and_drift_explainer_note_are_linked_from_the_
         raise OSError("down")
 
     assert lr.latest_science_mr_links(none, P) == {"brief": None, "drift": None}
+
+
+def test_a_hosted_deploy_counts_as_production_with_its_own_check(tmp_path: Path) -> None:
+    """The Render + Vercel deploy job (deploy-hosted) runs the production checks itself; until a
+    daily check exists, its health record is the production record."""
+    base, _ = gitlab()
+    hosted = job("deploy-hosted", 95, at="2026-10-26T15:52:00Z")
+    record = {"checked_at": "2026-10-26T15:51:40+00:00", "up": True}
+
+    def get(path: str) -> Any:
+        if "/jobs?scope" in path:
+            return [hosted, *JOBS] if "page=1" in path else []
+        if path.endswith("jobs/95/artifacts/reports/production-health/health.json"):
+            return record
+        return base(path)
+
+    doc = lr.build(get, P, repo(tmp_path), URL)
+    by = {s["id"]: s for s in doc["stages"]}
+    assert by["configure"]["result"] == "ok"
+    assert by["configure"]["facts"] == ["deploy-hosted (Render API + Vercel web app) succeeded"]
+    assert by["configure"]["links"] == [{"title": "deploy-hosted job", "url": "https://g/jobs/95"}]
+    assert "production up at the last check (2026-10-26T15:51 UTC)" in by["monitor"]["facts"]
+    assert by["monitor"]["result"] == "ok"
+    assert doc["production"] == {"deployed": True}
+
+
+def test_a_failed_deploy_without_a_record_does_not_hide_an_older_good_check(tmp_path: Path) -> None:
+    """A deploy job that failed before its checks leaves no health record; the newest job that did
+    leave one is the production record, and a deploy job off main is never one."""
+    base, _ = gitlab()
+    failed = job("deploy-hosted", 97, "failed", at="2026-10-27T09:00:00Z")
+    branch = job("deploy-hosted", 96, ref="feature", at="2026-10-27T08:00:00Z")
+    daily = job("production-health", 94, ref="refs/pipelines/9", at="2026-10-27T06:00:00Z")
+    record = {"checked_at": "2026-10-27T06:00:10+00:00", "up": True}
+
+    def get(path: str) -> Any:
+        if "/jobs?scope" in path:
+            return [failed, branch, daily, *JOBS] if "page=1" in path else []
+        if path.endswith("jobs/96/artifacts/reports/production-health/health.json"):
+            return {"checked_at": "2026-10-27T08:00:00+00:00", "up": False}
+        if path.endswith("jobs/94/artifacts/reports/production-health/health.json"):
+            return record
+        if "/artifacts/" in path and "production-health" in path:
+            return None
+        return base(path)
+
+    doc = lr.build(get, P, repo(tmp_path), URL)
+    by = {s["id"]: s for s in doc["stages"]}
+    assert "production up at the last daily check (2026-10-27T06:00 UTC)" in by["monitor"]["facts"]
+    assert by["monitor"]["links"][-1] == {
+        "title": "production-health job",
+        "url": "https://g/jobs/94",
+    }
+    assert doc["production"] == {"deployed": True}
+    assert by["configure"]["facts"] == ["deploy-hosted (Render API + Vercel web app) failed"]
