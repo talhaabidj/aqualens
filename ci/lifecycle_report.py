@@ -576,12 +576,24 @@ def monitor_stage(get: Get, project: str, jobs: list[dict[str, Any]]) -> dict[st
         links.append(link("deploy-staging job", staging.get("web_url")))
         result = "ok" if staging.get("status") == "success" else "warn"
         last = staging.get("finished_at")
-    # The newest production check: the daily one, or the one a deploy job ran right after deploying.
-    health = newest_of(jobs, ("production-health", *DEPLOY_JOBS), ref=None)
-    record = (
-        artifact(get, project, health, "reports/production-health/health.json") if health else None
-    )
-    if isinstance(record, dict):
+    # The newest production check that left a record: the daily one (any ref, it runs on the
+    # schedule), or the one a deploy job on main ran right after deploying. A deploy job that failed
+    # before its checks leaves none and must not hide an older good record. At most a few jobs are
+    # read.
+    health: dict[str, Any] | None = None
+    record: Any = None
+    candidates = [
+        j
+        for j in jobs
+        if j.get("name") == "production-health"
+        or (j.get("name") in DEPLOY_JOBS and j.get("ref") == "main")
+    ]
+    for j in candidates[:5]:
+        found = artifact(get, project, j, "reports/production-health/health.json")
+        if isinstance(found, dict):
+            health, record = j, found
+            break
+    if health is not None and isinstance(record, dict):
         up = bool(record.get("up"))
         when = "daily check" if health and health.get("name") == "production-health" else "check"
         facts.append(

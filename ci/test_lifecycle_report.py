@@ -512,3 +512,34 @@ def test_a_hosted_deploy_counts_as_production_with_its_own_check(tmp_path: Path)
     assert "production up at the last check (2026-10-26T15:51 UTC)" in by["monitor"]["facts"]
     assert by["monitor"]["result"] == "ok"
     assert doc["production"] == {"deployed": True}
+
+
+def test_a_failed_deploy_without_a_record_does_not_hide_an_older_good_check(tmp_path: Path) -> None:
+    """A deploy job that failed before its checks leaves no health record; the newest job that did
+    leave one is the production record, and a deploy job off main is never one."""
+    base, _ = gitlab()
+    failed = job("deploy-hosted", 97, "failed", at="2026-10-27T09:00:00Z")
+    branch = job("deploy-hosted", 96, ref="feature", at="2026-10-27T08:00:00Z")
+    daily = job("production-health", 94, ref="refs/pipelines/9", at="2026-10-27T06:00:00Z")
+    record = {"checked_at": "2026-10-27T06:00:10+00:00", "up": True}
+
+    def get(path: str) -> Any:
+        if "/jobs?scope" in path:
+            return [failed, branch, daily, *JOBS] if "page=1" in path else []
+        if path.endswith("jobs/96/artifacts/reports/production-health/health.json"):
+            return {"checked_at": "2026-10-27T08:00:00+00:00", "up": False}
+        if path.endswith("jobs/94/artifacts/reports/production-health/health.json"):
+            return record
+        if "/artifacts/" in path and "production-health" in path:
+            return None
+        return base(path)
+
+    doc = lr.build(get, P, repo(tmp_path), URL)
+    by = {s["id"]: s for s in doc["stages"]}
+    assert "production up at the last daily check (2026-10-27T06:00 UTC)" in by["monitor"]["facts"]
+    assert by["monitor"]["links"][-1] == {
+        "title": "production-health job",
+        "url": "https://g/jobs/94",
+    }
+    assert doc["production"] == {"deployed": True}
+    assert by["configure"]["facts"] == ["deploy-hosted (Render API + Vercel web app) failed"]
