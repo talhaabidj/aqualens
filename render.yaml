@@ -64,3 +64,6 @@ databases:
     postgresMajorVersion: "16"
     databaseName: aqualens
     user: aqualens
+    # Nothing outside Render needs the database: the API reaches it over the private network, and
+    # the demo seed goes through the public API. An empty list blocks every external connection.
+    ipAllowList: []

@@ -22,8 +22,10 @@ under the service.
 
 ## One-time setup (owner, about 20 minutes)
 
-1. **Database.** Nothing to do: the Blueprint creates `aqualens-db` and hands its connection
-   string to the API. The migrations enable `postgis` and `vector` themselves.
+1. **Database.** Nothing to do: the Blueprint creates `aqualens-db`, closed to the public
+   internet (`ipAllowList: []`), and hands its connection string to the API over Render's private
+   network. The migrations enable `postgis` and `vector` themselves. To look inside it, use the
+   psql command on its Render page or add your own address to the allow list for the moment.
 2. **Web Push key** (alerts in the browser; optional): generate a P-256 key and keep the PEM for
    step 3:
    ```bash
