@@ -65,7 +65,7 @@ audit, never by a user; each is linked; each changed the system afterwards.
 | Original MIT project (Path B) | [AquaLens on GitHub](https://github.com/talhaabidj/aqualens), frozen at `4f20005` (May 2026) |
 | Automation built and deployed after 5 October | everything in [`flows/`](flows), [`agents/`](agents), [`ci/`](ci), [`backend/app/science/`](backend/app/science), [`kit/`](kit), [`deploy/`](deploy) and `.gitlab-ci.yml`; history in [merge requests](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests?scope=all&state=merged) |
 | Pipeline history shows the automation running | [pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines); agent sessions run as pipelines with source `duo_workflow` |
-| Deployed project (Path B) | **Not yet.** The Cloud Run deployment is written ([`deploy/gcp`](deploy/gcp/README.md); the manual `deploy-production` job in `.gitlab-ci.yml`) and has not been run, so there is no public URL today ([what is not shown](#what-is-not-shown-here-and-why)) |
+| Deployed project (Path B) | **Live since 26 October:** [aqualens-hosted.vercel.app](https://aqualens-hosted.vercel.app) (web app, Vercel) and [the API](https://aqualens-api-z0pt.onrender.com/docs) with its Postgres on Render, deployed by the manual `deploy-hosted` job ([`deploy/hosted`](deploy/hosted/README.md)); free tiers, not Google Cloud ([what is not shown](#what-is-not-shown-here-and-why)) |
 | Third-party licences OSI-approved, DCO | licence gate in CI ([NOTICE.md](NOTICE.md)); every commit signed off, checked by the `dco` job |
 
 ## By judging criterion
@@ -151,7 +151,7 @@ The lifecycle is triggered by the world, not only by code:
 ### Presentation
 In the product itself, `/verified/lifecycle` shows every stage's last run, what waits for a person, the
 incidents and the pipelines' footprint, built once a day from GitLab's records by
-[`ci/lifecycle_report.py`](ci/lifecycle_report.py) (the page needs the deployment to be public).
+[`ci/lifecycle_report.py`](ci/lifecycle_report.py): [open it live](https://aqualens-hosted.vercel.app/verified/lifecycle).
 Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
 and [step by step](docs/assisted_loop.md) (every go-ahead linked). Live views of every evidence issue and
 merge request: the [Judge dashboard](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Judge-dashboard) (wiki, GLQL). What each agent read, decided and

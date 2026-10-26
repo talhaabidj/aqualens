@@ -1,8 +1,10 @@
 # Architecture
 
 AquaLens is a small monorepo with three pieces: a FastAPI backend, a
-Next.js frontend, and a Postgres + PostGIS database. Production runs on Google Cloud Run
-([`deploy/gcp/`](../deploy/gcp/README.md)); every piece also runs locally with `docker compose`.
+Next.js frontend, and a Postgres + PostGIS database. Production runs on Render (API and
+Postgres) and Vercel (web app) ([`deploy/hosted/`](../deploy/hosted/README.md)); a Google Cloud Run
+layout is written but has not run ([`deploy/gcp/`](../deploy/gcp/README.md)). Every piece also runs
+locally with `docker compose`.
 
 ```mermaid
 flowchart LR
@@ -229,7 +231,7 @@ flowchart TB
 
     subgraph External[External providers]
         STAC[Microsoft Planetary Computer<br/>Sentinel-2 L2A STAC]
-        GEMINI[Gemini API<br/>2.5 Flash · embeddings]
+        GEMINI[Gemini API<br/>3.5 Flash Lite · embeddings]
     end
 
     UI --> API
