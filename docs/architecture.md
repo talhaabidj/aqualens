@@ -15,7 +15,7 @@ flowchart LR
   end
   subgraph External
     PC[Microsoft Planetary Computer<br/>Sentinel-2 L2A STAC]
-    GEM[Gemini 2.5 Flash]
+    GEM[Gemini 3.5 Flash Lite]
   end
   subgraph Storage
     DB[(Postgres + PostGIS)]
@@ -44,7 +44,7 @@ flowchart LR
 | `app.services.satellite.*` | Provider protocol + Planetary Computer impl + offline sample impl + factory. |
 | `app.services.indices` | Pure numpy band math for six indices. |
 | `app.services.risk_model` | Deterministic weighted score, level, urgency. |
-| `app.services.reasoning` | Gemini 2.5 narrative with strict JSON schema. |
+| `app.services.reasoning` | Gemini narrative (3.5 Flash Lite by default) with strict JSON schema. |
 | `app.services.evidence_handler` | EXIF-stripping photo uploads. |
 | `app.services.report_generator` | Jinja2 + WeasyPrint PDF rendering. |
 | `app.services.pipeline` | Orchestrates the agent graph end-to-end. |
@@ -207,7 +207,7 @@ live in [`docs/agent_layer.md`](agent_layer.md).
 flowchart TB
     subgraph Client[Browser]
         direction TB
-        UI[Next.js 15 app router<br/>Tailwind 4 · TS strict]
+        UI[Next.js 16 app router<br/>Tailwind 4 · TS strict]
         TRACE[Agentic Workflow card<br/>live SWR polling]
         PDFBTN[Download PDF]
     end

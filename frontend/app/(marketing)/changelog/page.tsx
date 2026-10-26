@@ -27,6 +27,35 @@ type Release = {
 
 const RELEASES: Release[] = [
   {
+    version: "unreleased",
+    date: "since 2026-10-17",
+    headline: "Live, with the work since 1.1.0",
+    inShort:
+      "AquaLens runs in public; results show where the algae is and warn about patches; utilities can put their own lab samples beside the satellite; you can watch a lake with a line of your own.",
+    summary:
+      "Not yet a release: the science version is still 1.1.0, and none of this moves a public score. Production runs on Render and Vercel, deployed by a job that waits for the exact commit and checks it.",
+    groups: [
+      {
+        title: "Product",
+        items: [
+          "Where the algae is: a per-pixel chlorophyll map on the picture and the share of the water at the WHO alert levels; from 10 % at alert level 1, a result warns about patches whatever its level.",
+          "Your own lab samples beside the satellite, with how often the two agree on the WHO band.",
+          "A line of your own for alerts, and the lakes you watch in Settings and from every email.",
+          "What the next sample is likely to be, with how often that guess was right on lab data; AquaLens fits no forecast model.",
+          "A trust strip on every result; no duplicate assessment without a newer satellite image.",
+        ],
+      },
+      {
+        title: "Operations",
+        items: [
+          "Production on Render (API and Postgres) and Vercel (web app), deployed by a manual job that waits for the exact commit and runs the production checks.",
+          "A public page shows how the service is looked after, stage by stage, from CI records.",
+          'Fixes from live testing: the right web origin, rate limits per real client, no rounding across a WHO line, and no "0 g" for a pipeline that measured nothing.',
+        ],
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-10-17",
     headline: "Science that matches the lab",
@@ -170,7 +199,7 @@ export default function ChangelogPage() {
           >
             <div className="space-y-2">
               <Badge variant="aqua" className="normal-case">
-                v{release.version}
+                {release.version === "unreleased" ? "Since v1.1.0" : `v${release.version}`}
               </Badge>
               <p className="font-mono text-xs text-muted-foreground">{release.date}</p>
             </div>

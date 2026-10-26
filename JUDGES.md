@@ -4,7 +4,8 @@ AquaLens screens lakes and reservoirs for water-quality risk from Sentinel-2 sat
 drinking-water utilities where to send a lab sample first. On GitLab, Duo agents look after it once the
 code is written: they investigate, propose and write fixes, and **every change to the repository waits
 for a person's go-ahead**, given with an ordinary GitLab action. Opted in to Most Environmentally Impactful. Every link
-opens without logging in.
+opens without logging in. **Live:** [aqualens-hosted.vercel.app](https://aqualens-hosted.vercel.app)
+(the API on Render sleeps after 15 idle minutes; the first request may take a minute).
 
 **Why it exists.** In May 2026 AquaLens's tests were green while every score since 2022 was wrong: ESA had
 added 1000 to every Sentinel-2 value and nothing in the pipeline looked at the real world
@@ -179,14 +180,17 @@ themselves open for members only).
 **Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: every stage has a run you can open
 ([the table](README.md#a-go-ahead-at-every-stage)), with one caveat. Monitor's runs are Upstream Watch (the
 production science on live imagery every morning, filing issues such as [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9)) and a staging
-deployment with live checks inside CI ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)); production monitoring
-(`monitor-production`, and the daily `production-health` check that opens an incident) is written and has
-not run, because nothing is deployed yet.
+deployment with live checks inside CI ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)); production
+monitoring is the `deploy-hosted` job's checks after each deployment ([first run, 26 Oct](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17475359670): health,
+Earth Truth on the deployed build, models) and the daily `production-health` check, which opens an
+incident when production drifts.
 
 ## What is not shown here, and why
 
-- **No deployment yet.** `deploy-production`, `monitor-production` and `production-health` are written and
-  have not run; there is no public URL. Every loop on record stops at merge or release, before production.
+- **Deployed on free tiers, not Google Cloud.** Production runs on Render (API and Postgres) and Vercel
+  (web app), deployed by the manual `deploy-hosted` job; no Google Cloud bonus is claimed. The Cloud
+  Run layout is written ([`deploy/gcp`](deploy/gcp/README.md)) and has not run. The free API sleeps
+  after 15 idle minutes, and the free database expires 30 days after 26 October.
 - **One person.** AquaLens is built by one person. The go-ahead guard names the requester and the person
   who gave the go-ahead on every agent commit; today they are the same person, and it says so. The go-aheads in the development runs were given from
   the owner's account during development; the reference run and the provider decision are the owner's own.
