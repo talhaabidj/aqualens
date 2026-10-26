@@ -874,6 +874,7 @@ deploy-hosted:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $RENDER_DEPLOY_HOOK && $VERCEL_DEPLOY_HOOK
       when: manual
+      allow_failure: true  # optional like deploy-staging: a pipeline is not blocked waiting for it
   variables:
     ECO_CI_LABEL: "deploy-hosted (Render + Vercel)"
   environment:

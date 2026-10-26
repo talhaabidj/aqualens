@@ -20,10 +20,13 @@ for attempt in $(seq 1 60); do
   if [ "$attempt" = 60 ]; then echo "the API did not come up with $sha within 20 minutes (serving ${live:-nothing})" >&2; exit 1; fi
   sleep 20
 done
-# The web app: Vercel builds from the same commit; it answers once the build is promoted.
+# The web app: the previous build keeps serving while Vercel builds, so wait until /healthz names
+# this commit (the route carries VERCEL_GIT_COMMIT_SHA from the build).
 for attempt in $(seq 1 30); do
-  curl -sSf --max-time 30 -o /dev/null "$PRODUCTION_WEB_URL/healthz" && break
-  if [ "$attempt" = 30 ]; then echo "the web app did not answer within 10 minutes" >&2; exit 1; fi
+  web=$(curl -sS --max-time 30 "$PRODUCTION_WEB_URL/healthz" 2>/dev/null \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin).get("revision") or "")' 2>/dev/null || true)
+  if [ "$web" = "$sha" ]; then echo "web app serves $sha"; break; fi
+  if [ "$attempt" = 30 ]; then echo "the web app did not come up with $sha within 10 minutes (serving ${web:-nothing})" >&2; exit 1; fi
   sleep 20
 done
 printf 'DEPLOY_URL=%s\nAPI_URL=%s\n' "$PRODUCTION_WEB_URL" "$PRODUCTION_API_URL" | tee deploy.env

@@ -59,7 +59,8 @@ add `disk: {name: data, mountPath: /app/data, sizeGB: 1}` under the service.
 ## Every release
 
 Merge to `main`, open the pipeline, start **deploy-hosted**. The job triggers both hooks, waits
-for the API to report the commit (a Render build takes a few minutes) and the web app to answer,
+for the API (`/verified`) and the web app (`/healthz`) to report the commit (a Render build takes
+a few minutes; the previous builds keep serving meanwhile),
 then runs the same checks as `monitor-production`: health, `/verified`, Earth Truth on the
 deployed build, science health and the Gemini models. It is recorded as the `hosted` environment.
 After the submission deadline, do not start it.
