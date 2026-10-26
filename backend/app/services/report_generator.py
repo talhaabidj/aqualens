@@ -20,6 +20,7 @@ from app.models.session import MonitoringSession
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.schemas.risk import RiskAssessmentRead
+from app.services import bloom
 from app.services.citizen_summary import build_citizen_summary
 from app.utils.charts import index_bar_svg
 from app.utils.location import format_location_label
@@ -99,7 +100,11 @@ def render_report_html(
         quality=session.quality,
     )
 
+    unscored = (session.quality or {}).get("level") == "insufficient"
+    patch = None if unscored else bloom.patch_warning((session.bloom or {}).get("share_above_12"))
+
     return _TEMPLATE.render(
+        patch_warning=patch,
         session=session,
         water_body=water_body,
         location_label=format_location_label(name=water_body.name, centroid=water_body.centroid),

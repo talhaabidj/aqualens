@@ -471,6 +471,9 @@
       </span>
       <p class="summary-headline">{{ citizen_summary.headline }}</p>
       <p style="margin: 0; line-height: 1.5;">{{ citizen_summary.bottom_line }}</p>
+      {% if patch_warning %}
+      <p style="margin: 8px 0 0; padding: 6px 10px; border: 1px solid #f59e0b; border-radius: 6px; background: #fff7e6; font-weight: 600; line-height: 1.4;">{{ patch_warning }}</p>
+      {% endif %}
 
       <div class="summary-grid">
         <div class="summary-tile">

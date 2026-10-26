@@ -92,3 +92,18 @@ def test_render_pdf_returns_pdf_bytes():
     pdf = render_report_pdf(html)
     assert pdf.startswith(b"%PDF")
     assert len(pdf) > 5_000
+
+
+def test_a_large_patch_at_the_alert_level_adds_a_line_and_keeps_the_level():
+    wb, sess, indices, evidence, risk = _fixtures()
+    sess.bloom = {"pixels": 1000, "share_above_12": 0.3847, "share_above_24": 0.0}
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "Patches of this water reach the WHO alert level (38 % of the water scored)" in html
+    assert "MEDIUM" in html.upper()
+    sess.bloom = {"pixels": 1000, "share_above_12": 0.05, "share_above_24": 0.0}
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "Patches of this water" not in html
