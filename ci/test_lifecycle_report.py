@@ -543,3 +543,18 @@ def test_a_failed_deploy_without_a_record_does_not_hide_an_older_good_check(tmp_
     }
     assert doc["production"] == {"deployed": True}
     assert by["configure"]["facts"] == ["deploy-hosted (Render API + Vercel web app) failed"]
+
+
+def test_a_pipeline_that_measured_nothing_is_not_shown_as_zero_grams(tmp_path: Path) -> None:
+    base, _ = gitlab()
+    empty = job("green-report", 99, at="2026-10-26T21:19:00Z")
+
+    def get(path: str) -> Any:
+        if "/jobs?scope" in path:
+            return [empty, *JOBS] if "page=1" in path else []
+        if path.endswith("jobs/99/artifacts/reports/green/report.json"):
+            return {"sci_g_per_pipeline": 0, "energy_joules": 0, "sci_g_full": 0.31}
+        return base(path)
+
+    rows = lr.build(get, P, repo(tmp_path), URL)["pipelines_footprint"]
+    assert [r["sci_g"] for r in rows] == [0.34]  # job 90's measured run; the empty one is left out

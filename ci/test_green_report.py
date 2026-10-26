@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import green_report as gr  # noqa: E402
+import green_report as gr
 
 METRICS = """\
 "backend: Label: backend (ruff + black + pytest): Energy Used [Joules]:" 215.102
@@ -157,6 +157,9 @@ def test_a_pipeline_that_measured_nothing_still_reports_every_job(tmp_path):
     assert gr.main([*args, "--previous", str(prev_file)]) == 0
     report = json.loads((out / "report.json").read_text())
     assert report["sci_g_per_pipeline"] == 0 and report["sci_g_full"] > 0
+    summary_md = (out / "summary.md").read_text()
+    assert "No job of this pipeline was measured by Eco CI" in summary_md
+    assert "SCI per pipeline run: 0 " not in summary_md
     assert (
         report["modelled_watts"] == 3.0 and report["power_source"] == "the last measured pipeline"
     )
