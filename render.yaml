@@ -34,10 +34,12 @@ services:
         sync: false
       - key: AQUALENS_ADMIN_TOKEN
         generateValue: true
+      # The two public addresses (Render gave the service a suffix: the plain name was taken;
+      # aqualens-web.vercel.app was taken too, so the web project is aqualens-hosted).
       - key: CORS_ALLOW_ORIGINS
-        sync: false
+        value: https://aqualens-hosted.vercel.app
       - key: AQUALENS_PUBLIC_API_URL
-        sync: false
+        value: https://aqualens-api-z0pt.onrender.com
       - key: AQUALENS_MIGRATE_ON_START
         value: "1"
       - key: AQUALENS_TRUSTED_PROXY_HOPS
