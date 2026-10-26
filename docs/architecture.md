@@ -1,8 +1,10 @@
 # Architecture
 
 AquaLens is a small monorepo with three pieces: a FastAPI backend, a
-Next.js frontend, and a Postgres + PostGIS database. Production runs on Google Cloud Run
-([`deploy/gcp/`](../deploy/gcp/README.md)); every piece also runs locally with `docker compose`.
+Next.js frontend, and a Postgres + PostGIS database. Production runs on Render (API and
+Postgres) and Vercel (web app) ([`deploy/hosted/`](../deploy/hosted/README.md)); a Google Cloud Run
+layout is written but has not run ([`deploy/gcp/`](../deploy/gcp/README.md)). Every piece also runs
+locally with `docker compose`.
 
 ```mermaid
 flowchart LR
@@ -15,7 +17,7 @@ flowchart LR
   end
   subgraph External
     PC[Microsoft Planetary Computer<br/>Sentinel-2 L2A STAC]
-    GEM[Gemini 2.5 Flash]
+    GEM[Gemini 3.5 Flash Lite]
   end
   subgraph Storage
     DB[(Postgres + PostGIS)]
@@ -44,7 +46,7 @@ flowchart LR
 | `app.services.satellite.*` | Provider protocol + Planetary Computer impl + offline sample impl + factory. |
 | `app.services.indices` | Pure numpy band math for six indices. |
 | `app.services.risk_model` | Deterministic weighted score, level, urgency. |
-| `app.services.reasoning` | Gemini 2.5 narrative with strict JSON schema. |
+| `app.services.reasoning` | Gemini narrative (3.5 Flash Lite by default) with strict JSON schema. |
 | `app.services.evidence_handler` | EXIF-stripping photo uploads. |
 | `app.services.report_generator` | Jinja2 + WeasyPrint PDF rendering. |
 | `app.services.pipeline` | Orchestrates the agent graph end-to-end. |
@@ -207,7 +209,7 @@ live in [`docs/agent_layer.md`](agent_layer.md).
 flowchart TB
     subgraph Client[Browser]
         direction TB
-        UI[Next.js 15 app router<br/>Tailwind 4 · TS strict]
+        UI[Next.js 16 app router<br/>Tailwind 4 · TS strict]
         TRACE[Agentic Workflow card<br/>live SWR polling]
         PDFBTN[Download PDF]
     end
@@ -229,7 +231,7 @@ flowchart TB
 
     subgraph External[External providers]
         STAC[Microsoft Planetary Computer<br/>Sentinel-2 L2A STAC]
-        GEMINI[Gemini API<br/>2.5 Flash · embeddings]
+        GEMINI[Gemini API<br/>3.5 Flash Lite · embeddings]
     end
 
     UI --> API

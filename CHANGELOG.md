@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- **Live on Render and Vercel.** The API and its Postgres run on Render, the web app on Vercel
+  (https://aqualens-hosted.vercel.app), deployed by the manual `deploy-hosted` job: it asks Render to
+  build the pipeline's commit, uploads the web app with the Vercel CLI, waits until both serve that
+  commit and runs the production checks (health, Earth Truth on the deployed build, models). The daily
+  `production-health` check reads the same URLs. The May deployment stays online, unchanged.
+- **Where the algae is.** Each result carries a per-pixel chlorophyll map on its picture and the share of
+  the scored water at or above WHO alert levels 1 and 2; from 10 % at level 1 the result page and the
+  PDF add one line, whatever the level: patches reach the alert level, avoid green or scummy areas.
+- **A utility's own lab samples beside the satellite.** Upload JSON or a CSV (operator); each sample is
+  paired with the satellite look within a day and the page says how often the two agree on the WHO band.
+- **A line of your own, and the lakes you watch.** An alert when a lake's chlorophyll estimate or score
+  crosses a line you set; a change to a confirmed watcher's line waits for its own confirmation link.
+  Settings lists the lakes this browser watches, and every email links to every lake the address watches.
+- **What the next sample is likely to be, measured.** Carrying the last look forward was right 29 % of
+  the time on NOAA's survey (a lab's own last result 49 %), so AquaLens shows that guess with its rate
+  and fits no forecast model.
+- **Trust on every result and a page for the lifecycle.** A trust strip says how the science, the data
+  provider and the AI models were checked; /verified/lifecycle shows every DevSecOps stage from CI
+  records; no duplicate assessment without a newer satellite image.
+- **Fixes from live QA (26–27 Oct).** The API allowed the wrong web origin; per-client limits counted
+  proxy addresses instead of clients (they now read Cloudflare's `CF-Connecting-IP`); a chlorophyll
+  estimate of 11.5 µg/L read "≈ 12" beside "below 12"; the lifecycle page called production
+  undeployed; a pipeline that measured nothing was published as "0 g".
+
 - **AquaLens now checks its data provider every day.** Upstream Watch checks a written contract on the
   scene it reads for each lake: the processing baseline matches ESA's metadata, the offset is the one
   AquaLens applies, the image files mark their empty pixels, no empty pixel reached a score, one copy

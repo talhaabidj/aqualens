@@ -24,9 +24,15 @@ its own ([#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/405
 
 **GitLab "Life After Code" entry, Path B · Assisted** (opted in to Most Environmentally Impactful).
 The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens) (MIT, May 2026,
-frozen at `4f20005`; its May deployment is no longer maintained). Everything below was built on
+frozen at `4f20005`; its May deployment stays online, unchanged, as the "before"). Everything below was built on
 GitLab on or after 5 October 2026: agents and flows do the work after the code is written, and a
 person gives the go-ahead at every stage with an ordinary GitLab action.
+
+**Live:** [aqualens-hosted.vercel.app](https://aqualens-hosted.vercel.app) (web app, Vercel) ·
+[API](https://aqualens-api-z0pt.onrender.com/docs) (Render, with its Postgres) ·
+[how it is looked after](https://aqualens-hosted.vercel.app/verified/lifecycle) ·
+[verified science](https://aqualens-hosted.vercel.app/verified). Free tiers: the API sleeps after
+15 minutes without visitors, so a first request can take about a minute.
 
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory
 > testing. It tells field teams *where to sample first*.
@@ -85,7 +91,7 @@ person gives the go-ahead at every stage with an ordinary GitLab action.
 | A data provider changes its format | invisible | Upstream Watch files evidence with pictures; agents classify, diagnose and propose; a person approves each step |
 | A science fix lands | scores change silently | governed re-baseline, manual **science gate**, **public restatement** of every past result |
 | Who approved what? | not recorded | an **approval ledger** per release, hashed and checked against GitLab: v1.1.0 has 63 merge requests, 53 agent runs, 9 agent commits, all four rules hold; the work since then has its own ledger, rebuilt from GitLab every day and shown on `/verified` |
-| Release, security, operations | manual, unscanned, a free host that slept | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency and container scans, licence gate; staging deploy with live checks; daily production check that opens an incident (written, not run yet) |
+| Release, security, operations | manual, unscanned, a free host that slept | release with notes, SBOMs and evidence bundle; SAST, secrets, dependency and container scans, licence gate; staging deploy with live checks; production on Render and Vercel, deployed by a manual job that waits until both serve the exact commit and then runs the production checks; a daily production check that opens an incident |
 | Footprint | unmeasured | SCI receipt on every assessment (0.80 → 0.28 g CO₂e); every pipeline measured (0.284 → 0.100 g after the setup cuts; 0.34 g today with far more verification, 0.60 g counting every job), main now re-runs only what changed (−24 % on 60 replayed pipelines); the lifecycle agents measured too (one science fix: 17–69 g, one security fix: about 20 g, counted from each Duo session); recomputed by the GSF Impact Framework |
 
 ## The loop
@@ -119,7 +125,7 @@ people. Every flow's tools and triggers: [docs/duo_platform.md](docs/duo_platfor
 | **Package** | Candidate images by commit SHA, SBOMs, evidence bundle | Read the scans and the bundle | [pipeline 2958005786](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2958005786) |
 | **Release** | Release Scribe Proposal writes the notes; Release Scribe opens the release MR | **Assign** the release issue; merge; run `release` | [v1.1.0](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/releases/v1.1.0) |
 | **Configure** | CI, flow triggers, the flow sandbox and the deployment change only through MRs checked by the Duo policy | Merge the MR; run `catalog-sync` and `catalog-enable` | [catalog-1.5.1](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2961863530) |
-| **Monitor** | Upstream Watch daily; staging deploy with live checks inside CI; a daily production check that opens an incident (written; not run yet, nothing is deployed) | Keep, roll back or ask for triage | [staging deploy](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386) |
+| **Monitor** | Upstream Watch daily; staging deploy with live checks inside CI; `deploy-hosted` deploys production and checks it (health, Earth Truth on the deployed build, models; [first run](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17475359670)); the daily `production-health` check opens an incident when production drifts | Keep, roll back or ask for triage | [staging deploy](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386) |
 | **Govern** | The go-ahead guard on every merge request pipeline matches each agent commit to the person's go-ahead that started it, and names the requester ([how](docs/duo_platform.md#the-go-ahead-guard)); every number an agent wrote on an issue is traced to a record no model wrote, 85 % found, the rest listed ([how](docs/agent_notes.md)); governed re-baseline, science gate, public restatement, approval ledger per release | Add `science-signoff`, run `science-gate`, merge | [ledger v1.1.0](backend/ledgers/v1.1.0.json), [gate](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17252484106) |
 
 Every row in full, with every link: [docs/duo_platform.md](docs/duo_platform.md#a-go-ahead-at-every-stage).

@@ -4,7 +4,8 @@ AquaLens screens lakes and reservoirs for water-quality risk from Sentinel-2 sat
 drinking-water utilities where to send a lab sample first. On GitLab, Duo agents look after it once the
 code is written: they investigate, propose and write fixes, and **every change to the repository waits
 for a person's go-ahead**, given with an ordinary GitLab action. Opted in to Most Environmentally Impactful. Every link
-opens without logging in.
+opens without logging in. **Live:** [aqualens-hosted.vercel.app](https://aqualens-hosted.vercel.app)
+(the API on Render sleeps after 15 idle minutes; the first request may take a minute).
 
 **Why it exists.** In May 2026 AquaLens's tests were green while every score since 2022 was wrong: ESA had
 added 1000 to every Sentinel-2 value and nothing in the pipeline looked at the real world
@@ -64,7 +65,7 @@ audit, never by a user; each is linked; each changed the system afterwards.
 | Original MIT project (Path B) | [AquaLens on GitHub](https://github.com/talhaabidj/aqualens), frozen at `4f20005` (May 2026) |
 | Automation built and deployed after 5 October | everything in [`flows/`](flows), [`agents/`](agents), [`ci/`](ci), [`backend/app/science/`](backend/app/science), [`kit/`](kit), [`deploy/`](deploy) and `.gitlab-ci.yml`; history in [merge requests](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests?scope=all&state=merged) |
 | Pipeline history shows the automation running | [pipelines](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines); agent sessions run as pipelines with source `duo_workflow` |
-| Deployed project (Path B) | **Not yet.** The Cloud Run deployment is written ([`deploy/gcp`](deploy/gcp/README.md); the manual `deploy-production` job in `.gitlab-ci.yml`) and has not been run, so there is no public URL today ([what is not shown](#what-is-not-shown-here-and-why)) |
+| Deployed project (Path B) | **Live since 26 October:** [aqualens-hosted.vercel.app](https://aqualens-hosted.vercel.app) (web app, Vercel) and [the API](https://aqualens-api-z0pt.onrender.com/docs) with its Postgres on Render, deployed by the manual `deploy-hosted` job ([`deploy/hosted`](deploy/hosted/README.md)); free tiers, not Google Cloud ([what is not shown](#what-is-not-shown-here-and-why)) |
 | Third-party licences OSI-approved, DCO | licence gate in CI ([NOTICE.md](NOTICE.md)); every commit signed off, checked by the `dco` job |
 
 ## By judging criterion
@@ -150,7 +151,7 @@ The lifecycle is triggered by the world, not only by code:
 ### Presentation
 In the product itself, `/verified/lifecycle` shows every stage's last run, what waits for a person, the
 incidents and the pipelines' footprint, built once a day from GitLab's records by
-[`ci/lifecycle_report.py`](ci/lifecycle_report.py) (the page needs the deployment to be public).
+[`ci/lifecycle_report.py`](ci/lifecycle_report.py): [open it live](https://aqualens-hosted.vercel.app/verified/lifecycle).
 Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
 and [step by step](docs/assisted_loop.md) (every go-ahead linked). Live views of every evidence issue and
 merge request: the [Judge dashboard](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Judge-dashboard) (wiki, GLQL). What each agent read, decided and
@@ -179,14 +180,17 @@ themselves open for members only).
 **Most Creative**: see [Innovation](#innovation). **Most Stages Covered**: every stage has a run you can open
 ([the table](README.md#a-go-ahead-at-every-stage)), with one caveat. Monitor's runs are Upstream Watch (the
 production science on live imagery every morning, filing issues such as [#9](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/9)) and a staging
-deployment with live checks inside CI ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)); production monitoring
-(`monitor-production`, and the daily `production-health` check that opens an incident) is written and has
-not run, because nothing is deployed yet.
+deployment with live checks inside CI ([job](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17262042386)); production
+monitoring is the `deploy-hosted` job's checks after each deployment ([first run, 26 Oct](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/jobs/17475359670): health,
+Earth Truth on the deployed build, models) and the daily `production-health` check, which opens an
+incident when production drifts.
 
 ## What is not shown here, and why
 
-- **No deployment yet.** `deploy-production`, `monitor-production` and `production-health` are written and
-  have not run; there is no public URL. Every loop on record stops at merge or release, before production.
+- **Deployed on free tiers, not Google Cloud.** Production runs on Render (API and Postgres) and Vercel
+  (web app), deployed by the manual `deploy-hosted` job; no Google Cloud bonus is claimed. The Cloud
+  Run layout is written ([`deploy/gcp`](deploy/gcp/README.md)) and has not run. The free API sleeps
+  after 15 idle minutes, and the free database expires 30 days after 26 October.
 - **One person.** AquaLens is built by one person. The go-ahead guard names the requester and the person
   who gave the go-ahead on every agent commit; today they are the same person, and it says so. The go-aheads in the development runs were given from
   the owner's account during development; the reference run and the provider decision are the owner's own.
