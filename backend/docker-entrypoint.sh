@@ -8,7 +8,10 @@ set -eu
 
 export UVICORN_PORT="${UVICORN_PORT:-${PORT:-8000}}"
 # Render names the deployed commit; the build stamps it on /verified when nothing else does.
-export AQUALENS_REVISION="${AQUALENS_REVISION:-${RENDER_GIT_COMMIT:-unknown}}"
+# The image bakes in REVISION (default "unknown"), so an unstamped image also takes Render's.
+case "${AQUALENS_REVISION:-unknown}" in
+  unknown) export AQUALENS_REVISION="${RENDER_GIT_COMMIT:-unknown}" ;;
+esac
 
 if [ "${AQUALENS_MIGRATE_ON_START:-0}" = "1" ]; then
     alembic upgrade head
