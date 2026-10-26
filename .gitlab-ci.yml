@@ -860,23 +860,29 @@ production-health:
 
 # ---------------------------------------------------------------- Deploy (Render + Vercel)
 # The $0 hosted layout: the API and its Postgres on Render, the web app on Vercel
-# (deploy/hosted/README.md). Neither host builds on push; this manual job calls their deploy hooks,
-# waits until the API reports this commit and the web app answers, then runs the production checks.
+# (deploy/hosted/README.md). Neither host builds on push; this manual job asks Render to build this
+# commit and uploads the web app with the Vercel CLI, waits until both serve this commit, then runs
+# the production checks.
 # What is live is what a person approved, and nothing changes after the submission deadline unless
 # someone starts it. Present once the hook variables exist.
 deploy-hosted:
   extends: [.eco_ci]
   stage: deploy
-  image: $CI_PY_IMAGE:$CI_PY_TAG
+  image: $NODE_IMAGE
   needs: []
   interruptible: false
   resource_group: production
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $RENDER_DEPLOY_HOOK && $VERCEL_DEPLOY_HOOK
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push" && $RENDER_DEPLOY_HOOK && $VERCEL_TOKEN
       when: manual
       allow_failure: true  # optional like deploy-staging: a pipeline is not blocked waiting for it
   variables:
     ECO_CI_LABEL: "deploy-hosted (Render + Vercel)"
+  before_script:
+    # The web app is built and uploaded from here with the Vercel CLI (node); the waits and the
+    # production checks read JSON with python3.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 curl ca-certificates git >/dev/null
+    - !reference [.eco_ci, before_script]
   environment:
     name: hosted
     url: $PRODUCTION_WEB_URL
