@@ -358,8 +358,13 @@ def write(summary: dict[str, object], out: Path) -> None:
         "| Job | Seconds | Energy (J) | Operational CO₂e (g) | Embodied CO₂e (g) | Total (g) |\n"
         "|---|---|---|---|---|---|\n"
         f"{rows}\n\n"
-        f"**SCI per pipeline run: {summary['sci_g_per_pipeline']} gCO₂e** "
-        f"({summary['energy_wh']} Wh). Method: {summary['method']}.\n"
+        + (
+            f"**SCI per pipeline run: {summary['sci_g_per_pipeline']} gCO₂e** "
+            f"({summary['energy_wh']} Wh). Method: {summary['method']}.\n"
+            if summary["jobs"]
+            else "**No job of this pipeline was measured by Eco CI** (none of the instrumented "
+            "jobs ran), so there is no measured SCI for it; every other job is modelled below.\n"
+        )
         + _full_md(summary)
         + _comparison_md(summary.get("comparison"))  # type: ignore[arg-type]
     )

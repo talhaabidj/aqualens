@@ -711,7 +711,13 @@ def pipelines_footprint(get: Get, project: str, jobs: list[dict[str, Any]]) -> l
         and j.get("status") == "success"
     ][:FOOTPRINT_RUNS]:
         r = artifact(get, project, j, "reports/green/report.json")
-        if isinstance(r, dict) and r.get("sci_g_per_pipeline") is not None:
+        # A pipeline that ran none of the Eco CI jobs (a docs-only or CI-only merge) measured
+        # nothing: its 0 is not a footprint and is left out rather than shown as "0 g".
+        if (
+            isinstance(r, dict)
+            and r.get("sci_g_per_pipeline") is not None
+            and (r.get("energy_joules") or 0) > 0
+        ):
             out.append(
                 {
                     "pipeline_id": (
