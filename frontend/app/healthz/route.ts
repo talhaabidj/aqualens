@@ -4,7 +4,7 @@
 export const dynamic = "force-static";
 
 /** The commit this build was made from: Vercel names it at build time; other hosts may not. */
-export const REVISION: string | null =
+const REVISION: string | null =
   process.env.VERCEL_GIT_COMMIT_SHA || process.env.NEXT_PUBLIC_REVISION || null;
 
 export function GET(): Response {

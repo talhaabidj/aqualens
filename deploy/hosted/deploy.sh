@@ -7,7 +7,16 @@ set -euo pipefail
 : "${RENDER_DEPLOY_HOOK:?}" "${VERCEL_DEPLOY_HOOK:?}" "${PRODUCTION_API_URL:?}" "${PRODUCTION_WEB_URL:?}"
 sha=${CI_COMMIT_SHA:?}
 
-render=$(curl -sSf --max-time 30 -X POST "$RENDER_DEPLOY_HOOK")
+# Both hosts build what they are pointed at, so the pipeline's commit must still be the head of
+# main: Render is pinned to it (ref), Vercel has no such option and builds the branch head.
+head=$(curl -sSf --max-time 30 "${CI_API_V4_URL:?}/projects/${CI_PROJECT_ID:?}/repository/branches/${CI_DEFAULT_BRANCH:-main}" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"]["id"])')
+if [ "$head" != "$sha" ]; then
+  echo "main has moved on to $head; start deploy-hosted from that commit's pipeline instead" >&2
+  exit 1
+fi
+case "$RENDER_DEPLOY_HOOK" in *\?*) sep='&' ;; *) sep='?' ;; esac
+render=$(curl -sSf --max-time 30 -X POST "${RENDER_DEPLOY_HOOK}${sep}ref=${sha}")
 echo "Render deploy requested: $(python3 -c 'import json,sys; print(json.load(sys.stdin).get("deploy", {}).get("id", "?"))' <<<"$render")"
 vercel=$(curl -sSf --max-time 30 -X POST "$VERCEL_DEPLOY_HOOK")
 echo "Vercel deploy requested: $(python3 -c 'import json,sys; print(json.load(sys.stdin).get("job", {}).get("id", "?"))' <<<"$vercel")"
