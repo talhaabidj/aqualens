@@ -108,7 +108,11 @@ def require_operator(request: Request) -> None:
     if scheme.lower() != "bearer" or not hmac.compare_digest(supplied.strip(), token):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the operator of this deployment can delete or edit shared water bodies.",
+            # One guard covers editing shared records, lab samples and API keys: name them all.
+            detail=(
+                "Only the operator of this deployment can do this: edit or delete shared water "
+                "bodies, add lab samples, or manage API keys."
+            ),
         )
 
 

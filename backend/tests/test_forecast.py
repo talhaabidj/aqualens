@@ -61,3 +61,11 @@ def test_statement_without_a_check_states_only_the_guess():
     assert svc.statement(None, None, {"pairs": 0, "hits": 0, "rate": None}).startswith(
         "No forecast"
     )
+
+
+def test_the_estimate_is_never_rounded_across_a_who_line():
+    assert svc.chla_text(11.5) == "11.5"
+    assert svc.chla_text(11.96) == "11.9"  # not "12" beside "below the WHO alert levels"
+    assert svc.chla_text(12.0) == "12"
+    assert svc.chla_text(15.04) == "15"
+    assert svc.chla_text(23.99) == "23.9"

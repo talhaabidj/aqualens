@@ -35,6 +35,16 @@ function whoBand(chla: number): string {
   return "below WHO alert level 1";
 }
 
+/**
+ * The estimate as shown: tenths, rounded down, without a trailing ".0". Rounding to the nearest
+ * whole number turned 11.5 into "12" beside "below WHO alert level 1 (12)"; rounding down keeps the
+ * figure on the same side of the 12 and 24 µg/L lines as the band printed under it.
+ */
+export function chlaText(value: number): string {
+  const tenths = Math.floor(value * 10 + 1e-9) / 10;
+  return Number.isInteger(tenths) ? String(tenths) : tenths.toFixed(1);
+}
+
 /** "34 %" of the scored water at or above WHO alert level 1; "under 1 %" when some but few. */
 export function bloomExtentText(bloom: Bloom): string {
   return shareText(bloom.share_above_12);
@@ -135,7 +145,7 @@ export function ConfidenceCard({ quality, bloom }: { quality: Confidence; bloom?
                   <TermInfo termKey="chla" />
                 </dt>
                 <dd className="mt-1 font-mono text-lg tabular-nums">
-                  ≈ {quality.chla_ug_l.toFixed(0)}
+                  ≈ {chlaText(quality.chla_ug_l)}
                   <span className="text-sm text-muted-foreground"> µg/L</span>
                 </dd>
                 <dd className="text-xs text-muted-foreground">

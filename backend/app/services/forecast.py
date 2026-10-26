@@ -8,6 +8,7 @@ its own, how often it was right here. Both rates sit beside the guess, never beh
 
 from __future__ import annotations
 
+import math
 from datetime import timedelta
 from typing import Any
 
@@ -61,6 +62,13 @@ def own_check(samples: list[LabSample], sessions: list[MonitoringSession]) -> di
     return {"pairs": pairs, "hits": hits, "rate": round(hits / pairs, 3) if pairs else None}
 
 
+def chla_text(value: float) -> str:
+    """Tenths, rounded down, without a trailing ".0": the figure stays on the same side of the
+    12 and 24 µg/L lines as the band named beside it (11.5 is not "about 12" and "below 12")."""
+    tenths = math.floor(value * 10 + 1e-9) / 10
+    return f"{tenths:.0f}" if tenths.is_integer() else f"{tenths:.1f}"
+
+
 def statement(
     look: MonitoringSession | None, check: dict[str, Any] | None, own: dict[str, Any]
 ) -> str:
@@ -72,7 +80,7 @@ def statement(
     when = look.scene_capture_date.date().isoformat()  # type: ignore[union-attr]
     text = (
         f"If nothing changes, the next sample is most likely {band} "
-        f"(about {chla:.0f} µg/L at the last look, {when})."
+        f"(about {chla_text(chla)} µg/L at the last look, {when})."
     )
     p = (check or {}).get("persistence") or {}
     lp = (check or {}).get("lab_persistence") or {}

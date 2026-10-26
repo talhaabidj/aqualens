@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { bloomExtentText, shareText } from "@/components/session/confidence-card";
+import { bloomExtentText, chlaText, shareText } from "@/components/session/confidence-card";
 import { overlayBox, ScenePicture } from "@/components/session/scene-picture";
 
 describe("overlayBox", () => {
@@ -77,5 +77,15 @@ describe("ScenePicture with a map", () => {
     expect(container.querySelector('img[src="/uploads/bloom/gone.png"]')).toBeNull();
     expect(screen.queryByRole("button", { name: /where the algae is/ })).toBeNull();
     expect(screen.queryByLabelText(/Map colours/)).toBeNull();
+  });
+});
+
+describe("chlaText", () => {
+  it("never rounds the estimate across a WHO line", () => {
+    expect(chlaText(11.5)).toBe("11.5");
+    expect(chlaText(11.96)).toBe("11.9");
+    expect(chlaText(12)).toBe("12");
+    expect(chlaText(28.7)).toBe("28.7");
+    expect(chlaText(150.04)).toBe("150");
   });
 });
