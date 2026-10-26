@@ -151,7 +151,16 @@ export const PATCH_SHARE = 0.1;
  */
 export function patchWarning(shareAbove12: number | null | undefined): string | null {
   if (shareAbove12 == null || shareAbove12 < PATCH_SHARE) return null;
-  return `Patches of this water reach the WHO alert level (${Math.round(shareAbove12 * 100)} % of the water scored): avoid green or scummy areas.`;
+  return `Patches of this water reach the WHO alert level (${Math.floor(shareAbove12 * 100 + 0.5)} % of the water scored): avoid green or scummy areas.`;
+}
+
+/** The line for a result, or null where the result gives no verdict (unscored, or not water). */
+export function resultPatchWarning(
+  shareAbove12: number | null | undefined,
+  { insufficient, notWater }: { insufficient: boolean; notWater: boolean },
+): string | null {
+  if (insufficient || notWater) return null;
+  return patchWarning(shareAbove12);
 }
 
 export function AssessmentHero({ session }: { session: MonitoringSessionDetail }) {
@@ -161,6 +170,10 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
   const insufficient = quality?.level === "insufficient";
   // A "not water" summary withholds the verdict, so no level beside it either.
   const level = !insufficient && risk && summary?.tone !== "not_water" ? risk.level : null;
+  const patch = resultPatchWarning(session.bloom?.share_above_12, {
+    insufficient,
+    notWater: summary?.tone === "not_water",
+  });
   const style = level ? LEVEL_STYLE[level] : null;
   // Scored pixels (clear water that went into the score), as the confidence card counts them.
   const clearHa = quality ? Math.round(quality.scored_pixels * 0.01) : null;
@@ -233,9 +246,9 @@ export function AssessmentHero({ session }: { session: MonitoringSessionDetail }
             <p className="text-base leading-relaxed text-foreground/85">{risk.recommendation}</p>
           ) : null}
 
-          {!insufficient && patchWarning(session.bloom?.share_above_12) ? (
+          {patch ? (
             <p className="rounded-lg border border-risk-medium/40 bg-risk-medium/10 px-3 py-2 text-sm font-medium text-risk-medium-fg dark:text-risk-medium">
-              {patchWarning(session.bloom?.share_above_12)}
+              {patch}
             </p>
           ) : null}
 

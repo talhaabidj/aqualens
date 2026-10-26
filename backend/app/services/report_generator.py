@@ -100,8 +100,11 @@ def render_report_html(
         quality=session.quality,
     )
 
-    unscored = (session.quality or {}).get("level") == "insufficient"
-    patch = None if unscored else bloom.patch_warning((session.bloom or {}).get("share_above_12"))
+    # No line where the report gives no verdict: an unscored look, or an area that is not water.
+    withheld = (session.quality or {}).get("level") == "insufficient" or (
+        citizen_summary is not None and citizen_summary.tone == "not_water"
+    )
+    patch = None if withheld else bloom.patch_warning((session.bloom or {}).get("share_above_12"))
 
     return _TEMPLATE.render(
         patch_warning=patch,

@@ -43,8 +43,11 @@ def patch_warning(share_above_12: float | None) -> str | None:
     water; the level is kept. None below PATCH_SHARE or without an extent."""
     if share_above_12 is None or share_above_12 < PATCH_SHARE:
         return None
+    # Half up, as the web page does (Python's round() goes half to even: 38.5 would read 38 here
+    # and 39 on the page).
+    percent = int(share_above_12 * 100 + 0.5)
     return (
-        f"Patches of this water reach the WHO alert level ({round(share_above_12 * 100)} % of the "
+        f"Patches of this water reach the WHO alert level ({percent} % of the "
         "water scored): avoid green or scummy areas."
     )
 
