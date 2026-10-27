@@ -134,7 +134,11 @@ def render_report_html(
         patch_warning=patch,
         chlorophyll=chlorophyll,
         confidence=confidence,
-        science_version=(risk.science_version if risk is not None else None) or SCIENCE_VERSION,
+        # The assessment's own version; the score guide describes the current rules only, so it
+        # says so when the two differ. No assessment, no version.
+        science_version=risk.science_version if risk is not None else None,
+        current_science_version=SCIENCE_VERSION,
+        rules_current=risk is not None and risk.science_version == SCIENCE_VERSION,
         captured_at=captured.strftime("%Y-%m-%d %H:%M UTC") if captured is not None else None,
         session=session,
         water_body=water_body,

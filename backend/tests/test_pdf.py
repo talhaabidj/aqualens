@@ -209,3 +209,22 @@ def test_the_coordinator_row_is_printed_once(db_engine):
     assert summary is not None
     labels = [step["label"] for step in summary["steps"]]  # type: ignore[index]
     assert labels.count("Coordinator") == 1 and "Scout" in labels
+
+
+def test_the_score_guide_says_when_the_assessment_was_scored_with_other_rules():
+    from app.science.version import SCIENCE_VERSION
+
+    wb, sess, indices, evidence, risk = _fixtures()
+    risk.science_version = SCIENCE_VERSION
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "The level follows the chlorophyll-a estimate" in html
+    risk.science_version = "1.0.0"
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "The level follows the chlorophyll-a estimate" not in html
+    assert f"This guide describes science v{SCIENCE_VERSION}" in html
+    assert "science v1.0.0, whose rules differ" in html
+    assert "213 lab samples" not in html  # no fixed lab figures that can go stale

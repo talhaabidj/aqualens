@@ -8,7 +8,7 @@
       size: A4;
       margin: 22mm 18mm;
       @bottom-center {
-        content: "AquaLens · science v{{ science_version }} · Page " counter(page) " of " counter(pages);
+        content: "AquaLens{% if science_version %} · science v{{ science_version }}{% endif %} · Page " counter(page) " of " counter(pages);
         font-family: "Helvetica Neue", Arial, sans-serif;
         font-size: 8pt;
         color: #6b7280;
@@ -385,7 +385,7 @@
         Monitoring window {{ session.start_date }} → {{ session.end_date }}
       </p>
       <p class="meta">
-        Generated {{ generated_at }} · science v{{ science_version }}<br/>
+        Generated {{ generated_at }}{% if science_version %} · science v{{ science_version }}{% endif %}<br/>
         <span class="session-id">Session {{ session.id }}</span>
       </p>
     </div>
@@ -522,9 +522,14 @@
         </tr>
       </table>
       <p style="margin: 6pt 0 0; font-size: 8.5pt; color: var(--mute);">
-        Science v{{ science_version }}: the level follows the chlorophyll-a estimate on the WHO (2021)
-        recreational alert levels. Murky water, floating plants or a field report can raise it, never
-        lower it. How well the satellite saw the water is the confidence, which never moves the score.
+        {% if rules_current %}
+        The level follows the chlorophyll-a estimate on the WHO (2021) recreational alert levels.
+        Murky water, floating plants or a field report can raise it, never lower it. How well the
+        satellite saw the water is the confidence, which never moves the score.
+        {% else %}
+        This guide describes science v{{ current_science_version }}. This assessment was scored with
+        science v{{ science_version or "unknown" }}, whose rules differ; see the changelog.
+        {% endif %}
       </p>
     </div>
 
@@ -691,7 +696,7 @@
       </tr>
       <tr>
         <th>Chlorophyll-a</th>
-        <td>Estimated from NDCI (Mishra &amp; Mishra, 2012), in µg/L, from the median over the scored water. WHO alert level 1 starts at 12 µg/L and level 2 at 24 µg/L. Against 213 lab samples it reads low (median −5.4 µg/L). An estimate, not a measurement.</td>
+        <td>Estimated from NDCI (Mishra &amp; Mishra, 2012), in µg/L, from the median over the scored water. WHO alert level 1 starts at 12 µg/L and level 2 at 24 µg/L. It tends to read low against lab samples; the current comparison is on the web app's Verified page. An estimate, not a measurement.</td>
       </tr>
       <tr>
         <th>Risk score</th>
@@ -711,7 +716,7 @@
       </tr>
       <tr>
         <th>Science version</th>
-        <td>The version of the scoring rules that produced this report. 1.1.0 since 17 October 2026; older assessments were restated with it.</td>
+        <td>The version of the scoring rules that produced this assessment. When the rules change, past assessments are restated with the new version.</td>
       </tr>
       <tr>
         <th>Provider</th>
