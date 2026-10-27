@@ -13,14 +13,14 @@ export function Hero() {
         aria-hidden
       />
 
-      <div className="relative container flex flex-col items-center pt-16 pb-16 text-center sm:pt-32 sm:pb-28">
-        <div className="mb-6 inline-flex animate-page-in items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-elev-1 [animation-fill-mode:both] motion-reduce:animate-none">
+      <div className="relative container flex flex-col items-center pt-10 pb-16 text-center sm:pt-16 sm:pb-24 lg:pt-20">
+        <div className="mb-5 inline-flex animate-page-in items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-elev-1 [animation-fill-mode:both] motion-reduce:animate-none">
           <span className="size-1.5 animate-pulse rounded-full bg-risk-low" />
           Free · no account · an answer in about a minute
         </div>
 
         <h1
-          className="max-w-4xl animate-page-in text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance [animation-fill-mode:both] motion-reduce:animate-none sm:text-6xl"
+          className="max-w-5xl animate-page-in text-[2.25rem] leading-[1.08] font-semibold tracking-tight text-balance [animation-fill-mode:both] motion-reduce:animate-none sm:text-4xl lg:text-[3.5rem]"
           style={{ animationDelay: "80ms" }}
         >
           Satellites watch every lake.{" "}
@@ -30,7 +30,7 @@ export function Hero() {
         </h1>
 
         <p
-          className="mt-5 max-w-2xl animate-page-in text-base text-balance text-muted-foreground [animation-fill-mode:both] motion-reduce:animate-none sm:text-lg"
+          className="mt-4 max-w-2xl animate-page-in text-base text-balance text-muted-foreground [animation-fill-mode:both] motion-reduce:animate-none sm:text-lg"
           style={{ animationDelay: "160ms" }}
         >
           Pick any lake or reservoir. AquaLens reads its newest satellite image and tells you, in
@@ -39,7 +39,7 @@ export function Hero() {
         </p>
 
         <div
-          className="mt-8 flex animate-page-in flex-wrap items-center justify-center gap-3 [animation-fill-mode:both] motion-reduce:animate-none"
+          className="mt-6 flex animate-page-in flex-wrap items-center justify-center gap-3 [animation-fill-mode:both] motion-reduce:animate-none"
           style={{ animationDelay: "220ms" }}
         >
           <Button asChild size="lg">
@@ -54,7 +54,7 @@ export function Hero() {
         </div>
 
         <div
-          className="mt-14 w-full max-w-5xl animate-page-in [animation-fill-mode:both] motion-reduce:animate-none"
+          className="mt-10 w-full max-w-5xl animate-page-in [animation-fill-mode:both] motion-reduce:animate-none"
           style={{ animationDelay: "320ms" }}
         >
           <LiveLakes />
