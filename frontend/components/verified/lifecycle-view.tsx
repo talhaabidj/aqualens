@@ -250,7 +250,7 @@ export function LifecycleReportView({ report }: { report: LifecycleReport }) {
                         href={item.url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="font-medium text-primary underline-offset-4 hover:underline"
+                        className="font-medium text-primary underline underline-offset-4"
                       >
                         {item.ref}
                       </a>

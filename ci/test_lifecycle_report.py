@@ -514,16 +514,21 @@ def test_a_hosted_deploy_counts_as_production_with_its_own_check(tmp_path: Path)
     assert doc["production"] == {"deployed": True}
 
 
-def test_a_passing_record_has_no_up_field_and_a_failing_one_says_false(tmp_path: Path) -> None:
-    """verify.sh writes "up": false only when a check fails; a passing record, as it writes it,
-    has no "up" field and must read as production up (27 Oct: every passing check read as down)."""
+def test_a_production_record_reads_up_or_down_by_verify_sh_rule(tmp_path: Path) -> None:
+    """Records from 27 Oct state "up"; older ones carry it only on an early exit, and otherwise
+    follow verify.sh's rule (27 Oct: every passing check read as down)."""
     base, _ = gitlab()
     daily = job("production-health", 94, ref="refs/pipelines/9", at="2026-10-27T06:14:09Z")
-    passing = {"checked_at": "2026-10-27T06:14:05+00:00", "api_health_s": 0.15, "web_status": 200}
-    failing = {"checked_at": "2026-10-27T06:10:31Z", "up": False, "exit_code": 28}
+    passing = {
+        "checked_at": "2026-10-27T06:14:05+00:00",
+        "web_status": 200,
+        "earth_truth": "pass",
+        "science_health": {"status": "ok"},
+        "models": {"status": "ok"},
+    }
     root = repo(tmp_path)
 
-    def build(record: dict[str, Any]) -> dict[str, Any]:
+    def monitor(record: dict[str, Any]) -> dict[str, Any]:
         def get(path: str) -> Any:
             if "/jobs?scope" in path:
                 return [daily, *JOBS] if "page=1" in path else []
@@ -531,14 +536,23 @@ def test_a_passing_record_has_no_up_field_and_a_failing_one_says_false(tmp_path:
                 return record
             return base(path)
 
-        return {s["id"]: s for s in lr.build(get, P, root, URL)["stages"]}
+        return {s["id"]: s for s in lr.build(get, P, root, URL)["stages"]}["monitor"]
 
-    up = build(passing)["monitor"]
+    up = monitor(passing)
     assert "production up at the last daily check (2026-10-27T06:14 UTC)" in up["facts"]
     assert up["result"] == "ok"
-    down = build(failing)["monitor"]
-    assert "production down at the last daily check (2026-10-27T06:10 UTC)" in down["facts"]
-    assert down["result"] == "warn"
+    for record in (
+        {"checked_at": "2026-10-27T06:10:31Z", "up": False, "exit_code": 28},
+        {**passing, "web_status": 503},
+        {**passing, "earth_truth": "fail"},
+        {**passing, "science_health": {"status": "degraded"}},
+        {**passing, "models": {"status": "retired"}},
+        {**passing, "up": False},
+    ):
+        down = monitor(record)
+        assert any(f.startswith("production down at the last daily check") for f in down["facts"])
+        assert down["result"] == "warn"
+    assert monitor({**passing, "web_status": 503, "up": True})["result"] == "ok"
 
 
 def test_a_failed_deploy_without_a_record_does_not_hide_an_older_good_check(tmp_path: Path) -> None:

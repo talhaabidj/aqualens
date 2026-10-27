@@ -73,7 +73,6 @@ record = {
     # Gemini models still served? (app.services.model_health)
     "models": json.load(open(f"{out}/models.json")),
 }
-json.dump(record, open(f"{out}/health.json", "w"), indent=2)
 science = record["science_health"]
 models = record["models"]
 up = int(
@@ -82,6 +81,9 @@ up = int(
     and science["status"] != "degraded"
     and models["status"] != "retired"
 )
+# Stated in the record, so its readers need not repeat the rule (the early-exit trap writes false).
+record["up"] = bool(up)
+json.dump(record, open(f"{out}/health.json", "w"), indent=2)
 open(f"{out}/metrics.txt", "w").write(
     f"production_up {up}\nproduction_api_health_s {record['api_health_s']:.3f}\n"
     f"production_web_s {record['web_s']:.3f}\n"
