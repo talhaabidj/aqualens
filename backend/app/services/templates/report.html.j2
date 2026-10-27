@@ -256,6 +256,10 @@
       break-inside: avoid;
     }
     th { color: var(--mute); font-weight: 600; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; }
+    /* The glossary is reference text: tighter rows keep it, and the licence line, off a page of
+       their own. */
+    .glossary th, .glossary td { padding: 3.5pt 8pt; }
+    .glossary td { font-size: 8.5pt; line-height: 1.35; }
     /* Each section should try to start on a clean page rather than splitting
        a heading away from its content. */
     section {
@@ -669,7 +673,7 @@
 
   <section>
     <h3>Glossary</h3>
-    <table>
+    <table class="glossary">
       <tr>
         <th style="width: 22%;">NDWI</th>
         <td>Where the water is, from green and near-infrared light. A pixel is scored as water only when NDWI and MNDWI are both above 0.</td>
