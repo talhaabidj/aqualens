@@ -169,7 +169,7 @@ function StageCard({ stage }: { stage: LifecycleStageReport }) {
               href={l.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary underline underline-offset-4"
             >
               {l.title}
             </a>
@@ -317,7 +317,7 @@ export function LifecycleReportView({ report }: { report: LifecycleReport }) {
                             href={l.url}
                             target="_blank"
                             rel="noreferrer noopener"
-                            className="text-primary underline-offset-4 hover:underline"
+                            className="text-primary underline underline-offset-4"
                           >
                             {l.title}
                           </a>

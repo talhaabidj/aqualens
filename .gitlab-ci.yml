@@ -1256,7 +1256,16 @@ lifecycle-report:
   interruptible: true
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(schedule|web|api)$/
-  needs: []
+      when: always
+  # After the daily jobs it reports on, whatever their result: built alongside them, it read the
+  # previous run, which on a busy day has already left the newest 500 jobs it scans.
+  needs:
+    - { job: upstream-watch, optional: true, artifacts: false }
+    - { job: pip-audit, optional: true, artifacts: false }
+    - { job: agent-notes, optional: true, artifacts: false }
+    - { job: ledger-refresh, optional: true, artifacts: false }
+    - { job: mutation, optional: true, artifacts: false }
+    - { job: green-report, optional: true, artifacts: false }
   variables:
     GITLAB_TOKEN: $CATALOG_SYNC_TOKEN
   script:
