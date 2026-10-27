@@ -594,7 +594,8 @@ def monitor_stage(get: Get, project: str, jobs: list[dict[str, Any]]) -> dict[st
             health, record = j, found
             break
     if health is not None and isinstance(record, dict):
-        up = bool(record.get("up"))
+        # verify.sh writes "up": false when a check fails; a passing record has no "up" field.
+        up = record.get("up") is not False
         when = "daily check" if health and health.get("name") == "production-health" else "check"
         facts.append(
             f"production {'up' if up else 'down'} at the last {when} ({str(record.get('checked_at') or '')[:16]} UTC)"
