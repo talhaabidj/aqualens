@@ -27,6 +27,7 @@ import { Stagger, StaggerItem } from "@/components/motion/stagger";
 import { Badge } from "@/components/ui/badge";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WakingNote } from "@/components/ui/waking-note";
 import { ApprovalsSection } from "@/components/verified/approvals";
 import { LiveChecks } from "@/components/verified/live-checks";
 import { LoopTimeline } from "@/components/verified/loop-timeline";
@@ -75,7 +76,14 @@ export function VerifiedView() {
     staleTime: 5 * 60 * 1000,
   });
 
-  if (query.isPending) return <VerifiedSkeleton />;
+  if (query.isPending) {
+    return (
+      <>
+        <WakingNote className="mb-4" />
+        <VerifiedSkeleton />
+      </>
+    );
+  }
   if (query.isError || !query.data) {
     return (
       <div role="alert" className="rounded-md border border-border bg-card p-6">

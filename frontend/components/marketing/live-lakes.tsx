@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { ArtSatelliteReads } from "@/components/art/illustrations";
 import { ScenePicture } from "@/components/session/scene-picture";
+import { WakingNote } from "@/components/ui/waking-note";
 import { useBrowserPosition } from "@/hooks/use-browser-position";
 import { useSessions } from "@/hooks/use-sessions";
 import { api } from "@/lib/api-client";
@@ -110,10 +111,13 @@ export function LiveLakes() {
 
   if (sessions.isPending && !showingNear) {
     return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-hidden>
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="aspect-[3/2] animate-shimmer rounded-xl shimmer" />
-        ))}
+      <div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="aspect-[3/2] animate-shimmer rounded-xl shimmer" />
+          ))}
+        </div>
+        <WakingNote className="mt-3" />
       </div>
     );
   }
