@@ -103,11 +103,15 @@ def test_a_low_look_with_a_large_patch_at_the_alert_level_adds_a_line_and_keeps_
     )
     assert "Patches of this water reach the WHO alert level (38 % of the water scored)" in html
     assert '<span class="risk-pill low">LOW</span>' in html  # the level is kept
+    # The summary says so too, instead of "No warning signs today".
+    assert "Low overall, with algae patches" in html
+    assert "No warning signs today" not in html
     sess.bloom = {"pixels": 1000, "share_above_12": 0.05, "share_above_24": 0.0}
     html = render_report_html(
         session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
     )
     assert "of this water reach" not in html
+    assert "No warning signs today" in html
 
 
 def test_medium_and_high_looks_get_no_patch_line():

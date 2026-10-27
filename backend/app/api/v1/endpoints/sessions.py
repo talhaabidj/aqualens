@@ -445,6 +445,7 @@ def _build_detail(
         evidence_count=sum(1 for e in evidence if e.verified),
         reporter_payload=risk.field_brief if risk else None,
         quality=sess.quality,
+        share_above_12=(sess.bloom or {}).get("share_above_12"),
     )
     return SessionDetailRead(
         id=sess.id,
