@@ -141,7 +141,7 @@ function RestatementChip({ restatement }: { restatement: Restatement }) {
  * The answer, first: the water as the satellite saw it, its risk level, one sentence on what to do,
  * the score and how sure AquaLens is. Everything else on the page explains this panel.
  */
-/** Share of the scored water at or above WHO alert level 1 from which a result warns about patches. */
+/** Share of the scored water at or above WHO alert level 1 from which a Low result warns about patches. */
 export const PATCH_SHARE = 0.1;
 
 /**

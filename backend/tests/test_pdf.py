@@ -149,3 +149,82 @@ def test_no_patch_line_where_the_report_gives_no_verdict():
         session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
     )
     assert "of this water reach" not in html
+
+
+def test_the_report_names_its_science_version_chlorophyll_and_confidence():
+    wb, sess, indices, evidence, risk = _fixtures()
+    risk.science_version = "1.1.0"
+    sess.quality = {"level": "high", "chla_ug_l": 11.99, "reasons": []}
+    sess.scene_capture_date = datetime(2026, 10, 24, 5, 59, 19, 24000, tzinfo=UTC)
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "science v1.1.0" in html
+    # Rounded down, so 11.99 does not read "12" beside "below the WHO alert levels".
+    assert "≈ 11.9 µg/L" in html and "below the WHO alert levels" in html
+    assert "<strong>Confidence</strong> high" in html
+    assert "<td>2026-10-24 05:59 UTC</td>" in html
+    # The glossary describes the 1.1.0 water test and score, not the May ones.
+    assert "from green and near-infrared light" in html
+    assert "near-infrared and short-wave infrared light" not in html
+    assert "combining the indices and any field evidence" not in html
+
+
+def test_no_chlorophyll_or_confidence_line_without_a_verdict():
+    wb, sess, indices, evidence, risk = _fixtures()
+    sess.quality = {"level": "insufficient", "chla_ug_l": 30.0, "reasons": ["too little water"]}
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "µg/L,\n" not in html and "<strong>Chlorophyll-a</strong> ≈" not in html
+    assert "<strong>Confidence</strong>" not in html
+
+
+def test_the_coordinator_row_is_printed_once(db_engine):
+    from sqlmodel import Session
+
+    from app.models.agent_trace import AgentTrace
+    from app.services.report_generator import _summarise_agent_trace
+
+    wb, sess, _indices, _evidence, risk = _fixtures()
+    with Session(db_engine) as db:
+        db.add(wb)
+        db.add(sess)
+        trace = AgentTrace(
+            session_id=sess.id,
+            coordinator_plan={"plan": ["scout", "analyst"], "rationale": "fresh water body"},
+            agent_runs=[
+                {"agent": "coordinator", "outputs": {"plan": ["scout", "analyst"]}},
+                {"agent": "scout", "outputs": {}},
+            ],
+            total_tokens_in=10,
+            total_tokens_out=5,
+            total_latency_ms=100,
+            gemini_model="gemini-test",
+        )
+        db.add(trace)
+        db.commit()
+        risk.agent_trace_id = trace.id
+    summary = _summarise_agent_trace(risk)
+    assert summary is not None
+    labels = [step["label"] for step in summary["steps"]]  # type: ignore[index]
+    assert labels.count("Coordinator") == 1 and "Scout" in labels
+
+
+def test_the_score_guide_says_when_the_assessment_was_scored_with_other_rules():
+    from app.science.version import SCIENCE_VERSION
+
+    wb, sess, indices, evidence, risk = _fixtures()
+    risk.science_version = SCIENCE_VERSION
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "The level follows the chlorophyll-a estimate" in html
+    risk.science_version = "1.0.0"
+    html = render_report_html(
+        session=sess, water_body=wb, indices=indices, evidence=evidence, risk=risk
+    )
+    assert "The level follows the chlorophyll-a estimate" not in html
+    assert f"This guide describes science v{SCIENCE_VERSION}" in html
+    assert "science v1.0.0, whose rules differ" in html
+    assert "213 lab samples" not in html  # no fixed lab figures that can go stale
