@@ -104,7 +104,11 @@ def render_report_html(
     withheld = (session.quality or {}).get("level") == "insufficient" or (
         citizen_summary is not None and citizen_summary.tone == "not_water"
     )
-    patch = None if withheld else bloom.patch_warning((session.bloom or {}).get("share_above_12"))
+    patch = (
+        None
+        if withheld or risk is None
+        else bloom.patch_warning((session.bloom or {}).get("share_above_12"), risk.level)
+    )
 
     return _TEMPLATE.render(
         patch_warning=patch,

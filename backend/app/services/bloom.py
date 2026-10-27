@@ -38,17 +38,20 @@ SUBDIR = "bloom"
 PATCH_SHARE = 0.1
 
 
-def patch_warning(share_above_12: float | None) -> str | None:
-    """The line a result adds when algae patches reach the WHO alert level over a real part of the
-    water; the level is kept. None below PATCH_SHARE or without an extent."""
-    if share_above_12 is None or share_above_12 < PATCH_SHARE:
+def patch_warning(share_above_12: float | None, level: str | None) -> str | None:
+    """The line a Low result adds when algae reaches the WHO alert level over a real part of the
+    water; the level is kept. Medium and High already say the water is at that level, so they get no
+    line. None below PATCH_SHARE, without an extent or without a level."""
+    if level != "low" or share_above_12 is None or share_above_12 < PATCH_SHARE:
         return None
     # Half up, as the web page does (Python's round() goes half to even: 38.5 would read 38 here
     # and 39 on the page).
     percent = int(share_above_12 * 100 + 0.5)
+    # "Patches" only while it is less than half the water.
+    lead = "Most of this water reaches" if percent >= 50 else "Patches of this water reach"
     return (
-        f"Patches of this water reach the WHO alert level ({percent} % of the "
-        "water scored): avoid green or scummy areas."
+        f"{lead} the WHO alert level ({percent} % of the water scored): "
+        "avoid green or scummy areas."
     )
 
 
