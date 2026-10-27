@@ -21,7 +21,9 @@ describe("WakingNote", () => {
   it("is gone when the load ends first", () => {
     vi.useFakeTimers();
     const { unmount } = render(<WakingNote after={5000} />);
+    expect(vi.getTimerCount()).toBe(1);
     unmount();
+    expect(vi.getTimerCount()).toBe(0);
     expect(() => act(() => vi.advanceTimersByTime(6000))).not.toThrow();
     expect(screen.queryByText(/waking up/)).toBeNull();
   });

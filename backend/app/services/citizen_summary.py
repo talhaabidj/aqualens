@@ -400,7 +400,7 @@ _PATCH_ACTIVITIES: list[Activity] = [
         verdict="care",
         text="Keep dogs out of the patches: they drink while swimming, and algal toxins can kill a dog.",
     ),
-    _ACTIVITIES["safe"][2],
+    next(a for a in _ACTIVITIES["safe"] if a.key == "fish"),
     _DRINK,
 ]
 
