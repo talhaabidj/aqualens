@@ -56,5 +56,16 @@
       {"title": "gitlab-org/gitlab#632998", "url": "https://gitlab.com/gitlab-org/gitlab/-/issues/632998"},
       {"title": "docs/duo_platform.md", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/blob/main/docs/duo_platform.md"}
     ]
+  },
+  {
+    "when": "27 Oct 2026, 06:08",
+    "what": "The daily production check failed and opened an incident: the hosted API was asleep, and the first /verified after it woke took longer than the check's 60 s",
+    "found_by": "the scheduled production-health job, on its first run against the hosted layout",
+    "done": "the check re-run with the API awake, passed; #17 closed",
+    "changed": "verify.sh retries a timed-out request and states up in every health record; the lifecycle report waits for the daily jobs",
+    "links": [
+      {"title": "#17", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/17"},
+      {"title": "MR 216", "url": "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/216"}
+    ]
   }
 ]
