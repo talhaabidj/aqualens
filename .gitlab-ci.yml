@@ -1261,6 +1261,7 @@ lifecycle-report:
   # previous run, which on a busy day has already left the newest 500 jobs it scans.
   needs:
     - { job: upstream-watch, optional: true, artifacts: false }
+    - { job: production-health, optional: true, artifacts: false }
     - { job: pip-audit, optional: true, artifacts: false }
     - { job: agent-notes, optional: true, artifacts: false }
     - { job: ledger-refresh, optional: true, artifacts: false }

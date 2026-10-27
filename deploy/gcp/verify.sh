@@ -31,7 +31,9 @@ for attempt in 1 2 3 4 5 6; do
   echo "API not ready (attempt $attempt); cold start can take a while" && sleep 10
 done
 api_s=$(curl -sSf --max-time 30 -o /dev/null -w "%{time_total}" "$API_URL/api/v1/health")
-curl -sSf --max-time 60 "$API_URL/api/v1/verified" -o "$OUT/verified.json"
+# The first /verified after a cold start builds its caches and can pass 60 s (Render free tier,
+# 27 Oct): curl retries a timeout or a transient answer (408, 429, 500, 502-504) three times.
+curl -sSf --max-time 60 --retry 3 --retry-delay 10 "$API_URL/api/v1/verified" -o "$OUT/verified.json"
 # Newer checks. A deployed build from before them answers 404: "not checked", not an outage. Any
 # other failure of these endpoints (5xx, a timeout) fails the run like the checks above.
 optional_check() {
