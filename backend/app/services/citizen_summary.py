@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.models.session import AOIType
 from app.schemas.risk import RiskAssessmentRead
+from app.services import bloom
 
 CitizenTone = Literal["safe", "caution", "avoid", "not_water", "unknown"]
 ActivityKey = Literal["swim", "pets", "fish", "drink"]
@@ -78,6 +79,7 @@ def build_citizen_summary(
     evidence_count: int,
     reporter_payload: dict[str, Any] | None = None,
     quality: dict[str, Any] | None = None,
+    share_above_12: float | None = None,
 ) -> CitizenSummary | None:
     """Build a citizen summary for one session, or ``None`` if there's
     nothing meaningful to say yet (session still processing, no risk
@@ -110,6 +112,32 @@ def build_citizen_summary(
         )
     # Activity verdicts follow the deterministic band, whoever wrote the prose.
     summary.activities = activities_for(summary.tone)
+    # A Low result with patches at the WHO alert level (the patch line's rule, app.services.bloom)
+    # keeps its level, but its words must not say the water shows no algae.
+    if bloom.patch_warning(share_above_12, risk.level) is not None:
+        return _with_patches(summary)
+    return summary
+
+
+def _with_patches(summary: CitizenSummary) -> CitizenSummary:
+    """A Low summary for water with patches at the WHO alert level: fixed text throughout, since a
+    model's prose about the whole lake can say it shows no algae."""
+    summary.headline = "Low overall, with algae patches"
+    summary.bottom_line = (
+        "The lake scores Low overall, but part of its water reaches the WHO alert level for algae. "
+        "Swim and paddle away from green or scummy water, and keep dogs out of it. Germs cannot be "
+        "seen from space, so never drink it untreated."
+    )
+    summary.safety_for_humans = (
+        "Paddling, fishing and brief swimming look reasonable where the water is clear. Do not swim "
+        "through green or scummy water, and don't drink untreated water: satellites can't detect "
+        "bacteria, dissolved chemicals, or invisible contaminants."
+    )
+    summary.safety_for_pets_and_kids = (
+        "Keep children and dogs away from green or scummy patches; dogs drink while swimming and lick "
+        "their coat. Rinse off after contact."
+    )
+    summary.activities = [a.model_copy() for a in _PATCH_ACTIVITIES]
     return summary
 
 
@@ -356,6 +384,25 @@ _ACTIVITIES: dict[str, list[Activity]] = {
         ),
     ],
 }
+
+
+# A Low result with algae patches: the water away from them is fine, the patches are not.
+_PATCH_ACTIVITIES: list[Activity] = [
+    Activity(
+        key="swim",
+        label="Swimming and paddling",
+        verdict="care",
+        text="Stay away from green or scummy patches, and rinse off afterwards.",
+    ),
+    Activity(
+        key="pets",
+        label="Dogs and pets",
+        verdict="care",
+        text="Keep dogs out of the patches: they drink while swimming, and algal toxins can kill a dog.",
+    ),
+    next(a for a in _ACTIVITIES["safe"] if a.key == "fish"),
+    _DRINK,
+]
 
 
 def activities_for(tone: CitizenTone) -> list[Activity]:

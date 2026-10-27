@@ -99,6 +99,7 @@ def render_report_html(
         evidence_count=len(evidence_list),
         reporter_payload=risk.field_brief if risk else None,
         quality=session.quality,
+        share_above_12=(session.bloom or {}).get("share_above_12"),
     )
 
     # No line where the report gives no verdict: an unscored look, or an area that is not water.

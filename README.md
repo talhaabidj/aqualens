@@ -110,7 +110,7 @@ flowchart LR
 ```
 
 Agents investigate, explain and write fixes; they never decide a score and cannot merge, approve,
-relabel or delete. Seven of the nine flows only post a note; the two that change the repository
+relabel or delete. Eight of the ten flows only post a note; the two that change the repository
 apply, unchanged, a proposal a person approved after reading it. GitLab fires these triggers only for
 people. Every flow's tools and triggers: [docs/duo_platform.md](docs/duo_platform.md).
 

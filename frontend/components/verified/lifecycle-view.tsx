@@ -16,6 +16,7 @@ import {
   GlyphUtility,
 } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
+import { WakingNote } from "@/components/ui/waking-note";
 import { api, BackendError } from "@/lib/api-client";
 import type { LifecycleReport, LifecycleStageReport } from "@/lib/api-types";
 import { queryKeys } from "@/lib/query-keys";
@@ -404,9 +405,12 @@ export function LifecycleView() {
   });
   if (query.isPending) {
     return (
-      <p role="status" aria-busy="true" className="text-muted-foreground">
-        Loading the lifecycle report
-      </p>
+      <div>
+        <p role="status" aria-busy="true" className="text-muted-foreground">
+          Loading the lifecycle report
+        </p>
+        <WakingNote className="mt-2" />
+      </div>
     );
   }
   if (query.isError || !query.data) {

@@ -51,3 +51,15 @@ ids = [414623295]
 kind = "false positive"
 reason = "fetch in send() uses the API origin fixed at build time (NEXT_PUBLIC_API_URL); callers choose only the path, never the host. Same as 407786319."
 decided = "#13, Security Triage note 4065192678"
+
+[[decision]]
+ids = [420781979]
+kind = "false positive"
+reason = "Format template postgresql://USER:PASSWORD@HOST/DB in the Neon step of the first hosted guide (0d570c54), literal placeholders, not a credential. The line no longer exists on main: the Render Blueprint now wires the database by reference."
+decided = "#13, Security Triage note 4096297454"
+
+[[decision]]
+ids = [407921243]
+kind = "accepted risk"
+reason = "Debian libxml2 (2.9.14 line), no fixed version published; denial of service only. In the API image only shared-mime-info (WeasyPrint's GLib) requires it, and only update-mime-database, run at package install, links it; no shared library links it and lxml is not installed. No AquaLens path parses outside-controlled XML. Revisit when Debian ships a fix."
+decided = "#13, Security Triage note 4096498655; dependency chain confirmed in note 4096501032"

@@ -45,7 +45,7 @@ off, and Science Fix Proposal refused to write a fix without a go-ahead
 
 ## Incidents on record
 
-Five times something broke or went wrong around this project. Each was found by a check or by a person's
+Six times something broke or went wrong around this project. Each was found by a check or by a person's
 audit, never by a user; each is linked; each changed the system afterwards.
 
 | When (UTC) | What went wrong | Found by | What was done | What changed afterwards |
@@ -55,6 +55,7 @@ audit, never by a user; each is linked; each changed the system afterwards.
 | 23 Oct, 09:17 | The provider contract's first scheduled run used 76.7 % more energy than the job's median (90.7 J against 51.3 J): each lake read five sources one after another, two lakes read the same scene twice | `green-report`, the energy regression alarm, on [pipeline 2980360542](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/pipelines/2980360542) | [MR 163](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/163): sources read in parallel, once per scene; the saving measured in CI ([footprint](docs/green.md#guardrails)) | the alarm stays on every scheduled run |
 | 23 Oct, 07:55 | Planetary Computer's new Sentinel-2 files stopped marking empty pixels (from April; every file since June) | the owner's one-off audit at 07:55; the provider contract's first run found it again on its own at 09:17 ([#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14)) | reported upstream ([microsoft/PlanetaryComputer#513](https://github.com/microsoft/PlanetaryComputer/issues/513)); the decision recorded by [MR 160](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/160) | [the data provider loop](#assisted-in-60-seconds-the-data-provider-loop-23-october-2026-utc); the next run listed it as known |
 | 19–23 Oct, platform | An approval step inside a flow fails when the session resumes ([gitlab-org/gitlab#632998](https://gitlab.com/gitlab-org/gitlab/-/issues/632998)) | the development runs | go-aheads moved out of flows into GitLab actions a reviewer already knows | the design in [docs/duo_platform.md](docs/duo_platform.md) |
+| 27 Oct, 06:08 | The daily production check failed and opened an incident: the hosted API was asleep, and the first `/verified` after it woke took longer than the check's 60 s ([#17](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/17)) | the scheduled `production-health` job, on its first run against the hosted layout | the check re-run with the API awake, passed; #17 closed | `verify.sh` retries a timed-out request and states `up` in every health record; the lifecycle report waits for the daily jobs ([MR 216](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/merge_requests/216)) |
 
 ## The rules, and where each is met
 

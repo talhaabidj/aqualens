@@ -38,7 +38,7 @@ const RELEASES: Release[] = [
       {
         title: "Product",
         items: [
-          "Where the algae is: a per-pixel chlorophyll map on the picture and the share of the water at the WHO alert levels; from 10 % at alert level 1, a result warns about patches whatever its level.",
+          "Where the algae is: a per-pixel chlorophyll map on the picture and the share of the water at the WHO alert levels; a Low result warns about patches when 10 % or more of the water reaches alert level 1.",
           "Your own lab samples beside the satellite, with how often the two agree on the WHO band.",
           "A line of your own for alerts, and the lakes you watch in Settings and from every email.",
           "What the next sample is likely to be, with how often that guess was right on lab data; AquaLens fits no forecast model.",
