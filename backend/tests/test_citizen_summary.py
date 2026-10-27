@@ -510,7 +510,7 @@ def test_a_low_result_with_patches_says_so_and_drops_the_prose_that_says_no_alga
     summary = _low_with(0.29)
     assert summary.tone == "safe"
     assert summary.headline == "Low overall, with algae patches"
-    assert "patches of it reach the WHO alert level" in summary.bottom_line
+    assert "part of its water reaches the WHO alert level" in summary.bottom_line
     assert "without unusual algae" not in summary.bottom_line
     assert "Reporter" not in summary.safety_for_humans + summary.safety_for_pets_and_kids
     assert "Reporter limitations." in summary.what_we_could_not_check
@@ -533,3 +533,13 @@ def test_no_patch_wording_below_the_patch_line_or_on_a_higher_level(
 def test_an_unscored_look_gets_no_patch_wording() -> None:
     summary = _low_with(0.5, quality={"level": "insufficient", "scored_pixels": 3, "reasons": []})
     assert summary.headline == "Not enough clear water to score"
+
+
+def test_the_patch_wording_holds_beside_the_most_line_too() -> None:
+    """From 50 % the patch line says "Most of this water reaches"; the summary must not say the
+    opposite (a Low level makes that share a rounding edge, but the words must agree anyway)."""
+    summary = _low_with(0.6)
+    text = " ".join([summary.headline, summary.bottom_line, summary.safety_for_humans])
+    assert "Most of the water shows no warning signs" not in text
+    assert "Away from the patches" not in text
+    assert "part of its water reaches the WHO alert level" in summary.bottom_line

@@ -124,12 +124,12 @@ def _with_patches(summary: CitizenSummary) -> CitizenSummary:
     model's prose about the whole lake can say it shows no algae."""
     summary.headline = "Low overall, with algae patches"
     summary.bottom_line = (
-        "Most of the water shows no warning signs, but patches of it reach the WHO alert level for "
-        "algae. Swim and paddle away from green or scummy water, and keep dogs out of it. Germs "
-        "cannot be seen from space, so never drink it untreated."
+        "The lake scores Low overall, but part of its water reaches the WHO alert level for algae. "
+        "Swim and paddle away from green or scummy water, and keep dogs out of it. Germs cannot be "
+        "seen from space, so never drink it untreated."
     )
     summary.safety_for_humans = (
-        "Away from the patches, paddling, fishing and brief swimming look reasonable. Do not swim "
+        "Paddling, fishing and brief swimming look reasonable where the water is clear. Do not swim "
         "through green or scummy water, and don't drink untreated water: satellites can't detect "
         "bacteria, dissolved chemicals, or invisible contaminants."
     )
