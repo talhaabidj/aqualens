@@ -514,6 +514,47 @@ def test_a_hosted_deploy_counts_as_production_with_its_own_check(tmp_path: Path)
     assert doc["production"] == {"deployed": True}
 
 
+def test_a_production_record_reads_up_or_down_by_verify_sh_rule(tmp_path: Path) -> None:
+    """Records from 27 Oct state "up"; older ones carry it only on an early exit, and otherwise
+    follow verify.sh's rule (27 Oct: every passing check read as down)."""
+    base, _ = gitlab()
+    daily = job("production-health", 94, ref="refs/pipelines/9", at="2026-10-27T06:14:09Z")
+    passing = {
+        "checked_at": "2026-10-27T06:14:05+00:00",
+        "web_status": 200,
+        "earth_truth": "pass",
+        "science_health": {"status": "ok"},
+        "models": {"status": "ok"},
+    }
+    root = repo(tmp_path)
+
+    def monitor(record: dict[str, Any]) -> dict[str, Any]:
+        def get(path: str) -> Any:
+            if "/jobs?scope" in path:
+                return [daily, *JOBS] if "page=1" in path else []
+            if path.endswith("jobs/94/artifacts/reports/production-health/health.json"):
+                return record
+            return base(path)
+
+        return {s["id"]: s for s in lr.build(get, P, root, URL)["stages"]}["monitor"]
+
+    up = monitor(passing)
+    assert "production up at the last daily check (2026-10-27T06:14 UTC)" in up["facts"]
+    assert up["result"] == "ok"
+    for record in (
+        {"checked_at": "2026-10-27T06:10:31Z", "up": False, "exit_code": 28},
+        {**passing, "web_status": 503},
+        {**passing, "earth_truth": "fail"},
+        {**passing, "science_health": {"status": "degraded"}},
+        {**passing, "models": {"status": "retired"}},
+        {**passing, "up": False},
+    ):
+        down = monitor(record)
+        assert any(f.startswith("production down at the last daily check") for f in down["facts"])
+        assert down["result"] == "warn"
+    assert monitor({**passing, "web_status": 503, "up": True})["result"] == "ok"
+
+
 def test_a_failed_deploy_without_a_record_does_not_hide_an_older_good_check(tmp_path: Path) -> None:
     """A deploy job that failed before its checks leaves no health record; the newest job that did
     leave one is the production record, and a deploy job off main is never one."""

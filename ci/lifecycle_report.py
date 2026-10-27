@@ -563,6 +563,24 @@ def configure_stage(jobs: list[dict[str, Any]], repo: Path) -> dict[str, Any]:
     )
 
 
+def production_up(record: dict[str, Any]) -> bool:
+    """Whether a production health record (deploy/gcp/verify.sh) says production is up.
+
+    Records from 27 Oct on state it as "up". Older ones carry it only when a request failed early
+    ("up": false); otherwise it follows from the record, by verify.sh's own rule.
+    """
+    if "up" in record:
+        return bool(record["up"])
+    web = record.get("web_status")
+    return (
+        isinstance(web, int)
+        and 200 <= web < 300
+        and record.get("earth_truth") != "fail"
+        and (record.get("science_health") or {}).get("status") != "degraded"
+        and (record.get("models") or {}).get("status") != "retired"
+    )
+
+
 def monitor_stage(get: Get, project: str, jobs: list[dict[str, Any]]) -> dict[str, Any]:
     facts: list[str] = []
     links: list[dict[str, str]] = []
@@ -594,7 +612,7 @@ def monitor_stage(get: Get, project: str, jobs: list[dict[str, Any]]) -> dict[st
             health, record = j, found
             break
     if health is not None and isinstance(record, dict):
-        up = bool(record.get("up"))
+        up = production_up(record)
         when = "daily check" if health and health.get("name") == "production-health" else "check"
         facts.append(
             f"production {'up' if up else 'down'} at the last {when} ({str(record.get('checked_at') or '')[:16]} UTC)"
