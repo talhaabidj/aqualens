@@ -17,6 +17,8 @@
 
 </div>
 
+> **Development history:** this repository holds the released code. The full commit history, and the later work for the GitLab AI Hackathon, is in the [GitLab project](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens).
+
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory testing. It is a triage tool that tells field teams *where to sample first*.
 
 ---
