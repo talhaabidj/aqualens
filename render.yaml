@@ -2,10 +2,9 @@
 #
 # One Docker web service built from backend/Dockerfile on the main branch, migrations applied at
 # start (no separate job on this host), health on /api/v1/health. A push to main deploys it.
-# The database is the free Render Postgres below, wired in by reference, so its password is never
-# handled by a person (it expires 30 days after creation, with 14 days of grace: deploy/hosted/README.md).
+# The database is Neon (project aqualens, database neondb, Oregon, Postgres 17). Its URL is set
+# on the service. It is not created by this file.
 # The web app is the Vercel project aqualens (https://aqua-lens-ai.vercel.app), built from frontend/.
-# The May 2026 service (aqualens-backend) is a separate deployment and is not touched by this Blueprint.
 services:
   - type: web
     name: aqualens-api
@@ -20,10 +19,9 @@ services:
     autoDeployTrigger: commit
     envVars:
       # Secrets and URLs are entered once, when the Blueprint is created (sync: false).
+      # The live value is the Neon URL. A blueprint sync must not replace it.
       - key: DATABASE_URL
-        fromDatabase:
-          name: aqualens-db
-          property: connectionString
+        sync: false
       - key: GOOGLE_API_KEY
         sync: false
       - key: GOOGLE_API_KEY_FALLBACKS
@@ -59,14 +57,3 @@ services:
         value: /app/data/uploads
       - key: REPORT_DIR
         value: /app/data/reports
-
-databases:
-  - name: aqualens-db
-    plan: free
-    region: oregon
-    postgresMajorVersion: "16"
-    databaseName: aqualens
-    user: aqualens
-    # Nothing outside Render needs the database: the API reaches it over the private network, and
-    # the demo seed goes through the public API. An empty list blocks every external connection.
-    ipAllowList: []

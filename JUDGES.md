@@ -152,12 +152,10 @@ The lifecycle is triggered by the world, not only by code:
 ### Presentation
 In the product itself, `/verified/lifecycle` shows every stage's last run, what waits for a person, the
 incidents and the pipelines' footprint, built once a day from GitLab's records by
-[`ci/lifecycle_report.py`](ci/lifecycle_report.py): [open it live](https://aqualens-hosted.vercel.app/verified/lifecycle).
+[`ci/lifecycle_report.py`](ci/lifecycle_report.py): [open it live](https://aqua-lens-ai.vercel.app/verified/lifecycle).
 Start here, then [Check it yourself](README.md#check-it-yourself-no-login-60-seconds) (every claim linked)
-and [step by step](docs/assisted_loop.md) (every go-ahead linked). Live views of every evidence issue and
-merge request: the [Judge dashboard](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Judge-dashboard) (wiki, GLQL). What each agent read, decided and
-wrote, with times: [Session replays](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/wikis/Session-replays) (rendered from the session API; the session pages
-themselves open for members only).
+and [step by step](docs/assisted_loop.md) (every go-ahead linked). The judge dashboard and the session
+replays are in [docs/history/gitlab-wiki](docs/history/gitlab-wiki/).
 
 ## Special prizes
 
