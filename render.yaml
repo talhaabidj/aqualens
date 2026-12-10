@@ -12,7 +12,7 @@ services:
   - type: web
     name: aqualens-api
     runtime: docker
-    repo: https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens
+    repo: https://github.com/talhaabidj/aqualens
     branch: main
     region: oregon
     plan: free

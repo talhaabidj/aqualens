@@ -21,7 +21,7 @@ A budget alert at 5 USD (10 / 50 / 100 %) warns long before any real cost.
    connection string. The migrations enable the `postgis` and `vector` extensions themselves.
 3. **Bootstrap**, in Google Cloud Shell (https://shell.cloud.google.com):
    ```bash
-   git clone https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens.git
+   git clone https://github.com/talhaabidj/aqualens.git
    PROJECT_ID=<project> BILLING_ACCOUNT=<id> aqualens/deploy/gcp/bootstrap.sh
    ```
    It is idempotent. It also generates the Web Push signing key for watch alerts directly inside

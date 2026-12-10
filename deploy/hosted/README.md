@@ -33,7 +33,7 @@ under the service.
    openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt
    ```
 3. **Render.** Sign in at https://dashboard.render.com, then **New > Blueprint**. Paste the public
-   repository URL (`https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens`)
+   repository URL (`https://github.com/talhaabidj/aqualens`)
    under **Public Git Repository**; no Git connection is needed, since nothing deploys on push.
    Branch `main`. Render reads `render.yaml` and asks for the values marked `sync: false`:
    - `GOOGLE_API_KEY`: the Gemini key (it can also be added later in the service's Environment
