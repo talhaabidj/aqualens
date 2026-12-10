@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.config import get_settings
 from app.core.database import get_session
+from app.core.owner import load_owned_session, load_owned_water_body, require_owner
 from app.core.tasks import InProcessJobRunner
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
@@ -37,27 +38,19 @@ from app.utils.geo import area_km2, centroid_geojson
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 
-def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
-    if payload.water_body_id is not None:
-        wb = db.get(WaterBody, payload.water_body_id)
-        if wb is None:
-            raise HTTPException(status_code=404, detail="Water body not found")
-        return wb
-
+def _resolve_water_body(payload: SessionCreate, owner_hash: str) -> WaterBody:
+    """Build a new water body owned by this key. The caller commits it once."""
     assert payload.new_water_body is not None
     geometry = payload.new_water_body.geometry.model_dump()
-    wb = WaterBody(
+    return WaterBody(
         name=payload.new_water_body.name,
         description=payload.new_water_body.description,
         geometry=geometry,
         centroid=centroid_geojson(geometry),
         area_km2=area_km2(geometry),
         source=payload.new_water_body.source,
+        owner_key_hash=owner_hash,
     )
-    db.add(wb)
-    db.commit()
-    db.refresh(wb)
-    return wb
 
 
 def _default_window() -> tuple[date, date]:
@@ -88,17 +81,24 @@ def create_session(
     payload: SessionCreate,
     background: BackgroundTasks,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> SessionDetailRead:
-    wb = _resolve_water_body(payload, db)
-
     default_start, default_end = _default_window()
     start_date = payload.start_date or default_start
     end_date = payload.end_date or default_end
     if end_date < start_date:
         raise HTTPException(status_code=422, detail="end_date must be on or after start_date")
 
+    if payload.water_body_id is not None:
+        wb = load_owned_water_body(db, payload.water_body_id, owner_hash)
+    else:
+        wb = _resolve_water_body(payload, owner_hash)
+        db.add(wb)
+        db.flush()
+
     sess = MonitoringSession(
         water_body_id=wb.id,
+        owner_key_hash=owner_hash,
         start_date=start_date,
         end_date=end_date,
         max_cloud_cover=payload.max_cloud_cover,
@@ -107,6 +107,7 @@ def create_session(
     db.add(sess)
     db.commit()
     db.refresh(sess)
+    db.refresh(wb)
 
     runner = InProcessJobRunner(background)
     runner.enqueue(run_full, sess.id)
@@ -117,6 +118,7 @@ def create_session(
 @router.get("", response_model=list[SessionListItem])
 def list_sessions(
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
     water_body_id: UUID | None = None,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -125,6 +127,7 @@ def list_sessions(
         select(MonitoringSession, WaterBody, RiskAssessment)
         .join(WaterBody, MonitoringSession.water_body_id == WaterBody.id)
         .outerjoin(RiskAssessment, RiskAssessment.session_id == MonitoringSession.id)
+        .where(MonitoringSession.owner_key_hash == owner_hash)
         .order_by(MonitoringSession.created_at.desc())
         .offset(offset)
         .limit(limit)
@@ -157,10 +160,12 @@ def list_sessions(
 
 
 @router.get("/{session_id}", response_model=SessionDetailRead)
-def get_session_detail(session_id: UUID, db: Session = Depends(get_session)) -> SessionDetailRead:
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+def get_session_detail(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> SessionDetailRead:
+    sess = load_owned_session(db, session_id, owner_hash)
     wb = db.get(WaterBody, sess.water_body_id)
     if wb is None:
         raise HTTPException(status_code=500, detail="Session has no water body")
@@ -186,7 +191,12 @@ def get_session_detail(session_id: UUID, db: Session = Depends(get_session)) -> 
 
 
 @router.get("/{session_id}/indices", response_model=list[SpectralIndexRead])
-def list_indices(session_id: UUID, db: Session = Depends(get_session)) -> list[SpectralIndex]:
+def list_indices(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> list[SpectralIndex]:
+    load_owned_session(db, session_id, owner_hash)
     rows = list(
         db.exec(
             select(SpectralIndex)
@@ -198,19 +208,29 @@ def list_indices(session_id: UUID, db: Session = Depends(get_session)) -> list[S
 
 
 @router.get("/{session_id}/risk", response_model=RiskAssessmentRead | None)
-def get_risk(session_id: UUID, db: Session = Depends(get_session)) -> RiskAssessment | None:
+def get_risk(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> RiskAssessment | None:
+    load_owned_session(db, session_id, owner_hash)
     return db.exec(
         select(RiskAssessment).where(RiskAssessment.session_id == session_id)
     ).one_or_none()
 
 
 @router.get("/{session_id}/trace", response_model=AgentTraceRead)
-def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> AgentTrace:
+def get_agent_trace(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> AgentTrace:
     """Return the multi-agent execution trace for this session.
 
     404 when the session pre-dates the agent layer or was processed
     with ``AQUALENS_AGENTIC_MODE=false`` / ``AQUALENS_FAKE_GEMINI=1``.
     """
+    load_owned_session(db, session_id, owner_hash)
     trace = db.exec(select(AgentTrace).where(AgentTrace.session_id == session_id)).one_or_none()
     if trace is None:
         raise HTTPException(status_code=404, detail="No agent trace for this session")
@@ -218,11 +238,16 @@ def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> Age
 
 
 @router.get("/{session_id}/field-brief", response_model=FieldBrief)
-def get_field_brief(session_id: UUID, db: Session = Depends(get_session)) -> FieldBrief:
+def get_field_brief(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> FieldBrief:
     """Return the Field Liaison's structured action plan (legacy).
 
     404 when the session has no legacy FieldBrief payload.
     """
+    load_owned_session(db, session_id, owner_hash)
     risk = db.exec(
         select(RiskAssessment).where(RiskAssessment.session_id == session_id)
     ).one_or_none()

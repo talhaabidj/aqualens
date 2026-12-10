@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
 from app.core.database import get_session
+from app.core.owner import load_owned_session, require_owner
 from app.core.logging import get_logger
 from app.models.evidence import FieldEvidence
 from app.models.report import Report
@@ -36,10 +37,12 @@ router = APIRouter(prefix="/sessions/{session_id}/report", tags=["reports"])
 
 
 @router.get("", response_class=FileResponse)
-def get_report(session_id: UUID, db: Session = Depends(get_session)) -> FileResponse:
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+def get_report(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> FileResponse:
+    sess = load_owned_session(db, session_id, owner_hash)
 
     water_body = db.get(WaterBody, sess.water_body_id)
     if water_body is None:

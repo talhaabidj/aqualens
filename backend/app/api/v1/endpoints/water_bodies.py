@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, select
 
 from app.core.database import get_session
+from app.core.owner import load_owned_water_body, require_owner, same_owner
 from app.models.water_body import WaterBody
 from app.schemas.water_body import (
     WaterBodyBulkDelete,
@@ -24,10 +25,17 @@ router = APIRouter(prefix="/water-bodies", tags=["water-bodies"])
 @router.get("", response_model=list[WaterBodyRead])
 def list_water_bodies(
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
     limit: int = 50,
     offset: int = 0,
 ) -> list[WaterBody]:
-    statement = select(WaterBody).order_by(WaterBody.created_at.desc()).offset(offset).limit(limit)
+    statement = (
+        select(WaterBody)
+        .where(WaterBody.owner_key_hash == owner_hash)
+        .order_by(WaterBody.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
     return list(db.exec(statement).all())
 
 
@@ -36,7 +44,11 @@ def list_water_bodies(
     response_model=WaterBodyRead,
     status_code=status.HTTP_201_CREATED,
 )
-def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_session)) -> WaterBody:
+def create_water_body(
+    payload: WaterBodyCreate,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> WaterBody:
     geometry = payload.geometry.model_dump()
     wb = WaterBody(
         name=payload.name,
@@ -45,6 +57,7 @@ def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_sessio
         centroid=centroid_geojson(geometry),
         area_km2=area_km2(geometry),
         source=payload.source or "user_drawn",
+        owner_key_hash=owner_hash,
     )
     db.add(wb)
     db.commit()
@@ -53,11 +66,12 @@ def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_sessio
 
 
 @router.get("/{water_body_id}", response_model=WaterBodyRead)
-def get_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -> WaterBody:
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
-    return wb
+def get_water_body(
+    water_body_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> WaterBody:
+    return load_owned_water_body(db, water_body_id, owner_hash)
 
 
 @router.patch("/{water_body_id}", response_model=WaterBodyRead)
@@ -65,10 +79,9 @@ def update_water_body(
     water_body_id: UUID,
     payload: WaterBodyUpdate,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> WaterBody:
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
+    wb = load_owned_water_body(db, water_body_id, owner_hash)
 
     data = payload.model_dump(exclude_unset=True)
     if not data:
@@ -91,7 +104,11 @@ def update_water_body(
     response_model=None,
     response_class=Response,
 )
-def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -> Response:
+def delete_water_body(
+    water_body_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> Response:
     """Delete a water body and (via FK cascade) all of its sessions, indices,
     field evidence, risk assessments, and reports.
 
@@ -99,9 +116,7 @@ def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -
     foreign keys declared in the initial migration; SQLAlchemy issues a single
     DELETE for the parent row.
     """
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
+    wb = load_owned_water_body(db, water_body_id, owner_hash)
     db.delete(wb)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -109,7 +124,9 @@ def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -
 
 @router.post("/bulk-delete", response_model=WaterBodyBulkDeleteResult)
 def bulk_delete_water_bodies(
-    payload: WaterBodyBulkDelete, db: Session = Depends(get_session)
+    payload: WaterBodyBulkDelete,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> WaterBodyBulkDeleteResult:
     """Delete many water bodies in a single transaction.
 
@@ -119,8 +136,15 @@ def bulk_delete_water_bodies(
     """
     requested_count = len(payload.ids)
     unique_ids = list(dict.fromkeys(payload.ids))
-    rows = list(db.exec(select(WaterBody).where(WaterBody.id.in_(unique_ids))).all())
-    found_ids = {row.id for row in rows}
+    rows = list(
+        db.exec(
+            select(WaterBody).where(
+                WaterBody.id.in_(unique_ids),
+                WaterBody.owner_key_hash == owner_hash,
+            )
+        ).all()
+    )
+    found_ids = {row.id for row in rows if same_owner(row.owner_key_hash, owner_hash)}
     missing_ids = [str(wb_id) for wb_id in unique_ids if wb_id not in found_ids]
     if missing_ids:
         raise HTTPException(

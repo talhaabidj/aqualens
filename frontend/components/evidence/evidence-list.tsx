@@ -1,7 +1,7 @@
+import { FieldPhoto } from "@/components/evidence/field-photo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FieldEvidence } from "@/lib/api-types";
 import { formatRelative } from "@/lib/format";
-import { env } from "@/lib/env";
 
 export function EvidenceList({ items }: { items: FieldEvidence[] }) {
   return (
@@ -37,14 +37,7 @@ export function EvidenceList({ items }: { items: FieldEvidence[] }) {
                     {ev.notes}
                   </p>
                 ) : null}
-                {ev.photo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`${env.NEXT_PUBLIC_API_URL}${ev.photo_url}`}
-                    alt="Field photo"
-                    className="mt-2 h-40 w-full rounded-md border border-border object-cover"
-                  />
-                ) : null}
+                {ev.photo_url ? <FieldPhoto url={ev.photo_url} /> : null}
               </li>
             ))}
           </ol>

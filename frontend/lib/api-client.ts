@@ -30,13 +30,42 @@ export class BackendError extends Error {
   }
 }
 
+const OWNER_STORAGE_KEY = "aqualens.ownerKey";
+
+export function ownerKey(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const existing = window.localStorage.getItem(OWNER_STORAGE_KEY);
+    if (existing && existing.length >= 16) return existing;
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    const key = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+    window.localStorage.setItem(OWNER_STORAGE_KEY, key);
+    return key;
+  } catch {
+    return null;
+  }
+}
+
+export function ownerHeaders(): Headers {
+  const headers = new Headers();
+  const key = ownerKey();
+  if (key) headers.set("X-Owner-Key", key);
+  return headers;
+}
+
 async function request<T>(
   path: string,
   init: RequestInit & { json?: unknown; allow404?: boolean } = {},
 ): Promise<T> {
   const { json, headers, allow404, ...rest } = init;
   const url = `${env.NEXT_PUBLIC_API_URL}${path}`;
-  const finalHeaders = new Headers(headers);
+  const finalHeaders = ownerHeaders();
+  if (headers) {
+    new Headers(headers).forEach((value, name) => finalHeaders.set(name, value));
+  }
   let body = rest.body;
   if (json !== undefined) {
     finalHeaders.set("content-type", "application/json");

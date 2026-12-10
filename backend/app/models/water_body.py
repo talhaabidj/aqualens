@@ -22,6 +22,7 @@ class WaterBody(IDMixin, TimestampMixin, SQLModel, table=True):
 
     __tablename__ = "water_bodies"
 
+    owner_key_hash: str | None = Field(default=None, sa_column=Column(String(64), index=True))
     name: str = Field(sa_column=Column(String(160), nullable=False, index=True))
     description: str | None = Field(default=None, sa_column=Column(String(1000)))
     geometry: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))

@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app import __version__
+from app.api.v1.endpoints.uploads import router as uploads_router
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
@@ -49,10 +48,9 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(api_router)
+    app.include_router(uploads_router)
 
-    upload_dir: Path = settings.upload_dir
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    app.mount("/uploads", StaticFiles(directory=str(upload_dir)), name="uploads")
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
 
     return app
 
