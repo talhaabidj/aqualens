@@ -41,7 +41,7 @@ export default async function ReleaseLedgerPage({ params }: Props) {
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           Agents read the evidence, proposed fixes, reviewed code and drafted the notes. Nothing
           they proposed changed the product until a person said go ahead. This is the record of
-          both, taken from the GitLab project.
+          both. It is kept in this repository.
         </p>
       </FadeIn>
       <div className="mt-12">
