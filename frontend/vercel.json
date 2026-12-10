@@ -2,8 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm install --global --no-fund --no-audit pnpm@12.11.2 && pnpm install --frozen-lockfile --config.trust-lockfile=true",
-  "buildCommand": "pnpm build",
-  "git": {
-    "deploymentEnabled": false
-  }
+  "buildCommand": "pnpm build"
 }

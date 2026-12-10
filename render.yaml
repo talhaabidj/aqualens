@@ -1,13 +1,11 @@
 # Render Blueprint for the AquaLens API (https://render.com/docs/blueprint-spec).
 #
 # One Docker web service built from backend/Dockerfile on the main branch, migrations applied at
-# start (no separate job on this host), health on /api/v1/health. Deploys are not automatic:
-# the pipeline's manual deploy-hosted job calls this service's deploy hook, so what is live is
-# what a person approved, and nothing changes after the submission deadline by itself.
+# start (no separate job on this host), health on /api/v1/health. A push to main deploys it.
 # The database is the free Render Postgres below, wired in by reference, so its password is never
 # handled by a person (it expires 30 days after creation, with 14 days of grace: deploy/hosted/README.md).
-# The web app is on Vercel (frontend/vercel.json). The May 2026 service (aqualens-backend) is a
-# separate deployment and is not touched by this Blueprint.
+# The web app is the Vercel project aqualens (https://aqua-lens-ai.vercel.app), built from frontend/.
+# The May 2026 service (aqualens-backend) is a separate deployment and is not touched by this Blueprint.
 services:
   - type: web
     name: aqualens-api
@@ -19,7 +17,7 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
-    autoDeployTrigger: off
+    autoDeployTrigger: commit
     envVars:
       # Secrets and URLs are entered once, when the Blueprint is created (sync: false).
       - key: DATABASE_URL
@@ -34,10 +32,10 @@ services:
         sync: false
       - key: AQUALENS_ADMIN_TOKEN
         generateValue: true
-      # The two public addresses (Render gave the service a suffix: the plain name was taken;
-      # aqualens-web.vercel.app was taken too, so the web project is aqualens-hosted).
+      # aqua-lens-ai is the GitHub-connected site. aqualens-hosted stays allowed until that
+      # project is removed, so the current site does not break during the move.
       - key: CORS_ALLOW_ORIGINS
-        value: https://aqualens-hosted.vercel.app
+        value: https://aqua-lens-ai.vercel.app,https://aqualens-hosted.vercel.app
       - key: AQUALENS_PUBLIC_API_URL
         value: https://aqualens-api-z0pt.onrender.com
       - key: AQUALENS_MIGRATE_ON_START

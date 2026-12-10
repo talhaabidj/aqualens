@@ -2,11 +2,9 @@
 
 The API runs on **Render** as a Docker web service built from `backend/Dockerfile`, the web app on
 **Vercel** from `frontend/`, and the database on **Render Postgres** (free, PostGIS and pgvector,
-wired to the API by reference in the Blueprint so nobody handles its password). Deploys are not automatic: the pipeline's manual **deploy-hosted** job asks
-both hosts to build `main`, waits until the API reports that commit and the web app answers, then
-runs the production checks. What is live is what a person approved, and nothing changes after the
-submission deadline unless someone starts the job. The Cloud Run layout in
-[`deploy/gcp/`](../gcp/README.md) stays as it is; this one needs no cloud account and no card.
+wired to the API by reference in the Blueprint so nobody handles its password). A push to `main`
+on GitHub deploys the API. Vercel builds the web app from the same repository (`frontend/`).
+The Cloud Run layout in [`deploy/gcp/`](../gcp/README.md) stays as it is; this one needs no cloud account and no card.
 
 | Piece | Plan | What the free plan means here |
 |---|---|---|
