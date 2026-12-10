@@ -27,7 +27,7 @@ export function utc(at: string): string {
 
 /**
  * Who approved each release: the approval ledger (ci/approval_ledger.py) in brief. Agents propose;
- * a person gives every go-ahead; the ledger lists both, read from GitLab and chained by SHA-256.
+ * a person gives every go-ahead; the ledger lists both and is chained by SHA-256.
  */
 export function ApprovalsSection({ ledgers }: { ledgers: LedgerSummary[] }) {
   return (
@@ -39,8 +39,8 @@ export function ApprovalsSection({ ledgers }: { ledgers: LedgerSummary[] }) {
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Agents investigate, propose fixes and write release notes; a person gives the go-ahead at
           every step. Each release keeps a ledger of both: every decision a person made and every
-          step an agent took, read from the GitLab project and chained with SHA-256, so anyone can
-          check it against GitLab.
+          step an agent took. The ledger is in this repository, chained with SHA-256, so anyone can
+          check it.
         </p>
       </FadeIn>
       <div className="space-y-4 mt-6">
