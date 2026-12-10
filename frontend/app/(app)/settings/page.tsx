@@ -1,12 +1,20 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphCalendar, GlyphTheme } from "@/components/art/glyphs";
 import { FadeIn } from "@/components/motion/fade-in";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ApiKeysCard } from "@/components/settings/api-keys-card";
+import { MyWatchesCard } from "@/components/settings/my-watches-card";
+import { OperatorKeyCard } from "@/components/settings/operator-key-card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { useMounted } from "@/hooks/use-mounted";
+import { getOperatorKey } from "@/lib/operator-key";
+import { useStoredState } from "@/hooks/use-stored-state";
+import { DEFAULT_PREFS, PREFS_KEY, parsePrefs } from "@/lib/preferences";
 import {
   Select,
   SelectContent,
@@ -15,70 +23,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const STORAGE_KEY = "aqualens.prefs";
-
-type Preferences = {
-  defaultLookbackDays: number;
-  defaultCloud: number;
-};
-
-const DEFAULTS: Preferences = { defaultLookbackDays: 30, defaultCloud: 30 };
-
-function loadPrefs(): Preferences {
-  if (typeof window === "undefined") return DEFAULTS;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULTS;
-    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Preferences>) };
-  } catch {
-    return DEFAULTS;
-  }
-}
-
-function savePrefs(prefs: Preferences) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-}
-
 export default function SettingsPage() {
   const { theme, setTheme, themes } = useTheme();
-  const [prefs, setPrefs] = useState<Preferences>(DEFAULTS);
-
-  useEffect(() => {
-    setPrefs(loadPrefs());
-  }, []);
-
-  useEffect(() => {
-    savePrefs(prefs);
-  }, [prefs]);
+  // The theme is read from this browser's storage, so the server renders the select empty (a
+  // value here on the server and another in the browser was React error #418).
+  const mounted = useMounted();
+  const [prefs, setPrefs] = useStoredState(PREFS_KEY, DEFAULT_PREFS, parsePrefs);
 
   return (
     <div className="container max-w-3xl py-10">
       <FadeIn>
-        <header>
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-            Preferences
-          </p>
-          <h1 className="mt-1 font-display text-3xl tracking-tight sm:text-4xl">
-            Settings
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            These choices are saved locally to this browser. They don’t change the
-            backend defaults, just the values the monitor wizard pre-fills.
-          </p>
-        </header>
+        <PageHeader title="Settings" lead="Saved in this browser only." />
       </FadeIn>
 
-      <div className="mt-8 space-y-4">
+      <div className="space-y-4 mt-8">
         <FadeIn>
-          <Card>
-            <CardHeader>
-              <CardTitle>Appearance</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <Label>Theme</Label>
-              <Select value={theme} onValueChange={(v) => setTheme(v)}>
-                <SelectTrigger className="max-w-xs">
+          <SectionCard id="appearance-heading" glyph={GlyphTheme} title="Appearance">
+            <div className="space-y-2">
+              <Label htmlFor="theme">Theme</Label>
+              <Select value={mounted ? theme : undefined} onValueChange={(v) => setTheme(v)}>
+                <SelectTrigger id="theme" className="max-w-xs capitalize">
                   <SelectValue placeholder="Theme" />
                 </SelectTrigger>
                 <SelectContent>
@@ -89,20 +53,21 @@ export default function SettingsPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </CardContent>
-          </Card>
+            </div>
+          </SectionCard>
         </FadeIn>
 
         <FadeIn>
-          <Card>
-            <CardHeader>
-              <CardTitle>Monitor defaults</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
+          <SectionCard
+            id="defaults-heading"
+            glyph={GlyphCalendar}
+            title="New assessments start with"
+          >
+            <div className="space-y-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Default look-back window</Label>
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <Label id="lookback-label">Images from the last</Label>
+                  <span className="text-sm font-medium tabular-nums">
                     {prefs.defaultLookbackDays} days
                   </span>
                 </div>
@@ -113,15 +78,13 @@ export default function SettingsPage() {
                   onValueChange={(v) =>
                     setPrefs((p) => ({ ...p, defaultLookbackDays: v[0] ?? p.defaultLookbackDays }))
                   }
-                  aria-label="Default look-back days"
+                  aria-labelledby="lookback-label"
                 />
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Maximum cloud cover</Label>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    &lt; {prefs.defaultCloud}%
-                  </span>
+                  <Label id="cloud-label">Most cloud allowed</Label>
+                  <span className="text-sm font-medium tabular-nums">{prefs.defaultCloud} %</span>
                 </div>
                 <Slider
                   min={0}
@@ -130,11 +93,35 @@ export default function SettingsPage() {
                   onValueChange={(v) =>
                     setPrefs((p) => ({ ...p, defaultCloud: v[0] ?? p.defaultCloud }))
                   }
-                  aria-label="Default max cloud cover"
+                  aria-labelledby="cloud-label"
                 />
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </SectionCard>
+        </FadeIn>
+
+        <FadeIn>
+          <MyWatchesCard />
+        </FadeIn>
+
+        {/* Operator tools are not for visitors (QA doc 28): folded, open for someone who has a key. */}
+        <FadeIn>
+          <details
+            className="group rounded-2xl border border-border bg-card"
+            open={mounted && Boolean(getOperatorKey())}
+          >
+            <summary className="cursor-pointer list-none px-5 py-4 marker:hidden sm:px-6">
+              <span className="font-semibold tracking-tight">For operators and organisations</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                Keys for managing shared water bodies and for organisations&apos; scripts. Visitors
+                do not need these.
+              </span>
+            </summary>
+            <div className="space-y-6 border-t border-border p-3 sm:p-4">
+              <OperatorKeyCard />
+              <ApiKeysCard />
+            </div>
+          </details>
         </FadeIn>
       </div>
     </div>

@@ -1,0 +1,163 @@
+{
+  "format_version": 1,
+  "geometry": {
+    "coordinates": [
+      [
+        [
+          -88.81326763130643,
+          44.144389999999994
+        ],
+        [
+          -88.81137236869357,
+          44.144389999999994
+        ],
+        [
+          -88.81137236869357,
+          44.14575
+        ],
+        [
+          -88.81326763130643,
+          44.14575
+        ],
+        [
+          -88.81326763130643,
+          44.144389999999994
+        ]
+      ]
+    ],
+    "type": "Polygon"
+  },
+  "grids": {
+    "B02": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        15,
+        15
+      ],
+      "transform": [
+        10.0,
+        0.0,
+        354970.0,
+        0.0,
+        -10.0,
+        4889660.0
+      ]
+    },
+    "B03": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        15,
+        15
+      ],
+      "transform": [
+        10.0,
+        0.0,
+        354970.0,
+        0.0,
+        -10.0,
+        4889660.0
+      ]
+    },
+    "B04": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        15,
+        15
+      ],
+      "transform": [
+        10.0,
+        0.0,
+        354970.0,
+        0.0,
+        -10.0,
+        4889660.0
+      ]
+    },
+    "B05": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        8,
+        8
+      ],
+      "transform": [
+        20.0,
+        0.0,
+        354960.0,
+        0.0,
+        -20.0,
+        4889660.0
+      ]
+    },
+    "B08": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        15,
+        15
+      ],
+      "transform": [
+        10.0,
+        0.0,
+        354970.0,
+        0.0,
+        -10.0,
+        4889660.0
+      ]
+    },
+    "B11": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        8,
+        8
+      ],
+      "transform": [
+        20.0,
+        0.0,
+        354960.0,
+        0.0,
+        -20.0,
+        4889660.0
+      ]
+    },
+    "SCL": {
+      "crs": "PROJCS[\"WGS 84 / UTM zone 16N\",GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"latitude_of_origin\",0],PARAMETER[\"central_meridian\",-87],PARAMETER[\"scale_factor\",0.9996],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH],AUTHORITY[\"EPSG\",\"32616\"]]",
+      "shape": [
+        8,
+        8
+      ],
+      "transform": [
+        20.0,
+        0.0,
+        354960.0,
+        0.0,
+        -20.0,
+        4889660.0
+      ]
+    }
+  },
+  "item_id": "S2A_MSIL2A_20181023T164341_R126_T16TCP_20201009T142953",
+  "meta": {
+    "hours_from_sample": -25.3,
+    "sample": {
+      "chla": 22.2,
+      "country": "US",
+      "dataset": "GrebSR_US_WDNR",
+      "gloria_id": "GID_1574",
+      "lat": 44.14507,
+      "lon": -88.81232,
+      "microcystin": null,
+      "site": "Lake Poygan",
+      "taken_at": "2018-10-24T18:00",
+      "water_body": "lake"
+    }
+  },
+  "properties": {
+    "datetime": "2018-10-23T16:43:41.024000Z",
+    "eo:cloud_cover": 1.335607,
+    "platform": "Sentinel-2A",
+    "s2:mgrs_tile": "16TCP",
+    "s2:nodata_pixel_percentage": 36.583301,
+    "s2:processing_baseline": "02.12",
+    "s2:water_percentage": 9.724108
+  },
+  "sha256": "063385b385aa03b4cd4af1616842a11418541469c5d16a6429189c4a4edb7eec"
+}

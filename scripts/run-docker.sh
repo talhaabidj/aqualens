@@ -13,4 +13,7 @@ if [[ ! -f ".env" ]]; then
   cp .env.example .env
 fi
 
+# Stamp the build with the commit so /verified shows which code is running.
+GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+export GIT_REVISION
 exec docker compose up --build

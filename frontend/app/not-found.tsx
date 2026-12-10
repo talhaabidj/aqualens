@@ -1,20 +1,19 @@
 import Link from "next/link";
 
+import { ArtNotFound } from "@/components/art/illustrations";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/chrome/logo";
 
 export default function NotFound() {
   return (
     <main className="grid min-h-screen place-items-center px-6">
-      <div className="max-w-md space-y-6 text-center">
+      <div className="flex max-w-md flex-col items-center gap-5 text-center">
         <Logo className="justify-center" />
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-          Error · 404
-        </p>
-        <h1 className="font-display text-3xl tracking-tight">Lost at sea.</h1>
+        <ArtNotFound className="w-56" />
+        <p className="eyebrow">Page not found (404)</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Lost at sea.</h1>
         <p className="text-muted-foreground">
-          The page you were looking for isn’t here. Head back to the dashboard or start a new
-          monitoring session.
+          There is nothing at this address. It may have been moved, or the link has a typo.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button asChild>

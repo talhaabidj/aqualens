@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { useDeleteWaterBody, useUpdateWaterBody } from "@/hooks/use-water-bodies";
 import type { WaterBody } from "@/lib/api-types";
 import { formatLocationLabel, pointToLatLng } from "@/lib/location";
+import { actionError } from "@/lib/errors";
 
 type Props = {
   waterBody: WaterBody;
@@ -60,7 +61,7 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
       toast.success("Water body renamed");
       setRenameOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not rename");
+      toast.error(actionError(err, "Could not rename"));
     }
   };
 
@@ -72,7 +73,7 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
       if (onDeleted) onDeleted();
       else router.push("/water-bodies");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete");
+      toast.error(actionError(err, "Could not delete"));
     }
   };
 
@@ -80,7 +81,7 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="Water body actions">
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${waterBody.name}`}>
             <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -144,9 +145,7 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
                 Cancel
               </Button>
               <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : null}
+                {updateMutation.isPending ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 Save
               </Button>
             </DialogFooter>
@@ -160,8 +159,8 @@ export function WaterBodyActions({ waterBody, align = "end", onDeleted }: Props)
             <DialogTitle>Delete this water body?</DialogTitle>
             <DialogDescription>
               <strong>“{locationLabel}”</strong> will be removed along with{" "}
-              <strong>all of its monitoring sessions and reports</strong>. This can&rsquo;t
-              be undone.
+              <strong>all of its monitoring sessions and reports</strong>. This can&rsquo;t be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

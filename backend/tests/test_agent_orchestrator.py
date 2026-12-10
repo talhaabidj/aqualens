@@ -106,7 +106,7 @@ def stub_agents(monkeypatch) -> Iterator[dict[str, Any]]:
         calls["coordinator"] += 1
         if response_schema is orch_mod.CoordinatorPlan:
             payload = json.loads(user_message)
-            prior_count = int(payload.get("prior_session_count", 0))
+            has_history = bool(payload.get("has_prior_sessions"))
             steps: list[orch_mod.PlanStep] = [
                 orch_mod.PlanStep(
                     agent="scout",
@@ -114,7 +114,7 @@ def stub_agents(monkeypatch) -> Iterator[dict[str, Any]]:
                     budget=orch_mod.PlanBudget(max_tool_calls=6, max_seconds=30),
                 ),
             ]
-            if prior_count > 0:
+            if has_history:
                 steps.append(
                     orch_mod.PlanStep(
                         agent="historian",

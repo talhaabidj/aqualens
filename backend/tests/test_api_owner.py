@@ -39,6 +39,13 @@ def test_other_owner_cannot_read_session_or_place(client: TestClient, sample_pol
     assert client.get(f"/api/v1/water-bodies/{water_body_id}", headers=other).status_code == 404
     assert client.get(f"/api/v1/sessions/{session_id}/evidence", headers=other).status_code == 404
     assert client.get(f"/api/v1/sessions/{session_id}/report", headers=other).status_code == 404
+    assert client.get(f"/api/v1/sessions/{session_id}/indices", headers=other).status_code == 404
+    assert client.get(f"/api/v1/sessions/{session_id}/risk", headers=other).status_code == 404
+    assert client.get(f"/api/v1/sessions/{session_id}/drivers", headers=other).status_code == 404
+    trace = client.get(f"/api/v1/sessions/{session_id}/trace", headers=other)
+    assert trace.status_code == 404
+    assert trace.json()["detail"] == "Session not found"
+    assert client.get("/api/v1/water-bodies", headers=other).json() == []
 
 
 def test_other_owner_cannot_download_photo(client: TestClient, sample_polygon):

@@ -17,7 +17,7 @@ export function useUpdateWaterBody(id: UUID) {
     onSuccess: (data) => {
       qc.setQueryData(queryKeys.waterBody(id), data);
       qc.invalidateQueries({ queryKey: queryKeys.waterBodies });
-      qc.invalidateQueries({ queryKey: queryKeys.sessions() });
+      qc.invalidateQueries({ queryKey: queryKeys.allSessions });
     },
   });
 }
@@ -29,7 +29,7 @@ export function useDeleteWaterBody() {
     onSuccess: (_data, id) => {
       qc.removeQueries({ queryKey: queryKeys.waterBody(id) });
       qc.invalidateQueries({ queryKey: queryKeys.waterBodies });
-      qc.invalidateQueries({ queryKey: queryKeys.sessions() });
+      qc.invalidateQueries({ queryKey: queryKeys.allSessions });
     },
   });
 }
@@ -40,7 +40,7 @@ export function useBulkDeleteWaterBodies() {
     mutationFn: (payload: WaterBodyBulkDelete) => api.bulkDeleteWaterBodies(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.waterBodies });
-      qc.invalidateQueries({ queryKey: queryKeys.sessions() });
+      qc.invalidateQueries({ queryKey: queryKeys.allSessions });
     },
   });
 }

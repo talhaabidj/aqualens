@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatArea, formatNumber, formatPercent } from "@/lib/format";
+import { formatArea, formatNumber, formatPercent, formatRef } from "@/lib/format";
 
 describe("format helpers", () => {
   it("formatNumber pads to three decimals", () => {
@@ -19,5 +19,14 @@ describe("format helpers", () => {
     expect(formatArea(0.0001)).toContain("m²");
     expect(formatArea(0.5)).toContain("ha");
     expect(formatArea(7.21)).toContain("km²");
+  });
+});
+
+describe("formatRef", () => {
+  it("writes GitLab references in words", () => {
+    expect(formatRef("!68")).toBe("MR 68");
+    expect(formatRef("#7")).toBe("Issue 7");
+    expect(formatRef("release")).toBe("release");
+    expect(formatRef("v1.1.0")).toBe("v1.1.0");
   });
 });

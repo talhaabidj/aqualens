@@ -45,6 +45,7 @@ from app.schemas.risk import RiskAssessmentRead
 from app.services.agent import analyst as analyst_mod
 from app.services.agent import historian as historian_mod
 from app.services.agent import reporter as reporter_mod
+from app.services.agent import response_cache
 from app.services.agent import scout as scout_mod
 from app.services.agent.gemini_runtime import call_structured
 from app.services.agent.trace import TraceRecorder
@@ -104,7 +105,7 @@ _COORDINATOR_SYSTEM_JSON: dict[str, Any] = json.loads(
 
 
 def _serialise_system() -> str:
-    return json.dumps(_COORDINATOR_SYSTEM_JSON, indent=2, ensure_ascii=False)
+    return json.dumps(_COORDINATOR_SYSTEM_JSON, ensure_ascii=False, separators=(",", ":"))
 
 
 _COORDINATOR_STRICT_JSON_APPENDIX = (
@@ -182,6 +183,7 @@ def run_orchestrator(
     _emit("started", "coordinator")
     plan = _plan(
         recorder,
+        db=db,
         water_body=water_body,
         prior_session_count=prior_session_count,
         evidence_count=len(evidence or []),
@@ -398,20 +400,49 @@ def run_orchestrator(
 def _plan(
     recorder: TraceRecorder,
     *,
+    db: Session,
     water_body: WaterBody,
     prior_session_count: int,
     evidence_count: int,
 ) -> CoordinatorPlan:
-    """Run the Coordinator once. Falls back to a default plan on failure."""
+    """Run the Coordinator once. Falls back to a default plan on failure.
+
+    Its playbook depends only on whether the water body has history and whether field evidence
+    was submitted, so it receives exactly that. The request then repeats for every later
+    assessment in the same situation, and the plan is reused from the response cache.
+    """
     default = _default_plan(prior_session_count)
 
     user_payload = {
         "water_body": _water_body_payload(water_body),
-        "prior_session_count": prior_session_count,
-        "evidence_submitted": evidence_count,
+        "has_prior_sessions": prior_session_count > 0,
+        "has_field_evidence": evidence_count > 0,
     }
+    user_message = json.dumps(user_payload, ensure_ascii=False, separators=(",", ":"))
+    cache_key = response_cache.request_key(
+        model=get_settings().gemini_model,
+        system=_serialise_system(),
+        user=user_message,
+        schema=CoordinatorPlan.__name__,
+    )
 
     with recorder.record_agent("coordinator") as builder:
+        hit = response_cache.lookup(db, cache_key)
+        if hit is not None:
+            builder.record.model = hit.model
+            cached = CoordinatorPlan.model_validate(hit.response)
+            builder.set_outputs(
+                {
+                    **cached.model_dump(),
+                    "cache": {
+                        "reused": True,
+                        "cached_at": hit.cached_at.isoformat(),
+                        "hits": hit.hits,
+                        "saved_tokens": hit.tokens_in + hit.tokens_out,
+                    },
+                }
+            )
+            return cached
         attempts: list[dict[str, Any]] = [
             {
                 "system": _serialise_system(),
@@ -432,7 +463,7 @@ def _plan(
                 parsed = call_structured(
                     builder=builder,
                     system_instruction=attempt["system"],
-                    user_message=json.dumps(user_payload, indent=2, ensure_ascii=False),
+                    user_message=user_message,
                     response_schema=CoordinatorPlan,
                     temperature=attempt["temperature"],
                     thinking_budget=attempt["thinking_budget"],
@@ -440,6 +471,15 @@ def _plan(
                 )
                 if isinstance(parsed, CoordinatorPlan) and parsed.plan:
                     builder.set_outputs(parsed.model_dump())
+                    response_cache.store(
+                        db,
+                        cache_key,
+                        agent="coordinator",
+                        model=builder.record.model or get_settings().gemini_model,
+                        response=parsed.model_dump(),
+                        tokens_in=builder.record.tokens_in,
+                        tokens_out=builder.record.tokens_out,
+                    )
                     return parsed
                 LOGGER.info("Coordinator attempt %d returned an empty plan", idx)
             except Exception as exc:

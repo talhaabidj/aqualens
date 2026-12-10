@@ -3,7 +3,7 @@ import { env } from "@/lib/env";
 
 const SITE_NAME = "AquaLens";
 const DEFAULT_DESCRIPTION =
-  "Autonomous freshwater monitoring agent. Retrieve Sentinel-2 imagery, compute spectral indices, fuse field evidence, and export advisory risk reports.";
+  "Which water to sample first: free Sentinel-2 images scored for chlorophyll and turbidity on the WHO alert levels, with a science record anyone can check.";
 
 export function buildMetadata(args: {
   title?: string;
@@ -11,7 +11,9 @@ export function buildMetadata(args: {
   path?: string;
   ogImage?: string;
 }): Metadata {
-  const title = args.title ? `${args.title} · ${SITE_NAME}` : `${SITE_NAME} — water you can monitor`;
+  const title = args.title
+    ? `${args.title} · ${SITE_NAME}`
+    : `${SITE_NAME} — water you can monitor`;
   const description = args.description ?? DEFAULT_DESCRIPTION;
   const url = `${env.NEXT_PUBLIC_SITE_URL}${args.path ?? "/"}`;
   return {

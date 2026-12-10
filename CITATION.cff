@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use AquaLens, its assessments or its Earth Truth reference scenes, please cite it as below."
+title: "AquaLens: satellite water-quality screening that verifies its own science"
+type: software
+authors:
+  - family-names: Abid
+    given-names: Talha
+license: MIT
+repository-code: "https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens"
+version: "1.0.0"
+keywords:
+  - water quality
+  - harmful algal blooms
+  - Sentinel-2
+  - remote sensing
+  - STAC
+abstract: >-
+  AquaLens screens lakes, reservoirs and rivers for water-quality risk from Sentinel-2 imagery with a
+  deterministic, versioned score, verifies every release against physics invariants on real reference
+  scenes (Earth Truth), publishes restatements when a science fix changes a public score, and reports
+  the carbon, energy and water of every assessment.

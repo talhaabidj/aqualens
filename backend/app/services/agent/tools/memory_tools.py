@@ -2,7 +2,7 @@
 
 These let the Historian read its own notes from prior sessions and
 write new ones. The notes live in the ``agent_memory`` table; each
-write also generates a text-embedding-004 vector so future Historian
+write also generates a gemini-embedding-2 vector so future Historian
 calls can recall semantically related notes, not just the most recent
 ones.
 

@@ -1,0 +1,8 @@
+# Generated or vendored: never reformat.
+pnpm-lock.yaml
+public/map-styles/
+public/maplibre/
+.next/
+node_modules/
+playwright-report/
+test-results/

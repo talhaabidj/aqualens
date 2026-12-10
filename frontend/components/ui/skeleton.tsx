@@ -6,7 +6,7 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
       role="status"
       aria-busy="true"
       aria-live="polite"
-      className={cn("shimmer animate-shimmer rounded-sm", className)}
+      className={cn("animate-shimmer rounded-sm shimmer", className)}
       {...props}
     />
   );

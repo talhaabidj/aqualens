@@ -1,0 +1,123 @@
+# Two functions copied verbatim from microsoft/Planetary-Explorer, file
+# planetary-explorer/container-app/agents/vision_tools.py at commit cadb0b0 (MIT License,
+# Copyright (c) Microsoft Corporation). A test fixture only: the Outside Check extracts and runs
+# them the way it does for the live file, with the raster read replaced by fixed values.
+from typing import Any, Dict, List, Optional
+import logging
+import math
+
+logger = logging.getLogger("planetary_explorer_fixture")
+
+
+def _sample_cog_sync(cog_url: str, latitude: float, longitude: float,
+                     band: int = 1, max_retries: int = 3,
+                     _retry_count: int = 0) -> Dict[str, Any]:
+    """
+    Sample a Cloud Optimized GeoTIFF (COG) at a specific lat/lng coordinate.
+    Synchronous version — directly calls rasterio without thread pool.
+    """
+    try:
+        import rasterio
+        from rasterio.session import AWSSession
+        import planetary_computer as pc
+
+        # Sign the URL if from Planetary Computer
+        if 'blob.core.windows.net' in cog_url:
+            try:
+                signed_url = pc.sign(cog_url)
+            except Exception:
+                signed_url = cog_url
+        else:
+            signed_url = cog_url
+
+        env_options = {
+            'GDAL_DISABLE_READDIR_ON_OPEN': 'EMPTY_DIR',
+            'CPL_VSIL_CURL_ALLOWED_EXTENSIONS': '.tif,.TIF,.tiff,.TIFF',
+            'GDAL_HTTP_TIMEOUT': '30',
+            'GDAL_HTTP_MAX_RETRY': '3',
+        }
+
+        with rasterio.Env(**env_options):
+            with rasterio.open(signed_url) as src:
+                crs = str(src.crs)
+
+                # Transform from WGS84 to raster CRS if needed
+                if src.crs and str(src.crs) != 'EPSG:4326':
+                    from rasterio.warp import transform as transform_coords
+                    xs, ys = transform_coords('EPSG:4326', src.crs, [longitude], [latitude])
+                    x, y = xs[0], ys[0]
+                else:
+                    x, y = longitude, latitude
+
+                try:
+                    row, col = src.index(x, y)
+                except Exception:
+                    return {'value': None, 'error': f'Coordinate transform failed', 'crs': crs}
+
+                if row < 0 or row >= src.height or col < 0 or col >= src.width:
+                    return {'value': None, 'error': 'Point outside raster pixel bounds', 'crs': crs}
+
+                from rasterio.windows import Window
+                window = Window(col, row, 1, 1)
+                data = src.read(band, window=window)
+                value = float(data[0, 0])
+
+                nodata = src.nodata
+                # NaN-aware nodata check: NaN != NaN in IEEE 754, so equality fails
+                if nodata is not None:
+                    if (math.isnan(nodata) and math.isnan(value)) or value == nodata:
+                        return {'value': None, 'error': 'No data at this location (pixel masked)', 'nodata_value': nodata, 'crs': crs, 'reason': 'nodata_mask'}
+                # Additional guard: catch NaN even if nodata metadata is missing
+                if math.isnan(value):
+                    return {'value': None, 'error': 'No data at this location (NaN pixel)', 'crs': crs, 'reason': 'nan_value'}
+
+                description = src.descriptions[band - 1] if src.descriptions and len(src.descriptions) >= band else None
+                return {
+                    'value': value, 'band': band, 'description': description,
+                    'crs': crs, 'pixel_location': {'row': row, 'col': col},
+                    'nodata_value': nodata
+                }
+
+    except ImportError as e:
+        return {'value': None, 'error': f'rasterio not available: {e}'}
+    except Exception as e:
+        error_str = str(e)
+        if '409' in error_str and _retry_count < max_retries:
+            delay = 2 ** _retry_count
+            logger.warning(f"Rate limited (409), retrying in {delay}s")
+            time.sleep(delay)
+            return _sample_cog_sync(cog_url, latitude, longitude, band, max_retries, _retry_count + 1)
+        return {'value': None, 'error': f'Sampling error: {e}'}
+
+
+def _sample_reflectance_at_point(features: List[Dict], lat: float, lng: float,
+                                  bands: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Sample reflectance values from STAC features at a point (sync)."""
+    if not features:
+        return {'error': 'No features', 'values': {}}
+    if bands is None:
+        bands = ['B02', 'B03', 'B04', 'B08']
+
+    for feature in features[:3]:
+        try:
+            assets = feature.get('assets', {})
+            props = feature.get('properties', {})
+            sampled = {}
+            for band in bands:
+                for key in [band, band.lower()]:
+                    if key in assets:
+                        result = _sample_cog_sync(assets[key].get('href', ''), lat, lng)
+                        if result.get('value') is not None:
+                            raw = result['value']
+                            scaled = raw * 0.0001 if raw > 100 else raw
+                            sampled[band] = {'raw': raw, 'scaled': scaled, 'reflectance': scaled}
+                        break
+            if sampled:
+                return {
+                    'values': sampled, 'date': props.get('datetime', '')[:10],
+                    'item_id': feature.get('id', 'unknown'),
+                    'cloud_cover': props.get('eo:cloud_cover', 'N/A')
+                }
+        except Exception:
+            continue
+    return {'error': 'Could not sample', 'values': {}}

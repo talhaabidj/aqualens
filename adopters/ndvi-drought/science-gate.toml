@@ -1,0 +1,9 @@
+# Science Gate configuration (https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/tree/main/kit)
+scorer = "drought.vci:score"
+invariants = "drought.invariants:check"
+cases = "truth/cases/*.json"
+expectations = "truth/expectations.json"
+
+[tolerance]  # absolute, per output; anything beyond needs an owner's sign-off
+vci_median = 0.5
+drought_share = 0.02

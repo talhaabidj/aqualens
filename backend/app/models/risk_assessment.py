@@ -69,6 +69,10 @@ class RiskAssessment(IDMixin, TimestampMixin, SQLModel, table=True):
         default_factory=dict, sa_column=Column(JSON, nullable=False)
     )
     model_id: str = Field(default="gemini-2.5-flash", sa_column=Column(String(80), nullable=False))
+    # Version of the public science that produced this score (app.science.version).
+    science_version: str = Field(
+        default="1.0.0", sa_column=Column(String(20), nullable=False, server_default="1.0.0")
+    )
 
     # Optional link to the multi-agent execution trace for this session.
     # NULL on rows produced by the deterministic-only path
@@ -82,11 +86,25 @@ class RiskAssessment(IDMixin, TimestampMixin, SQLModel, table=True):
         ),
     )
 
-    # Legacy JSON slot from the retired Field Liaison stage. New runs
-    # store Reporter summary payloads here so we can ship citizen copy
-    # with the risk row in one query. The /field-brief endpoint treats
-    # non-FieldBrief payloads as absent for backward compatibility.
+    # JSON slot that once held the retired Field Liaison's brief. Runs
+    # store the Reporter's summary payload here so the citizen copy ships
+    # with the risk row in one query. No endpoint serves the old shape on
+    # its own any more; the raw column is still part of the risk payload.
     field_brief: dict[str, Any] | None = Field(
         default=None,
         sa_column=Column(JSON, nullable=True),
+    )
+
+    # Deterministic-first reuse (app.services.explanation_cache): hash of everything the narrative
+    # was written from, and, when this row reused an earlier explanation instead of calling the
+    # model, the session it came from.
+    explanation_key: str | None = Field(
+        default=None, sa_column=Column(String(64), nullable=True, index=True)
+    )
+    explanation_from: UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            ForeignKey("monitoring_sessions.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
     )

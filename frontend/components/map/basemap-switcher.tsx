@@ -108,7 +108,9 @@ export function BasemapSwitcher({
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-label={open ? "Hide basemap options" : "Choose basemap"}
+        // The name contains the visible text (WCAG 2.5.3), so "click Street" works by voice;
+        // aria-expanded says whether the options are showing.
+        aria-label={`Basemap: ${active.label}`}
         className="inline-flex items-center justify-between gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-elev-2 transition-colors hover:bg-secondary"
       >
         <span className="inline-flex items-center gap-2">

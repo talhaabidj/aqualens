@@ -20,7 +20,7 @@ export function AnimatedNumber({
 
   useEffect(() => {
     if (reduce) {
-      setDisplay(value);
+      previous.current = value; // shown directly below; the next animation starts here
       return;
     }
     const controls = animate(previous.current, value, {
@@ -36,5 +36,6 @@ export function AnimatedNumber({
     return () => controls.stop();
   }, [value, duration, reduce]);
 
-  return <span className={className}>{format ? format(display) : Math.round(display)}</span>;
+  const shown = reduce ? value : display;
+  return <span className={className}>{format ? format(shown) : Math.round(shown)}</span>;
 }

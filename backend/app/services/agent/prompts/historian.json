@@ -9,56 +9,102 @@
       "water_body": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "name": { "type": "string" },
-          "centroid": { "type": "array", "items": { "type": "number" } },
-          "area_km2": { "type": "number" }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "centroid": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "area_km2": {
+            "type": "number"
+          }
         },
-        "required": ["id", "name"]
+        "required": [
+          "id",
+          "name"
+        ]
       },
       "current_session": {
         "type": "object",
         "properties": {
-          "session_id": { "type": "string", "format": "uuid" },
-          "scene_capture_date": { "type": ["string", "null"] },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scene_capture_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "indices": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "name": { "type": "string" },
-                "value": { "type": "number" }
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
               }
             }
           }
         }
       },
-      "aoi_type": { "type": ["string", "null"], "enum": ["water", "mixed", "land", null] }
-      ,
-      "place_hint": { "type": ["string", "null"], "description": "Optional place name suggested by Scout." }
+      "aoi_type": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "water",
+          "mixed",
+          "land",
+          null
+        ]
+      },
+      "place_hint": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Optional place name suggested by Scout."
+      },
+      "context": {
+        "type": "object",
+        "description": "Precomputed exactly in code: history (oldest first: date, score 0-100, level, water_fraction, indices), trends per metric (n, slope_per_day, first, last, mann_kendall_p) and recalled_notes."
+      }
     },
-    "required": ["water_body", "current_session"]
+    "required": [
+      "water_body",
+      "current_session"
+    ]
   },
   "tools_available": {
     "python_function_tools": {
-      "get_session_history": "Returns prior completed sessions for this water body, newest first, joined with their risk row and aggregated indices.",
-      "compute_trend": "Linear regression slope per day for a chosen metric (NDWI/MNDWI/NDTI/NDCI/NDVI/WRI/risk_score) over a list of sessions you already pulled.",
-      "recall_persistent_notes": "Returns the most recent active notes you (or prior Historian runs) have written for this water body, optionally filtered by kind.",
-      "semantic_recall_notes": "Embeds a free-text query with text-embedding-004 and returns the most semantically similar prior notes. Use when the recency list is too noisy.",
+      "semantic_recall_notes": "Embeds a free-text query with gemini-embedding-2 and returns the most semantically similar prior notes. Use when the recency list is too noisy.",
       "write_persistent_note": "Persist one short observation (≤500 chars) so the next Historian run for this water body sees it. Use sparingly — only when the observation is non-obvious and would not be re-derived from the indices."
     },
     "gemini_native_tools": {
       "google_search": "Live Google web search with grounded citations. Use to find recent local news / EPA / advisory bulletins relevant to the water body (e.g. 'Lake Como algal bloom 2026').",
-      "url_context": "Fetch the full content of a URL the search surfaced, so you can quote specifics instead of headlines.",
-      "code_execution": "Run small Python snippets in Gemini's sandbox. Use specifically for Mann-Kendall (non-parametric) trend significance on an index time series when the simple slope from compute_trend is non-zero."
+      "url_context": "Fetch the full content of a URL the search surfaced, so you can quote specifics instead of headlines."
     }
   },
   "playbook": [
-    "Always start with get_session_history (limit 20).",
-    "If history.count >= 4: call compute_trend on NDCI (chlorophyll) AND on NDTI (turbidity). If either has a non-zero slope_per_day, also run code_execution to compute the Mann-Kendall trend p-value on that series so the Analyst gets a real significance number.",
-    "If history.count >= 1: call recall_persistent_notes (limit 10) to surface anything written about this water body before.",
-    "Always run a google_search for regional water-quality news in the last 30 days using Scout place_hint (when present), plus the water body's name and centroid. If the top result looks specifically relevant, call url_context on it to read the article body.",
-    "If a meaningful pattern emerges (escalation, false-alarm reversal, persistent baseline) write at most one persistent_note with kind in {observation, escalation, false_alarm, evidence_pattern} and confidence in [0, 1].",
+    "Read context first: history, trends (with Mann-Kendall p-values already computed) and recalled_notes are complete. Do not ask for them again.",
+    "Describe the trend from context.trends: quote slope_per_day and mann_kendall_p; treat p < 0.05 with n >= 4 as a significant monotonic trend, otherwise say the evidence is too thin.",
+    "Only if recalled_notes is noisy or empty and history exists, call semantic_recall_notes once with a focused query.",
+    "Run one google_search for regional water-quality news in the last 30 days (Scout place_hint when present, plus the water body's name). Call url_context only if the top result is specifically about this water body.",
+    "If a meaningful pattern emerges (escalation, false-alarm reversal, persistent baseline) write at most one persistent note with kind in {observation, escalation, false_alarm, evidence_pattern} and confidence in [0, 1].",
     "End by emitting the structured HistorianBriefing JSON. Keep briefing_text to two short paragraphs that the Analyst can quote directly."
   ],
   "hard_rules": [

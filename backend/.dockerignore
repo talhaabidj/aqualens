@@ -1,0 +1,14 @@
+# Build context allow-list: the image only needs dependencies, migrations and app code.
+*
+!requirements.txt
+!docker-entrypoint.sh
+!alembic.ini
+!alembic/
+!app/
+!truth/
+!ledgers/
+# test stage only (never copied into the runtime image)
+!pyproject.toml
+!tests/
+**/__pycache__
+**/*.py[cod]

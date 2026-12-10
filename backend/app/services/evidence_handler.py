@@ -12,6 +12,10 @@ from app.core.config import get_settings
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+# A phone photo is 12-50 megapixels; decoding is about 3 bytes a pixel, so the pixel count is checked
+# from the header before any decoding, and what is kept is at most 2,560 px on its long side.
+MAX_PIXELS = 60_000_000
+MAX_SIDE_PX = 2560
 
 
 def save_photo(session_id: str, upload: UploadFile) -> str:
@@ -30,9 +34,20 @@ def save_photo(session_id: str, upload: UploadFile) -> str:
 
     try:
         image = Image.open(_BytesReader(data))
+        if image.width * image.height > MAX_PIXELS:
+            raise ValueError(
+                f"photo is {image.width} x {image.height} pixels; the limit is "
+                f"{MAX_PIXELS // 1_000_000} megapixels"
+            )
+        image.draft("RGB", (MAX_SIDE_PX, MAX_SIDE_PX))  # JPEG: decode at a reduced scale
         image.load()
-    except UnidentifiedImageError as exc:
+    except Image.DecompressionBombError as exc:  # Pillow refuses it at open: far over the limit
+        raise ValueError(
+            f"photo is larger than the {MAX_PIXELS // 1_000_000} megapixel limit"
+        ) from exc
+    except (UnidentifiedImageError, OSError) as exc:
         raise ValueError("uploaded file is not a recognised image") from exc
+    image.thumbnail((MAX_SIDE_PX, MAX_SIDE_PX))
 
     suffix = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}[upload.content_type]
     filename = f"{secrets.token_hex(12)}{suffix}"
@@ -40,13 +55,20 @@ def save_photo(session_id: str, upload: UploadFile) -> str:
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / filename
 
-    # Re-save without EXIF.
-    stripped = Image.new(image.mode, image.size)
-    stripped.putdata(list(image.getdata()))
+    # Re-save without EXIF (GPS, device): copy only the pixel bytes into a fresh image.
+    stripped = Image.frombytes(image.mode, image.size, image.tobytes())
     fmt = {".jpg": "JPEG", ".png": "PNG", ".webp": "WEBP"}[suffix]
     stripped.save(target, format=fmt, quality=85)
 
     return f"/uploads/{session_id}/{filename}"
+
+
+def delete_photo(photo_url: str) -> None:
+    """Remove a stored photo given its ``/uploads/...`` URL; a path outside the folder is ignored."""
+    root = get_settings().upload_dir.resolve()
+    target = (root / photo_url.removeprefix("/uploads/")).resolve()
+    if target.is_relative_to(root) and target.is_file():
+        target.unlink()
 
 
 class _BytesReader:

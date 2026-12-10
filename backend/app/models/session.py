@@ -29,11 +29,9 @@ class SessionStatus(StrEnum):
 class AOIType(StrEnum):
     """Coarse classification of what's actually inside the AOI.
 
-    Derived from the fraction of NDWI-positive pixels: a high fraction
-    means the polygon is over open water and AquaLens's water-quality
-    indices are meaningful; a low fraction means it's mostly land and
-    the indices are measuring vegetation, soil, or built-up surfaces
-    instead.
+    Derived from the share of pixels passing the water test (NDWI > 0 and
+    MNDWI > 0). Indices are only ever computed over water pixels, so the
+    type says how much of the area was scored, not what the indices measure.
     """
 
     WATER = "water"
@@ -77,9 +75,20 @@ class MonitoringSession(IDMixin, TimestampMixin, SQLModel, table=True):
         default=None, sa_column=Column(DateTime(timezone=True))
     )
     scene_cloud_cover: float | None = Field(default=None)
+    # Who started the run: "operator", "organisation" (an API key) or None (anonymous). Runs with a
+    # requester are not limited by the daily Gemini budget (app.services.ai_budget).
+    requested_by: str | None = Field(default=None, max_length=20)
     scene_provider: str | None = Field(default=None, sa_column=Column(String(60)))
     scene_thumbnail_url: str | None = Field(default=None, sa_column=Column(String(500)))
     scene_metadata: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+
+    # How well the satellite saw the water (app.services.confidence): level, reasons, clear
+    # water pixels, cloud share, glint, the hazard's 90 % interval, estimated chlorophyll-a.
+    quality: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+
+    # Where the algae is (app.services.bloom): the share of scored water at or above the WHO alert
+    # levels, and the per-pixel map's URL and lon/lat bbox when the scene's position is known.
+    bloom: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
 
     # Land-vs-water classification computed from the NDWI mask.
     water_fraction: float | None = Field(default=None, ge=0.0, le=1.0)

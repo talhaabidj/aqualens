@@ -9,7 +9,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from jinja2 import Environment, StrictUndefined
-from sqlalchemy.orm import Session
+from sqlmodel import Session, select
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
@@ -20,9 +20,12 @@ from app.models.session import MonitoringSession
 from app.models.spectral_index import SpectralIndex
 from app.models.water_body import WaterBody
 from app.schemas.risk import RiskAssessmentRead
+from app.science.version import SCIENCE_VERSION
+from app.services import bloom, forecast, lab_samples
 from app.services.citizen_summary import build_citizen_summary
 from app.utils.charts import index_bar_svg
 from app.utils.location import format_location_label
+from app.utils.numbers import finite_or_none
 from app.utils.pdf import render_pdf
 
 LOGGER = get_logger(__name__)
@@ -77,10 +80,13 @@ def render_report_html(
     indices_rendered = [
         {
             "name": idx.name.value,
-            "value": idx.value,
+            "value": finite_or_none(idx.value),
             "bands": idx.bands,
             "interpretation": idx.interpretation,
-            "chart_svg": index_bar_svg(idx.name, idx.value),
+            # An index that was not measurable has no bar; its interpretation says so.
+            "chart_svg": (
+                index_bar_svg(idx.name, idx.value) if finite_or_none(idx.value) is not None else ""
+            ),
         }
         for idx in indices
     ]
@@ -92,9 +98,49 @@ def render_report_html(
         water_fraction=session.water_fraction,
         evidence_count=len(evidence_list),
         reporter_payload=risk.field_brief if risk else None,
+        quality=session.quality,
+        share_above_12=(session.bloom or {}).get("share_above_12"),
     )
 
+    # No line where the report gives no verdict: an unscored look, or an area that is not water.
+    withheld = (session.quality or {}).get("level") == "insufficient" or (
+        citizen_summary is not None and citizen_summary.tone == "not_water"
+    )
+    patch = (
+        None
+        if withheld or risk is None
+        else bloom.patch_warning((session.bloom or {}).get("share_above_12"), risk.level)
+    )
+
+    quality = session.quality or {}
+    chla = finite_or_none(quality.get("chla_ug_l"))
+    # The chlorophyll estimate the level comes from (science 1.1.0), rounded down to tenths like the
+    # web page and the forecast so it stays on the same side of the 12 and 24 ug/L lines.
+    chlorophyll = (
+        None
+        if withheld or risk is None or chla is None
+        else {
+            "value": forecast.chla_text(chla),
+            "band": forecast.BAND_WORD[lab_samples.who_band(chla)],
+        }
+    )
+    confidence = (
+        None
+        if withheld or risk is None or quality.get("level") not in ("high", "medium", "low")
+        else {"level": quality["level"], "reasons": list(quality.get("reasons") or [])}
+    )
+    captured = session.scene_capture_date
+
     return _TEMPLATE.render(
+        patch_warning=patch,
+        chlorophyll=chlorophyll,
+        confidence=confidence,
+        # The assessment's own version; the score guide describes the current rules only, so it
+        # says so when the two differ. No assessment, no version.
+        science_version=risk.science_version if risk is not None else None,
+        current_science_version=SCIENCE_VERSION,
+        rules_current=risk is not None and risk.science_version == SCIENCE_VERSION,
+        captured_at=captured.strftime("%Y-%m-%d %H:%M UTC") if captured is not None else None,
         session=session,
         water_body=water_body,
         location_label=format_location_label(name=water_body.name, centroid=water_body.centroid),
@@ -260,7 +306,8 @@ def _summarise_agent_trace(risk: RiskAssessment | None) -> dict[str, object] | N
         # so the PDF shows the planning step even though the
         # orchestrator doesn't always record it as a separate run.
         plan = trace.coordinator_plan or {}
-        if plan and (plan.get("plan") or plan.get("rationale")):
+        planned = bool(plan and (plan.get("plan") or plan.get("rationale")))
+        if planned:
             steps.append(
                 {
                     "label": _AGENT_STEP_META["coordinator"]["label"],
@@ -275,7 +322,8 @@ def _summarise_agent_trace(risk: RiskAssessment | None) -> dict[str, object] | N
                 continue
             agents_ran.append(name)
             meta = _AGENT_STEP_META.get(name)
-            if meta is None:
+            # The plan above is the coordinator's row; its run would print the same row twice.
+            if meta is None or (name == "coordinator" and planned):
                 continue
             steps.append(
                 {
@@ -316,7 +364,7 @@ def persist_report(
     target: Path = settings.report_dir / f"{session.id}.pdf"
     target.write_bytes(pdf_bytes)
 
-    existing = db.query(Report).filter(Report.session_id == session.id).one_or_none()
+    existing = db.exec(select(Report).where(Report.session_id == session.id)).one_or_none()
     if existing is None:
         existing = Report(
             session_id=session.id,

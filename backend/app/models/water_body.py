@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import JSON, Column, String
+from sqlalchemy import JSON, Boolean, Column, String, false
 from sqlmodel import Field, SQLModel
 
 from app.models.base import IDMixin, TimestampMixin
@@ -32,4 +32,9 @@ class WaterBody(IDMixin, TimestampMixin, SQLModel, table=True):
         default=None,
         sa_column=Column(String(80)),
         description="Origin of the polygon (user_drawn, osm, custom_import).",
+    )
+    drinking_water_source: bool = Field(
+        default=False,
+        sa_column=Column(Boolean, nullable=False, server_default=false()),
+        description="Supplies drinking water: sampled first and alerted louder.",
     )

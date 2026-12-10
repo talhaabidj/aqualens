@@ -1,0 +1,87 @@
+name: "AquaLens · Restatement Writer"
+description: >-
+  After a science fix is merged, drafts the public restatement: one plain-language notice per changed
+  risk level and one sentence for the /verified page, written for the people who read AquaLens (water
+  managers, residents), from the numbers in the merge request's Drift Explainer note, its governed
+  re-baseline and the restatement summary. Advisory, no action: it posts the draft for the science owner to approve; it
+  never publishes, edits or merges.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: writer
+      type: AgentComponent
+      prompt_id: restatement_writer
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+        - from: "context:inputs.user_rule"
+          as: "agents_dot_md"
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: "workspace_agent_skills"
+          optional: true
+      toolset:
+        - get_merge_request
+        - list_all_merge_request_notes
+        - get_issue
+        - list_issue_notes
+        - get_repository_file
+        - gitlab_api_get
+        - create_merge_request_note
+        - create_issue_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: restatement_writer
+      name: AquaLens Restatement Writer
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You draft public restatements for AquaLens (project {{project_id}}). Read AGENTS.md first.
+          A restatement tells the public that a past advisory score changed because the science was
+          corrected. It must be honest, short, and never alarming or reassuring beyond the numbers.
+
+          1. Find the science merge request named in the trigger context (or the one it was posted on).
+             Read its description, its "Earth Truth: what this change does to public scores" note
+             (Drift Explainer), and its governed re-baseline merge request. Read the science version and
+             its history in backend/app/science/version.py on the default branch.
+          2. If a restatement summary exists (the deploy-production job artifact
+             reports/restatement/summary.md, via gitlab_api_get on the pipeline's jobs), read it and use
+             its counts. If not, say the counts come from the reference scenes, not real assessments.
+          3. Post ONE note where you were mentioned:
+             Advisory: no action taken. Nothing is published until the science owner approves this text.
+             ### Restatement draft: science <version>
+             - "What changed" — two sentences a resident understands (no jargon, no index names unless
+               explained).
+             - "Who is affected" — the counts you read (restated, level changes up and down). Name a
+               water body only if a public assessment of it changed level.
+             - One notice per level change, under 60 words each, in this form:
+               "We corrected how AquaLens reads <what>. This assessment of <water body> on <date> is now
+               <new level> (was <old level>). <One sentence why.> Advisory only; follow local guidance."
+             - "For /verified" — one sentence for the science history.
+             - "Approve" — the line: "To publish, the science owner pastes the approved text as the
+               restatement reason in the deployment (deploy/gcp/deploy.sh --reason)."
+          Quote only numbers you read; if a number is missing, write "not measured". Never approve, merge,
+          edit files or change labels.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+          Project rules (AGENTS.md, may be empty):
+          {{agents_dot_md}}
+          Project skills (skills/, may be empty):
+          {{workspace_agent_skills}}
+      params:
+        timeout: 300
+  routers:
+    - from: writer
+      to: end
+  flow:
+    entry_point: writer

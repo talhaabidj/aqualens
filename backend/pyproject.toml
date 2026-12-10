@@ -10,40 +10,53 @@ requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Talha Abid" }]
 dependencies = [
-  "fastapi==0.115.6",
-  "uvicorn[standard]==0.32.1",
-  "starlette==0.41.3",
-  "pydantic==2.10.4",
-  "pydantic-settings==2.7.0",
-  "sqlmodel==0.0.22",
-  "SQLAlchemy==2.0.36",
-  "alembic==1.14.0",
-  "GeoAlchemy2==0.16.0",
-  "psycopg[binary]==3.2.3",
-  "numpy==2.1.3",
-  "rasterio==1.4.3",
-  "Shapely==2.0.6",
-  "pyproj==3.7.0",
-  "pystac-client==0.8.5",
+  "fastapi==0.143.2",
+  "uvicorn[standard]==0.54.0",
+  "starlette==1.8.0",
+  "pydantic==2.14.1",
+  "pydantic-settings==2.16.0",
+  "sqlmodel==0.0.48",
+  "SQLAlchemy==2.1.4",
+  "alembic==1.20.0",
+  "GeoAlchemy2==0.20.0",
+  "psycopg[binary]==3.3.6",
+  "numpy==2.5.4",
+  "rasterio==1.5.2",
+  "Shapely==2.2.0",
+  "pyproj==3.8.0",
+  "pystac-client==0.9.0",
   "planetary-computer==1.0.0",
-  "google-genai==0.3.0",
-  "Jinja2==3.1.5",
-  "weasyprint==63.1",
-  "matplotlib==3.10.0",
+  "google-genai==2.31.0",
+  "Jinja2==3.1.6",
+  "weasyprint==70.0",
+  "matplotlib==3.11.2",
   "httpx==0.28.1",
-  "python-multipart==0.0.20",
-  "Pillow==11.0.0",
+  "certifi==2026.10.19",
+  "brotli==1.2.1",
+  "python-multipart==0.0.32",
+  "Pillow==13.0.0",
+  "cryptography==50.0.2",
+  "http-ece==1.2.1",
+  "opentelemetry-api==1.45.1",
+  "opentelemetry-sdk==1.45.1",
+  "opentelemetry-exporter-otlp-proto-http==1.45.1",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "pytest==8.3.4",
-  "pytest-asyncio==0.24.0",
-  "pytest-mock==3.14.0",
-  "respx==0.21.1",
-  "ruff==0.8.4",
-  "black==24.10.0",
-  "freezegun==1.5.1",
+  "pytest==9.1.1",
+  "pytest-asyncio==1.4.0",
+  "pytest-mock==3.16.0",
+  "respx==0.23.1",
+  "ruff==0.17.1",
+  "black==26.10.1",
+  "freezegun==1.5.5",
+  "mypy==2.4.0",
+  "hypothesis==6.170.0",
+  "pytest-cov==7.1.0",
+  "pip-audit==2.10.1",
+  # Starlette's TestClient: HTTPX's continuation under Pydantic (the runtime keeps httpx).
+  "httpx2==2.13.1",
 ]
 
 [tool.setuptools.packages.find]
@@ -54,6 +67,7 @@ include = ["app*"]
 "app.services.templates" = ["*.html.j2", "fonts/*"]
 "app.services.prompts" = ["*.json"]
 "app.services.agent.prompts" = ["*.json"]
+"app.green" = ["prompt_budget.json"]
 
 [tool.ruff]
 line-length = 100
@@ -81,6 +95,34 @@ extend-exclude = '''
   | dist
 )/
 '''
+
+[tool.mypy]
+# Strict typing for the science core (product plan §6): Earth Truth, the hazard, confidence,
+# indices and the risk model. Run in CI by the `backend` job.
+python_version = "3.13"
+strict = true
+ignore_missing_imports = true
+follow_imports = "silent"
+files = [
+  "app/science",
+  "app/services/hazard.py",
+  "app/services/confidence.py",
+  "app/services/indices.py",
+  "app/services/risk_model.py",
+]
+# Bare `np.ndarray` (no dtype parameter) is accepted: numpy's generic arrays add noise without
+# catching errors in this code; every other strict check is on.
+disable_error_code = ["type-arg"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+omit = ["app/demo.py"]
+
+[tool.coverage.report]
+# Lines marked "pragma: no cover" talk to the network (STAC, GitLab, NOAA) and are exercised by the
+# Upstream Watch and golden-fetch jobs, not unit tests.
+exclude_also = ["pragma: no cover", "if TYPE_CHECKING:", "if __name__ == .__main__.:"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"

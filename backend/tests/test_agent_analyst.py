@@ -75,7 +75,7 @@ def fake_gemini(monkeypatch) -> Iterator[list[str]]:
             return _response(payload)
 
     class _FakeClient:
-        def __init__(self, api_key: str) -> None:
+        def __init__(self, api_key: str, **_: object) -> None:
             self.models = _FakeModels()
 
     fake_types = SimpleNamespace(
@@ -322,5 +322,5 @@ def test_analyst_passes_aoi_type_through_to_model(monkeypatch) -> None:
             indices=_FACTS["indices"],
         )
 
-    assert '"type": "land"' in captured["user_message"]
+    assert '"type":"land"' in captured["user_message"]
     assert "water body" in output.bundle.recommendation.lower()

@@ -10,3 +10,6 @@ playwright-report/
 test-results/
 playwright/.cache/
 blob-report/
+
+# MapLibre worker copied from node_modules at dev/build time (scripts/copy-maplibre-worker.mjs).
+/public/maplibre/

@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0004_owner_key"
-down_revision: str | None = "0003_agent_layer"
+down_revision: str | None = "0019_session_bloom"
 branch_labels = None
 depends_on = None
 

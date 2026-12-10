@@ -26,11 +26,14 @@ math.
 ### NDWI — Normalised Difference Water Index
 
 ```
-NDWI = (NIR - SWIR) / (NIR + SWIR)
+NDWI = (Green - NIR) / (Green + NIR)        McFeeters (1996)
 ```
 
-Positive values typically indicate open water. AquaLens uses
-`NDWI > 0` as the water mask for aggregation.
+Water reflects more green than near infrared, so positive values indicate open water. Until
+October 2026 AquaLens used `(NIR − SWIR) / (NIR + SWIR)`, Gao's (1996) index of *vegetation*
+water content; over clear water both bands sit near 0.007, its sign was noise, and the water test
+kept as little as 4.7 % of the water Sentinel-2's scene classification sees (issue #4). The water
+test is `NDWI > 0 and MNDWI > 0`.
 
 ### MNDWI — Modified NDWI
 
@@ -79,18 +82,27 @@ open water.
 
 ## Aggregation
 
-Each index is aggregated to the masked-mean over the water polygon:
+Each index is aggregated to the **median** over the scored water pixels:
 
-1. Apply the AOI mask returned by `rasterio.mask`.
-2. Drop NaNs and non-water pixels (`NDWI ≤ 0`).
-3. Compute `mean`, `min`, `max`, `stddev`, and `sample_count`.
+1. Apply the AOI polygon; remove no-data and SCL cloud, cloud shadow and thin cirrus.
+2. Align the 20 m bands (B05, B11, SCL) to the 10 m grid by their geolocation.
+3. Keep pixels that pass the water test (`NDWI > 0` and `MNDWI > 0`) and do not touch land.
+4. For each index, leave out pixels where one of its bands reads at or below zero.
+   Very dark water can fall below the BOA offset and is clipped to 0, which makes the ratio exactly
+   +1 or −1 whatever the water holds. The water test in step 3 still uses those pixels.
+5. Compute `median`, `min`, `max`, `stddev`, and `sample_count` (the pixels the index used).
 
 The aggregate plus an interpretation string (`"high turbidity"` etc.)
 is what lands in the `spectral_indices` table.
 
 ## Citations
 
-- *Types of water indices and their applications* — Innoter, used for
-  NDWI, MNDWI, NDTI, and WRI definitions.
+- McFeeters, S. K. (1996). The use of the Normalized Difference Water Index (NDWI) in the
+  delineation of open water features. *Int. J. Remote Sensing* 17(7), 1425–1432.
+- Xu, H. (2006). Modification of normalised difference water index (NDWI) to enhance open water
+  features in remotely sensed imagery. *Int. J. Remote Sensing* 27(14), 3025–3033.
+- Mishra, S., Mishra, D. R. (2012). Normalized difference chlorophyll index. *Remote Sensing of
+  Environment* 117, 394–406.
+- *Types of water indices and their applications* — Innoter, used for NDTI and WRI definitions.
 - *Sentinel-2 NDCI* — Lens by Upstream Tech.
 - *NDVI* — NASA Earthdata.

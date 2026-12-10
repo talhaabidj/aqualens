@@ -16,6 +16,9 @@ from tempfile import TemporaryDirectory
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("AQUALENS_USE_SAMPLE_PROVIDER", "1")
 os.environ.setdefault("AQUALENS_FAKE_GEMINI", "1")
+os.environ.setdefault("AQUALENS_WARM_VERIFIED", "0")
+os.environ.setdefault("AQUALENS_SWEEP_INTERRUPTED", "0")
+os.environ.setdefault("AQUALENS_LEDGER_REFRESH", "0")  # no GitLab reads in tests
 # Default the test suite to the deterministic single-call reasoning
 # path so the existing tests stay meaningful. Agent-specific tests opt
 # in to the multi-agent flow per-test.
@@ -39,6 +42,12 @@ def _settings_isolation() -> Iterator[None]:
         config_module.get_settings.cache_clear()
         os.environ["UPLOAD_DIR"] = str(Path(tmp) / "uploads")
         os.environ["REPORT_DIR"] = str(Path(tmp) / "reports")
+        # Rate limits are tested in test_guard.py; elsewhere they would make tests order-dependent.
+        os.environ["AQUALENS_ASSESSMENTS_PER_IP_PER_HOUR"] = "0"
+        os.environ["AQUALENS_ASSESSMENTS_PER_HOUR"] = "0"
+        os.environ["AQUALENS_WATER_BODIES_PER_IP_PER_HOUR"] = "0"
+        os.environ["AQUALENS_LIVE_READS_PER_IP_PER_HOUR"] = "0"
+        os.environ["AQUALENS_LIVE_READS_PER_HOUR"] = "0"
         yield
 
 

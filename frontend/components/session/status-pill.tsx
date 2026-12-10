@@ -14,7 +14,7 @@ const TONE: Record<SessionStatus, string> = {
   processing: "bg-aqua-500/15 text-aqua-700 dark:text-aqua-200",
   awaiting_evidence: "bg-risk-medium/20 text-risk-medium-fg dark:text-risk-medium",
   complete: "bg-risk-low/25 text-risk-low-fg dark:text-risk-low",
-  failed: "bg-risk-high/20 text-risk-high",
+  failed: "bg-risk-high/20 text-risk-high-fg",
 };
 
 export function StatusPill({ status, className }: { status: SessionStatus; className?: string }) {
@@ -31,7 +31,7 @@ export function StatusPill({ status, className }: { status: SessionStatus; class
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-2xs font-medium uppercase tracking-wider",
+        "inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-2xs font-medium tracking-wider uppercase",
         TONE[status],
         className,
       )}

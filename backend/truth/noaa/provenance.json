@@ -1,0 +1,31 @@
+{
+  "accessions": {
+    "0187718": {
+      "files": {
+        "lake_erie_habs_field_sampling_results_2012_2018_v2.csv": "a48f1aad01d58f627e848594cf8fd8c49b41dc81eabe424269d4f030287c30f1"
+      },
+      "url": "https://www.ncei.noaa.gov/archive/accession/0187718"
+    },
+    "0209116": {
+      "files": {
+        "lake_erie_habs_field_sampling_results_2019.csv": "7bbcab31fe60a313557c025368d38fe567c9d8165162123d39011b8da6ecc7df"
+      },
+      "url": "https://www.ncei.noaa.gov/archive/accession/0209116"
+    },
+    "0254720": {
+      "files": {
+        "noaa-glerl-erie-habs-field-sampling-results-2020-2021.csv": "7ea4a88d4ef028995df3f7023b86dea41cf8cd02a5e43a8315583614d9a15258"
+      },
+      "url": "https://www.ncei.noaa.gov/archive/accession/0254720"
+    },
+    "0292222": {
+      "files": {
+        "noaa-glerl-erie-habs-field-sampling-results-2022.csv": "33fb48912984de18e567b738c93efeea756ba2aaaa8c30bd3fe6ee664c79ec42"
+      },
+      "url": "https://www.ncei.noaa.gov/archive/accession/0292222"
+    }
+  },
+  "collection": "NOAA GLERL/CIGLR western Lake Erie HABs water quality monitoring",
+  "doi": "10.25921/11da-3x54",
+  "licence": "US Government work (public domain)"
+}

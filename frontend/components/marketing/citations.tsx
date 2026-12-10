@@ -1,37 +1,44 @@
-import { FadeIn } from "@/components/motion/fade-in";
-
 const SOURCES = [
   "ESA Copernicus",
-  "USGS Landsat",
+  "Sentinel-2 L2A",
   "Microsoft Planetary Computer",
+  "Google Gemini",
+  "USGS Landsat",
+  "NASA POWER",
+  "ESA WorldCover",
+  "JRC Global Surface Water",
   "OpenStreetMap",
   "OpenFreeMap",
   "MapLibre GL",
-  "Sentinel-2 L2A",
-  "Google AI Studio",
 ];
 
+/**
+ * The open data and free services AquaLens is built on, as a moving ticker right under the hero.
+ * Each item carries its own trailing space, so one set is exactly half the track and the loop has
+ * no seam. It pauses while the pointer is over it; with reduced motion it wraps and stands still.
+ */
 export function CitationsMarquee() {
   return (
-    <section className="border-y border-border bg-surface-1/50 py-12">
-      <div className="container">
-        <FadeIn>
-          <p className="text-center font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-            Built on open data and free infrastructure
-          </p>
-        </FadeIn>
-        <div className="mt-6 overflow-hidden mask-fade-r">
-          <div className="flex w-max animate-marquee gap-12 will-change-transform">
-            {[...SOURCES, ...SOURCES].map((s, i) => (
-              <span
-                key={`${s}-${i}`}
-                className="whitespace-nowrap font-mono text-xs uppercase tracking-wider text-muted-foreground/80"
-              >
-                {s}
-              </span>
-            ))}
-          </div>
-        </div>
+    <section
+      aria-label="Built on open data and free infrastructure"
+      className="border-y border-border bg-surface-1/60 py-8"
+    >
+      <p className="text-center font-mono text-xs tracking-[0.18em] text-muted-foreground uppercase">
+        Built on open data and free infrastructure
+      </p>
+      <div className="group mt-5 overflow-hidden mask-fade-r">
+        <ul className="flex w-max animate-marquee items-center will-change-transform group-hover:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-3">
+          {[...SOURCES, ...SOURCES].map((s, i) => (
+            <li
+              key={`${s}-${i}`}
+              aria-hidden={i >= SOURCES.length}
+              className={`flex items-center gap-10 pr-10 font-mono text-sm tracking-wider whitespace-nowrap text-foreground/70 uppercase ${i >= SOURCES.length ? "motion-reduce:hidden" : ""}`}
+            >
+              {s}
+              <span className="size-1.5 rotate-45 rounded-[1px] bg-primary/60" aria-hidden />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

@@ -14,20 +14,20 @@
           "end_date": { "type": "string" }
         }
       },
-      "prior_session_count": {
-        "type": "integer",
-        "description": "Number of prior completed sessions for this water body."
+      "has_prior_sessions": {
+        "type": "boolean",
+        "description": "Whether this water body has any earlier completed assessment."
       },
-      "evidence_submitted": {
-        "type": "integer",
-        "description": "Number of field-evidence rows already submitted for the current session."
+      "has_field_evidence": {
+        "type": "boolean",
+        "description": "Whether field evidence was submitted for the current session."
       }
     },
-    "required": ["water_body", "prior_session_count"]
+    "required": ["water_body", "has_prior_sessions"]
   },
   "playbook": [
     "Scout always runs — the pipeline needs a scene.",
-    "Historian runs when prior_session_count > 0, otherwise skip it.",
+    "Historian runs when has_prior_sessions is true, otherwise skip it.",
     "Analyst always runs — it is the producer of the technical narrative.",
     "Reporter always runs last — it writes the citizen-facing summary card."
   ],

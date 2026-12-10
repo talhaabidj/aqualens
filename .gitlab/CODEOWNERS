@@ -1,0 +1,19 @@
+# The science owner reviews every change that can move a public score (AGENTS.md), plus the
+# automation that governs it. CI enforces approval for science changes (ci/science_gate.py).
+
+[Science] @talhaabidj1
+/backend/app/science/
+/backend/truth/
+/backend/app/services/indices.py
+/backend/app/services/hazard.py
+/backend/app/services/confidence.py
+/backend/app/services/risk_model.py
+/backend/app/services/satellite/
+
+[Governance] @talhaabidj1
+/AGENTS.md
+/.gitlab-ci.yml
+/.gitlab/
+/flows/
+/ci/
+/backend/app/green/prompt_budget.json

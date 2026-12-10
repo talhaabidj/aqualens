@@ -10,11 +10,7 @@ import type { GeoJSONPolygon } from "@/lib/api-types";
  * kilometres) the latitude-corrected box is accurate to within a few
  * percent and avoids a Turf dependency we don't otherwise need.
  */
-export function pointToBufferPolygon(
-  lng: number,
-  lat: number,
-  radiusKm = 1,
-): GeoJSONPolygon {
+export function pointToBufferPolygon(lng: number, lat: number, radiusKm = 1): GeoJSONPolygon {
   const latDelta = radiusKm / 111;
   const lngDelta = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
   return {

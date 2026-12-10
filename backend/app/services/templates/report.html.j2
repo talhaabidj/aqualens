@@ -8,7 +8,7 @@
       size: A4;
       margin: 22mm 18mm;
       @bottom-center {
-        content: "AquaLens · Page " counter(page) " of " counter(pages);
+        content: "AquaLens{% if science_version %} · science v{{ science_version }}{% endif %} · Page " counter(page) " of " counter(pages);
         font-family: "Helvetica Neue", Arial, sans-serif;
         font-size: 8pt;
         color: #6b7280;
@@ -256,6 +256,10 @@
       break-inside: avoid;
     }
     th { color: var(--mute); font-weight: 600; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; }
+    /* The glossary is reference text: tighter rows keep it, and the licence line, off a page of
+       their own. */
+    .glossary th, .glossary td { padding: 3.5pt 8pt; }
+    .glossary td { font-size: 8.5pt; line-height: 1.35; }
     /* Each section should try to start on a clean page rather than splitting
        a heading away from its content. */
     section {
@@ -385,7 +389,7 @@
         Monitoring window {{ session.start_date }} → {{ session.end_date }}
       </p>
       <p class="meta">
-        Generated {{ generated_at }}<br/>
+        Generated {{ generated_at }}{% if science_version %} · science v{{ science_version }}{% endif %}<br/>
         <span class="session-id">Session {{ session.id }}</span>
       </p>
     </div>
@@ -395,22 +399,18 @@
   <section>
     <div class="aoi-banner aoi-banner-{{ session.aoi_type.value }}">
       <div class="aoi-banner-title">
-        {% if session.aoi_type.value == "land" %}This AOI is mostly land
-        {% else %}Mixed water and land AOI{% endif %}
+        {% if session.aoi_type.value == "land" %}This area is mostly land
+        {% else %}This area is part water, part land{% endif %}
       </div>
       <div class="aoi-banner-body">
         {% if session.aoi_type.value == "land" %}
-          Less than 20% of the polygon passes the open-water test
-          (NDWI &gt; 0 <em>and</em> MNDWI &gt; 0). Spectral water-quality
-          indices like NDCI and NDTI are <em>not</em> measuring water here —
-          they reflect vegetation, soil, or built-up surfaces. Move the AOI
-          over an actual water body and re-run before relying on the risk
-          score.
+          Less than 20% of it passes the water test. Only those water pixels are scored, away
+          from the shore, so a verdict is about that water, and with too few there is no score.
+          Check that the outline covers the water body you mean.
         {% else %}
-          Only part of the polygon passes the open-water test
-          (NDWI &gt; 0 <em>and</em> MNDWI &gt; 0). Water-quality indices over
-          the water portion still apply, but land pixels dilute the signal —
-          treat the score as approximate.
+          Only the water part is scored and its shore pixels are left out, so the land does not
+          change the score and the verdict is about that water. Fewer water pixels can lower the
+          confidence.
         {% endif %}
         {% if session.water_fraction is not none %}
           <span class="aoi-banner-fraction">
@@ -424,6 +424,21 @@
 
   <section>
     <h3>Risk assessment</h3>
+    {% if citizen_summary and citizen_summary.tone == "not_water" %}
+    <div class="risk-card">
+      <p style="margin: 0;"><strong>No verdict for this area.</strong> Too little of it is water
+        for the satellite to measure, so AquaLens gives no risk level.</p>
+    </div>
+    {% elif (session.quality or {}).get("level") == "insufficient" %}
+    <div class="risk-card">
+      <p style="margin: 0;"><strong>Not enough clear water to score.</strong> The satellite saw too
+        little clear water in this scene, so AquaLens gives no score and no risk level. A water
+        sample is the only way to know.</p>
+      {% if session.quality.get("reasons") %}
+      <p style="margin-top: 6pt;">{{ session.quality.get("reasons") | join("; ") }}</p>
+      {% endif %}
+    </div>
+    {% else %}
     <div class="risk-card">
       <table class="risk-grid" role="presentation" aria-hidden="true">
         <tr>
@@ -444,14 +459,23 @@
           </td>
         </tr>
       </table>
+      {% if chlorophyll or confidence %}
+      <p style="margin-top: 8pt; font-size: 9pt;">
+        {% if chlorophyll %}<strong>Chlorophyll-a</strong> ≈ {{ chlorophyll.value }} µg/L,
+        {{ chlorophyll.band }}{% if confidence %} · {% endif %}{% endif %}
+        {% if confidence %}<strong>Confidence</strong> {{ confidence.level }}{% if confidence.reasons %}:
+        {{ confidence.reasons | join("; ") }}{% endif %}{% endif %}
+      </p>
+      {% endif %}
       <p style="margin-top: 10pt;"><strong>Recommendation.</strong> {{ risk.recommendation }}</p>
       <p><strong>Reasoning.</strong> {{ risk.reasoning }}</p>
     </div>
+    {% endif %}
 
     {% if citizen_summary %}
     <div class="summary-card {{ citizen_summary.tone }}">
       <span class="summary-pill {{ citizen_summary.tone }}">
-        {% if citizen_summary.tone == "safe" %}Likely safe
+        {% if citizen_summary.tone == "safe" %}No warning signs
         {% elif citizen_summary.tone == "caution" %}Use caution
         {% elif citizen_summary.tone == "avoid" %}Avoid contact
         {% elif citizen_summary.tone == "not_water" %}Not water
@@ -459,6 +483,9 @@
       </span>
       <p class="summary-headline">{{ citizen_summary.headline }}</p>
       <p style="margin: 0; line-height: 1.5;">{{ citizen_summary.bottom_line }}</p>
+      {% if patch_warning %}
+      <p style="margin: 8px 0 0; padding: 6px 10px; border: 1px solid #f59e0b; border-radius: 6px; background: #fff7e6; font-weight: 600; line-height: 1.4;">{{ patch_warning }}</p>
+      {% endif %}
 
       <div class="summary-grid">
         <div class="summary-tile">
@@ -478,7 +505,7 @@
     </div>
     {% endif %}
 
-    <div style="margin-top: 12pt; border: 1pt solid var(--line); border-radius: 8pt; padding: 10pt 12pt; background: #f8fafc;">
+    <div style="margin-top: 12pt; border: 1pt solid var(--line); border-radius: 8pt; padding: 10pt 12pt; background: #f8fafc; break-inside: avoid;">
       <p style="margin: 0 0 6pt; font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute);">
         How to read the score
       </p>
@@ -486,18 +513,28 @@
         <tr style="border: 0;">
           <td style="border: 0; padding: 2pt 6pt 2pt 0;">
             <span style="display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; background: var(--risk-low); margin-right: 4pt; vertical-align: middle;"></span>
-            <strong>Low</strong> · 0–32 · routine cadence is fine
+            <strong>Low</strong> · 0–32 · chlorophyll-a below WHO alert level 1 (<span style="white-space: nowrap;">12 µg/L</span>)
           </td>
           <td style="border: 0; padding: 2pt 6pt;">
             <span style="display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; background: var(--risk-medium); margin-right: 4pt; vertical-align: middle;"></span>
-            <strong>Medium</strong> · 33–65 · sample within a week
+            <strong>Medium</strong> · 33–65 · WHO alert level 1 (<span style="white-space: nowrap;">12–24 µg/L</span>): algae building up
           </td>
           <td style="border: 0; padding: 2pt 0 2pt 6pt;">
             <span style="display: inline-block; width: 9pt; height: 9pt; border-radius: 50%; background: var(--risk-high); margin-right: 4pt; vertical-align: middle;"></span>
-            <strong>High</strong> · 66–100 · sample within 48 hours
+            <strong>High</strong> · 66–100 · WHO alert level 2 (<span style="white-space: nowrap;">24 µg/L</span> and up): a bloom may be under way
           </td>
         </tr>
       </table>
+      <p style="margin: 6pt 0 0; font-size: 8.5pt; color: var(--mute);">
+        {% if rules_current %}
+        The level follows the chlorophyll-a estimate on the WHO (2021) recreational alert levels.
+        Murky water, floating plants or a field report can raise it, never lower it. How well the
+        satellite saw the water is the confidence, which never moves the score.
+        {% else %}
+        This guide describes science v{{ current_science_version }}. This assessment was scored with
+        science v{{ science_version or "unknown" }}, whose rules differ; see the changelog.
+        {% endif %}
+      </p>
     </div>
 
     <div class="disclaimer">
@@ -521,7 +558,7 @@
       </tr>
       <tr>
         <th>Capture date</th>
-        <td>{{ session.scene_capture_date or "—" }}</td>
+        <td>{{ captured_at or "—" }}</td>
       </tr>
       <tr>
         <th>Cloud cover</th>
@@ -636,14 +673,14 @@
 
   <section>
     <h3>Glossary</h3>
-    <table>
+    <table class="glossary">
       <tr>
         <th style="width: 22%;">NDWI</th>
-        <td>Tells us where water actually is — built from near-infrared and short-wave infrared light.</td>
+        <td>Where the water is, from green and near-infrared light. A pixel is scored as water only when NDWI and MNDWI are both above 0.</td>
       </tr>
       <tr>
         <th>MNDWI</th>
-        <td>Same idea as NDWI but more reliable in cities (uses green light instead of NIR).</td>
+        <td>Like NDWI with short-wave infrared in place of near-infrared: more reliable near towns and in murky water.</td>
       </tr>
       <tr>
         <th>NDTI</th>
@@ -651,7 +688,7 @@
       </tr>
       <tr>
         <th>NDCI</th>
-        <td>A proxy for chlorophyll-a; an early-warning for algal blooms (not a confirmed measurement).</td>
+        <td>Chlorophyll index from red-edge and red light; AquaLens turns it into the chlorophyll-a estimate below.</td>
       </tr>
       <tr>
         <th>NDVI</th>
@@ -662,8 +699,16 @@
         <td>A second water-vs-land moisture signal that complements NDWI/MNDWI.</td>
       </tr>
       <tr>
+        <th>Chlorophyll-a</th>
+        <td>Estimated from NDCI (Mishra &amp; Mishra, 2012), in µg/L, from the median over the scored water. WHO alert level 1 starts at 12 µg/L and level 2 at 24 µg/L. It tends to read low against lab samples; the current comparison is on the web app's Verified page. An estimate, not a measurement.</td>
+      </tr>
+      <tr>
         <th>Risk score</th>
-        <td>0–100 number combining the indices and any field evidence. Low &lt; 33, Medium &lt; 66, High otherwise.</td>
+        <td>0–100, placed on the WHO alert levels by the chlorophyll-a estimate; murky water, floating plants or a field report can raise it. Low &lt; 33, Medium &lt; 66, High otherwise.</td>
+      </tr>
+      <tr>
+        <th>Confidence</th>
+        <td>How well the satellite saw the water: clear water pixels, cloud and shore. It never moves the score; too little clear water gives no score at all.</td>
       </tr>
       <tr>
         <th>Urgency</th>
@@ -672,6 +717,10 @@
       <tr>
         <th>Cloud cover</th>
         <td>Percentage of the satellite scene hidden by clouds. We picked the most recent scene below the threshold you set.</td>
+      </tr>
+      <tr>
+        <th>Science version</th>
+        <td>The version of the scoring rules that produced this assessment. When the rules change, past assessments are restated with the new version.</td>
       </tr>
       <tr>
         <th>Provider</th>

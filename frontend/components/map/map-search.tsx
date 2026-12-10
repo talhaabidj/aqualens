@@ -24,19 +24,33 @@ export function MapSearch({
   className?: string;
 }) {
   const [query, setQuery] = useState("");
+  // The query the person pressed Enter on: places are searched for that one only (no
+  // autocomplete, as Nominatim's usage policy asks).
+  const [submitted, setSubmitted] = useState("");
+  // Raised by Enter after a failed search, so the same query is tried again.
+  const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(0);
+  // The highlighted row belongs to one result list; a new list starts at the top.
+  const [active, setActive] = useState<{ list: unknown; idx: number }>({ list: null, idx: 0 });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const reduce = useReducedMotion();
   const listboxId = useId();
 
-  const { results, coords, loading, error } = useGeocodeSearch(open ? query : "");
+  const { results, coords, outOfRange, loading, error } = useGeocodeSearch(
+    open ? query : "",
+    submitted,
+    attempt,
+  );
+  const searched = submitted.trim() !== "" && submitted.trim() === query.trim();
 
-  // Reset highlight whenever the result set changes.
-  useEffect(() => {
-    setActiveIdx(0);
-  }, [results, coords]);
+  const resultList = coords ? `${coords.lat},${coords.lng}` : results;
+  const activeIdx = active.list === resultList ? active.idx : 0;
+  const setActiveIdx = (next: number | ((current: number) => number)) =>
+    setActive({
+      list: resultList,
+      idx: typeof next === "function" ? next(activeIdx) : next,
+    });
 
   // Close the dropdown when clicking outside or pressing Escape.
   useEffect(() => {
@@ -92,20 +106,27 @@ export function MapSearch({
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (coords) pickCoords();
-      else if (results[activeIdx]) pickResult(results[activeIdx]);
+      else if (outOfRange) return;
+      else if (searched && results[activeIdx]) pickResult(results[activeIdx]);
+      else if (query.trim()) {
+        if (searched && error) setAttempt((n) => n + 1);
+        setSubmitted(query.trim());
+        setOpen(true);
+      }
     }
   };
 
-  const showDropdown =
-    open && (loading || coords !== null || results.length > 0 || error || query.trim().length > 0);
+  const showDropdown = open && query.trim().length > 0;
   const activeOptionId =
-    !coords && results[activeIdx] ? `${listboxId}-opt-${results[activeIdx].id}` : undefined;
+    !coords && searched && results[activeIdx]
+      ? `${listboxId}-opt-${results[activeIdx].id}`
+      : undefined;
 
   return (
     <div ref={containerRef} className={cn("relative w-full", className)}>
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input
@@ -127,7 +148,7 @@ export function MapSearch({
           onKeyDown={onKeyDown}
           placeholder="Search a place or paste coordinates"
           aria-label="Search a place or paste coordinates"
-          className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-10 text-sm font-medium text-foreground shadow-elev-1 placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+          className="h-10 w-full rounded-full border border-border bg-card pr-10 pl-10 text-sm font-medium text-foreground shadow-elev-1 placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-hidden"
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
@@ -140,7 +161,7 @@ export function MapSearch({
               setQuery("");
               inputRef.current?.focus();
             }}
-            className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
@@ -155,11 +176,20 @@ export function MapSearch({
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute left-0 right-0 z-30 mt-2 max-h-80 overflow-y-auto overflow-x-hidden rounded-md border border-border bg-card shadow-elev-3"
+            className="absolute right-0 left-0 z-30 mt-2 max-h-80 overflow-x-hidden overflow-y-auto rounded-md border border-border bg-card shadow-elev-3"
             id={listboxId}
             role="listbox"
           >
-            {loading ? (
+            {outOfRange ? (
+              <p className="px-3 py-3 text-xs text-muted-foreground">
+                Those are not coordinates on Earth: latitude runs from -90 to 90 and longitude from
+                -180 to 180.
+              </p>
+            ) : !coords && !searched ? (
+              <p className="px-3 py-3 text-xs text-muted-foreground">
+                Press Enter to search places, or paste coordinates such as 45.987, 9.252.
+              </p>
+            ) : loading ? (
               <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />
                 Searching…
@@ -182,11 +212,11 @@ export function MapSearch({
               results.map((result, idx) => {
                 const active = idx === activeIdx;
                 return (
-                    <button
-                      key={result.id}
-                      id={`${listboxId}-opt-${result.id}`}
-                      type="button"
-                      role="option"
+                  <button
+                    key={result.id}
+                    id={`${listboxId}-opt-${result.id}`}
+                    type="button"
+                    role="option"
                     aria-selected={active}
                     onMouseEnter={() => setActiveIdx(idx)}
                     onClick={() => pickResult(result)}
@@ -195,10 +225,7 @@ export function MapSearch({
                       active ? "bg-secondary" : "hover:bg-secondary/60",
                     )}
                   >
-                    <MapPin
-                      className="mt-0.5 size-4 shrink-0 text-aqua-500"
-                      aria-hidden
-                    />
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-aqua-500" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-foreground">
                         {result.shortName}
@@ -217,7 +244,7 @@ export function MapSearch({
             ) : query.trim().length > 0 ? (
               <p className="px-3 py-3 text-xs text-muted-foreground">No matches.</p>
             ) : null}
-            <p className="border-t border-border px-3 py-1.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+            <p className="border-t border-border px-3 py-1.5 eyebrow">
               Powered by OpenStreetMap Nominatim
             </p>
           </motion.div>

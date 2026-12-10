@@ -5,7 +5,7 @@ water body. The Historian reads these notes at the start of a session
 and writes new ones at the end so the agent layer manages multi-step
 tasks over time across repeated monitoring runs.
 
-The ``embedding`` column holds a 768-dim ``text-embedding-004`` vector
+The ``embedding`` column holds a 768-dim ``gemini-embedding-2`` vector (Matryoshka-truncated)
 of the note text so the Historian can recall semantically related
 notes (``semantic_recall_notes`` tool), not just the most recent ones.
 The column type degrades gracefully on SQLite (used in tests) — the
@@ -89,7 +89,7 @@ class AgentMemory(IDMixin, TimestampMixin, SQLModel, table=True):
         ge=0.0,
         le=1.0,
     )
-    # 768-dim text-embedding-004 vector. Stored as JSON for cross-dialect
+    # 768-dim gemini-embedding-2 vector. Stored as JSON for cross-dialect
     # portability — the Postgres migration adds a pgvector column on top
     # of this for ANN search; on SQLite the JSON column is read directly
     # and similarity is computed in Python.

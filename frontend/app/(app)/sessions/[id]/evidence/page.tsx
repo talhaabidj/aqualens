@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
+import { PageHeader } from "@/components/app/page-header";
+import { SectionCard } from "@/components/app/section-card";
+import { GlyphFieldObservation } from "@/components/art/glyphs";
 import { EvidenceForm } from "@/components/evidence/evidence-form";
 import { FadeIn } from "@/components/motion/fade-in";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function EvidencePage() {
   const params = useParams<{ id: string }>();
@@ -16,36 +16,24 @@ export default function EvidencePage() {
   return (
     <div className="container max-w-2xl py-10">
       <FadeIn>
-        <Link
-          href={`/sessions/${id}`}
-          className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-3" /> Session
-        </Link>
-        <h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">
-          Field evidence
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          Submit what the field team observed. The risk model re-runs immediately and
-          Gemini rewrites the brief on the next refresh.
-        </p>
+        <PageHeader
+          glyph={GlyphFieldObservation}
+          title="Add a field observation"
+          lead="What you saw at the water today: its colour, a smell, scum or dead fish. It is kept with this assessment, and changes the score once the people who manage the water confirm it."
+          back={{ href: `/sessions/${id}`, label: "Back to the assessment" }}
+        />
       </FadeIn>
 
       <div className="mt-8">
         <FadeIn>
-          <Card>
-            <CardHeader>
-              <CardTitle>New observation</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <EvidenceForm
-                sessionId={id}
-                onSubmitted={() => {
-                  router.push(`/sessions/${id}`);
-                }}
-              />
-            </CardContent>
-          </Card>
+          <SectionCard id="evidence-form-heading" title="What did you see?">
+            <EvidenceForm
+              sessionId={id}
+              onSubmitted={() => {
+                router.push(`/sessions/${id}`);
+              }}
+            />
+          </SectionCard>
         </FadeIn>
       </div>
     </div>

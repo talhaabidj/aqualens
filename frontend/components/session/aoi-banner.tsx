@@ -4,9 +4,9 @@ import type { AOIType } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 /**
- * Surfaces the result of the combined NDWI ∧ MNDWI water-fraction sanity
- * check. When the AOI is mostly land we shout about it loudly so the user
- * doesn't read the spectral indices as a water-quality measurement.
+ * The water-fraction check (share of pixels passing NDWI > 0 and MNDWI > 0). Only water pixels
+ * are ever scored; the banner says how little of the area that is, so a mostly-land outline is
+ * not read as a reading of the whole area.
  */
 export function AOIBanner({
   aoiType,
@@ -38,32 +38,14 @@ export function AOIBanner({
       <Icon className={cn("mt-0.5 size-5 shrink-0")} aria-hidden />
       <div className="space-y-1">
         <p className="font-semibold">
-          {isLand ? "This AOI is mostly land" : "Mixed water and land AOI"}
+          {isLand ? "This area is mostly land" : "This area is part water, part land"}
         </p>
         <p className="text-foreground/85">
-          {isLand ? (
-            <>
-              Less than 20% of the polygon passes the open-water test
-              (NDWI &gt; 0 <em>and</em> MNDWI &gt; 0). Spectral water-quality
-              indices like NDCI and NDTI are <em>not</em> measuring water here —
-              they reflect vegetation, soil, or built-up surfaces. Move the AOI
-              over an actual water body and re-run before relying on the risk
-              score.
-            </>
-          ) : (
-            <>
-              Only part of the polygon passes the open-water test
-              (NDWI &gt; 0 <em>and</em> MNDWI &gt; 0). Water-quality indices over
-              the water portion still apply, but land pixels dilute the signal —
-              treat the score as approximate.
-            </>
-          )}
+          {isLand
+            ? "Less than 20% of it passes the water test. Only those water pixels are scored, away from the shore, so a verdict is about that water, and with too few there is no score. Check that the outline covers the water body you mean."
+            : "Only the water part is scored and its shore pixels are left out, so the land does not change the score and the verdict is about that water. Fewer water pixels can lower the confidence."}
         </p>
-        {fractionLabel ? (
-          <p className="font-mono text-2xs uppercase tracking-wider opacity-80">
-            {fractionLabel}
-          </p>
-        ) : null}
+        {fractionLabel ? <p className="eyebrow">{fractionLabel}</p> : null}
       </div>
     </div>
   );
@@ -88,7 +70,7 @@ export function AOITypeBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-medium uppercase tracking-wider",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-2xs font-medium tracking-wider uppercase",
         tone,
         className,
       )}

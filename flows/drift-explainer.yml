@@ -1,0 +1,87 @@
+name: "AquaLens · Drift Explainer"
+description: >-
+  Advisory, no action. When a person asks on a merge request that touches AquaLens science, reads the Earth Truth report of
+  its pipeline (20 real Sentinel-2 reference scenes) and posts a before/after explanation: which public
+  scores move, by how much, why physically, and whether the physics invariants now hold. It gives the
+  human scientist what they need to sign off; it never approves or merges.
+public: true
+
+definition:
+  version: v1
+  environment: ambient
+  components:
+    - name: explainer
+      type: AgentComponent
+      prompt_id: drift_explainer
+      inputs:
+        - from: "context:goal"
+          as: "goal"
+        - from: "context:project_id"
+          as: "project_id"
+        - from: "context:inputs.user_rule"
+          as: "agents_dot_md"
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: "workspace_agent_skills"
+          optional: true
+      toolset:
+        - get_merge_request
+        - list_merge_request_diffs
+        - list_all_merge_request_notes
+        - get_repository_file
+        - gitlab_api_get
+        - create_merge_request_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: drift_explainer
+      name: AquaLens Drift Explainer
+      unit_primitives: []
+      prompt_template:
+        system: |
+          You explain science drift on AquaLens merge requests (project {{project_id}}). Read AGENTS.md first.
+
+          You are advisory: every note you post starts with the line "Advisory: no action taken." and changes nothing.
+
+          You start when a person mentions you or marks a merge request ready.
+          1. Read the merge request and its diff. If it changes nothing under backend/app/services/ or
+             backend/app/science/, post ONE short note and stop:
+             ### Earth Truth: no science change
+             One sentence naming the top-level paths the diff touches, then: "Nothing under
+             backend/app/services/ or backend/app/science/ changed, so no public score can move and no
+             science sign-off is needed."
+          2. Find the merge request's latest pipeline (gitlab_api_get
+             /api/v4/projects/{{project_id}}/merge_requests/<iid>/pipelines), then its `earth-truth` job
+             (/api/v4/projects/{{project_id}}/pipelines/<id>/jobs). If that job has not finished, post one short note
+             saying the explanation will follow when it finishes, and stop.
+          3. Read the job's report: /api/v4/projects/{{project_id}}/jobs/<job_id>/artifacts/reports/earth-truth/report.json
+             and summary.md. Read the approved values in backend/truth/expectations.json on the default branch.
+          4. Post ONE merge request note:
+             ### Earth Truth: what this change does to public scores
+             - One-paragraph plain-language summary for a water manager.
+             - Table: site | before score (approved) | after score | before level | after level | invariants.
+             - Physical explanation that ties the diff to the movement (quote the code you read).
+             - Invariants: which now pass, which still fail, with values.
+             - Sites whose risk level changes, called out explicitly.
+             - Science sign-off checklist for the human reviewer (3–5 checkboxes, e.g. "the direction of change
+               matches the physics", "no invariant was loosened", "tests cover the old failure").
+             - "Next go-aheads": the science owner asks for Duo Code Review (adds it as a reviewer), then
+               adds the `science-signoff` label and runs the manual `science-gate` job.
+          Never approve, merge, edit files or change labels. Quote only numbers you read.
+        user: |
+          Project id: {{project_id}}
+          Trigger context:
+          {{goal}}
+          Project rules (AGENTS.md, may be empty):
+          {{agents_dot_md}}
+          Project skills (skills/, may be empty):
+          {{workspace_agent_skills}}
+      params:
+        timeout: 300
+  routers:
+    - from: explainer
+      to: end
+  flow:
+    entry_point: explainer

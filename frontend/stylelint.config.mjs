@@ -1,22 +1,30 @@
 /** @type {import("stylelint").Config} */
-export default {
+const config = {
   extends: ["stylelint-config-standard"],
   rules: {
     "at-rule-no-unknown": [
       true,
       {
+        // Tailwind CSS 4 directives.
         ignoreAtRules: [
-          "tailwind",
+          "theme",
+          "utility",
+          "custom-variant",
+          "variant",
+          "plugin",
+          "source",
           "apply",
           "layer",
-          "variants",
-          "responsive",
-          "screen",
           "config",
+          "reference",
         ],
       },
     ],
     "no-descending-specificity": null,
+    // Tailwind CSS 4's @utility blocks are scoping roots for `&` and hold declarations; these two
+    // Stylelint 17 rules do not know @utility and report every one.
+    "nesting-selector-no-missing-scoping-root": null,
+    "no-invalid-position-declaration": null,
     "selector-class-pattern": null,
     "custom-property-pattern": null,
     "custom-property-empty-line-before": null,
@@ -40,3 +48,5 @@ export default {
     "test-results/**/*",
   ],
 };
+
+export default config;

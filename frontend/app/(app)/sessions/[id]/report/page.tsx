@@ -4,22 +4,37 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
+import { LoadProblem } from "@/components/app/load-problem";
 import { FadeIn } from "@/components/motion/fade-in";
 import { DownloadReportButton } from "@/components/report/download-button";
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { AnalysisSummaryCard } from "@/components/session/analysis-summary-card";
 import { IndexTable } from "@/components/session/index-table";
-import { RiskCard } from "@/components/session/risk-card";
+import { RiskCard, summaryQuotesLimitations } from "@/components/session/risk-card";
 import { SceneMetadata } from "@/components/session/scene-metadata";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSession } from "@/hooks/use-sessions";
-import { formatLocationLabel, pointToLatLng } from "@/lib/location";
+import { formatDate } from "@/lib/format";
+import { pointToLatLng, waterBodyTitle } from "@/lib/location";
 
 export default function ReportPage() {
   const params = useParams<{ id: string }>();
-  const { data, isLoading } = useSession(params.id);
+  const { data, error, refetch } = useSession(params.id);
 
-  if (isLoading || !data) {
+  if (!data && error) {
+    return (
+      <div className="container max-w-4xl py-16">
+        <LoadProblem
+          error={error}
+          what="report"
+          back={{ href: "/sessions", label: "All assessments" }}
+          onRetry={() => refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (!data) {
     return (
       <div className="container max-w-3xl py-10">
         <p className="text-sm text-muted-foreground">Loading report…</p>
@@ -27,11 +42,10 @@ export default function ReportPage() {
     );
   }
   const centroid = pointToLatLng(data.water_body.centroid);
-  const locationLabel = formatLocationLabel({
+  const locationLabel = waterBodyTitle({
     name: data.water_body.name,
     lat: centroid?.lat ?? null,
     lng: centroid?.lng ?? null,
-    digits: 3,
   });
 
   return (
@@ -40,30 +54,33 @@ export default function ReportPage() {
         <header className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <Link
             href={`/sessions/${data.id}`}
-            className="inline-flex items-center gap-1 font-mono text-2xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 eyebrow hover:text-foreground"
           >
-            <ArrowLeft className="size-3" /> Session
+            <ArrowLeft className="size-3.5" aria-hidden /> Back to the assessment
           </Link>
           <DownloadReportButton sessionId={data.id} />
         </header>
       </FadeIn>
 
       <FadeIn>
-        <div className="mt-6 space-y-2 border-b border-border pb-6">
-          <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-            Analysis report
-          </p>
-          <h1 className="font-display text-4xl tracking-tight">{locationLabel}</h1>
+        <div className="space-y-2 mt-6 border-b border-border pb-6">
+          <p className="eyebrow">Assessment report</p>
+          <h1 className="text-4xl font-semibold tracking-tight">{locationLabel}</h1>
           <p className="text-muted-foreground">
-            Window {data.start_date} → {data.end_date}
+            Satellite images from {formatDate(data.start_date)} to {formatDate(data.end_date)}
           </p>
         </div>
       </FadeIn>
 
+      {/* The cards are h3; these keep the outline h1 → h2 → h3 for screen readers. */}
+      <h2 className="sr-only">Result</h2>
       {data.risk ? (
         <FadeIn>
           <div className="mt-8">
-            <RiskCard risk={data.risk} />
+            <RiskCard
+              risk={data.risk}
+              hideLimitations={summaryQuotesLimitations(data.risk, data.citizen_summary)}
+            />
           </div>
         </FadeIn>
       ) : null}
@@ -76,6 +93,7 @@ export default function ReportPage() {
         </FadeIn>
       ) : null}
 
+      <h2 className="sr-only">How it was measured</h2>
       <FadeIn>
         <div className="mt-8">
           <SceneMetadata session={data} />
@@ -92,7 +110,11 @@ export default function ReportPage() {
 
       <FadeIn>
         <div className="mt-8">
-          <AgentTraceCard sessionId={data.id} sessionStatus={data.status} />
+          <AgentTraceCard
+            sessionId={data.id}
+            sessionStatus={data.status}
+            modelId={data.risk?.model_id}
+          />
         </div>
       </FadeIn>
 
@@ -110,8 +132,8 @@ export default function ReportPage() {
                     className="rounded-sm border border-border bg-surface-1 p-3 text-sm"
                   >
                     <p>
-                      <span className="font-medium">{ev.water_color} water</span> ·{" "}
-                      {ev.odor} odor · algae {ev.algae_present ? "yes" : "no"}
+                      <span className="font-medium">{ev.water_color} water</span> · {ev.odor} odor ·
+                      algae {ev.algae_present ? "yes" : "no"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Dead fish: {ev.dead_fish_count} · Rainfall: {ev.rainfall_mm.toFixed(1)} mm ·
@@ -127,8 +149,8 @@ export default function ReportPage() {
       ) : null}
 
       <footer className="mt-12 border-t border-border pt-6 text-xs text-muted-foreground">
-        AquaLens · advisory only · Sentinel-2 imagery © European Union, contains modified
-        Copernicus Sentinel data accessed via the Microsoft Planetary Computer.
+        AquaLens · advisory only · Sentinel-2 imagery © European Union, contains modified Copernicus
+        Sentinel data accessed via the Microsoft Planetary Computer.
       </footer>
     </article>
   );

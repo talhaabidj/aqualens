@@ -190,7 +190,7 @@ def test_agentic_mode_defaults_off_in_tests() -> None:
 
     get_settings.cache_clear()
     assert get_settings().aqualens_agentic_mode is False
-    assert get_settings().gemini_embedding_model == "text-embedding-004"
+    assert get_settings().gemini_embedding_model == "gemini-embedding-2"
 
 
 def test_session_with_completed_status_smoke(db_session: Session) -> None:

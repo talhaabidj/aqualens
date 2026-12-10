@@ -19,15 +19,88 @@ type Release = {
   version: string;
   date: string;
   headline: string;
+  /** What changed for someone using AquaLens, in plain words. */
+  inShort: string;
   summary: string;
   groups: ReleaseGroup[];
 };
 
 const RELEASES: Release[] = [
   {
+    version: "unreleased",
+    date: "since 2026-10-17",
+    headline: "Live, with the work since 1.1.0",
+    inShort:
+      "AquaLens runs in public; results show where the algae is and warn about patches; utilities can put their own lab samples beside the satellite; you can watch a lake with a line of your own.",
+    summary:
+      "Not yet a release: the science version is still 1.1.0, and none of this moves a public score. Production runs on Render and Vercel, deployed by a job that waits for the exact commit and checks it.",
+    groups: [
+      {
+        title: "Product",
+        items: [
+          "Where the algae is: a per-pixel chlorophyll map on the picture and the share of the water at the WHO alert levels; a Low result warns about patches when 10 % or more of the water reaches alert level 1.",
+          "Your own lab samples beside the satellite, with how often the two agree on the WHO band.",
+          "A line of your own for alerts, and the lakes you watch in Settings and from every email.",
+          "What the next sample is likely to be, with how often that guess was right on lab data; AquaLens fits no forecast model.",
+          "A trust strip on every result; no duplicate assessment without a newer satellite image.",
+        ],
+      },
+      {
+        title: "Operations",
+        items: [
+          "Production on Render (API and Postgres) and Vercel (web app), deployed by a manual job that waits for the exact commit and runs the production checks.",
+          "A public page shows how the service is looked after, stage by stage, from CI records.",
+          'Fixes from live testing: the right web origin, rate limits per real client, no rounding across a WHO line, and no "0 g" for a pipeline that measured nothing.',
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-10-17",
+    headline: "Science that matches the lab",
+    inShort:
+      "Results agree better with lab tests, cloud is never read as water, every result shows its satellite photo, what it means for swimming, pets, fishing and drinking water, and how sure it is.",
+    summary:
+      "Science version 1.1.0: six evidence-led fixes, each checked against reference scenes and signed off, and public scores restated where they moved. The score now measures water quality on the WHO chlorophyll alert levels; how well the water was seen is reported beside it as confidence.",
+    groups: [
+      {
+        title: "Science (public scores move)",
+        items: [
+          "The 2022 Sentinel-2 reflectance offset is removed: every band had read about 0.1 too bright, so clear water looked murky.",
+          "Cloud, cloud shadow and thin cirrus are removed from every band. An assessment takes the newest scene with a clear view of the water, and a fully clouded lake is never scored.",
+          "The 20 m bands are paired with the 10 m bands by geolocation, not array position.",
+          "NDWI is McFeeters' green / near-infrared water index; the water test (NDWI > 0 and MNDWI > 0) now keeps 76–100 % of the water ESA classifies on the reference scenes, against as little as 4.7 % before.",
+          "The score is chlorophyll-a on the WHO (2021) alert levels (12 µg/L starts medium, 24 µg/L high); turbidity and floating plants can raise it, never lower it. On 213 NOAA lab samples from western Lake Erie, the level matches the lab's WHO band 58 % of the time (33 % before) and flags all 3 samples above the EPA microcystin limit.",
+          "Indices are medians over water pixels that do not touch land. Every assessment carries a confidence, a 90 % range and an experimental chlorophyll-a estimate; fewer than 50 clear water pixels is not enough to score.",
+        ],
+      },
+      {
+        title: "Product",
+        items: [
+          "Tap a lake and AquaLens traces its shoreline from JRC Global Surface Water.",
+          "12 months from space on each water body: one clear look a month, scored with the same science, with persistence and a seasonal trend.",
+          'Per-activity verdicts (swimming, pets, fishing, drinking); the calmest reads "No warning signs".',
+          "Watch a lake for a browser alert when its level changes; rainfall and water temperature around every image.",
+          "Assessments as a STAC catalogue and CSV; past scores are restated in public when the science changes.",
+        ],
+      },
+      {
+        title: "Trust and operations",
+        items: [
+          "Editing and deleting need the operator key when one is set; assessments are rate-limited.",
+          "35 known vulnerabilities in production dependencies fixed; a dependency audit, SAST and secret detection run in CI.",
+          "Every science change goes through Earth Truth reference scenes, a governed re-baseline and a science owner's sign-off.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-05-16",
     headline: "Initial release",
+    inShort:
+      "The first version: pick a lake on a map and get a risk level from a satellite photo, with a written explanation and a PDF report.",
     summary:
       "Production-grade rewrite. Real Sentinel-2 retrieval via Microsoft Planetary Computer, six band-math indices over an NDWI ∧ MNDWI water mask, deterministic risk scoring, Gemini 2.5 Flash narrative grounded in the numbers, branded WeasyPrint PDF reports, and a polished Next.js 15 frontend.",
     groups: [
@@ -111,32 +184,35 @@ export default function ChangelogPage() {
   return (
     <article className="container max-w-3xl py-20">
       <FadeIn>
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-          Changelog
-        </p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        <p className="eyebrow">Changelog</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
           What changed, when.
         </h1>
       </FadeIn>
 
-      <div className="mt-12 space-y-10">
+      <div className="space-y-10 mt-12">
         {RELEASES.map((release) => (
-          <FadeIn key={release.version} as="section" className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          <FadeIn
+            key={release.version}
+            as="section"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]"
+          >
             <div className="space-y-2">
-              <Badge variant="aqua">v{release.version}</Badge>
+              <Badge variant="aqua" className="normal-case">
+                {release.version === "unreleased" ? "Since v1.1.0" : `v${release.version}`}
+              </Badge>
               <p className="font-mono text-xs text-muted-foreground">{release.date}</p>
             </div>
             <div className="space-y-5 rounded-md border border-border bg-card p-6">
               <div className="space-y-2">
-                <h2 className="font-display text-xl tracking-tight">{release.headline}</h2>
+                <h2 className="text-xl font-semibold tracking-tight">{release.headline}</h2>
+                <p className="text-base">{release.inShort}</p>
                 <p className="text-sm text-muted-foreground">{release.summary}</p>
               </div>
               <div className="space-y-5">
                 {release.groups.map((group) => (
                   <div key={group.title} className="space-y-2">
-                    <h3 className="font-mono text-2xs uppercase tracking-wider text-foreground/80">
-                      {group.title}
-                    </h3>
+                    <h3 className="eyebrow text-foreground/80">{group.title}</h3>
                     <ul className="space-y-2 text-sm text-muted-foreground">
                       {group.items.map((item) => (
                         <li key={item} className="flex gap-2">

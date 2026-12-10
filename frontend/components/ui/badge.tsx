@@ -12,7 +12,7 @@ const badgeVariants = cva(
         muted: "border-transparent bg-muted text-muted-foreground",
         success: "border-transparent bg-risk-low/30 text-risk-low-fg dark:text-risk-low",
         warning: "border-transparent bg-risk-medium/30 text-risk-medium-fg dark:text-risk-medium",
-        danger: "border-transparent bg-risk-high/30 text-risk-high",
+        danger: "border-transparent bg-risk-high/30 text-risk-high-fg",
         aqua: "border-transparent bg-accent text-accent-foreground",
       },
     },
@@ -21,8 +21,7 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof badgeVariants> {}
+  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
 export function Badge({ className, variant, ...props }: BadgeProps) {
   return <span className={cn(badgeVariants({ variant }), className)} {...props} />;

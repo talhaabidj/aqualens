@@ -4,7 +4,6 @@ import { useEffect, useState, type ComponentType } from "react";
 import {
   BookOpenText,
   CheckCircle2,
-  Circle,
   Gauge,
   Microscope,
   Network,
@@ -16,99 +15,61 @@ import {
 
 import { AgentTraceCard } from "@/components/session/agent-trace";
 import { Progress } from "@/components/ui/progress";
-import type { AOIType, SessionStatus, UUID } from "@/lib/api-types";
+import type { SessionStatus, UUID } from "@/lib/api-types";
 import { cn } from "@/lib/utils";
 
 type PipelineStage = {
-  key: "fetch" | "indices" | "risk" | "handoff";
+  key: "fetch" | "indices" | "risk" | "summary";
+  /** What is happening, in the words of someone who has never heard of a spectral index. */
   label: string;
   icon: ComponentType<{ className?: string }>;
-  /** Foreground tint when running or done. Matches the landing-page
-   *  `Pipeline 1 · Deterministic core` palette so the in-app status
-   *  block is the same colour vocabulary as the marketing diagram. */
-  tint: string;
-  /** Border / soft-fill tint used by the stage card frame. */
-  frame: { done: string; running: string };
-  /** Literal Tailwind class names for the running pulse — derived
-   *  forms would be tree-shaken by the JIT compiler, so each stage
-   *  carries its own static strings. */
-  pulse: { ring: string; dot: string };
 };
 
+// The four steps a visitor sees while an assessment runs (QA doc 28: the old view named the
+// pipeline in monospace capitals and kept saying "Step 1 of 2" while the agents wrote).
 const STAGES: PipelineStage[] = [
-  {
-    key: "fetch",
-    label: "Fetching imagery",
-    icon: Satellite,
-    tint: "text-sky-300",
-    frame: {
-      done: "border-sky-400/35 bg-sky-400/8",
-      running: "border-sky-300/45 bg-sky-400/6",
-    },
-    pulse: { ring: "bg-sky-400/40", dot: "bg-sky-300" },
-  },
-  {
-    key: "indices",
-    label: "Computing indices",
-    icon: Waves,
-    tint: "text-emerald-300",
-    frame: {
-      done: "border-emerald-400/35 bg-emerald-400/8",
-      running: "border-emerald-300/45 bg-emerald-400/6",
-    },
-    pulse: { ring: "bg-emerald-400/40", dot: "bg-emerald-300" },
-  },
-  {
-    key: "risk",
-    label: "Scoring risk",
-    icon: Gauge,
-    tint: "text-emerald-300",
-    frame: {
-      done: "border-emerald-400/35 bg-emerald-400/8",
-      running: "border-emerald-300/45 bg-emerald-400/6",
-    },
-    pulse: { ring: "bg-emerald-400/40", dot: "bg-emerald-300" },
-  },
-  {
-    key: "handoff",
-    label: "Handover to coordinator",
-    icon: Network,
-    tint: "text-aqua-300",
-    frame: {
-      done: "border-aqua-400/35 bg-aqua-400/8",
-      running: "border-aqua-300/45 bg-aqua-400/6",
-    },
-    pulse: { ring: "bg-aqua-400/40", dot: "bg-aqua-300" },
-  },
+  { key: "fetch", label: "Finding a clear photo of the water", icon: Satellite },
+  { key: "indices", label: "Measuring the water", icon: Waves },
+  { key: "risk", label: "Checking for algae and mud", icon: Gauge },
+  { key: "summary", label: "Writing your summary", icon: Sparkles },
 ];
 
 function detectStage(status: SessionStatus, message: string | null | undefined): number {
-  if (status === "complete" || status === "failed") return 3;
+  if (status === "complete" || status === "failed") return 4;
   const m = (message ?? "").toLowerCase();
   if (
-    m.includes("coordinator") ||
-    m.includes("scout") ||
-    m.includes("historian") ||
-    m.includes("analyst") ||
-    m.includes("reporter") ||
-    m.includes("agent")
-  ) {
+    /coordinator|scout|historian|analyst|reporter|agent|report|hand(ing)? ?over|handoff|explanation/.test(
+      m,
+    )
+  )
     return 3;
-  }
-  if (m.includes("report")) return 3;
-  if (m.includes("handover") || m.includes("handing over") || m.includes("handoff")) return 3;
   if (m.includes("scoring")) return 2;
   if (m.includes("indices")) return 1;
-  if (m.includes("fetching")) return 0;
   return 0;
 }
 
 function progressFor(stageIndex: number): number {
-  return [12, 42, 72, 100][stageIndex] ?? 12;
+  return [10, 38, 62, 85, 100][stageIndex] ?? 10;
 }
 
-function pipelineHeadline(message: string | null | undefined): string {
-  return message?.trim() || "Queued";
+/** The backend's step names, as a person would say them. */
+const FRIENDLY: [RegExp, string][] = [
+  [/^fetching imagery/i, "Finding the newest clear satellite photo of the water…"],
+  [/^computing indices/i, "Measuring the colour of the water…"],
+  [/^scoring/i, "Checking for algae and mud…"],
+  [/^nothing changed/i, "Nothing changed since the last check; reusing its summary…"],
+  [/budget/i, "Writing the standard summary…"],
+  [/^loading/i, "Loading…"],
+];
+
+function pipelineHeadline(message: string | null | undefined, stageIndex: number): string {
+  const text = message?.trim();
+  if (!text) return "Getting started…";
+  const known = FRIENDLY.find(([re]) => re.test(text))?.[1];
+  if (known) return known;
+  // Agent steps and the report: one plain line, the detail is under "Show what the AI is doing".
+  if (stageIndex >= 3) return "Writing your summary…";
+  return text;
 }
 
 type AgentWarmupRow = {
@@ -119,29 +80,50 @@ type AgentWarmupRow = {
 };
 
 // Agent order + colours + action labels match the landing-page
-// workflow / agent-constellation and the live AgentTraceCard so the
+// workflow section and the live AgentTraceCard so the
 // warm-up scaffold is the same visual vocabulary.
 const AGENT_WARMUP_ROWS: AgentWarmupRow[] = [
-  { name: "Coordinator", action: "plans the workflow", icon: Network, tint: "text-aqua-300" },
-  { name: "Scout", action: "picks the satellite scene", icon: Satellite, tint: "text-sky-300" },
-  { name: "Historian", action: "pulls trends and grounded context", icon: BookOpenText, tint: "text-amber-300" },
-  { name: "Analyst", action: "writes and self-critiques the brief", icon: Microscope, tint: "text-violet-300" },
-  { name: "Reporter", action: "writes the citizen summary", icon: Newspaper, tint: "text-emerald-300" },
+  {
+    name: "Coordinator",
+    action: "plans the workflow",
+    icon: Network,
+    tint: "text-aqua-700 dark:text-aqua-300",
+  },
+  {
+    name: "Scout",
+    action: "picks the satellite scene",
+    icon: Satellite,
+    tint: "text-sky-700 dark:text-sky-300",
+  },
+  {
+    name: "Historian",
+    action: "pulls trends and grounded context",
+    icon: BookOpenText,
+    tint: "text-amber-700 dark:text-amber-300",
+  },
+  {
+    name: "Analyst",
+    action: "writes and self-critiques the brief",
+    icon: Microscope,
+    tint: "text-violet-700 dark:text-violet-300",
+  },
+  {
+    name: "Reporter",
+    action: "writes the citizen summary",
+    icon: Newspaper,
+    tint: "text-emerald-700 dark:text-emerald-300",
+  },
 ];
 
 function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
   return (
-    <section className="rounded-lg border border-border bg-card p-5" aria-live="polite">
-      <header className="flex items-center gap-2">
-        <Sparkles className="size-4 text-aqua-400" aria-hidden />
-        <h3 className="font-medium text-foreground">Agentic workflow</h3>
-      </header>
-      <p className="mt-2 text-sm text-muted-foreground">
+    <section>
+      <p className="text-sm text-muted-foreground">
         {handoffReached
-          ? "Coordinator is initialising the live workflow…"
-          : "Waiting for the deterministic pipeline to hand the run over…"}
+          ? "Five AI agents are starting. They explain the result in plain words; they never change it."
+          : "Five AI agents explain the result once the photo has been measured; they never change it."}
       </p>
-      <ol className="mt-4 space-y-2">
+      <ol className="space-y-2 mt-4">
         {AGENT_WARMUP_ROWS.map((row, i) => {
           const Icon = row.icon;
           const starting = handoffReached && i === 0;
@@ -158,9 +140,7 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
                   <span className={row.tint}>{row.action}</span>
                 </span>
               </span>
-              <span className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-                {starting ? "starting…" : "pending"}
-              </span>
+              <span className="eyebrow">{starting ? "starting…" : "pending"}</span>
             </li>
           );
         })}
@@ -169,27 +149,15 @@ function AgentWarmup({ handoffReached }: { handoffReached: boolean }) {
   );
 }
 
-function AgentSkipped({
-  aoiType,
-  waterFraction,
-}: {
-  aoiType: AOIType | null | undefined;
-  waterFraction: number | null | undefined;
-}) {
+function AgentSkipped({ waterFraction }: { waterFraction: number | null | undefined }) {
   return (
-    <section className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-5">
-      <header className="flex items-center gap-2">
-        <Sparkles className="size-4 text-amber-300" aria-hidden />
-        <h3 className="font-medium text-foreground">Agentic workflow skipped</h3>
-      </header>
-      <p className="mt-2 text-sm text-foreground/90">
-        This AOI was classified as {aoiType ?? "non-water"} (
-        {waterFraction !== null && waterFraction !== undefined
-          ? `${Math.round(waterFraction * 100)}% water pixels`
-          : "water ratio unavailable"}
-        ), so specialist agents are skipped for this run.
-      </p>
-    </section>
+    <p className="rounded-lg border border-border bg-card p-5 text-sm text-foreground/90">
+      There is too little clear water in this photo to judge
+      {waterFraction !== null && waterFraction !== undefined
+        ? ` (${Math.round(waterFraction * 100)}% of the area is water)`
+        : ""}
+      , so there is no summary to write for this look.
+    </p>
   );
 }
 
@@ -197,43 +165,43 @@ export function ProcessingSkeleton({
   status,
   message,
   sessionId,
-  aoiType,
   waterFraction,
+  unscored = false,
 }: {
   status: SessionStatus;
   message: string | null;
   sessionId?: UUID;
-  aoiType?: AOIType | null;
   waterFraction?: number | null;
+  /** Too little clear water to score: the agents do not run. */
+  unscored?: boolean;
 }) {
   const stageIndex = detectStage(status, message);
   const value = progressFor(stageIndex);
   const handoffReached = stageIndex >= 3;
-  const shouldRunAgents = aoiType === null || aoiType === undefined || aoiType === "water";
-  const [showAgentLive, setShowAgentLive] = useState(false);
+  const shouldRunAgents = !unscored;
+  // The live agent view appears 650 ms after the hand-off, and only while agents run.
+  const agentsDue = shouldRunAgents && handoffReached;
+  const [revealed, setRevealed] = useState(false);
+  if (!agentsDue && revealed) setRevealed(false); // hide at once if the hand-off is undone
+  const showAgentLive = agentsDue && revealed;
 
   useEffect(() => {
-    if (!shouldRunAgents) {
-      setShowAgentLive(false);
-      return;
-    }
-    if (!handoffReached) {
-      setShowAgentLive(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setShowAgentLive(true), 650);
+    if (!agentsDue) return;
+    const timer = window.setTimeout(() => setRevealed(true), 650);
     return () => window.clearTimeout(timer);
-  }, [handoffReached, shouldRunAgents]);
+  }, [agentsDue]);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-lg border border-border bg-card p-6">
-        <p className="font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-          Deterministic pipeline
+    <div className="space-y-4">
+      <section className="rounded-lg border border-border bg-card p-6" aria-live="polite">
+        <p className="text-sm text-muted-foreground">
+          About a minute. You can leave this page; the result is saved.
         </p>
-        <p className="mt-2 font-display text-xl tracking-tight">{pipelineHeadline(message)}</p>
-        <Progress className="mt-4" value={value} />
-        <ol className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <p className="mt-2 text-xl font-semibold tracking-tight">
+          {pipelineHeadline(message, stageIndex)}
+        </p>
+        <Progress className="mt-4" value={value} aria-label="Assessment progress" />
+        <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {STAGES.map((stage, i) => {
             const done = i < stageIndex;
             const running = i === stageIndex;
@@ -242,36 +210,41 @@ export function ProcessingSkeleton({
               <li
                 key={stage.key}
                 className={cn(
-                  "flex min-h-[74px] flex-col justify-between rounded-md border px-3 py-2 text-2xs transition-colors",
+                  "flex items-center gap-3 rounded-md border px-3 py-3 text-sm transition-colors",
                   done
-                    ? cn(stage.frame.done, "text-foreground")
+                    ? "border-risk-low/35 bg-risk-low/8 text-foreground"
                     : running
-                      ? cn(stage.frame.running, "text-foreground")
-                      : "border-border/70 bg-background/20 text-muted-foreground",
+                      ? "border-aqua-400/50 bg-aqua-400/8 text-foreground"
+                      : "border-border/70 text-muted-foreground",
                 )}
               >
-                <span className="inline-flex items-start gap-1.5 font-mono uppercase tracking-wider">
+                <span className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-1">
                   {done ? (
-                    <CheckCircle2 className={cn("size-3.5", stage.tint)} aria-hidden />
-                  ) : running ? (
-                    <span className="relative inline-flex size-3.5 items-center justify-center" aria-hidden>
-                      <span className={cn("absolute inline-flex size-3.5 animate-ping rounded-full", stage.pulse.ring)} />
-                      <span className={cn("relative inline-flex size-2 rounded-full", stage.pulse.dot)} />
-                    </span>
+                    <CheckCircle2
+                      className="size-5 text-risk-low-fg dark:text-risk-low"
+                      aria-hidden
+                    />
                   ) : (
-                    <Circle className="size-3.5 text-muted-foreground/60" aria-hidden />
+                    <Icon
+                      className={cn(
+                        "size-4",
+                        running ? "text-aqua-700 dark:text-aqua-300" : "text-muted-foreground/60",
+                      )}
+                    />
                   )}
-                  <Icon
-                    className={cn(
-                      "size-3.5",
-                      done || running ? stage.tint : "text-muted-foreground/60",
-                    )}
-                  />
-                  <span className="leading-4">{stage.label}</span>
+                  {running ? (
+                    <span
+                      className="absolute inset-0 animate-ping rounded-full bg-aqua-400/25 motion-reduce:hidden"
+                      aria-hidden
+                    />
+                  ) : null}
                 </span>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  {running ? "running..." : done ? "done" : "pending"}
-                </p>
+                <span className="leading-snug">
+                  {stage.label}
+                  <span className="sr-only">
+                    {done ? " (done)" : running ? " (in progress)" : " (waiting)"}
+                  </span>
+                </span>
               </li>
             );
           })}
@@ -279,15 +252,23 @@ export function ProcessingSkeleton({
       </section>
 
       {!shouldRunAgents ? (
-        <AgentSkipped aoiType={aoiType} waterFraction={waterFraction} />
-      ) : sessionId ? (
-        showAgentLive ? (
-          <AgentTraceCard sessionId={sessionId} sessionStatus={status} />
-        ) : (
-          <AgentWarmup handoffReached={handoffReached} />
-        )
+        <AgentSkipped waterFraction={waterFraction} />
       ) : (
-        <AgentWarmup handoffReached={handoffReached} />
+        <details className="group rounded-lg border border-border bg-card">
+          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-medium text-foreground marker:hidden">
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="size-4 text-aqua-700 dark:text-aqua-300" aria-hidden />
+              Show what the AI is doing
+            </span>
+          </summary>
+          <div className="border-t border-border p-4">
+            {sessionId && showAgentLive ? (
+              <AgentTraceCard sessionId={sessionId} sessionStatus={status} />
+            ) : (
+              <AgentWarmup handoffReached={handoffReached} />
+            )}
+          </div>
+        </details>
       )}
     </div>
   );

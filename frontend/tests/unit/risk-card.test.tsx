@@ -17,6 +17,7 @@ const RISK: RiskAssessment = {
   contributors: { ndci: 0.4, ndti: 0.2 },
   model_id: "gemini-2.5-flash",
   agent_trace_id: null,
+  explanation_from: null,
   field_brief: null,
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),

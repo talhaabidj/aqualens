@@ -1,0 +1,57 @@
+# How each AquaLens flow is enabled in this project and what starts it.
+#
+# Read by ci/catalog_enable.py and ci/duo_policy.py. Every trigger is a human action: GitLab fires
+# flow triggers only for human users, never for a bot, a service account or another flow. Where a
+# GitLab action can be the go-ahead, it is: moving an issue to a status, assigning it to a flow,
+# marking a merge request ready. A comment that mentions the flow still works. (An approval cannot
+# be a go-ahead here: GitLab.com does not let a merge request's author approve it, and a flow's
+# merge request has the person who started the flow as its author.)
+# Flows that change the repository start only from a mention or an assignment, and their GO-AHEAD
+# CHECK finds that go-ahead after the proposal they apply.
+#
+# trigger types: mention, assign, assign_reviewer, merge_request_ready, work_item,
+# pipeline_hooks, merge_request, merge_request_code_conflict, commit_to_default_branch, scheduled
+# conditions: GitLab filters a work_item trigger on `action` (created, status_changed) and
+# `status.name`, and a merge_request trigger on `action` (approved, created, merged). Marking a
+# merge request ready is its own trigger type, merge_request_ready, with no conditions.
+
+[flows."science-triage.yml"]
+triggers = ["mention", "assign", "work_item"]
+conditions = { work_item = { action = ["status_changed"], "status.name" = ["In progress"] } }
+why = "a science owner moves an Earth Truth evidence issue to In progress (or mentions or assigns the flow)"
+
+[flows."science-fix-proposal.yml"]
+triggers = ["mention", "assign"]
+why = "a science owner's go-ahead on a triage plan: assigning the issue to the flow, or a comment that mentions it"
+
+[flows."science-fix.yml"]
+triggers = ["mention", "assign"]
+why = "a science owner's go-ahead on a Science Fix Proposal: assigning the issue to the flow, or a comment that mentions it"
+
+[flows."drift-explainer.yml"]
+triggers = ["mention", "merge_request_ready"]
+why = "a person marks a merge request ready (or asks for the before/after in a comment)"
+
+[flows."release-scribe-proposal.yml"]
+triggers = ["mention", "assign"]
+why = "a maintainer asks for release notes on the release-request issue (assigns or mentions the flow)"
+
+[flows."release-scribe.yml"]
+triggers = ["mention", "assign"]
+why = "a maintainer's go-ahead on a Release Scribe Proposal: assigning the issue to the flow, or a comment that mentions it"
+
+[flows."outcome-reporter.yml"]
+triggers = ["mention"]
+why = "the maintainer who ran the production deployment asks for the closing summary"
+
+[flows."restatement-writer.yml"]
+triggers = ["mention"]
+why = "the science owner asks for the restatement text after a science fix is merged"
+
+[flows."security-triage.yml"]
+triggers = ["mention"]
+why = "Security Watch starts it through the flows API when it files a security issue (the schedule or a merge a person made), or a person mentions it"
+
+[flows."upstream-analyst.yml"]
+triggers = ["mention"]
+why = "Upstream Watch starts it through the flows API when it files evidence (the schedule a person turned on), or a person mentions it"

@@ -4,8 +4,10 @@ import { GeistMono } from "geist/font/mono";
 
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { ArtDefs } from "@/components/art/glyphs";
 import { CommandMenu } from "@/components/chrome/command-menu";
 import { buildMetadata } from "@/lib/seo";
+import { OfflineSupport } from "@/components/offline/offline-support";
 
 export const metadata: Metadata = buildMetadata({});
 
@@ -19,9 +21,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
@@ -35,6 +35,7 @@ export default function RootLayout({
       }
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
+        <ArtDefs />
         <Providers>
           <a
             href="#main"
@@ -44,6 +45,7 @@ export default function RootLayout({
           </a>
           {children}
           <CommandMenu />
+          <OfflineSupport />
         </Providers>
       </body>
     </html>

@@ -11,10 +11,12 @@ here.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
+import numpy as np
 from sqlmodel import Session, desc, select
 
 from app.models import (
@@ -186,4 +188,86 @@ def _index_value(indices: Sequence[dict[str, Any]], name_upper: str) -> float | 
     return None
 
 
-__all__ = ["compute_trend", "get_session_history"]
+def mann_kendall(values: Sequence[float]) -> dict[str, float] | None:
+    """Mann-Kendall monotonic-trend test (normal approximation with tie correction).
+
+    Returns S, Z and the two-sided p-value, or None with fewer than 4 points (too few for the
+    approximation). O(n^2) pairs; n is at most the history limit (20).
+    """
+    n = len(values)
+    if n < 4:
+        return None
+    s = 0
+    for i in range(n - 1):
+        for j in range(i + 1, n):
+            diff = values[j] - values[i]
+            s += (diff > 0) - (diff < 0)
+    _, counts = np.unique(np.round(np.asarray(values, dtype=float), 12), return_counts=True)
+    ties = sum(int(t) * (int(t) - 1) * (2 * int(t) + 5) for t in counts if t > 1)
+    var_s = (n * (n - 1) * (2 * n + 5) - ties) / 18.0
+    if var_s <= 0:
+        return {"s": float(s), "z": 0.0, "p": 1.0}
+    z = (s - np.sign(s)) / math.sqrt(var_s) if s != 0 else 0.0
+    p = math.erfc(abs(z) / math.sqrt(2.0))
+    return {"s": float(s), "z": round(float(z), 3), "p": round(float(p), 4)}
+
+
+def historian_context(
+    *, db: Session, water_body_id: UUID, metrics: Sequence[str], limit: int = 10
+) -> dict[str, Any]:
+    """Everything the Historian needs that code can compute exactly, in a compact shape.
+
+    History (oldest first, rounded), per-metric linear trend with Mann-Kendall significance and
+    recent persistent notes. Precomputing these replaces several model round trips that each
+    re-sent the whole conversation.
+    """
+    from app.services.agent.tools import memory_tools
+
+    records = list(
+        reversed(get_session_history(db=db, water_body_id=water_body_id, limit=limit)["sessions"])
+    )
+    history = [
+        {
+            "date": (r.get("scene_capture_date") or "")[:10],
+            "score": round(r["risk"]["score"] * 100, 1) if r.get("risk") else None,
+            "level": (r.get("risk") or {}).get("level"),
+            "water_fraction": (
+                round(r["water_fraction"], 2) if r.get("water_fraction") is not None else None
+            ),
+            "indices": {
+                str(i.get("name")): round(float(i["value"]), 3)
+                for i in r.get("indices") or []
+                if i.get("value") is not None
+            },
+        }
+        for r in records
+    ]
+    trends: dict[str, Any] = {}
+    for metric in [*metrics, "risk_score"]:
+        fit = compute_trend(metric=metric, sessions=records)
+        if fit.get("slope_per_day") is None:
+            continue
+        series = [
+            (
+                float(r["risk"]["score"])
+                if metric.upper() == "RISK_SCORE" and r.get("risk")
+                else _index_value(r.get("indices") or [], metric.upper())
+            )
+            for r in records
+        ]
+        series = [v for v in series if v is not None]
+        mk = mann_kendall(series)
+        trends[metric] = {
+            "n": fit["n"],
+            "slope_per_day": round(fit["slope_per_day"], 6),
+            "first": round(fit["first"], 3) if fit.get("first") is not None else None,
+            "last": round(fit["last"], 3) if fit.get("last") is not None else None,
+            "mann_kendall_p": mk["p"] if mk else None,
+        }
+    notes = memory_tools.recall_persistent_notes(db=db, water_body_id=water_body_id, limit=5)[
+        "notes"
+    ]
+    return {"history": history, "trends": trends, "recalled_notes": notes}
+
+
+__all__ = ["compute_trend", "get_session_history", "historian_context", "mann_kendall"]

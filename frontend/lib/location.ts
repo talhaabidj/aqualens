@@ -3,10 +3,9 @@ import { formatLatLng } from "@/lib/point";
 
 const HEMISPHERE_COORDS_RE =
   /^\s*\d{1,3}(?:\.\d+)?°\s*[NS]\s*[·,]\s*\d{1,3}(?:\.\d+)?°\s*[EW]\s*$/i;
-const DECIMAL_COORDS_RE =
-  /^\s*-?\d{1,3}(?:\.\d+)?°?\s*,\s*-?\d{1,3}(?:\.\d+)?°?\s*$/;
+const DECIMAL_COORDS_RE = /^\s*-?\d{1,3}(?:\.\d+)?°?\s*,\s*-?\d{1,3}(?:\.\d+)?°?\s*$/;
 
-function looksLikeCoords(value: string): boolean {
+export function looksLikeCoords(value: string): boolean {
   return HEMISPHERE_COORDS_RE.test(value) || DECIMAL_COORDS_RE.test(value);
 }
 
@@ -51,4 +50,26 @@ export function formatLocationLabel({
   }
   if (!coords) return baseName;
   return `${baseName} (${coords})`;
+}
+
+/**
+ * The name to show as a title: the water body's own name without coordinates (they belong in the
+ * details, not in every heading and card). Falls back to the coordinates when the name is only
+ * coordinates or empty.
+ */
+export function waterBodyTitle({
+  name,
+  lng,
+  lat,
+}: {
+  name?: string | null;
+  lng?: number | null;
+  lat?: number | null;
+}): string {
+  const base = stripTrailingCoords(name?.trim() ?? "");
+  if (base && !looksLikeCoords(base)) return base;
+  const coords = formatLocationLabel({ name: null, lng, lat });
+  // A name that is only coordinates, with no coordinates passed: the name is the best label.
+  if (coords === "—" && name?.trim()) return name.trim();
+  return coords;
 }

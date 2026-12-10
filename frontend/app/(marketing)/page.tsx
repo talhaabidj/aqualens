@@ -1,33 +1,37 @@
 import type { Metadata } from "next";
 
-import { AgentConstellation } from "@/components/marketing/agent-constellation";
 import { CitationsMarquee } from "@/components/marketing/citations";
 import { CTA } from "@/components/marketing/cta";
+import { Features } from "@/components/marketing/features";
 import { Hero } from "@/components/marketing/hero";
-import { IndicesShowcase } from "@/components/marketing/indices-showcase";
-import { Workflow } from "@/components/marketing/workflow";
+import { HowItWorks } from "@/components/marketing/how-it-works";
+import { ProductPreview } from "@/components/marketing/product-preview";
+import { SelfCheck } from "@/components/marketing/self-check";
+import { WhoItsFor } from "@/components/marketing/who-its-for";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  title: "AquaLens — autonomous freshwater monitoring",
+  // buildMetadata adds " · AquaLens", so the name is not repeated here.
+  title: "Satellite water check for any lake",
   description:
-    "Pick an area on the map. AquaLens fetches Sentinel-2, computes water-quality indices, fuses field evidence, and writes an advisory risk brief — wrapped by a five-agent Gemini workflow.",
+    "Check any lake from space, free, no account. AquaLens turns its newest satellite image into plain advice for swimming, pets, fishing and drinking water.",
   path: "/",
 });
 
 export default function Landing() {
-  // Hero pitches the product, IndicesShowcase explains *what* is
-  // measured, Workflow shows *how* the two pipelines run, and
-  // AgentConstellation drills into the agent layer. FeatureGrid was
-  // dropped — it duplicated the same material as Workflow / agent
-  // surface but in shallower form.
+  // For a first-time visitor (QA doc 28): the everyday question and the answer; how it works in
+  // three steps; a real assessment; what the product does, in plain words; how the science is
+  // checked (live); who it is for; the call to action. The engine (deterministic core + Gemini
+  // agents) is explained on /methodology. Bands alternate plain and tinted.
   return (
     <>
       <Hero />
-      <IndicesShowcase />
-      <Workflow />
-      <AgentConstellation />
       <CitationsMarquee />
+      <HowItWorks />
+      <ProductPreview />
+      <Features />
+      <SelfCheck />
+      <WhoItsFor />
       <CTA />
     </>
   );

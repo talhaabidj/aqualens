@@ -16,11 +16,13 @@ For an at-a-glance view see the README's "Agent layer" section.
 
 Two reasons:
 
-1. **More Gemini-native depth.** Function calling, multi-turn tool
-   loops, multimodal vision, Google Search grounding, URL Context,
-   code execution, long context, thinking mode, and embeddings are
-   all wired in via dedicated agents — each one earning its keep with
-   a job a single Gemini call could not do as well.
+1. **Gemini-native depth where it helps.** Function calling, multi-turn
+   tool loops, Google Search grounding, URL Context, thinking mode,
+   structured output and embeddings are each used by the agent whose
+   job needs them. Anything that can be computed exactly (history,
+   trends, significance tests, the score itself) is computed in code
+   first and handed to the agents, so model calls go to reasoning and
+   writing only.
 2. **Multi-session memory.** The Historian's `agent_memory` table
    persists distilled observations per water body. The next time we
    monitor the same lake, the Historian reads what we learned last
@@ -46,11 +48,11 @@ remains as the fallback for `AQUALENS_FAKE_GEMINI=1` and CI.
   ┌──────────┐   ┌────────────┐        ┌──────────┐      ┌─────────────┐
   │ Scout    │   │ Historian  │        │ Analyst  │      │ Reporter    │
   │          │   │            │        │          │      │             │
-  │ function │   │ function   │        │ function │      │ function    │
-  │ calling  │   │ calling +  │        │ calling +│      │ calling +   │
-  │ + Vision │   │ Search +   │        │ critique │      │ structured  │
-  │          │   │ URL Ctx +  │        │ + rewrite│      │ schema      │
-  │          │   │ Code Exec  │        │          │      │ + citations │
+  │ scene +  │   │ trends in  │        │ draft +  │      │ structured  │
+  │ place    │   │ code +     │        │ critique │      │ schema      │
+  │ name via │   │ Search +   │        │ + rewrite│      │ + citations │
+  │ Search   │   │ URL Ctx +  │        │          │      │             │
+  │          │   │ memory     │        │          │      │             │
   └──────────┘   └────────────┘        └──────────┘      └─────────────┘
 ```
 
@@ -61,33 +63,48 @@ remains as the fallback for `AQUALENS_FAKE_GEMINI=1` and CI.
 ### Coordinator
 - **Gemini features:** thinking mode (`thinking_budget=2048`),
   structured output (`response_schema=CoordinatorPlan`).
+- **Input:** the water body plus two booleans, `has_prior_sessions` and
+  `has_field_evidence` — exactly what its playbook depends on.
 - **Job:** picks the sub-agent execution plan and per-step budgets.
   The orchestrator then enforces the product invariant: Scout, Analyst,
   and Reporter always run for water AOIs; Historian runs when prior
   in-product history exists for that water body.
+- **Response cache:** an identical request (same model, prompt, input
+  and schema) is answered from `llm_response_cache` for 7 days
+  (`AQUALENS_LLM_CACHE_TTL_HOURS`), with no model call; the trace marks
+  the reuse.
 - **File:** `backend/app/services/agent/orchestrator.py`.
 
 ### Scout
-- **Gemini features:** function calling (parallel-tool-call capable),
-  multimodal vision.
-- **Tools:**
-  - `list_recent_scenes` — STAC search at Microsoft Planetary Computer.
-  - `inspect_scene` — single-scene metadata lookup.
-  - `look_at_thumbnail` — passes the actual RGB tile to Gemini Vision.
-- **Self-correction:** when Vision sees haze the Scout re-queries with
-  a tighter cloud bound before committing.
+- **Job:** records the scene the deterministic pipeline already chose
+  (freshest Sentinel-2 L2A scene over the area within the cloud limit),
+  so scene selection stays reproducible.
+- **Gemini features:** Google Search grounding, used only when the spot
+  on the map has no usable name: the Scout asks Gemini to identify the
+  water body from its centroid and context.
+- **Not used in production:** `scout.py` also contains a scene-discovery
+  tool loop (`list_recent_scenes`, `inspect_scene`, `look_at_thumbnail`
+  with Gemini vision). The orchestrator does not call it: re-discovering
+  a scene the pipeline already scored would add calls without changing
+  the result.
 - **File:** `backend/app/services/agent/scout.py`.
 
 ### Historian
+- **Deterministic first:** prior assessments, per-metric linear trends,
+  a tie-corrected Mann-Kendall significance test and recalled notes are
+  computed in code (`history_tools.historian_context`) and passed in as
+  one compact context. The model reasons over them; it does not fetch or
+  compute them.
 - **Gemini features:** function calling, Google Search grounding,
-  URL Context, code execution, long context (1M tokens).
-- **Python tools:** `get_session_history`, `compute_trend`,
-  `recall_persistent_notes`, `semantic_recall_notes` (embeddings),
+  URL Context, structured output.
+- **Python tools:** `semantic_recall_notes` (embeddings),
   `write_persistent_note` (memory write).
-- **Gemini-native tools:** `google_search`, `url_context`,
-  `code_execution`. The Historian uses code execution specifically
-  to run Mann-Kendall trend-significance tests on the index time
-  series when our naive slope is non-zero.
+- **Gemini-native tools:** `google_search`, `url_context` (on models
+  that can combine them with function calling; otherwise it runs
+  without them).
+- **Fallback:** if no schema-valid briefing comes back, a stock briefing
+  is used and the run is recorded as an error, so explanation reuse
+  never picks that assessment.
 - **File:** `backend/app/services/agent/historian.py`.
 
 ### Analyst
@@ -116,12 +133,32 @@ Two tables, both added in Alembic migration `0003_agent_layer`.
 | Table | Purpose | Lifespan |
 |---|---|---|
 | `agent_traces` | One row per session. Stores the Coordinator's plan plus every sub-agent's tool calls, token usage, and latency as JSONB. | Per session. Powers the Agent Trace UI card and the PDF appendix. |
-| `agent_memory` | Per-water-body distilled notes written by the Historian. Each row carries a 768-dim `text-embedding-004` vector so `semantic_recall_notes` can rank by similarity, not just recency. | Persistent across sessions. Soft-archived past 50 active notes per water body. |
+| `agent_memory` | Per-water-body distilled notes written by the Historian. Each row carries a 768-dim `gemini-embedding-2` vector so `semantic_recall_notes` can rank by similarity, not just recency. | Persistent across sessions. Soft-archived past 50 active notes per water body. |
 
 Postgres deployments get a `pgvector(768)` mirror column plus an HNSW
 index for fast cosine similarity. SQLite (used in tests) stores the
 embedding as JSON and computes similarity in user-space — same code
 path, just slower at scale.
+
+---
+
+## Cost controls
+
+Gemini is 95–98 % of an assessment's footprint, so the layer is built to
+call it as little as possible:
+
+- **Explanation reuse:** when an assessment's scene, score, indices and
+  evidence match an earlier one under the same science version, its
+  explanation is reused and no model is called
+  (`app.services.explanation_cache`).
+- **Coordinator response cache:** identical plan requests are answered
+  from `llm_response_cache` (`app.services.agent.response_cache`).
+- **No agents on land:** a mostly-land area skips the agent chain.
+- **Compact prompts with a budget:** prompts are compact JSON, and
+  `tests/test_prompt_budget.py` fails if an agent's fixed prompt grows
+  past `app/green/prompt_budget.json`.
+
+Measured effects and method: [`docs/green.md`](green.md).
 
 ---
 
