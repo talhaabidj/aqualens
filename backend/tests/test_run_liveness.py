@@ -11,11 +11,13 @@ from sqlalchemy.orm.exc import StaleDataError
 from sqlmodel import Session
 
 from app.core.database import get_engine
+from app.core.owner import owner_key_hash
 from app.models.base import utcnow
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
 from app.services import pipeline, run_liveness
 from app.utils.geo import area_km2, centroid_geojson
+from tests.conftest import TEST_OWNER_KEY
 
 
 def _seed(sample_polygon: dict, status: SessionStatus, age_s: float) -> UUID:
@@ -26,6 +28,7 @@ def _seed(sample_polygon: dict, status: SessionStatus, age_s: float) -> UUID:
             centroid=centroid_geojson(sample_polygon),
             area_km2=area_km2(sample_polygon),
             source="test",
+            owner_key_hash=owner_key_hash(TEST_OWNER_KEY),
         )
         db.add(wb)
         db.commit()
@@ -35,6 +38,7 @@ def _seed(sample_polygon: dict, status: SessionStatus, age_s: float) -> UUID:
             end_date=date.today(),
             status=status,
             updated_at=utcnow() - timedelta(seconds=age_s),
+            owner_key_hash=owner_key_hash(TEST_OWNER_KEY),
         )
         db.add(sess)
         db.commit()

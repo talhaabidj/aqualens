@@ -13,6 +13,7 @@ from rasterio.warp import transform_geom
 from sqlalchemy import update
 from sqlmodel import select
 
+from app.core.owner import owner_key_hash
 from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
 from app.models.session import MonitoringSession, SessionStatus
@@ -20,6 +21,7 @@ from app.models.water_body import WaterBody
 from app.science import version as science_version
 from app.science.scene import ALL_BANDS, Grid, SceneCut
 from app.services import restatement
+from tests.conftest import TEST_OWNER_KEY
 
 UTM17 = CRS.from_epsg(32617)
 X0, Y0, SIZE = 566_000.0, 4_639_000.0, 40
@@ -56,7 +58,10 @@ def _cut(scene_id: str, geometry: dict) -> SceneCut:
 def _seed(
     db, *, score: float, level: RiskLevel, version: str = "1.0.0", scene_id: str | None = "S2_TEST"
 ) -> MonitoringSession:
-    wb = WaterBody(name="Test lake", geometry=_geometry(), source="user_drawn")
+    owned = owner_key_hash(TEST_OWNER_KEY)
+    wb = WaterBody(
+        name="Test lake", geometry=_geometry(), source="user_drawn", owner_key_hash=owned
+    )
     db.add(wb)
     db.commit()
     sess = MonitoringSession(
@@ -65,6 +70,7 @@ def _seed(
         end_date=date(2026, 9, 30),
         status=SessionStatus.COMPLETE,
         scene_id=scene_id,
+        owner_key_hash=owned,
     )
     db.add(sess)
     db.commit()

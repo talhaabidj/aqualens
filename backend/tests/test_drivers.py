@@ -8,9 +8,13 @@ import numpy as np
 import pytest
 
 from app.api.v1.endpoints import drivers as drivers_endpoint
+from app.core.owner import owner_key_hash
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
 from app.services import drivers
+from tests.conftest import TEST_OWNER_KEY
+
+_OWNER = owner_key_hash(TEST_OWNER_KEY)
 
 END = date(2026, 10, 4)
 
@@ -76,6 +80,7 @@ def test_api_returns_drivers_and_caches_only_complete_answers(client, db_session
         centroid={"type": "Point", "coordinates": [73.125, 33.70]},
         area_km2=4.6,
         source="test",
+        owner_key_hash=_OWNER,
     )
     db_session.add(wb)
     db_session.commit()
@@ -87,6 +92,7 @@ def test_api_returns_drivers_and_caches_only_complete_answers(client, db_session
         status=SessionStatus.COMPLETE,
         scene_id="S2C_TEST",
         scene_capture_date=datetime(2026, 10, 4, 5, 40, tzinfo=UTC),
+        owner_key_hash=_OWNER,
     )
     db_session.add(sess)
     db_session.commit()
@@ -144,6 +150,7 @@ def test_an_answer_missing_only_final_drivers_is_kept(client, db_session, monkey
         centroid={"type": "Point", "coordinates": [73.125, 33.70]},
         area_km2=4.6,
         source="test",
+        owner_key_hash=_OWNER,
     )
     db_session.add(wb)
     db_session.commit()
@@ -155,6 +162,7 @@ def test_an_answer_missing_only_final_drivers_is_kept(client, db_session, monkey
         status=SessionStatus.COMPLETE,
         scene_id="S2C_FINAL",
         scene_capture_date=datetime(2026, 10, 4, 5, 40, tzinfo=UTC),
+        owner_key_hash=_OWNER,
     )
     db_session.add(sess)
     db_session.commit()
@@ -190,6 +198,7 @@ def test_an_answer_with_an_outage_is_never_kept(client, db_session, monkeypatch)
         centroid={"type": "Point", "coordinates": [73.125, 33.70]},
         area_km2=4.6,
         source="test",
+        owner_key_hash=_OWNER,
     )
     db_session.add(wb)
     db_session.commit()
@@ -197,6 +206,7 @@ def test_an_answer_with_an_outage_is_never_kept(client, db_session, monkeypatch)
         water_body_id=wb.id, start_date=END, end_date=END, max_cloud_cover=30.0,
         status=SessionStatus.COMPLETE, scene_id="S2C_DOWN",
         scene_capture_date=datetime(2026, 10, 4, 5, 40, tzinfo=UTC),
+        owner_key_hash=_OWNER,
     )  # fmt: skip
     db_session.add(sess)
     db_session.commit()

@@ -10,8 +10,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import get_engine
+from app.core.owner import owner_key_hash
 from app.models.session import MonitoringSession, SessionStatus
 from app.services import lab_samples
+from tests.conftest import TEST_OWNER_KEY
 
 
 def _lake(client: TestClient, sample_polygon) -> str:
@@ -32,6 +34,7 @@ def _look(
         scene_id=f"S2_{uuid4().hex[:6]}",
         scene_capture_date=when,
         quality={"level": "high", "chla_ug_l": chla} if chla is not None else {"level": "high"},
+        owner_key_hash=owner_key_hash(TEST_OWNER_KEY),
     )
     db.add(sess)
     db.commit()
