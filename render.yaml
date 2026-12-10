@@ -32,10 +32,9 @@ services:
         sync: false
       - key: AQUALENS_ADMIN_TOKEN
         generateValue: true
-      # aqua-lens-ai is the GitHub-connected site. aqualens-hosted stays allowed until that
-      # project is removed, so the current site does not break during the move.
+      # The web app is the GitHub-connected Vercel project.
       - key: CORS_ALLOW_ORIGINS
-        value: https://aqua-lens-ai.vercel.app,https://aqualens-hosted.vercel.app
+        value: https://aqua-lens-ai.vercel.app
       - key: AQUALENS_PUBLIC_API_URL
         value: https://aqualens-api-z0pt.onrender.com
       - key: AQUALENS_MIGRATE_ON_START
