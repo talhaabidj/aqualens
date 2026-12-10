@@ -61,6 +61,50 @@ export class BackendError extends Error {
   }
 }
 
+const OWNER_STORAGE_KEY = "aqualens.ownerKey";
+
+export function ownerKey(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const existing = window.localStorage.getItem(OWNER_STORAGE_KEY);
+    if (existing && existing.length >= 16) return existing;
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    const key = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+    window.localStorage.setItem(OWNER_STORAGE_KEY, key);
+    return key;
+  } catch {
+    return null;
+  }
+}
+
+export function ownerHeaders(): Headers {
+  const headers = new Headers();
+  const key = ownerKey();
+  if (key) headers.set("X-Owner-Key", key);
+  return headers;
+}
+
+/** Fetch a file that needs the owner key, then open or download it. */
+export async function openOwnedFile(url: string): Promise<void> {
+  const response = await fetch(url, { headers: ownerHeaders() });
+  if (!response.ok) return;
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
+
 /** Sends a request; throws BackendError when it fails, null for an allowed 404. */
 async function send(
   path: string,
@@ -68,7 +112,10 @@ async function send(
 ): Promise<Response | null> {
   const { json, headers, allow404, ...rest } = init;
   const url = `${env.NEXT_PUBLIC_API_URL}${path}`;
-  const finalHeaders = new Headers(headers);
+  const finalHeaders = ownerHeaders();
+  if (headers) {
+    new Headers(headers).forEach((value, name) => finalHeaders.set(name, value));
+  }
   // Only changes carry the operator key; reads never need it.
   const operatorKey = (rest.method ?? "GET").toUpperCase() === "GET" ? null : getOperatorKey();
   if (operatorKey && !finalHeaders.has("authorization")) {

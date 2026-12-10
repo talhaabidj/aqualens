@@ -44,6 +44,8 @@ class MonitoringSession(IDMixin, TimestampMixin, SQLModel, table=True):
 
     __tablename__ = "monitoring_sessions"
 
+    owner_key_hash: str | None = Field(default=None, sa_column=Column(String(64), index=True))
+
     water_body_id: UUID = Field(
         sa_column=Column(
             ForeignKey("water_bodies.id", ondelete="CASCADE"), nullable=False, index=True

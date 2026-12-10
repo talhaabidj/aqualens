@@ -14,6 +14,7 @@ from sqlmodel import Session
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.guard import SlidingWindow, client_address
+from app.core.owner import load_owned_water_body, require_owner
 from app.models.water_body import WaterBody
 from app.services import watchlist, webpush
 
@@ -81,20 +82,20 @@ def watch_config() -> WatchConfig:
     )
 
 
-def _water_body(db: Session, water_body_id: UUID) -> WaterBody:
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
-    return wb
+def _water_body(db: Session, water_body_id: UUID, owner_hash: str) -> WaterBody:
+    return load_owned_water_body(db, water_body_id, owner_hash)
 
 
 @router.post("/water-bodies/{water_body_id}/watch", status_code=status.HTTP_201_CREATED)
 def watch(
-    water_body_id: UUID, body: PushSubscriptionIn, db: Session = Depends(get_session)
+    water_body_id: UUID,
+    body: PushSubscriptionIn,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> dict:
     if webpush.server_key() is None:
         raise HTTPException(status_code=503, detail="Alerts are not configured on this server")
-    _water_body(db, water_body_id)
+    _water_body(db, water_body_id, owner_hash)
     watchlist.subscribe(
         db,
         water_body_id,
@@ -114,15 +115,24 @@ def _threshold(threshold: ThresholdIn | None) -> tuple[str, float] | None:
 
 
 @router.post("/water-bodies/{water_body_id}/unwatch", status_code=status.HTTP_204_NO_CONTENT)
-def unwatch(water_body_id: UUID, body: UnwatchIn, db: Session = Depends(get_session)) -> Response:
-    _water_body(db, water_body_id)
+def unwatch(
+    water_body_id: UUID,
+    body: UnwatchIn,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> Response:
+    _water_body(db, water_body_id, owner_hash)
     watchlist.unsubscribe(db, water_body_id, body.endpoint)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/water-bodies/{water_body_id}/watch-email", status_code=status.HTTP_202_ACCEPTED)
 def watch_by_email(
-    water_body_id: UUID, body: EmailWatchIn, request: Request, db: Session = Depends(get_session)
+    water_body_id: UUID,
+    body: EmailWatchIn,
+    request: Request,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> dict:
     """Start an email sign-up; the address gets one confirmation email. The answer is the same
     whether or not the address already watches, so this cannot reveal who watches what."""
@@ -140,7 +150,7 @@ def watch_by_email(
     )
     if EMAIL_SIGNUPS.hit(f"ip:{who}", settings.aqualens_email_watch_per_ip_per_hour):
         raise HTTPException(status_code=429, detail="Too many sign-ups from here; try again later")
-    water_body = _water_body(db, water_body_id)
+    water_body = _water_body(db, water_body_id, owner_hash)
     # One inbox gets at most a few confirmation emails an hour, from however many clients. Over
     # that, nothing is sent but the answer is the same, so it reveals nothing about the address.
     if not EMAIL_SIGNUPS.hit(f"to:{address}", settings.aqualens_email_watch_per_address_per_hour):

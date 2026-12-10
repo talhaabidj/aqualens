@@ -23,6 +23,7 @@ from uuid import UUID
 
 from sqlmodel import Session, select
 
+from app.core.owner import same_owner
 from app.models.restatement import Restatement
 from app.models.risk_assessment import RiskAssessment
 from app.models.session import MonitoringSession, SessionStatus
@@ -61,7 +62,7 @@ class Tool:
     title: str
     description: str
     input_schema: dict[str, Any]
-    run: Callable[[Session, dict[str, Any]], Any]
+    run: Callable[[Session, dict[str, Any], str], Any]
 
     def listing(self) -> dict[str, Any]:
         return {
@@ -80,10 +81,15 @@ def _limit(args: dict[str, Any], default: int, top: int) -> int:
     return value
 
 
-def _latest(db: Session) -> dict[UUID, tuple[MonitoringSession, RiskAssessment | None]]:
+def _latest(
+    db: Session, owner_hash: str
+) -> dict[UUID, tuple[MonitoringSession, RiskAssessment | None]]:
     rows = db.exec(
         select(MonitoringSession)
-        .where(MonitoringSession.status == SessionStatus.COMPLETE)
+        .where(
+            MonitoringSession.status == SessionStatus.COMPLETE,
+            MonitoringSession.owner_key_hash == owner_hash,
+        )
         .order_by(MonitoringSession.created_at.desc())
     ).all()
     latest: dict[UUID, tuple[MonitoringSession, RiskAssessment | None]] = {}
@@ -111,10 +117,14 @@ def _summary(sess: MonitoringSession, risk: RiskAssessment | None) -> dict[str, 
     }
 
 
-def list_water_bodies(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def list_water_bodies(db: Session, args: dict[str, Any], owner_hash: str) -> dict[str, Any]:
     drinking_only = bool(args.get("drinking_water_only", False))
-    latest = _latest(db)
-    bodies = db.exec(select(WaterBody).order_by(WaterBody.name)).all()
+    latest = _latest(db, owner_hash)
+    bodies = db.exec(
+        select(WaterBody)
+        .where(WaterBody.owner_key_hash == owner_hash)
+        .order_by(WaterBody.name)
+    ).all()
     out = []
     for wb in bodies:
         if drinking_only and not wb.drinking_water_source:
@@ -131,14 +141,18 @@ def list_water_bodies(db: Session, args: dict[str, Any]) -> dict[str, Any]:
     return {"water_bodies": out[: _limit(args, 50, 200)]}
 
 
-def _find_water_body(db: Session, ref: str) -> WaterBody:
+def _find_water_body(db: Session, ref: str, owner_hash: str) -> WaterBody:
     try:
         wb = db.get(WaterBody, UUID(ref))
-        if wb:
+        if wb and same_owner(wb.owner_key_hash, owner_hash):
             return wb
     except ValueError:
         pass
-    matches = [w for w in db.exec(select(WaterBody)).all() if ref.lower() in w.name.lower()]
+    matches = [
+        w
+        for w in db.exec(select(WaterBody).where(WaterBody.owner_key_hash == owner_hash)).all()
+        if ref.lower() in w.name.lower()
+    ]
     if len(matches) == 1:
         return matches[0]
     if not matches:
@@ -147,18 +161,18 @@ def _find_water_body(db: Session, ref: str) -> WaterBody:
     raise ToolError(f"{ref!r} matches several water bodies ({names}); use one name or its id")
 
 
-def latest_assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def latest_assessment(db: Session, args: dict[str, Any], owner_hash: str) -> dict[str, Any]:
     ref = args.get("water_body")
     if not isinstance(ref, str) or not ref.strip():
         raise ToolError("water_body (a name or id) is required")
-    wb = _find_water_body(db, ref.strip())
-    found = _latest(db).get(wb.id)
+    wb = _find_water_body(db, ref.strip(), owner_hash)
+    found = _latest(db, owner_hash).get(wb.id)
     if found is None:
         raise ToolError(f"{wb.name} has no completed assessment yet")
-    return assessment(db, {"assessment_id": str(found[0].id)})
+    return assessment(db, {"assessment_id": str(found[0].id)}, owner_hash)
 
 
-def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def assessment(db: Session, args: dict[str, Any], owner_hash: str) -> dict[str, Any]:
     from app.api.v1.endpoints.sessions import (
         get_session_detail,
     )  # the public API's own view
@@ -168,9 +182,9 @@ def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
     except ValueError as exc:
         raise ToolError("assessment_id must be an assessment id (UUID)") from exc
     sess = db.get(MonitoringSession, session_id)
-    if sess is None:
+    if sess is None or not same_owner(sess.owner_key_hash, owner_hash):
         raise ToolError(f"no assessment {session_id}")
-    d = get_session_detail(session_id, db)
+    d = get_session_detail(session_id, db, owner_hash)
     quality = d.quality.model_dump() if d.quality else None
     insufficient = bool(quality and quality["level"] == "insufficient")
     return {
@@ -202,9 +216,13 @@ def assessment(db: Session, args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def restatements(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def restatements(db: Session, args: dict[str, Any], owner_hash: str) -> dict[str, Any]:
     rows = db.exec(
-        select(Restatement).order_by(Restatement.created_at.desc()).limit(_limit(args, 20, 200))
+        select(Restatement)
+        .join(MonitoringSession, MonitoringSession.id == Restatement.session_id)
+        .where(MonitoringSession.owner_key_hash == owner_hash)
+        .order_by(Restatement.created_at.desc())
+        .limit(_limit(args, 20, 200))
     ).all()
     return {
         "restatements": [
@@ -224,13 +242,13 @@ def restatements(db: Session, args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def sampling_plan(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def sampling_plan(db: Session, args: dict[str, Any], owner_hash: str) -> dict[str, Any]:
     from app.services import planner
 
-    return planner.plan(db, limit=_limit(args, 5, 50))
+    return planner.plan(db, limit=_limit(args, 5, 50), owner_hash=owner_hash)
 
 
-def verified(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def verified(db: Session, args: dict[str, Any], _owner_hash: str) -> dict[str, Any]:
     from app.services import verification
 
     truth = verification.earth_truth_snapshot()
@@ -241,7 +259,7 @@ def verified(db: Session, args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def lifecycle(db: Session, args: dict[str, Any]) -> dict[str, Any]:
+def lifecycle(db: Session, args: dict[str, Any], _owner_hash: str) -> dict[str, Any]:
     """How the service is looked after, from the daily lifecycle report (GitLab's own records)."""
     from app.services import lifecycle_status
 
@@ -339,7 +357,7 @@ def _result(id_: Any, result: dict[str, Any]) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": id_, "result": result}
 
 
-def handle(message: Any, db: Session) -> dict[str, Any] | None:
+def handle(message: Any, db: Session, owner_hash: str) -> dict[str, Any] | None:
     """One JSON-RPC message -> its response, or None for a notification."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or "method" not in message:
         return _error(message.get("id") if isinstance(message, dict) else None, INVALID_REQUEST,
@@ -374,7 +392,7 @@ def handle(message: Any, db: Session) -> dict[str, Any] | None:
         if not isinstance(args, dict):
             return _error(id_, INVALID_PARAMS, "arguments must be an object")
         try:
-            data = tool.run(db, args)
+            data = tool.run(db, args, owner_hash)
         except ToolError as exc:
             return _result(id_, {"content": [{"type": "text", "text": str(exc)}], "isError": True})
         text = json.dumps(data, default=str, ensure_ascii=False)

@@ -9,6 +9,8 @@ from uuid import UUID
 from sqlmodel import Session, select
 
 from app.core.database import get_engine
+from app.core.owner import owner_key_hash
+from tests.conftest import TEST_OWNER_KEY
 from app.models.evidence import FieldEvidence, Odor, WaterColor
 from app.models.report import Report
 from app.models.risk_assessment import RiskAssessment
@@ -27,6 +29,7 @@ def _seed_water_body(db: Session, sample_polygon: dict) -> WaterBody:
         centroid=centroid_geojson(sample_polygon),
         area_km2=area_km2(sample_polygon),
         source="test",
+        owner_key_hash=owner_key_hash(TEST_OWNER_KEY),
     )
     db.add(wb)
     db.commit()
@@ -40,6 +43,7 @@ def _seed_session(db: Session, wb: WaterBody) -> MonitoringSession:
         start_date=date.today() - timedelta(days=14),
         end_date=date.today(),
         max_cloud_cover=30.0,
+        owner_key_hash=owner_key_hash(TEST_OWNER_KEY),
     )
     db.add(sess)
     db.commit()

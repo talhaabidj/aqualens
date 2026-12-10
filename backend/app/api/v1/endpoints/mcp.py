@@ -18,6 +18,7 @@ from sqlmodel import Session
 
 from app.core.config import get_settings
 from app.core.database import get_session
+from app.core.owner import require_owner
 from app.services import mcp_server
 
 router = APIRouter(prefix="/mcp", tags=["mcp"])
@@ -27,7 +28,11 @@ MAX_BATCH = 20
 
 
 @router.post("")
-async def mcp_post(request: Request, db: Session = Depends(get_session)) -> Response:
+async def mcp_post(
+    request: Request,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> Response:
     origin = request.headers.get("origin")
     if origin and origin not in get_settings().cors_origins_list:
         return JSONResponse({"error": "origin not allowed"}, status_code=403)
@@ -42,10 +47,12 @@ async def mcp_post(request: Request, db: Session = Depends(get_session)) -> Resp
         if len(payload) > MAX_BATCH:
             message = f"a batch may hold at most {MAX_BATCH} messages"
             return JSONResponse(mcp_server._error(None, mcp_server.INVALID_REQUEST, message))
-        handled = [await run_in_threadpool(mcp_server.handle, m, db) for m in payload]
+        handled = [
+            await run_in_threadpool(mcp_server.handle, m, db, owner_hash) for m in payload
+        ]
         answers = [a for a in handled if a is not None]
         return JSONResponse(answers) if answers else Response(status_code=202)
-    answer = await run_in_threadpool(mcp_server.handle, payload, db)
+    answer = await run_in_threadpool(mcp_server.handle, payload, db, owner_hash)
     return JSONResponse(answer) if answer is not None else Response(status_code=202)
 
 

@@ -157,16 +157,19 @@ def plan(
     weights: dict[UUID, float] | None = None,
     limit: int = 10,
     now: datetime | None = None,
+    owner_hash: str | None = None,
 ) -> dict[str, Any]:
     weights = weights or {}
     now = now or datetime.now(UTC)
-    rows = db.exec(
+    statement = (
         select(MonitoringSession, RiskAssessment, WaterBody)
         .join(RiskAssessment, RiskAssessment.session_id == MonitoringSession.id)
         .join(WaterBody, WaterBody.id == MonitoringSession.water_body_id)
         .where(MonitoringSession.status == SessionStatus.COMPLETE)
-        .order_by(MonitoringSession.created_at.desc())
-    ).all()
+    )
+    if owner_hash is not None:
+        statement = statement.where(MonitoringSession.owner_key_hash == owner_hash)
+    rows = db.exec(statement.order_by(MonitoringSession.created_at.desc())).all()
     by_body: dict[UUID, list[tuple[MonitoringSession, RiskAssessment, WaterBody]]] = {}
     for row in rows:
         by_body.setdefault(row[0].water_body_id, []).append(row)

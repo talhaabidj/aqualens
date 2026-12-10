@@ -28,7 +28,7 @@ import { SatelliteTrendCard } from "@/components/water-body/satellite-trend";
 import { EmailWatch } from "@/components/water-body/email-watch";
 import { WatchButton } from "@/components/water-body/watch-button";
 import { WaterBodyActions } from "@/components/water-body/water-body-actions";
-import { api } from "@/lib/api-client";
+import { api, openOwnedFile } from "@/lib/api-client";
 import type { RiskLevel } from "@/lib/api-types";
 import { formatArea, formatDate, formatRelative } from "@/lib/format";
 import { pointToLatLng, waterBodyTitle } from "@/lib/location";
@@ -229,6 +229,10 @@ export default function WaterBodyDetail() {
                   <a
                     href={api.assessmentsCsvUrl(wb.id)}
                     className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      void openOwnedFile(api.assessmentsCsvUrl(wb.id));
+                    }}
                   >
                     <Download className="size-3.5" aria-hidden /> CSV
                   </a>

@@ -21,6 +21,7 @@ from sqlmodel import Session, col, func, select
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.guard import limit_assessments, requester
+from app.core.owner import load_owned_session, load_owned_water_body, require_owner
 from app.core.tasks import InProcessJobRunner
 from app.models.agent_trace import AgentTrace
 from app.models.evidence import FieldEvidence
@@ -63,19 +64,15 @@ MAX_WINDOW_DAYS = 366
 SENTINEL2_FIRST_DAY = date(2015, 6, 27)
 
 
-def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
+def _resolve_water_body(payload: SessionCreate, db: Session, owner_hash: str) -> WaterBody:
     if payload.water_body_id is not None:
-        wb = db.get(WaterBody, payload.water_body_id)
-        if wb is None:
-            raise HTTPException(status_code=404, detail="Water body not found")
-        return wb
+        return load_owned_water_body(db, payload.water_body_id, owner_hash)
 
     assert payload.new_water_body is not None
     geometry = payload.new_water_body.geometry.model_dump()
     area = area_km2(geometry)
-    # The same lake traced again (another visitor's tap) is the water body already on the service:
-    # its history stays in one place, and its name and drinking-water flag stay as they are.
-    existing = water_body_match.same_water(db, geometry, area)
+    # This browser's own copy of the same outline. A different key does not share it.
+    existing = water_body_match.same_water(db, geometry, area, owner_hash)
     if existing is not None:
         return existing
     centroid = centroid_geojson(geometry)
@@ -87,6 +84,7 @@ def _resolve_water_body(payload: SessionCreate, db: Session) -> WaterBody:
         area_km2=area,
         source=payload.new_water_body.source,
         drinking_water_source=payload.new_water_body.drinking_water_source,
+        owner_key_hash=owner_hash,
     )
     db.add(wb)
     db.commit()
@@ -125,6 +123,7 @@ def create_session(
     request: Request,
     response: Response,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> SessionDetailRead:
     default_start, default_end = _default_window()
     start_date = payload.start_date or default_start
@@ -146,19 +145,20 @@ def create_session(
             status_code=422,
             detail=f"The window is longer than {MAX_WINDOW_DAYS} days; choose a shorter one.",
         )
-    wb = _resolve_water_body(payload, db)
+    wb = _resolve_water_body(payload, db, owner_hash)
 
     if payload.water_body_id is not None and not payload.force:
         existing = _already_assessed_newest_scene(
-            db, wb, start_date, end_date, payload.max_cloud_cover
+            db, wb, start_date, end_date, payload.max_cloud_cover, owner_hash
         )
         if existing is not None:
             response.status_code = status.HTTP_200_OK
             response.headers["X-AquaLens-Reused"] = "scene"
-            return get_session_detail(existing.id, db)
+            return get_session_detail(existing.id, db, owner_hash)
 
     sess = MonitoringSession(
         water_body_id=wb.id,
+        owner_key_hash=owner_hash,
         start_date=start_date,
         end_date=end_date,
         max_cloud_cover=payload.max_cloud_cover,
@@ -176,7 +176,12 @@ def create_session(
 
 
 def _already_assessed_newest_scene(
-    db: Session, wb: WaterBody, start_date: date, end_date: date, max_cloud_cover: float
+    db: Session,
+    wb: WaterBody,
+    start_date: date,
+    end_date: date,
+    max_cloud_cover: float,
+    owner_hash: str,
 ) -> MonitoringSession | None:
     """The completed assessment of this water body that already read the newest scene the
     catalogue offers for the window, or None. Re-assessing the same scene gives the same picture
@@ -200,6 +205,7 @@ def _already_assessed_newest_scene(
         select(MonitoringSession)
         .where(
             MonitoringSession.water_body_id == wb.id,
+            MonitoringSession.owner_key_hash == owner_hash,
             MonitoringSession.status == SessionStatus.COMPLETE,
             MonitoringSession.scene_id == newest,
         )
@@ -211,6 +217,7 @@ def _already_assessed_newest_scene(
 def list_sessions(
     response: Response,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
     water_body_id: UUID | None = None,
     latest: bool = Query(False, description="Only each water body's newest completed assessment."),
     limit: int = Query(20, ge=1, le=500),
@@ -221,9 +228,9 @@ def list_sessions(
     ``latest=true`` answers what an overview needs, each water body's newest completed look,
     however many assessments there are (one window query, not a client-side scan of a page).
     """
-    in_body = (
-        [MonitoringSession.water_body_id == water_body_id] if water_body_id is not None else []
-    )
+    in_body = [MonitoringSession.owner_key_hash == owner_hash]
+    if water_body_id is not None:
+        in_body.append(MonitoringSession.water_body_id == water_body_id)
     if latest:
         newest = (
             select(
@@ -314,12 +321,14 @@ def _newest_restatements(db: Session, session_ids: list[UUID]) -> dict[UUID, Res
     response_model=None,
     response_class=Response,
 )
-def delete_failed_session(session_id: UUID, db: Session = Depends(get_session)) -> Response:
+def delete_failed_session(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> Response:
     """Remove a failed run. Completed assessments are a record (they can be restated and cited)
     and are never deleted one by one; delete the water body to remove its history."""
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+    sess = load_owned_session(db, session_id, owner_hash)
     if sess.status != SessionStatus.FAILED:
         raise HTTPException(status_code=409, detail="Only failed runs can be removed.")
     db.delete(sess)
@@ -328,10 +337,12 @@ def delete_failed_session(session_id: UUID, db: Session = Depends(get_session)) 
 
 
 @router.get("/{session_id}", response_model=SessionDetailRead)
-def get_session_detail(session_id: UUID, db: Session = Depends(get_session)) -> SessionDetailRead:
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+def get_session_detail(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> SessionDetailRead:
+    sess = load_owned_session(db, session_id, owner_hash)
     wb = db.get(WaterBody, sess.water_body_id)
     if wb is None:
         raise HTTPException(status_code=500, detail="Session has no water body")
@@ -356,17 +367,18 @@ def get_session_detail(session_id: UUID, db: Session = Depends(get_session)) -> 
     return _build_detail(db, sess, wb, indices, evidence, risk, report)
 
 
-def _require_session(db: Session, session_id: UUID) -> MonitoringSession:
+def _require_session(db: Session, session_id: UUID, owner_hash: str) -> MonitoringSession:
     """The session, or 404: an unknown id is not the same as a session with nothing yet."""
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="Session not found")
-    return sess
+    return load_owned_session(db, session_id, owner_hash)
 
 
 @router.get("/{session_id}/indices", response_model=list[SpectralIndexRead])
-def list_indices(session_id: UUID, db: Session = Depends(get_session)) -> list[SpectralIndex]:
-    _require_session(db, session_id)
+def list_indices(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> list[SpectralIndex]:
+    _require_session(db, session_id, owner_hash)
     rows = list(
         db.exec(
             select(SpectralIndex)
@@ -378,20 +390,29 @@ def list_indices(session_id: UUID, db: Session = Depends(get_session)) -> list[S
 
 
 @router.get("/{session_id}/risk", response_model=RiskAssessmentRead | None)
-def get_risk(session_id: UUID, db: Session = Depends(get_session)) -> RiskAssessment | None:
-    _require_session(db, session_id)
+def get_risk(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> RiskAssessment | None:
+    _require_session(db, session_id, owner_hash)
     return db.exec(
         select(RiskAssessment).where(RiskAssessment.session_id == session_id)
     ).one_or_none()
 
 
 @router.get("/{session_id}/trace", response_model=AgentTraceRead)
-def get_agent_trace(session_id: UUID, db: Session = Depends(get_session)) -> AgentTraceRead:
+def get_agent_trace(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> AgentTraceRead:
     """Return the multi-agent execution trace for this session.
 
     404 when the session pre-dates the agent layer or was processed
     with ``AQUALENS_AGENTIC_MODE=false`` / ``AQUALENS_FAKE_GEMINI=1``.
     """
+    load_owned_session(db, session_id, owner_hash)
     trace = db.exec(select(AgentTrace).where(AgentTrace.session_id == session_id)).one_or_none()
     if trace is None:
         raise HTTPException(status_code=404, detail="No agent trace for this session")

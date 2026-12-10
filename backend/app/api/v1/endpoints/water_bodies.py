@@ -10,6 +10,7 @@ from sqlmodel import Session, col, func, select
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.guard import limit_creations, limit_live_reads, require_operator
+from app.core.owner import load_owned_water_body, require_owner, same_owner
 from app.models.lab_sample import LabSample
 from app.models.session import MonitoringSession, SessionStatus
 from app.models.water_body import WaterBody
@@ -33,14 +34,22 @@ router = APIRouter(prefix="/water-bodies", tags=["water-bodies"])
 def list_water_bodies(
     response: Response,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> list[WaterBody]:
     """Newest first, a page at a time; ``X-Total-Count`` is the number of water bodies in all."""
+    owned = WaterBody.owner_key_hash == owner_hash
     response.headers["X-Total-Count"] = str(
-        db.exec(select(func.count()).select_from(WaterBody)).one()
+        db.exec(select(func.count()).select_from(WaterBody).where(owned)).one()
     )
-    statement = select(WaterBody).order_by(WaterBody.created_at.desc()).offset(offset).limit(limit)
+    statement = (
+        select(WaterBody)
+        .where(owned)
+        .order_by(WaterBody.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
     return list(db.exec(statement).all())
 
 
@@ -50,7 +59,11 @@ def list_water_bodies(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(limit_creations)],
 )
-def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_session)) -> WaterBody:
+def create_water_body(
+    payload: WaterBodyCreate,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> WaterBody:
     geometry = payload.geometry.model_dump()
     centroid = centroid_geojson(geometry)
     wb = WaterBody(
@@ -61,6 +74,7 @@ def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_sessio
         area_km2=area_km2(geometry),
         source=payload.source or "user_drawn",
         drinking_water_source=payload.drinking_water_source,
+        owner_key_hash=owner_hash,
     )
     db.add(wb)
     db.commit()
@@ -69,11 +83,12 @@ def create_water_body(payload: WaterBodyCreate, db: Session = Depends(get_sessio
 
 
 @router.get("/{water_body_id}", response_model=WaterBodyRead)
-def get_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -> WaterBody:
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
-    return wb
+def get_water_body(
+    water_body_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> WaterBody:
+    return load_owned_water_body(db, water_body_id, owner_hash)
 
 
 @router.patch(
@@ -83,10 +98,9 @@ def update_water_body(
     water_body_id: UUID,
     payload: WaterBodyUpdate,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> WaterBody:
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
+    wb = load_owned_water_body(db, water_body_id, owner_hash)
 
     data = payload.model_dump(exclude_unset=True)
     if not data:
@@ -112,7 +126,11 @@ def update_water_body(
     response_model=None,
     response_class=Response,
 )
-def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -> Response:
+def delete_water_body(
+    water_body_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> Response:
     """Delete a water body and (via FK cascade) all of its sessions, indices,
     field evidence, risk assessments, and reports.
 
@@ -120,9 +138,7 @@ def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -
     foreign keys declared in the initial migration; SQLAlchemy issues a single
     DELETE for the parent row.
     """
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
+    wb = load_owned_water_body(db, water_body_id, owner_hash)
     db.delete(wb)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -134,7 +150,9 @@ def delete_water_body(water_body_id: UUID, db: Session = Depends(get_session)) -
     dependencies=[Depends(require_operator)],
 )
 def bulk_delete_water_bodies(
-    payload: WaterBodyBulkDelete, db: Session = Depends(get_session)
+    payload: WaterBodyBulkDelete,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> WaterBodyBulkDeleteResult:
     """Delete many water bodies in a single transaction.
 
@@ -144,8 +162,15 @@ def bulk_delete_water_bodies(
     """
     requested_count = len(payload.ids)
     unique_ids = list(dict.fromkeys(payload.ids))
-    rows = list(db.exec(select(WaterBody).where(WaterBody.id.in_(unique_ids))).all())
-    found_ids = {row.id for row in rows}
+    rows = list(
+        db.exec(
+            select(WaterBody).where(
+                WaterBody.id.in_(unique_ids),
+                WaterBody.owner_key_hash == owner_hash,
+            )
+        ).all()
+    )
+    found_ids = {row.id for row in rows if same_owner(row.owner_key_hash, owner_hash)}
     missing_ids = [str(wb_id) for wb_id in unique_ids if wb_id not in found_ids]
     if missing_ids:
         raise HTTPException(
@@ -172,14 +197,13 @@ def water_body_trend(
     response: Response,
     months: int = Query(12, ge=1, le=24),
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> dict:
     """One clear satellite look per month for the last ``months`` months, scored with the
     production science, with persistence above the WHO alert level and the score's direction."""
     from app.services import trend
 
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
+    wb = _require_water_body(db, water_body_id, owner_hash)
     # A month that is not cached reads live imagery: rate-limited like an assessment. Offline
     # deployments (the sample provider) read nothing live.
     if not get_settings().aqualens_use_sample_provider and trend.uncached_months(
@@ -197,10 +221,13 @@ def water_body_trend(
 
 @router.get("/{water_body_id}/lab-samples", response_model=list[LabSampleRead])
 def list_lab_samples(
-    water_body_id: UUID, response: Response, db: Session = Depends(get_session)
+    water_body_id: UUID,
+    response: Response,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> list[LabSample]:
     """The lab samples uploaded for this water body, newest first."""
-    _require_water_body(db, water_body_id)
+    _require_water_body(db, water_body_id, owner_hash)
     response.headers["Cache-Control"] = "public, max-age=60"
     return list(
         db.exec(
@@ -218,12 +245,15 @@ def list_lab_samples(
     dependencies=[Depends(require_operator)],
 )
 def upload_lab_samples(
-    water_body_id: UUID, body: LabSamplesUpload, db: Session = Depends(get_session)
+    water_body_id: UUID,
+    body: LabSamplesUpload,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> dict[str, int]:
     """Add lab samples (**Operator**): JSON rows or a CSV. Every row is checked before any is
     stored; a bad row refuses the whole upload with its row number. A row already stored is
     skipped and counted in ``skipped``."""
-    _require_water_body(db, water_body_id)
+    _require_water_body(db, water_body_id, owner_hash)
     try:
         if body.csv is not None:
             rows = lab_samples.parse_csv(body.csv)
@@ -257,8 +287,12 @@ def upload_lab_samples(
     dependencies=[Depends(require_operator)],
 )
 def delete_lab_sample(
-    water_body_id: UUID, sample_id: UUID, db: Session = Depends(get_session)
+    water_body_id: UUID,
+    sample_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> Response:
+    _require_water_body(db, water_body_id, owner_hash)
     row = db.get(LabSample, sample_id)
     if row is None or row.water_body_id != water_body_id:
         raise HTTPException(status_code=404, detail="Lab sample not found")
@@ -268,15 +302,21 @@ def delete_lab_sample(
 
 
 @router.get("/{water_body_id}/lab-match", response_model=LabMatchUp)
-def lab_match(water_body_id: UUID, response: Response, db: Session = Depends(get_session)) -> dict:
+def lab_match(
+    water_body_id: UUID,
+    response: Response,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> dict:
     """Each lab sample beside the satellite look taken within a day of it, with the WHO band of
     each side, and how often the two agreed: how the satellite does on this water."""
-    _require_water_body(db, water_body_id)
+    _require_water_body(db, water_body_id, owner_hash)
     samples = list(db.exec(select(LabSample).where(LabSample.water_body_id == water_body_id)).all())
     sessions = list(
         db.exec(
             select(MonitoringSession).where(
                 MonitoringSession.water_body_id == water_body_id,
+                MonitoringSession.owner_key_hash == owner_hash,
                 MonitoringSession.status == SessionStatus.COMPLETE,
             )
         ).all()
@@ -287,18 +327,22 @@ def lab_match(water_body_id: UUID, response: Response, db: Session = Depends(get
 
 @router.get("/{water_body_id}/forecast", response_model=ForecastRead)
 def water_body_forecast(
-    water_body_id: UUID, response: Response, db: Session = Depends(get_session)
+    water_body_id: UUID,
+    response: Response,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> dict:
     """What the next sample is likely to be: the last look carried forward, with how often that
     guess was right on the NOAA survey and, where this water body has lab samples, here."""
     from app.services.verification import lab_truth_snapshot
 
-    _require_water_body(db, water_body_id)
+    _require_water_body(db, water_body_id, owner_hash)
     samples = list(db.exec(select(LabSample).where(LabSample.water_body_id == water_body_id)).all())
     sessions = list(
         db.exec(
             select(MonitoringSession).where(
                 MonitoringSession.water_body_id == water_body_id,
+                MonitoringSession.owner_key_hash == owner_hash,
                 MonitoringSession.status == SessionStatus.COMPLETE,
             )
         ).all()
@@ -308,8 +352,5 @@ def water_body_forecast(
     return forecast_service.forecast(samples, sessions, check)
 
 
-def _require_water_body(db: Session, water_body_id: UUID) -> WaterBody:
-    wb = db.get(WaterBody, water_body_id)
-    if wb is None:
-        raise HTTPException(status_code=404, detail="Water body not found")
-    return wb
+def _require_water_body(db: Session, water_body_id: UUID, owner_hash: str) -> WaterBody:
+    return load_owned_water_body(db, water_body_id, owner_hash)

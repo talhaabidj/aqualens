@@ -82,11 +82,16 @@ def db_session(db_engine) -> Iterator[Session]:
         yield session
 
 
+# Every request from the shared client belongs to one browser. Tests that
+# check a second browser pass a different X-Owner-Key on that call.
+TEST_OWNER_KEY = "test-owner-key-0123456789"
+
+
 @pytest.fixture()
 def client(db_engine) -> Iterator[TestClient]:
     """FastAPI test client with the schema initialised."""
     app = create_app()
-    with TestClient(app) as test_client:
+    with TestClient(app, headers={"X-Owner-Key": TEST_OWNER_KEY}) as test_client:
         yield test_client
 
 

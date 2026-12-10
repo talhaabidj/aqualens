@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.models.session import MonitoringSession
+from app.core.owner import load_owned_session, require_owner, same_owner
 from app.models.water_body import WaterBody
 from app.schemas.drivers import DriversRead
 from app.services import drivers
@@ -46,14 +46,15 @@ def to_read(result: drivers.Drivers) -> DriversRead:
 
 @router.get("/{session_id}/drivers", response_model=DriversRead)
 def session_drivers(
-    session_id: UUID, response: Response, db: Session = Depends(get_session)
+    session_id: UUID,
+    response: Response,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> DriversRead:
     """Rain in the week before the scene and the nearest Landsat water temperature."""
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="session not found")
+    sess = load_owned_session(db, session_id, owner_hash)
     water_body = db.get(WaterBody, sess.water_body_id)
-    if water_body is None:
+    if water_body is None or not same_owner(water_body.owner_key_hash, owner_hash):
         raise HTTPException(status_code=404, detail="water body not found")
 
     key = (str(session_id), sess.scene_id or "")

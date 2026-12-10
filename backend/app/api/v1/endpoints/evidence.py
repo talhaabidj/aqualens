@@ -22,10 +22,10 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.errors import public_errors
+from app.core.owner import load_owned_session, require_owner
 from app.core.guard import limit_assessments, require_operator, trusted_submitter
 from app.core.tasks import InProcessJobRunner
 from app.models.evidence import FieldEvidence, Odor, WaterColor
-from app.models.session import MonitoringSession
 from app.schemas.evidence import EvidenceCreate, EvidenceRead
 from app.services.evidence_handler import delete_photo, save_photo
 from app.services.pipeline import rescore_with_new_evidence
@@ -59,6 +59,7 @@ async def submit_evidence(
     request: Request,
     background: BackgroundTasks,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
     payload: str | None = Form(default=None),
     water_color: WaterColor | None = Form(default=None),
     odor: Odor | None = Form(default=None),
@@ -72,9 +73,7 @@ async def submit_evidence(
     reporter_name: str | None = Form(default=None),
     photo: UploadFile | None = File(default=None),
 ) -> FieldEvidence:
-    sess = db.get(MonitoringSession, session_id)
-    if sess is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+    load_owned_session(db, session_id, owner_hash)
 
     parsed = _parse_payload(
         payload,
@@ -127,9 +126,12 @@ async def submit_evidence(
 
 
 @router.get("", response_model=list[EvidenceRead])
-def list_evidence(session_id: UUID, db: Session = Depends(get_session)) -> list[FieldEvidence]:
-    if db.get(MonitoringSession, session_id) is None:
-        raise HTTPException(status_code=404, detail="Session not found")
+def list_evidence(
+    session_id: UUID,
+    db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
+) -> list[FieldEvidence]:
+    load_owned_session(db, session_id, owner_hash)
     rows = list(
         db.exec(
             select(FieldEvidence)
@@ -157,8 +159,10 @@ def confirm_evidence(
     evidence_id: UUID,
     background: BackgroundTasks,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> FieldEvidence:
     """The operator vouches for an observation: from now on it counts, and the score is redone."""
+    load_owned_session(db, session_id, owner_hash)
     record = _evidence(db, session_id, evidence_id)
     if not record.verified:
         record.verified = True
@@ -180,8 +184,10 @@ def delete_evidence(
     evidence_id: UUID,
     background: BackgroundTasks,
     db: Session = Depends(get_session),
+    owner_hash: str = Depends(require_owner),
 ) -> Response:
     """The operator removes an observation (spam, a mistake); the score is redone if it counted."""
+    load_owned_session(db, session_id, owner_hash)
     record = _evidence(db, session_id, evidence_id)
     counted, photo = record.verified, record.photo_url
     db.delete(record)

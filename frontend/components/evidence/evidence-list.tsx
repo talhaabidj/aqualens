@@ -3,6 +3,7 @@
 import { Check, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { FieldPhoto } from "@/components/evidence/field-photo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +11,6 @@ import { useConfirmEvidence, useDeleteEvidence } from "@/hooks/use-evidence";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { FieldEvidence, UUID } from "@/lib/api-types";
 import { formatRelative } from "@/lib/format";
-import { env } from "@/lib/env";
 import { actionError } from "@/lib/errors";
 import { getOperatorKey } from "@/lib/operator-key";
 
@@ -60,14 +60,7 @@ export function EvidenceList({ sessionId, items }: { sessionId: UUID; items: Fie
                     {ev.notes}
                   </p>
                 ) : null}
-                {ev.photo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`${env.NEXT_PUBLIC_API_URL}${ev.photo_url}`}
-                    alt="Field photo"
-                    className="mt-2 h-40 w-full rounded-md border border-border object-cover"
-                  />
-                ) : null}
+                {ev.photo_url ? <FieldPhoto url={ev.photo_url} /> : null}
                 {operator ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {ev.verified ? null : (

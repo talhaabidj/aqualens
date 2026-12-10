@@ -8,9 +8,11 @@ import pytest
 from sqlmodel import Session
 
 from app.core.database import get_engine
+from app.core.owner import owner_key_hash
 from app.models.risk_assessment import RiskAssessment, RiskLevel, Urgency
 from app.models.session import MonitoringSession, SessionStatus
 from app.services import planner
+from tests.conftest import TEST_OWNER_KEY
 from tests.test_pipeline import _seed_water_body
 
 NOW = datetime(2026, 10, 14, tzinfo=UTC)
@@ -66,6 +68,7 @@ def _assessment(db, wb, score, days_ago, created_offset=0):
         status=SessionStatus.COMPLETE,
         scene_capture_date=NOW - timedelta(days=days_ago),
         created_at=NOW - timedelta(days=days_ago) + timedelta(minutes=created_offset),
+        owner_key_hash=owner_key_hash(TEST_OWNER_KEY),
     )
     db.add(sess)
     db.commit()

@@ -1,7 +1,9 @@
+"use client";
+
 import { Database, FileJson, FileSpreadsheet, Map as MapIcon, Sheet } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { api } from "@/lib/api-client";
+import { api, openOwnedFile } from "@/lib/api-client";
 import type { UUID } from "@/lib/api-types";
 
 /**
@@ -41,6 +43,10 @@ export function OpenDataCard({ sessionId, waterBodyId }: { sessionId: UUID; wate
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 text-foreground/85 underline-offset-2 hover:text-foreground hover:underline"
+                onClick={(event) => {
+                  event.preventDefault();
+                  void openOwnedFile(href);
+                }}
               >
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 {label}
