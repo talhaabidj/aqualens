@@ -9,7 +9,7 @@
 [![Next.js 16](https://img.shields.io/badge/next.js-16-000000.svg)](https://nextjs.org)
 [![GitLab Duo Agent Platform](https://img.shields.io/badge/GitLab%20Duo-Agent%20Platform-fc6d26.svg)](flows/)
 
-[User manual](docs/user_manual.md) · [Run and operate](docs/operations.md) · [Architecture](docs/architecture.md) · [Duo platform](docs/duo_platform.md) · [Step by step](docs/assisted_loop.md) · [Risk model](docs/risk_model.md) · [Footprint](docs/green.md) · [Outside Check](docs/outside_check.md) · [Science Gate kit](kit/README.md) · [Deploy](deploy/gcp/README.md) · [Render + Vercel](deploy/hosted/README.md)
+[User manual](docs/user_manual.md) · [Run and operate](docs/operations.md) · [Architecture](docs/architecture.md) · [Duo platform](docs/duo_platform.md) · [Step by step](docs/assisted_loop.md) · [Risk model](docs/risk_model.md) · [Footprint](docs/green.md) · [Outside Check](docs/outside_check.md) · [Science Gate kit](kit/README.md) · [Deploy](deploy/hosted/README.md)
 
 </div>
 
@@ -23,15 +23,12 @@ Microsoft that morning
 its own ([#14](https://gitlab.com/gitlab-ai-hackathon/transcend-october-2026/40568541/aqualens/-/work_items/14)). **Judging? [One page, 60 seconds](JUDGES.md).**
 
 **GitLab "Life After Code" entry, Path B · Assisted** (opted in to Most Environmentally Impactful).
-The original project is [AquaLens on GitHub](https://github.com/talhaabidj/aqualens) (MIT, May 2026,
-frozen at `4f20005`; its May deployment stays online, unchanged, as the "before"). Everything below was built on
-GitLab on or after 5 October 2026: agents and flows do the work after the code is written, and a
-person gives the go-ahead at every stage with an ordinary GitLab action.
+This repository is the current one. The May 2026 release is `v1.0.0` at `4f20005`. Work after that
+was written on GitLab and is in this history. A push to `main` deploys the site and the API.
 
-**Live:** [aqualens-hosted.vercel.app](https://aqualens-hosted.vercel.app) (web app, Vercel) ·
-[API](https://aqualens-api-z0pt.onrender.com/docs) (Render, with its Postgres) ·
-[how it is looked after](https://aqualens-hosted.vercel.app/verified/lifecycle) ·
-[verified science](https://aqualens-hosted.vercel.app/verified). Free tiers: the API sleeps after
+**Live:** [aqua-lens-ai.vercel.app](https://aqua-lens-ai.vercel.app) (web app, Vercel) ·
+[API](https://aqualens-api-z0pt.onrender.com/docs) (Render, database on Neon) ·
+[verified science](https://aqua-lens-ai.vercel.app/verified). Free tiers: the API sleeps after
 15 minutes without visitors, so a first request can take about a minute.
 
 > **Advisory only.** AquaLens does not certify water safety, detect toxins, or replace laboratory

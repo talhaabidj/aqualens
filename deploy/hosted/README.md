@@ -1,19 +1,24 @@
 # Deploying AquaLens on Render and Vercel ($0 layout)
 
-The API runs on **Render** as a Docker web service built from `backend/Dockerfile`, the web app on
-**Vercel** from `frontend/`, and the database on **Render Postgres** (free, PostGIS and pgvector,
-wired to the API by reference in the Blueprint so nobody handles its password). A push to `main`
-on GitHub deploys the API. Vercel builds the web app from the same repository (`frontend/`).
-The Cloud Run layout in [`deploy/gcp/`](../gcp/README.md) stays as it is; this one needs no cloud account and no card.
+The API runs on **Render** as a Docker web service built from `backend/Dockerfile`. The web app
+runs on **Vercel** from `frontend/`, at <https://aqua-lens-ai.vercel.app>. The database is Neon
+(`neondb`, Oregon, Postgres 17). Its URL is set on the Render service. `render.yaml` does not
+create it, and a blueprint sync must not replace it. A push to `main` on GitHub deploys the API.
+Vercel builds the web app from the same repository.
+
+The steps further down describe the October layout, which created a Render Postgres named
+`aqualens-db` and a site named `aqualens-hosted`. That database is gone. Do not create it again.
+The old site address returns 404. The Cloud Run notes in [`deploy/gcp/`](../gcp/README.md) are
+the older layout.
 
 | Piece | Plan | What the free plan means here |
 |---|---|---|
 | Render web service `aqualens-api` ([`render.yaml`](../../render.yaml)) | Free | Spins down after 15 minutes without traffic and takes about a minute to wake; the daily check retries through that. No persistent disk: the per-pixel bloom maps and cached PDF reports under `data/` vanish on each restart or deploy (the extent figures stay in the database, the picture hides a map that is gone, and a report is rendered again on request). 750 instance hours a month. |
 | Vercel project (`frontend/`, [`vercel.json`](../../frontend/vercel.json)) | Hobby | Within the free build and bandwidth allowances for a demo. |
-| Render Postgres `aqualens-db` | Free | 1 GB; **expires 30 days after creation**, then 14 days of grace before deletion. Created 26 Oct 2026, it covers the judging period to 16 Nov; upgrade it (Basic, a few dollars a month) or recreate it before 25 Nov if the service should live on. |
+| Neon `aqualens` | Free | Database `neondb` in Oregon. The URL stays on the Render service. Do not replace it with a Render Postgres. |
 
-The May 2026 deployment (`aqualens-backend` on Render, `aqualens` on Vercel) is separate and stays
-as it is until 16 Nov; this layout uses new names (`aqualens-api`, `aqualens-db`, `aqualens-hosted` on Vercel).
+The October names `aqualens-db` and `aqualens-hosted` are not in use. The May Render service
+`aqualens-backend` is gone as well.
 To keep the bloom maps across restarts, move the Render service to the Starter plan and add a disk:
 in `render.yaml` set `plan: starter` and add `disk: {name: data, mountPath: /app/data, sizeGB: 1}`
 under the service.
