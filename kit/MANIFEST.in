@@ -1,0 +1,3 @@
+include CHANGELOG.md examples/README.md
+include examples/*/*.py examples/*/*.toml examples/*/requirements.txt
+include examples/*/truth/expectations.json examples/*/truth/cases/*.json

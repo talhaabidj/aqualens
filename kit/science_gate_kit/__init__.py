@@ -4,4 +4,4 @@ Extracted from AquaLens Earth Truth (https://gitlab.com/gitlab-ai-hackathon/tran
 MIT licence. Standard library only, Python 3.11+.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
