@@ -1,0 +1,13 @@
+{
+  "cases": {
+    "horizontal": {
+      "angle_deg": 30
+    },
+    "opposite": {
+      "angle_deg": 60
+    }
+  },
+  "tolerance": {
+    "angle_deg": 1e-06
+  }
+}

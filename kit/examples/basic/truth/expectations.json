@@ -1,0 +1,10 @@
+{
+  "cases": {
+    "quarter": {
+      "fraction": 0.25
+    }
+  },
+  "tolerance": {
+    "fraction": 0
+  }
+}

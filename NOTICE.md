@@ -106,6 +106,12 @@ from the upstream projects.
 | Nominatim geocoding | © OpenStreetMap contributors, [usage policy](https://operations.osmfoundation.org/policies/nominatim/). |
 | caniuse-lite (build-time browser data, via Next.js) | Data from caniuse.com by Alexis Deveria, CC BY 4.0. |
 
+### Optional Science Gate examples
+
+The examples use [pvlib](https://github.com/pvlib/pvlib-python) (BSD-3-Clause)
+and [PyEt](https://github.com/pyet-org/pyet) (MIT). Install them separately to
+run the respective example. The kit bundles neither library.
+
 ### Licence inventory
 
 Every pipeline that changes dependencies runs a licence gate (`ci/licence_gate.py`) over all

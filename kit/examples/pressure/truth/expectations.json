@@ -1,0 +1,13 @@
+{
+  "cases": {
+    "sea_level": {
+      "pressure_kpa": 101.3
+    },
+    "highland": {
+      "pressure_kpa": 81.756
+    }
+  },
+  "tolerance": {
+    "pressure_kpa": 0.001
+  }
+}

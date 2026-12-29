@@ -1,0 +1,5 @@
+scorer = "scale:score"
+invariants = "scale:check"
+
+[tolerance]
+fraction = 0

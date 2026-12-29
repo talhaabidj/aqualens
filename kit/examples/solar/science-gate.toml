@@ -1,0 +1,5 @@
+scorer = "panel:score"
+invariants = "panel:check"
+
+[tolerance]
+angle_deg = 1e-06

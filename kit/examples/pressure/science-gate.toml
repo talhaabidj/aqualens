@@ -1,0 +1,5 @@
+scorer = "station:score"
+invariants = "station:check"
+
+[tolerance]
+pressure_kpa = 0.001
