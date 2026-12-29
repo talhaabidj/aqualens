@@ -20,24 +20,24 @@ def project(tmp_path, monkeypatch):
     """A toy adopter: score = 2 * x, invariant score >= 0."""
     (tmp_path / "toy").mkdir()
     (tmp_path / "toy" / "__init__.py").write_text("")
-    (tmp_path / "toy" / "model.py").write_text(textwrap.dedent('''
+    (tmp_path / "toy" / "model.py").write_text(textwrap.dedent("""
         FACTOR = 2.0
         def score(inputs):
             return {"score": FACTOR * inputs["x"], "label": "high" if inputs["x"] > 5 else "low"}
         def invariants(inputs, outputs):
             return [("non_negative", outputs["score"] >= 0, outputs["score"], 0.0, "score >= 0")]
-    '''))
+    """))
     (tmp_path / "cases").mkdir()
     for name, x in (("a", 1.0), ("b", 7.0)):
         (tmp_path / "cases" / f"{name}.json").write_text(json.dumps({"x": x}))
-    (tmp_path / "science-gate.toml").write_text(textwrap.dedent('''
+    (tmp_path / "science-gate.toml").write_text(textwrap.dedent("""
         scorer = "toy.model:score"
         invariants = "toy.model:invariants"
         cases = "cases/*.json"
         expectations = "expectations.json"
         [tolerance]
         score = 0.1
-    '''))
+    """))
     monkeypatch.syspath_prepend(str(tmp_path))
     for mod in [m for m in sys.modules if m == "toy" or m.startswith("toy.")]:
         del sys.modules[mod]

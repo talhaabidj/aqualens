@@ -41,11 +41,11 @@ def owners(codeowners: str, section: str) -> set[str]:
 
 
 def is_service_account(email: str | None) -> bool:
-    return bool(email) and email.split("@", 1)[0].startswith("service_account")
+    return email is not None and email.split("@", 1)[0].startswith("service_account")
 
 
 def _ts(iso: str) -> datetime:
-    return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return datetime.fromisoformat(iso)
 
 
 def signed_off_by(events: list[dict[str, Any]], label: str, since: str) -> list[str]:
@@ -103,7 +103,9 @@ def _get(url: str, token: str | None) -> Any:  # pragma: no cover - network
 
 
 def main(env: dict[str, str], get: Callable[[str, str | None], Any] = _get) -> int:
-    base = f"{env['CI_API_V4_URL']}/projects/{env['CI_PROJECT_ID']}/merge_requests/{env['CI_MERGE_REQUEST_IID']}"
+    base = (
+        f"{env['CI_API_V4_URL']}/projects/{env['CI_PROJECT_ID']}/merge_requests/{env['CI_MERGE_REQUEST_IID']}"
+    )
     token = env.get("SCIENCE_GATE_TOKEN") or None
     label = env.get("SCIENCE_GATE_LABEL", "science-signoff")
     codeowners = Path(env.get("SCIENCE_GATE_CODEOWNERS", ".gitlab/CODEOWNERS")).read_text()
